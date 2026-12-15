@@ -112,9 +112,6 @@ namespace
 gpg::RType* CUnitCommandQueue::sType = nullptr;
 
 /**
- * Address: 0x006A4CD0 (FUN_006A4CD0, ??0CUnitCommandQueue@Moho@@QAE@PAVUnit@1@@Z)
- *
- * What it does:
  * Initializes queue owner pointer, command lanes, and queue-head state.
  */
 CUnitCommandQueue::CUnitCommandQueue(
@@ -129,21 +126,14 @@ CUnitCommandQueue::CUnitCommandQueue(
 {}
 
 /**
- * Address: 0x006A4D40 (FUN_006A4D40, ??1CUnitCommandQueue@Moho@@QAE@XZ)
- *
- * What it does:
- * Clears the queued commands. `mCommandVec`'s destructor then drops each weak
- * link and frees the storage (0x006A4D77), and the `Broadcaster` base unlinks
- * the queue's listener ring (0x006A4DA0).
+ * Clears the queued commands. `mCommandVec`'s destructor then drops each weak link and frees the storage, and the
+ * `Broadcaster` base unlinks the queue's listener ring.
  */
 CUnitCommandQueue::~CUnitCommandQueue()
 {
   ClearCommandQueue();
 }
 
-/**
- * Address: 0x006EE9C0 (FUN_006EE9C0)
- */
 void CUnitCommandQueue::MemberSaveConstructArgs(
   gpg::WriteArchive& archive,
   const int,
@@ -155,9 +145,6 @@ void CUnitCommandQueue::MemberSaveConstructArgs(
   result.SetUnowned(0u);
 }
 
-/**
- * Address: 0x006EEAC0 (FUN_006EEAC0)
- */
 void CUnitCommandQueue::MemberConstruct(
   gpg::ReadArchive& archive,
   const int,
@@ -172,9 +159,6 @@ void CUnitCommandQueue::MemberConstruct(
 }
 
 /**
- * Address: 0x006F9690 (FUN_006F9690, sub_6F9690)
- *
- * What it does:
  * Loads queue base/vector/type lanes and marks UI refresh state dirty.
  */
 void CUnitCommandQueue::MemberDeserialize(
@@ -199,9 +183,6 @@ void CUnitCommandQueue::MemberDeserialize(
 }
 
 /**
- * Address: 0x006F9750 (FUN_006F9750, sub_6F9750)
- *
- * What it does:
  * Saves queue base/vector/type lanes and queue local counter lane.
  */
 void CUnitCommandQueue::MemberSerialize(
@@ -222,9 +203,6 @@ void CUnitCommandQueue::MemberSerialize(
 }
 
 /**
- * Alias of FUN_006EDAA0 (non-canonical helper lane).
- *
- * What it does:
  * Resolves/refetches reflection descriptor for CUnitCommandQueue.
  */
 gpg::RType* CUnitCommandQueue::StaticGetClass()
@@ -233,9 +211,6 @@ gpg::RType* CUnitCommandQueue::StaticGetClass()
 }
 
 /**
- * Address: 0x006EDD30 (FUN_006EDD30)
- *
- * What it does:
  * Finds the first queued command with the requested command id.
  */
 int CUnitCommandQueue::FindCommandIndex(
@@ -253,9 +228,6 @@ int CUnitCommandQueue::FindCommandIndex(
 }
 
 /**
- * Address: 0x006EDBF0 (FUN_006EDBF0, ?GetCurrentCommand@CUnitCommandQueue@Moho@@QAEPAVCUnitCommand@2@XZ)
- *
- * What it does:
  * Returns the active head command when present.
  */
 CUnitCommand* CUnitCommandQueue::GetCurrentCommand()
@@ -268,9 +240,6 @@ CUnitCommand* CUnitCommandQueue::GetCurrentCommand()
 }
 
 /**
- * Address: 0x006EDC20 (FUN_006EDC20, ?GetNextCommand@CUnitCommandQueue@Moho@@QAEPAVCUnitCommand@2@XZ)
- *
- * What it does:
  * Returns the queued command immediately after the head command when present.
  */
 CUnitCommand* CUnitCommandQueue::GetNextCommand()
@@ -283,9 +252,6 @@ CUnitCommand* CUnitCommandQueue::GetNextCommand()
 }
 
 /**
- * Address: 0x006EDC50 (FUN_006EDC50, ?GetLastCommand@CUnitCommandQueue@Moho@@QAEPAVCUnitCommand@2@XZ)
- *
- * What it does:
  * Returns the current queue-tail command when present.
  */
 CUnitCommand* CUnitCommandQueue::GetLastCommand()
@@ -298,9 +264,6 @@ CUnitCommand* CUnitCommandQueue::GetLastCommand()
 }
 
 /**
- * Address: 0x006EDC80 (FUN_006EDC80, ?GetCommandInQueue@CUnitCommandQueue@Moho@@QBEPAVCUnitCommand@2@I@Z)
- *
- * What it does:
  * Returns one queued command by index when that slot is valid.
  */
 CUnitCommand* CUnitCommandQueue::GetCommandInQueue(
@@ -316,9 +279,6 @@ CUnitCommand* CUnitCommandQueue::GetCommandInQueue(
 }
 
 /**
- * Address: 0x00598B90 (FUN_00598B90, ?Finished@CUnitCommandQueue@Moho@@QAE_NXZ)
- *
- * What it does:
  * Returns true when no queued command entries remain.
  */
 bool CUnitCommandQueue::Finished() const
@@ -327,9 +287,6 @@ bool CUnitCommandQueue::Finished() const
 }
 
 /**
- * Address: 0x006EDCB0 (FUN_006EDCB0, ?InsertCommandToQueue@CUnitCommandQueue@Moho@@QAEXPAVCUnitCommand@2@H@Z)
- *
- * What it does:
  * Inserts one command into this queue at `index`, updates command digest lanes,
  * marks refresh state, and emits inserted-event.
  */
@@ -361,9 +318,6 @@ void CUnitCommandQueue::InsertCommandToQueue(
 }
 
 /**
- * Address: 0x006EDD80 (FUN_006EDD80, ?AddCommandToQueue@CUnitCommandQueue@Moho@@QAEXPAVCUnitCommand@2@@Z)
- *
- * What it does:
  * Selects insertion lane for one command (including patrol-chain ordering)
  * and forwards into `InsertCommandToQueue`.
  */
@@ -409,9 +363,6 @@ void CUnitCommandQueue::AddCommandToQueue(
 }
 
 /**
- * Address: 0x006EDE70 (FUN_006EDE70, ?RemoveFirstCommandFromQueue@CUnitCommandQueue@Moho@@QAEXXZ)
- *
- * What it does:
  * Removes the head command and emits needs-refresh/changed events.
  */
 void CUnitCommandQueue::RemoveFirstCommandFromQueue()
@@ -435,9 +386,6 @@ void CUnitCommandQueue::RemoveFirstCommandFromQueue()
 }
 
 /**
- * Address: 0x006EE260 (FUN_006EE260, ?NeedsUIRefresh@CUnitCommandQueue@Moho@@AAE_NXZ)
- *
- * What it does:
  * Checks whether current queue-head command type requires owner sync/UI
  * refresh signaling during queue-head transitions.
  */
@@ -447,9 +395,6 @@ bool CUnitCommandQueue::NeedsUIRefresh()
 }
 
 /**
- * Address: 0x006EDF80 (FUN_006EDF80)
- *
- * What it does:
  * Finds and removes a queued command by pointer identity.
  */
 bool CUnitCommandQueue::RemoveCommandFromQueue(
@@ -466,15 +411,8 @@ bool CUnitCommandQueue::RemoveCommandFromQueue(
 }
 
 /**
- * Address: 0x006EDEF0 (FUN_006EDEF0)
- *
- * What it does:
- * Removes a queued command by index and marks queue refresh state.
- *
- * Removing the head raises the refresh event before the index is checked
- * (0x006EDEF1..0x006EDF1C), so an out-of-range 0 still refreshes. The
- * command then takes itself out of the queue through `RemoveUnit`; the
- * binary has no separate path for an empty slot (0x006EDF3D..0x006EDF4E).
+ * Removes a queued command by index and marks queue refresh state. Removing the head raises the refresh event before
+ * the index is checked, so an out-of-range 0 still refreshes.
  */
 bool CUnitCommandQueue::RemoveCommandFromQueue(
   const unsigned int index
@@ -500,9 +438,6 @@ bool CUnitCommandQueue::RemoveCommandFromQueue(
 }
 
 /**
- * Address: 0x006EDFC0 (FUN_006EDFC0, ?MoveFirstCommandToBackOfQueue@CUnitCommandQueue@Moho@@QAEXXZ)
- *
- * What it does:
  * Rotates the current queue-head entry to queue tail and emits a reorder event.
  */
 void CUnitCommandQueue::MoveFirstCommandToBackOfQueue()
@@ -520,9 +455,6 @@ void CUnitCommandQueue::MoveFirstCommandToBackOfQueue()
 }
 
 /**
- * Address: 0x006EE0B0 (FUN_006EE0B0, ?MoveCommandToBackOfQueue@CUnitCommandQueue@Moho@@QAE_NI@Z)
- *
- * What it does:
  * Finds one queue entry matching the selected command-object identity, moves
  * it to queue tail, and emits one reorder event.
  */
@@ -552,9 +484,6 @@ bool CUnitCommandQueue::MoveCommandToBackOfQueue(
 }
 
 /**
- * Address: 0x006EE220 (FUN_006EE220)
- *
- * What it does:
  * Finds the first queued slot matching `command` and moves that entry to tail.
  */
 bool CUnitCommandQueue::MoveCommandToBackOfQueue(
@@ -571,9 +500,6 @@ bool CUnitCommandQueue::MoveCommandToBackOfQueue(
 }
 
 /**
- * Address: 0x006EE2D0 (FUN_006EE2D0)
- *
- * What it does:
  * Clears queued commands in reverse order, marks owner sync dirty when needed,
  * and resets queue-local cleanup state.
  */
@@ -585,9 +511,8 @@ void CUnitCommandQueue::ClearCommandQueue()
 
   EmitQueueEvent(*this, EUnitCommandQueueStatus::UCQS_Cleared);
 
-  // Each command takes itself out of the queue; the count is taken once and
-  // the walk runs from the back (0x006EE2F9..0x006EE335), then whatever is
-  // left is cleared (0x006EE346).
+  // Each command takes itself out of the queue; the count is taken once and the
+  // walk runs from the back, then whatever is left is cleared.
   for (int index = static_cast<int>(mCommandVec.size()) - 1; index >= 0; --index) {
     mCommandVec[index].GetObjectPtr()->RemoveUnit(mUnit, mCommandVec);
   }
@@ -598,18 +523,8 @@ void CUnitCommandQueue::ClearCommandQueue()
 }
 
 /**
- * Address: 0x006EE430 (FUN_006EE430)
- *
- * IDA signature:
- * int __usercall sub_6EE430@<eax>(CUnitCommandQueue* this@<ecx>, int* totalBuildCount@<edi>);
- *
- * What it does:
- * Walks `mCommandVec` in order (8-byte `WeakPtr` stride), decodes each
- * command (`p ? p - 4 : 0`) and, for `mVarDat.mCmdType ==
- * UNITCOMMAND_BuildFactory` (+0x98 == 7), adds `mVarDat.mCount` (+0xE4) to
- * `totalBuildCount` and counts the order. The decoded command is read
- * without a null test. Caller: `CUnitGuardTask::ResolveGuardCommandSourceUnit`
- * (0x00611D14).
+ * Walks `mCommandVec` in order (8-byte `WeakPtr` stride), decodes each command (`p ? p - 4: 0`) and, for
+ * `mVarDat.mCmdType == UNITCOMMAND_BuildFactory` (+0x98 == 7).
  */
 int CUnitCommandQueue::CountFactoryBuildCommands(
   int& totalBuildCount
@@ -627,9 +542,6 @@ int CUnitCommandQueue::CountFactoryBuildCommands(
 }
 
 /**
- * Address: 0x006EE470 (FUN_006EE470)
- *
- * What it does:
  * Rebinds one queued command target from `targetEntity` and marks this queue
  * refresh lane dirty.
  */

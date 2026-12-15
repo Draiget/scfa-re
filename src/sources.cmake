@@ -1,10 +1,8 @@
 # Every translation unit of the engine. Add a new .cpp here, in its place.
 #
 # The ORDER IS LOAD-BEARING. Each translation unit's dynamic initialisers go
-# into .CRT$XCU in object order, so this list is the engine's static-init
-# order; it matches the shipped binary's __xc_a array (reflection types must
-# register before any dependent type's Init() runs). Objects are passed to the
-# linker in this order.
+# into .CRT$XCU in object order, so this list is the engine's static-init order.
+# Objects are passed to the linker in this order.
 #
 # Paths are relative to src/. ${SCFA_DEPENDENCIES_DIR} is the dependencies/
 # tree (FX11's sources compile into the engine directly).

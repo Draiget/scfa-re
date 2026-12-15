@@ -38,12 +38,7 @@ namespace
     return static_cast<moho::ETaskState>(static_cast<std::int32_t>(state) + 1);
   }
 
-  /**
-   * Queues a single-cell move onto `worldPos`, measured with the moving unit's
-   * own footprint. `layer` is `LAYER_None` for the approach leg (the navigator
-   * keeps the unit in whatever layer it is already flying in) and `LAYER_Land`
-   * for the final descent onto the deck.
-   */
+  /** Queues a single-cell move onto `worldPos`, measured with the moving unit's own footprint. */
   void QueueMoveOnto(
     moho::CCommandTask& task,
     moho::Unit& unit,
@@ -60,13 +55,8 @@ namespace
 namespace moho
 {
   /**
-   * Address: 0x00607B50 (FUN_00607B50, Moho::CUnitCarrierLandTypeInfo::NewRef)
-   * Address: 0x00607C30 (FUN_00607C30, Moho::CUnitCarrierLandTypeInfo::CtrRef)
-   *
-   * What it does:
    * Builds one unbound carrier-land task: base command task with null unit /
-   * sim lanes plus a zeroed reservation payload. Both reflection construction
-   * entry points inline this body in the binary.
+   * sim lanes plus a zeroed reservation payload.
    */
   CUnitCarrierLand::CUnitCarrierLand()
     : CCommandTask()
@@ -81,12 +71,7 @@ namespace moho
   {}
 
   /**
-   * Address: 0x00606500 (FUN_00606500, ??0CUnitCarrierLand@Moho@@QAE@@Z)
-   *
-   * What it does:
-   * See the header. The binary inlines `Unit::SetFocusEntity`; the recovered
-   * form calls it, which performs the same rebind + `OnAssignedFocusEntity`
-   * dispatch + sync-dirty flag.
+   * See the header.
    */
   CUnitCarrierLand::CUnitCarrierLand(
     CCommandTask* const parentTask,
@@ -111,9 +96,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006067A0 (FUN_006067A0, ?TaskTick@CUnitCarrierLand@Moho@@UAE?AW4ETaskStatus@2@XZ)
-   *
-   * What it does:
    * See the header; the per-state behaviour is documented inline.
    */
   int CUnitCarrierLand::Execute()

@@ -1,9 +1,9 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// Engine addition (issue #480): what a tap of the touch scheme Griff uses (src/moho/ui/GriffTap.h): the rail's buttons
-// by what the tap turned out to be, FAF's reach for a unit beside it as the console's text, what the cross puts away,
-// where a drag on FAF's UI presses nothing and how a rest's ring shows what its drag gives, and when the pointer leaves
-// while Griff's Distribute orders holds the cursor.
+// Added in our engine implementation (issue #480): what a tap of the touch scheme Griff uses (src/moho/ui/GriffTap.h):
+// the rail's buttons by what the tap turned out to be, FAF's reach for a unit beside it as the console's text, what the
+// cross puts away, where a drag on FAF's UI presses nothing and how a rest's ring shows what its drag gives, and when
+// the pointer leaves while Griff's Distribute orders holds the cursor.
 
 #include <cstdlib>
 #include <string>

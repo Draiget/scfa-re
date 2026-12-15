@@ -10,9 +10,6 @@ namespace moho
   struct SDesyncInfo
   {
     /**
-     * Address: 0x00743120 (FUN_00743120, Moho::SDesyncInfo::SDesyncInfo)
-     *
-     * What it does:
      * Initializes one desync entry from beat/army metadata and both checksum
      * digest payloads.
      */

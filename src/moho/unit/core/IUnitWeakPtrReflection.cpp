@@ -62,9 +62,6 @@ namespace
     return cached;
   }
 
-  /**
-   * Address: 0x00BF5D40 (FUN_00BF5D40, atexit destructor of the FastVectorWeakPtrIUnitType object)
-   */
   [[nodiscard]] FastVectorWeakPtrIUnitType* AcquireFastVectorWeakPtrIUnitType()
   {
     static FastVectorWeakPtrIUnitType sInstance;
@@ -121,9 +118,6 @@ namespace
   SCFA_LAYOUT_ASSERT(sizeof(BoundThiscallInvoker) == 0x08, "BoundThiscallInvoker size must be 0x08");
 
   /**
-   * Address: 0x00541900 (FUN_00541900, FA), 0x1012F280 (MohoEngine)
-   *
-   * What it does:
    * Loads tracked pointer payload and assigns the weak pointer from the upcast IUnit object.
    */
   void LoadWeakPtrIUnit(
@@ -164,9 +158,6 @@ namespace
   }
 
   /**
-   * Address: 0x00541930 (FUN_00541930, FA), 0x1012F2B0 (MohoEngine)
-   *
-   * What it does:
    * Converts the weak pointer payload into `RRef` and writes it as an unowned raw pointer.
    */
   void SaveWeakPtrIUnit(
@@ -185,14 +176,8 @@ namespace
   }
 
   /**
-   * Address: 0x0056DD80 (FUN_0056DD80, FA), 0x1015C0F0 (MohoEngine)
-   *
-   * What it does:
-   * Reads the element count, resizes the `fastvector<WeakPtr<IUnit>>` to it
-   * with empty weak pointers (`resize`, 0x0056D1D0), then reads every element
-   * through the archive as a `WeakPtr<IUnit>` owned by `ownerRef`
-   * (`ReadArchive::Read`, 0x00953DA0) -- not by calling the element type's
-   * load callback directly.
+   * Reads the element count, resizes the `fastvector<WeakPtr<IUnit>>` to it with empty weak pointers (`resize`), then
+   * reads every element through the archive as a `WeakPtr<IUnit>` owned by `ownerRef` (`ReadArchive::Read`).
    */
   void LoadFastVectorWeakPtrIUnit(
     gpg::ReadArchive* archive,
@@ -212,11 +197,8 @@ namespace
   }
 
   /**
-   * Address: 0x0056DE50 (FUN_0056DE50, FA), 0x1015C1C0 (MohoEngine)
-   *
-   * What it does:
    * Writes the element count, then every element through the archive
-   * (`WriteArchive::Write`, 0x00953CA0) owned by `ownerRef`.
+   * (`WriteArchive::Write`) owned by `ownerRef`.
    */
   void SaveFastVectorWeakPtrIUnit(
     gpg::WriteArchive* archive,
@@ -238,10 +220,6 @@ namespace
 } // namespace
 
 /**
- * Address: 0x00541600 (FUN_00541600, Moho::RWeakPtrType_IUnit::GetName)
- * Address: 0x00BF3E80 (FUN_00BF3E80, atexit destructor of GetName's cached name)
- *
- * What it does:
  * Builds lexical type name `"WeakPtr<%s>"` once from the reflected IUnit
  * pointee type and returns it.
  */
@@ -252,9 +230,6 @@ const char* moho::RWeakPtrType<moho::IUnit>::GetName() const
 }
 
 /**
- * Address: 0x005416C0 (FUN_005416C0, Moho::RWeakPtrType_IUnit::GetLexical)
- *
- * What it does:
  * Returns `"NULL"` for empty weak pointers, otherwise wraps pointee lexical
  * text inside square brackets.
  */
@@ -296,9 +271,6 @@ void moho::RWeakPtrType<moho::IUnit>::Init()
 }
 
 /**
- * Address: 0x005418A0 (FUN_005418A0, Moho::RWeakPtrType_IUnit::SubscriptIndex)
- *
- * What it does:
  * Asserts `index == 0` and returns the pointed `IUnit` as a reflected `RRef`.
  */
 gpg::RRef moho::RWeakPtrType<moho::IUnit>::SubscriptIndex(
@@ -328,10 +300,6 @@ size_t moho::RWeakPtrType<moho::IUnit>::GetCount(
 gpg::RFastVectorType<moho::WeakPtr<moho::IUnit>>::~RFastVectorType() = default;
 
 /**
- * Address: 0x0056BDF0 (FUN_0056BDF0, gpg::RFastVectorType_WeakPtr_IUnit::GetName)
- * Address: 0x00BF5B60 (FUN_00BF5B60, atexit destructor of GetName's cached name)
- *
- * What it does:
  * Builds lexical type name `"fastvector<%s>"` once from the reflected
  * `WeakPtr<IUnit>` element type and returns it.
  */
@@ -342,9 +310,6 @@ const char* gpg::RFastVectorType<moho::WeakPtr<moho::IUnit>>::GetName() const
 }
 
 /**
- * Address: 0x0056BEB0 (FUN_0056BEB0, gpg::RFastVectorType_WeakPtr_IUnit::GetLexical)
- *
- * What it does:
  * Formats vector lexical text and appends the runtime weak-pointer element count.
  */
 fa::string gpg::RFastVectorType<moho::WeakPtr<moho::IUnit>>::GetLexical(
@@ -404,12 +369,8 @@ size_t gpg::RFastVectorType<moho::WeakPtr<moho::IUnit>>::GetCount(
 }
 
 /**
- * Address: 0x0056BF60 (FUN_0056BF60, gpg::RFastVectorType_WeakPtr_IUnit::SetCount)
- *
- * What it does:
  * Resizes the reflected `fastvector<WeakPtr<IUnit>>` to `count`, filling with
- * an empty `WeakPtr<IUnit>` built on the stack (0x0056BF79..0x0056BF9D) and
- * released after the `resize` (0x0056D1D0).
+ * an empty `WeakPtr<IUnit>` built on the stack and released after the `resize`.
  */
 void gpg::RFastVectorType<moho::WeakPtr<moho::IUnit>>::SetCount(
   void* obj,
@@ -422,10 +383,6 @@ void gpg::RFastVectorType<moho::WeakPtr<moho::IUnit>>::SetCount(
 }
 
 /**
- * Address: 0x00541400 (FUN_00541400, preregister_IUnitTypeInfoStartup)
- * Address: 0x00BF3E20 (FUN_00BF3E20, atexit destructor of the IUnitTypeInfo object)
- *
- * What it does:
  * Constructs/preregisters RTTI metadata for `IUnit`.
  */
 gpg::RType* moho::preregister_IUnitTypeInfoStartup()
@@ -436,10 +393,6 @@ gpg::RType* moho::preregister_IUnitTypeInfoStartup()
 }
 
 /**
- * Address: 0x00541B40 (FUN_00541B40, preregister_WeakPtrIUnitTypeStartup)
- * Address: 0x00BF3EB0 (FUN_00BF3EB0, atexit destructor of the WeakPtrIUnitType object)
- *
- * What it does:
  * Constructs/preregisters RTTI metadata for `WeakPtr<IUnit>`.
  */
 gpg::RType* moho::preregister_WeakPtrIUnitTypeStartup()
@@ -450,9 +403,6 @@ gpg::RType* moho::preregister_WeakPtrIUnitTypeStartup()
 }
 
 /**
- * Address: 0x00571B90 (FUN_00571B90, preregister_FastVectorWeakPtrIUnitTypeStartup)
- *
- * What it does:
  * Constructs/preregisters RTTI metadata for
  * `gpg::fastvector<moho::WeakPtr<moho::IUnit>>`.
  */

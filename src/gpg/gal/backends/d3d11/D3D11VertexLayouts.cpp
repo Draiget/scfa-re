@@ -159,13 +159,14 @@ namespace gpg::gal::d3d11
       {"TEXCOORD", 7U, DXGI_FORMAT_R32_FLOAT, 2U, 64U, D3D11_INPUT_PER_INSTANCE_DATA, 1U},
     };
 
-    // Formats 17 and 18 follow the D3D9 backend's declarations, which is the
-    // numbering the engine uses: GPG's D3D10 table has no format 17 (D3D9's
-    // particle-trail layout with TEXCOORD0 in the geometry stream), so from 17
-    // on its entries sit one code lower than the engine's. kD3D10Format17..21
+    // Formats 17 and 18 follow the D3D9 backend's declarations, so from 17 on
+    // its entries sit one code lower than the engine's. kD3D10Format17..21
     // below are D3D10's 17..21, used here as 18 (adjusted to D3D9's TEXCOORD0
     // FLOAT1) and 19..22.
-    /** Engine addition: `PackedHardwareVertex` in stream 0, format 14's instance record in stream 1. */
+    /**
+     * Added in our engine implementation: `PackedHardwareVertex` in stream 0, format 14's instance
+     * record in stream 1.
+     */
     constexpr D3D11_INPUT_ELEMENT_DESC kEngineFormatPackedMesh[17] = {
       {"POSITION", 0U, DXGI_FORMAT_R32G32B32_FLOAT, 0U, 0U, D3D11_INPUT_PER_VERTEX_DATA, 0U},
       {"NORMAL", 0U, DXGI_FORMAT_R8G8B8A8_SNORM, 0U, 12U, D3D11_INPUT_PER_VERTEX_DATA, 0U},
@@ -186,7 +187,10 @@ namespace gpg::gal::d3d11
       {"TEXCOORD", 7U, DXGI_FORMAT_R32_FLOAT, 1U, 72U, D3D11_INPUT_PER_INSTANCE_DATA, 1U},
     };
 
-    /** Engine addition: `PackedWideUvHardwareVertex` in stream 0, format 14's instance record in stream 1. */
+    /**
+     * Added in our engine implementation: `PackedWideUvHardwareVertex` in stream 0, format 14's instance
+     * record in stream 1.
+     */
     constexpr D3D11_INPUT_ELEMENT_DESC kEngineFormatPackedWideUvMesh[17] = {
       {"POSITION", 0U, DXGI_FORMAT_R32G32B32_FLOAT, 0U, 0U, D3D11_INPUT_PER_VERTEX_DATA, 0U},
       {"NORMAL", 0U, DXGI_FORMAT_R8G8B8A8_SNORM, 0U, 12U, D3D11_INPUT_PER_VERTEX_DATA, 0U},

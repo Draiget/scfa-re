@@ -1,7 +1,8 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// Engine addition (in-game launcher plan, WP2): platform::process on POSIX (src/platform/Process.h): posix_spawn
-// with both outputs through pipes, in a process group of its own, so a timeout ends the program and what it started.
+// Added in our engine implementation (in-game launcher plan, WP2): platform::process on POSIX
+// (src/platform/Process.h): posix_spawn with both outputs through pipes, in a process group of its own, so a timeout
+// ends the program and what it started.
 
 #include "platform/Process.h"
 #include "platform/PlatformDefines.h"

@@ -7,9 +7,6 @@
 namespace moho
 {
   /**
-   * Address: 0x00770E90 (FUN_00770E90)
-   *
-   * What it does:
    * Runtime trail effect scalar parameter lanes.
    */
   enum ETrailParam : std::int32_t

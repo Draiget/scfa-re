@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// FAF addition, not in the shipped binary.
+// Added in our engine implementation.
 //
 // The Direct3D 11 gal backend. It follows the D3D10 backend (DeviceD3D10)
 // slot by slot - the same effect dialect (d3d10states.compat, technique10,
@@ -263,9 +263,8 @@ namespace gpg::gal
     );
 
     /**
-     * Compiles one effect as fx_4_0 (the D3D10 dialect) and loads it into
-     * Effects 11. The compiled blob is cached beside the D3D9 cache file,
-     * keyed by a hash of the source, the macros and the compiler settings.
+     * Compiles one effect as fx_4_0 (the D3D10 dialect) and loads it into Effects 11. The compiled blob is cached
+     * beside the D3D9 cache file, keyed by a hash of the source, the macros and the compiler settings.
      */
     Microsoft::WRL::ComPtr<ID3DX11Effect> CompileEffect(
       const char* source,

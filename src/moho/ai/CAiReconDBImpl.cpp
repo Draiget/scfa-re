@@ -77,11 +77,11 @@ namespace
   }
 
   /**
-   * Engine addition (`sim_ReconBlipIndex`): for each recon DB, source entity id -> the blip
-   * `ReconGetBlip` returns (the first map entry with that id), so the lookup is one hash probe
-   * instead of a tree walk. Built on first use and kept current by every change to `mBlipMap`
-   * (each insert and erase refreshes its id; a clear, construction, destruction or load drops the
-   * index). Every change and lookup happens on the sim thread.
+   * Added in our engine implementation (`sim_ReconBlipIndex`): for each recon DB, source entity
+   * id -> the blip `ReconGetBlip` returns (the first map entry with that id), so the lookup is
+   * one hash probe instead of a tree walk. Built on first use and kept current by every change to
+   * `mBlipMap` (each insert and erase refreshes its id; a clear, construction, destruction or
+   * load drops the index). Every change and lookup happens on the sim thread.
    */
   struct ReconBlipIndex
   {
@@ -117,8 +117,8 @@ namespace
     RefreshReconBlipIndex(owner, sourceEntityId);
   }
 
-  // 0x005C05D5..0x005C0602: four `comiss`/`ja` rejections, so a coordinate
-  // that compares unordered (NaN) counts as inside.
+  // Four `comiss`/`ja` rejections, so a coordinate that compares unordered
+  // (NaN) counts as inside.
   [[nodiscard]] bool IsInsideRectXZ(
     const moho::Rect2<int>& rect,
     const moho::math::Vector3f& pos
@@ -242,19 +242,8 @@ namespace
   }
 
   /**
-   * "Does the blip's own army count the viewer as an ally?"
-   *
-   * The direction matters and it is the opposite of `IsAlliedOrSameArmy`.
-   * `ReconTick` loads the VIEWER's army index and tests it against the BLIP
-   * army's ally set (0x005C0CC0 `mov ecx,[esi+30h]` / `mov eax,[ecx+8]` ->
-   * viewer army index; 0x005C0CCB `mov ecx,[edi+14Ch]` -> blip->ArmyRef; then
-   * the set is read out of THAT army at `[ecx+0E8h]` / `[ecx+0F0h]` /
-   * `[ecx+0F4h]`). `ReconCanDetect` at 0x005C193C asks the question the other
-   * way round, which is why both forms exist in this file -- with asymmetric
-   * alliances they are genuinely different answers.
-   *
-   * An unfocused viewer (index -1) short-circuits to false at 0x005C0CC6
-   * `cmp eax,-1`, leaving the decision to the LOS probe beside this call.
+   * "Does the blip's own army count the viewer as an ally?" The direction matters and it is the opposite of
+   * `IsAlliedOrSameArmy`. `ReconTick` loads the VIEWER's army index and tests it against the BLIP army's ally set.
    */
   [[nodiscard]] bool BlipArmyTreatsViewerAsAlly(
     CAiReconDBImpl* const owner,
@@ -362,21 +351,8 @@ namespace
   }
 
   /**
-   * Address: 0x005C4CA0 (FUN_005C4CA0)
-   *
-   * What it does:
-   * Appends one pending-new-blip request into the temporary generation vector.
-   *
-   * DB-integrity fix: `pending` was previously typed `std::vector<SNewBlip>`,
-   * which does not match this binary -- `SNewBlip` is a 12-byte trivially-
-   * copyable POD (`Unit* sourceUnit; uint8_t fake; EReconFlags
-   * detectedFlags;`) and `push_back`'s growth-fill emission at this call
-   * site (`FUN_005CBC70`, a 3-dword-stride uninit_fill_n loop) matches
-   * `fa::vector<T>::push_back`'s shape exactly, not the real STL's.
-   * Retyped to `fa::vector<SNewBlip>` across this helper, `GenerateNewBlips`,
-   * and `UpdateBlips` (see their own citations) to match the binary; this
-   * caller now correctly reaches `legacy/containers/Vector.h`'s shared
-   * `push_back` template member.
+   * Appends one pending-new-blip request into the temporary generation vector. DB-integrity fix: `pending` was
+   * previously typed `std::vector<SNewBlip>`, which does not match this binary, not the real STL's.
    */
   void AppendPendingNewBlip(
     fa::vector<CAiReconDBImpl::SNewBlip>& pending,
@@ -446,7 +422,7 @@ namespace
 
 namespace moho
 {
-  /// Engine additions (each live; same recon either way):
+  /// Additions made in our engine implementation (each live; same recon either way):
   /// - sim_ReconProbeCellCache: a point probe builds each grid-size cell once (SReconPointProbe).
   /// - sim_ReconSkipSelfAlly: GetReconFlags/GetDetection skip this army's own DB in the ally loop.
   /// - sim_ReconBlipHandleAssign: RefreshBlip assigns mesh/pose handles from the fields directly.
@@ -462,7 +438,8 @@ namespace moho
     "Recon flag merges skip the army's own recon database on its second, ally-loop visit (same results).",
     &sim_ReconSkipSelfAlly
   );
-  /// Engine addition: ReconRefresh walks `mBblips`, the map's blips in map order, loading what it reads ahead of time.
+  /// Added in our engine implementation: ReconRefresh walks `mBblips`, the map's blips in map order, loading what it
+  /// reads ahead of time.
   bool sim_ReconFlatWalk = true;
   TConVar<bool> gTConVar_sim_ReconFlatWalk(
     "sim_ReconFlatWalk",
@@ -486,10 +463,10 @@ namespace moho
   );
   std::uint32_t gReconSkipGeneration = 1u;
 
-  /// Engine addition: the game client reads one army's recon records, the focus army's (`ReconBlip::SyncInterface`),
-  /// so only those keep their units' pose handles. Every other army's record takes a pose handle only for the poses
-  /// every build holds (11 bones, `POSE_HoldClientHandles`), whose frees decide later blocks; the others' handles would
-  /// only be counted up and down each step for a record nobody reads.
+  /// Added in our engine implementation: the game client reads one army's recon records, the focus army's
+  /// (`ReconBlip::SyncInterface`), so only those keep their units' pose handles. Every other army's record takes a
+  /// pose handle only for the poses every build holds (11 bones, `POSE_HoldClientHandles`), whose frees decide later
+  /// blocks; the others' handles would only be counted up and down each step for a record nobody reads.
   bool sim_ReconPosesFocusOnly = true;
   TConVar<bool> gTConVar_sim_ReconPosesFocusOnly(
     "sim_ReconPosesFocusOnly",
@@ -498,8 +475,9 @@ namespace moho
     &sim_ReconPosesFocusOnly
   );
 
-  /// Engine addition: ReconTick's unit walk and the blip map are both in source-id order, so one cursor that moves
-  /// forward through the map finds every unit's blips, instead of one tree descent per unit and army.
+  /// Added in our engine implementation: ReconTick's unit walk and the blip map are both in source-id order, so
+  /// one cursor that moves forward through the map finds every unit's blips, instead of one tree descent per unit
+  /// and army.
   bool sim_ReconMergeWalk = true;
   TConVar<bool> gTConVar_sim_ReconMergeWalk(
     "sim_ReconMergeWalk",
@@ -540,15 +518,11 @@ namespace moho
   );
 
   /**
-   * One `GetReconFlags` point probe: the probed entity and position, plus the
-   * values the binary re-derives from them alone in every per-army
-   * `GetNewReconFor` call and again in `ApplyReconCounters`.
+   * One `GetReconFlags` point probe: the probed entity and position.
    *
    * Every member is a pure function of `(entity, pos)` (`IsUnit` and
    * `IsReconBlip` return `this` or null, the layer is a field read, and
-   * `GridPos` is arithmetic on `pos`), and nothing a probe runs mutates
-   * either, so computing each once per `GetReconFlags` call gives the binary's
-   * results exactly.
+   * `GridPos` is arithmetic on `pos`), and nothing a probe runs mutates either.
    */
   struct SReconPointProbe
   {
@@ -559,8 +533,8 @@ namespace moho
       : mPos(pos)
       , mUnit(entity ? entity->IsUnit() : nullptr)
     {
-      // 0x005CB360: a unit's layer, else a recon blip's, decides whether sonar
-      // may see the probe above the water line.
+      // A unit's layer, else a recon blip's, decides whether sonar may see the
+      // probe above the water line.
       ReconBlip* const blip = (entity && !mUnit) ? entity->IsReconBlip() : nullptr;
       if (mUnit) {
         mUsesWaterSenseLane = UsesWaterSenseLane(mUnit->mVarDat.mLayerMask);
@@ -570,20 +544,8 @@ namespace moho
     }
 
     /**
-     * Point visibility against one intel grid.
-     *
-     * Both point-recon lanes reach the grid through
-     * `?IsVisible@CIntelGrid@Moho@@QBE_NABV?$Vector3@M@Wm3@@@Z` (0x005BE1C0) --
-     * the `Vec3f` overload -- at every one of their seven call sites:
-     * `GetNewReconFor` at 0x005CB3B6, 0x005CB40B, 0x005CB42C and 0x005CB446,
-     * and `ApplyReconCounters` at 0x005CB4A2, 0x005CB4B7 and 0x005CB4D6. That
-     * overload builds `GridPos(pos, mGridSize)` and tests exactly one cell.
-     *
-     * A probe meets up to a dozen grids but only two cell sizes (vision 2,
-     * everything else 4), and `GridPos` depends on nothing but the position
-     * and the size -- every grid's cell (0,0) sits at the world origin -- so
-     * the cell is built once per size with the same `GridPos` constructor and
-     * reused; the bounds test stays per grid.
+     * Point visibility against one intel grid. That overload builds `GridPos(pos, mGridSize)` and tests exactly one
+     * cell.
      */
     [[nodiscard]] bool IsVisibleIn(
       const CIntelGrid* const grid
@@ -594,7 +556,7 @@ namespace moho
       }
 
       if (!sim_ReconProbeCellCache) {
-        return grid->IsVisible(mPos); // the binary's per-grid Vec3f test
+        return grid->IsVisible(mPos);
       }
 
       const std::uint32_t gridSize = grid->mGridSize;
@@ -631,9 +593,6 @@ gpg::RType* SReconKey::sType = nullptr;
 gpg::RType* CAiReconDBImpl::sType = nullptr;
 
 /**
- * Address: 0x005C0290 (FUN_005C0290, ??0CAiReconDBImpl@Moho@@QAE@XZ)
- *
- * What it does:
  * Builds an empty recon DB instance with no owning army and all recon grids
  * released.
  */
@@ -642,12 +601,7 @@ CAiReconDBImpl::CAiReconDBImpl()
 {}
 
 /**
- * Address: 0x005BFF90 (FUN_005BFF90, ??0CAiReconDBImpl@Moho@@QAE@PAVSimArmy@1@_N1@Z)
- *
- * Address: 0x005C91F0 (FUN_005C91F0, ??4shared_ptr_CIntelGrid@boost@@QAE@@Z) --
- * boost::shared_ptr<CIntelGrid>::operator=, the emission invoked via
- * shared_ptr::reset(MakeGrid(...)) at all 8 grid-assignment call sites below
- * (e.g. 0x005C00D7).
+ * boost::shared_ptr<CIntelGrid>::operator=.
  */
 CAiReconDBImpl::CAiReconDBImpl(
   SimArmy* const army,
@@ -702,13 +656,9 @@ CAiReconDBImpl::CAiReconDBImpl(
   }
 }
 
-/**
- * Address: 0x005C2300 (FUN_005C2300, scalar deleting thunk)
- * Address: 0x005C23F0 (FUN_005C23F0, full destructor body)
- */
 CAiReconDBImpl::~CAiReconDBImpl()
 {
-  RECON_DropBlipIndex(this); // engine addition, sim_ReconBlipIndex
+  RECON_DropBlipIndex(this); // Added in our engine implementation, sim_ReconBlipIndex
   mBblips.clear();
   mTempBlips.clear();
 
@@ -729,15 +679,12 @@ CAiReconDBImpl::~CAiReconDBImpl()
 }
 
 /**
- * Address: 0x005C0370 (FUN_005C0370, Moho::CAiReconDBImpl::Flush)
- *
- * What it does:
  * Clears per-army recon state for orphan and mapped blips, emits intel-loss
  * notifications, destroys no-longer-used blips, then resets map/list storage.
  */
 void CAiReconDBImpl::Flush()
 {
-  ++gReconMapOutsideErases; // engine addition, sim_ReconMergeWalk
+  ++gReconMapOutsideErases; // Added in our engine implementation, sim_ReconMergeWalk
   for (ReconBlip* const blip : mTempBlips) {
     if (!blip) {
       continue;
@@ -757,13 +704,10 @@ void CAiReconDBImpl::Flush()
   }
 
   mBlipMap.clear();
-  RECON_DropBlipIndex(this); // engine addition, sim_ReconBlipIndex
+  RECON_DropBlipIndex(this); // Added in our engine implementation, sim_ReconBlipIndex
   mBblips.clear();
 }
 
-/**
- * Address: 0x005C0C40 (FUN_005C0C40)
- */
 void CAiReconDBImpl::ReconTick(
   const int dTicks
 )
@@ -773,9 +717,8 @@ void CAiReconDBImpl::ReconTick(
     return;
   }
 
-  // 0x005C0C40 opens on the Logf and goes straight into the orphan loop at
-  // 0x005C0CA5. There is no map re-seed here; seeding belongs to the two entry
-  // points that can be reached with an empty map, not to the per-tick path.
+  // There is no map re-seed here; seeding belongs to the two entry points that
+  // can be reached with an empty map, not to the per-tick path.
   mSim->Logf(
     "ReconTick for army %d: %s [%s]\n",
     mArmy->mConstDat.mArmyIndex,
@@ -788,11 +731,11 @@ void CAiReconDBImpl::ReconTick(
     const bool shouldDelete = BlipArmyTreatsViewerAsAlly(this, blip) ||
       (ReconCanDetectEntity(this, static_cast<Entity*>(blip), BlipProbePosition(blip), RECON_LOSNow) != RECON_None);
     if (shouldDelete) {
-      // 0x005C0D39-0x005C0D74: the orphan teardown logs the confirmation and
-      // feeds the sim checksum -- tag 2, then the blip id, four bytes each, the
-      // same shape UpdateBlip uses with tag 4. Both writes were missing, so
-      // every orphan retirement left this client's checksum one pair of words
-      // behind a client that ran the real code: a desync, not a cosmetic gap.
+      // The orphan teardown logs the confirmation and feeds the sim checksum --
+      // tag 2, then the blip id, four bytes each, the same shape UpdateBlip
+      // uses with tag 4. Both writes were missing, so every orphan retirement
+      // left this client's checksum one pair of words behind a client that ran
+      // the real code: a desync, not a cosmetic gap.
       const std::uint32_t blipId = static_cast<std::uint32_t>(blip->id_);
       mSim->Logf("  orphan 0x%08x confirmed dead\n", blipId);
       std::uint32_t checksumTag = 2u;
@@ -802,20 +745,19 @@ void CAiReconDBImpl::ReconTick(
 
       it = mTempBlips.erase(it);
 
-      // 0x005C0D9F. The blip also owns an influence-map entry; leaving it
-      // behind keeps a dead blip contributing threat to the AI's grid forever.
+      // The blip also owns an influence-map entry; leaving it behind keeps a
+      // dead blip contributing threat to the AI's grid forever.
       if (mIMap) {
         mIMap->RemoveEntry(blipId);
       }
 
       ClearPerArmyRecon(this, blip, true);
-      // 0x005C0E15. Clearing the per-army record is only half the teardown --
-      // the blip is an Entity, and this army was holding it alive. Without the
-      // release it stays in `sourceUnit->mReconBlips`, where `FindOrCreateBlip`
-      // (0x005C0930) finds it again on a later tick, sets `mNeedsFlush` back to
-      // 1 and republishes it. `ReconBlip::UpdateVisibility` (0x005BEE40) gates
-      // sim visibility on exactly that byte, so a blip nothing destroys is a
-      // ghost that keeps coming back.
+      // Clearing the per-army record is only half the teardown -- the blip is
+      // an Entity, and this army was holding it alive. Without the release it
+      // stays in `sourceUnit->mReconBlips`, where `FindOrCreateBlip` finds it
+      // again on a later tick, sets `mNeedsFlush` back to 1 and republishes it.
+      // `ReconBlip::UpdateVisibility` gates sim visibility on exactly that
+      // byte, so a blip nothing destroys is a ghost that keeps coming back.
       blip->DestroyIfUnused();
     } else {
       ++it;
@@ -831,22 +773,18 @@ void CAiReconDBImpl::ReconTick(
       continue;
     }
 
-    // 0x005C0E54-0x005C0E7C decodes the source from the MAP KEY's weak pointer
-    // and nothing else: a null pointer goes straight to the dead-source arm.
     // Falling back to `blip->GetSourceUnit()` here used to resurrect a source
     // the weak pointer had already given up on, so the entry never left the map
     // and its recon record never cleared -- a blip stranded visible forever.
     Entity* const source = node->first.sourceEntity.GetObjectPtr();
 
     if (!source || source->DestroyQueuedFlag != 0u) {
-      // 0x005C0E8C..0x005C0E96: the dead entry leaves the map (0x005C4580)
-      // before any intel event or blip teardown below runs.
+      // The dead entry leaves the map before any intel event or blip teardown
+      // below runs.
       EraseReconBlipNode(this, node);
 
-      // 0x005C0E9B `cmp byte ptr [edi+278h], 0` -- `mDeleteWhenStale`, which the
-      // constructor sets to `sourceUnit->IsMobile()` (ReconBlip.cpp:1071). So a
-      // MOBILE source drops its blip outright, and a STRUCTURE keeps it as a
-      // RECON_MaybeDead ghost until the viewer can prove the spot is empty.
+      // So a MOBILE source drops its blip outright, and a STRUCTURE keeps it as
+      // a RECON_MaybeDead ghost until the viewer can prove the spot is empty.
       //
       // This tested `IsFakeBlip` (+0x294, `mUnitConstDat.mFake`) instead, which
       // is a different field with an unrelated meaning: dead structures lost the
@@ -854,19 +792,18 @@ void CAiReconDBImpl::ReconTick(
       // decoy ghosts that nothing would ever clear.
       if (blip->mDeleteWhenStale != 0u) {
         ClearPerArmyRecon(this, blip, true);
-        blip->DestroyIfUnused(); // 0x005C0F14
+        blip->DestroyIfUnused();
       } else {
         const bool shouldDeleteFake = BlipArmyTreatsViewerAsAlly(this, blip) ||
           (ReconCanDetectEntity(this, static_cast<Entity*>(blip), BlipProbePosition(blip), RECON_LOSNow) != RECON_None);
         if (shouldDeleteFake) {
-          // 0x005C0F8A. Same influence-map release as the orphan arm. The
-          // stale-mobile arm below deliberately has none -- the binary does not
-          // call it there either.
+          // Same influence-map release as the orphan arm. The stale-mobile arm
+          // below deliberately has none.
           if (mIMap) {
             mIMap->RemoveEntry(static_cast<std::uint32_t>(blip->id_));
           }
           ClearPerArmyRecon(this, blip, true);
-          blip->DestroyIfUnused(); // 0x005C0FBA
+          blip->DestroyIfUnused();
         } else {
           SPerArmyReconInfo* const recon = GetPerArmyReconSlot(blip, mArmy->mConstDat.mArmyIndex);
           if (recon) {
@@ -874,8 +811,7 @@ void CAiReconDBImpl::ReconTick(
               mArmy->mConstDat.mArmyIndex, recon->mReconFlags | static_cast<std::uint32_t>(RECON_MaybeDead)
             );
           }
-          // 0x005C0FD9..0x005C101E: a plain `push_back` onto the orphan list --
-          // no membership scan.
+          // A plain `push_back` onto the orphan list -- no membership scan.
           mTempBlips.push_back(blip);
         }
       }
@@ -918,11 +854,11 @@ void CAiReconDBImpl::ReconTick(
     return {first, mergeCursor};
   };
   if (mSim->mEntityDB) {
-    // 0x005C104C: `CUnitIterAllArmies(Sim*)` walks only the unit-family prefix
-    // of `mAllUnits`, in id order; blips, projectiles and props never enter.
-    // Engine change (sim_ReconUnitFlatWalk): the units come from EntityDB's flat id-ordered list instead of a walk of
-    // the tree, one node per unit; the walk stops at the first entry without a unit, as the tree walk's `mCur !=
-    // nullptr` does, and visits units added behind the current one, as the tree walk does.
+    // `CUnitIterAllArmies(Sim*)` walks only the unit-family prefix of `mAllUnits`, in id order; blips, projectiles
+    // and props never enter. Changed in our engine implementation (sim_ReconUnitFlatWalk): the units come from
+    // EntityDB's flat id-ordered list instead of a walk of the tree, one node per unit; the walk stops at the first
+    // entry without a unit, as the tree walk's `mCur != nullptr` does, and visits units added behind the current one,
+    // as the tree walk does.
     const auto visitUnit = [&](Unit* const unit) {
       if (unit->DestroyQueued()) {
         return;
@@ -930,12 +866,10 @@ void CAiReconDBImpl::ReconTick(
       if (!unit->BluePrint) {
         return;
       }
-      // 0x005C107B `cmp eax,[esi+30h]` / `je` -- a POINTER-identity test against
-      // this recon DB's own army, not an alliance test. Allied units do get
-      // blips: that is how you see an ally's army at all, and `ReconCanDetect`
-      // (0x005C18F0) hands allied entities their incoming flags back unchanged
-      // rather than re-deriving them from the grids. Skipping every ally here
-      // made an ally's units invisible.
+      // Allied units do get blips: that is how you see an ally's army at all,
+      // and `ReconCanDetect` hands allied entities their incoming flags back
+      // unchanged rather than re-deriving them from the grids. Skipping every
+      // ally here made an ally's units invisible.
       if (unit->ArmyRef == mArmy) {
         return;
       }
@@ -987,12 +921,12 @@ void CAiReconDBImpl::ReconTick(
       }
     }
   }
-  EndReconTickQueries(this); // engine addition, sim_ReconQueryCache
+  EndReconTickQueries(this); // Added in our engine implementation, sim_ReconQueryCache
 
   GenerateNewBlips(pendingNewBlips);
   RebuildBlipListFromMapAndOrphans(this);
 
-  // 0x005C137F: the per-army readout the `recon_debug` convar selects.
+  // The per-army readout the `recon_debug` convar selects.
   if (recon_debug == mArmy->mConstDat.mArmyIndex) {
     gpg::Logf(
       "BlipMap: %i, Orphans: %i, BlipList: %i",
@@ -1002,8 +936,8 @@ void CAiReconDBImpl::ReconTick(
     );
   }
 
-  // 0x005C13C6..0x005C1419: every recon tick feeds tag 3 into the sim checksum
-  // and traces the running digest, before the intel grids advance.
+  // Every recon tick feeds tag 3 into the sim checksum and traces the running
+  // digest, before the intel grids advance.
   const std::uint32_t reconTickChecksumTag = 3u;
   mSim->mContext.Update(&reconTickChecksumTag, sizeof(reconTickChecksumTag));
   if (mSim->IsSyncLogOn()) {
@@ -1042,13 +976,7 @@ namespace
     }
   }
 
-  /**
-   * Calls `visit(blip, sourceUnit)` in map order for each mapped blip whose source unit lives.
-   *
-   * Engine addition (sim_ReconFlatWalk): everything that changes the map (`ReconTick`, `Flush`,
-   * `ReconFlushBlipsInRect`) leaves `mBblips` as the map's blips in map order, then the orphans. When
-   * a blip in the map or among the orphans is null the sizes differ, and the walk stays on the tree.
-   */
+  /** Calls `visit(blip, sourceUnit)` in map order for each mapped blip whose source unit lives. */
   template <class TVisit>
   void ForEachMappedBlipWithSource(
     CAiReconDBImpl& db,
@@ -1084,14 +1012,6 @@ namespace
 } // namespace
 
 /**
- * Address: 0x005C14E0 (FUN_005C14E0)
- *
- * Moho::CAiReconDBImpl::ReconRefresh()
- *
- * IDA signature:
- * _DWORD *__thiscall Moho::CAiReconDBImpl::ReconRefresh(Moho::CAiReconDBImpl *this)
- *
- * What it does:
  * Iterates current recon blips and refreshes per-army cached recon fields
  * from each live source unit.
  */
@@ -1104,18 +1024,6 @@ void CAiReconDBImpl::ReconRefresh()
 }
 
 /**
- * Address: 0x005C07E0 (FUN_005C07E0, Moho::CAiReconDBImpl::CheckEvent)
- *
- * ReconBlip *, int, EReconFlags
- *
- * IDA signature:
- * void Moho::CAiReconDBImpl::CheckEvent(
- *   Moho::CAiReconDBImpl *this,
- *   Moho::ReconBlip *blip,
- *   Moho::EReconFlags newFlags,
- *   Moho::EReconFlags changedFlag);
- *
- * What it does:
  * Emits one `OnIntelChange` script event for a single changed recon lane.
  */
 void CAiReconDBImpl::CheckEvent(
@@ -1138,18 +1046,6 @@ void CAiReconDBImpl::CheckEvent(
 }
 
 /**
- * Address: 0x005C0890 (FUN_005C0890, Moho::CAiReconDBImpl::CheckIntelEvents)
- *
- * ReconBlip *, int, int
- *
- * IDA signature:
- * void __userpurge Moho::CAiReconDBImpl::CheckIntelEvents(
- *   Moho::CAiReconDBImpl *this,
- *   Moho::ReconBlip *blip,
- *   Moho::EReconFlags newFlags,
- *   Moho::EReconFlags oldFlags);
- *
- * What it does:
  * Diffs old/new recon masks and emits lane-specific intel-change callbacks.
  */
 void CAiReconDBImpl::CheckIntelEvents(
@@ -1178,14 +1074,8 @@ void CAiReconDBImpl::CheckIntelEvents(
 }
 
 /**
- * Address: 0x005C0A70 (FUN_005C0A70, Moho::CAiReconDBImpl::GenerateNewBlips)
- *
- * fa::vector<SNewBlip> const &
- *
- * What it does:
- * Materializes pending blips, updates per-army blip state, inserts them into
- * the recon blip map and the influence map, and fires `OnDetectedBy` on each
- * detected unit.
+ * Materializes pending blips, updates per-army blip state, inserts them into the recon blip map and the influence map,
+ * and fires `OnDetectedBy` on each detected unit.
  */
 void CAiReconDBImpl::GenerateNewBlips(
   const fa::vector<SNewBlip>& pending
@@ -1199,25 +1089,23 @@ void CAiReconDBImpl::GenerateNewBlips(
 
     UpdateBlip(blip, candidate.sourceUnit, static_cast<std::uint32_t>(candidate.detectedFlags));
     (void)mBlipMap.insert({MakeReconMapKey(candidate.sourceUnit), blip});
-    RefreshReconBlipIndex(this, GetSourceEntityId(candidate.sourceUnit)); // engine addition, sim_ReconBlipIndex
+    RefreshReconBlipIndex(
+      this, GetSourceEntityId(candidate.sourceUnit)
+    ); // Added in our engine implementation, sim_ReconBlipIndex
 
-    // 0x005C0BB3..0x005C0BD0: register the new blip in the army's influence
-    // map at its current position (`blip+0xAC`) with its blueprint (vslot 0x9C).
+    // Register the new blip in the army's influence map at its current position
+    // (`blip+0xAC`) with its blueprint (vslot 0x9C).
     if (mIMap) {
       mIMap->InsertEntry(static_cast<std::uint32_t>(blip->id_), blip->mVarDat.mCurTransform.pos_, blip->GetBlueprint());
     }
 
-    // 0x005C0BD5..0x005C0BF9: tell the detected unit which army spotted it
-    // (`RunScript_Int` 0x005C9480 with `mArmy->index + 1`).
+    // Tell the detected unit which army spotted it.
     if (Unit* const sourceUnit = candidate.sourceUnit; sourceUnit != nullptr) {
       sourceUnit->RunScriptInt("OnDetectedBy", mArmy->mConstDat.mArmyIndex + 1);
     }
   }
 }
 
-/**
- * Address: 0x005C0930 (FUN_005C0930)
- */
 ReconBlip* CAiReconDBImpl::FindOrCreateBlip(
   const SNewBlip& candidate
 )
@@ -1261,9 +1149,6 @@ ReconBlip* CAiReconDBImpl::FindOrCreateBlip(
   return created;
 }
 
-/**
- * Address: 0x005C1B90 (FUN_005C1B90)
- */
 namespace
 {
   /// Whether the unit's poses are kept for a client at all (`POSE_HoldClientHandles`).
@@ -1342,15 +1227,10 @@ void CAiReconDBImpl::RefreshBlip(
   blip->ClearReconSynced(armyIndex); // sim_ReconRefreshSkip: written outside the by-blip refresh
 
   if ((perArmy->mReconFlags & static_cast<std::uint32_t>(RECON_LOSNow)) != 0u) {
-    // 0x005C1BD5 `mov eax, [ebx+88h]` / `mov [edi+8], eax`: the source unit's
-    // mesh-blueprint lane (Entity +0x80 == SSTIEntityVariableData +0x08) into
-    // `SPerArmyReconInfo::mStiMesh` -- the same union slot this field names.
     perArmy->mMeshTypeClassId = sourceUnit->mVarDat.mMeshBlueprint;
 
-    // 0x005C1BE5 `Entity::GetMesh()` returns a retained
     // `shared_ptr<RScmResource>`; the snapshot takes its own owner on the
-    // control block (0x005C1BF2..0x005C1C1B) and the temporary is released at
-    // 0x005C1C2A.
+    // control block and the temporary is released.
     //
     // This capture was missing. `ReconBlip::SyncInterface` ships `mMesh` to the
     // client in the entity-update record, and
@@ -1363,13 +1243,13 @@ void CAiReconDBImpl::RefreshBlip(
     // `Entity::GetMesh`, `CAniActor::GetPriorPoseShared` and `GetPoseShared`
     // return copies of, with no by-value temporary in between. boost 1.34's
     // `shared_count::operator=` only touches reference counts when the control
-    // blocks differ, so a blip whose source still holds the same mesh and
-    // poses -- the common case, every tick, every army -- costs no interlocked
+    // blocks differ, so a blip whose source still holds the same mesh and poses
+    // -- the common case, every tick, every army -- costs no interlocked
     // operation. When they differ, the new block is retained and the old one
     // released inside the assignment exactly as before; the temporary's extra
     // retain/release pair could never free anything, because the source field
-    // keeps its own reference.
-    // Engine change (sim_ReconBlipHandleAssign); off, the binary's getter copies are assigned.
+    // keeps its own reference. Changed in our engine implementation
+    // (sim_ReconBlipHandleAssign); off.
     const bool assignFromFields = sim_ReconBlipHandleAssign;
     if (!POSE_KeepClientHandles()) {
       // No client reads it (`POSE_SetKeepClientHandles`).
@@ -1379,8 +1259,8 @@ void CAiReconDBImpl::RefreshBlip(
       perArmy->mMesh = sourceUnit->Entity::GetMesh();
     }
 
-    // 0x005C1C2F: an animated source unit reseats both pose lanes from its
-    // actor; one without an actor drops them instead (0x005C1C95/0x005C1CA0).
+    // An animated source unit reseats both pose lanes from its actor; one
+    // without an actor drops them instead.
     if (
       const CAniActor* const actor = sourceUnit->AniActor;
       actor != nullptr && !BlipHoldsPoses(*perArmy, *sourceUnit, armyIndex)
@@ -1412,9 +1292,8 @@ void CAiReconDBImpl::RefreshBlip(
 
 namespace
 {
-  /// True when `target = source` would leave `target` unchanged: the same pointer and the same
-  /// control block. boost 1.34's `operator<` ordered shared_ptrs by owner; std's orders by `get()`,
-  /// so the owner test is `owner_before`.
+  /// True when `target = source` would leave `target` unchanged: the same pointer and the same control block. boost
+  /// 1.34's `operator<` ordered shared_ptrs by owner; std's orders by `get()`, so the owner test is `owner_before`.
   template <class T>
   [[nodiscard]] bool SameHandle(
     const std::shared_ptr<T>& target,
@@ -1441,9 +1320,8 @@ namespace
     return !SameHandle(perArmy.mPriorPose, empty) || !SameHandle(perArmy.mPose, empty);
   }
 
-  /// `target = source`, with the displaced handle moved into `released` (empty on entry) rather
-  /// than released, unless `sourceKeepsOld`: then the source unit still owns it, so releasing it
-  /// here cannot free it.
+  /// `target = source`, with the displaced handle moved into `released` (empty on entry) rather than released, unless
+  /// `sourceKeepsOld`: then the source unit still owns it, so releasing it here cannot free it.
   template <class T>
   void ExchangeHandle(
     std::shared_ptr<T>& target,
@@ -1564,9 +1442,8 @@ namespace
     return pose != nullptr && pose->mBones.size() == CAniPoseBoneArray::kBinaryLaneBones;
   }
 
-  /// Whether army `armyIndex`'s record holds a pose handle, for the by-blip refresh only (it is the one reader of
-  /// this blip's records while it runs). sim_BlipPoseHint: a clear bit answers without reading the handles, which
-  /// sit on the record's second line; read empty, the bit is cleared.
+  /// Whether army `armyIndex`'s record holds a pose handle, for the by-blip refresh only (it is the one reader of this
+  /// blip's records while it runs). sim_BlipPoseHint: a clear bit answers without reading the handles.
   [[nodiscard]] bool RecordHoldsPose(
     ReconBlip& blip,
     const std::int32_t armyIndex,
@@ -1777,9 +1654,6 @@ void CAiReconDBImpl::ApplyRefreshFixups(
   }
 }
 
-/**
- * Address: 0x005C1CF0 (FUN_005C1CF0)
- */
 void CAiReconDBImpl::UpdateBlip(
   ReconBlip* const blip,
   Unit* const sourceUnit,
@@ -1859,8 +1733,8 @@ void CAiReconDBImpl::UpdateBlip(
       const float maxFootprint = static_cast<float>(std::max(footprint.mSizeX, footprint.mSizeZ));
       STIMap* const map = sourceUnit->SimulationRef ? sourceUnit->SimulationRef->mMapData : nullptr;
       const bool useWholeMap = mArmy->UseWholeMap();
-      // 0x005C1EC3: `STIMap::IsWithin` (0x0062CA60) -- whole-map bounds are
-      // `width-1`/`height-1` with strict `<`, the playable rect is used alone.
+      // `STIMap::IsWithin` -- whole-map bounds are `width-1`/`height-1` with
+      // strict `<`, the playable rect is used alone.
       if (map && !map->IsWithin(blip->mVarDat.mCurTransform.pos_, maxFootprint, useWholeMap)) {
         markKnownFake = true;
       }
@@ -1891,21 +1765,8 @@ void CAiReconDBImpl::UpdateBlip(
 }
 
 /**
- * Address: 0x005C1F80 (FUN_005C1F80, Moho::CAiReconDBImpl::UpdateBlips)
- *
- * range-pair, Unit *, EReconFlags, fa::vector<SNewBlip> &
- *
- * IDA signature:
- * void __thiscall Moho::CAiReconDBImpl::UpdateBlips(
- *   Moho::CAiReconDBImpl *this,
- *   ... range-pair ...,
- *   Moho::Unit *unit,
- *   unsigned int detectFlags,
- *   std::vector<Moho::CAiReconDBImpl::SNewBlip> *);
- *
- * What it does:
- * Updates all map-owned blips for one source unit, prunes excess fake jammer
- * blips, and enqueues pending fake blips when jammer count increased.
+ * range-pair, Unit *, EReconFlags, fa::vector<SNewBlip> & Updates all map-owned blips for one source unit, prunes
+ * excess fake jammer blips, and enqueues pending fake blips when jammer count increased.
  */
 void CAiReconDBImpl::UpdateBlips(
   ReconBlipMap::iterator it,
@@ -1915,8 +1776,7 @@ void CAiReconDBImpl::UpdateBlips(
   fa::vector<CAiReconDBImpl::SNewBlip>& pending
 )
 {
-  // ReconTick hands over the range it already looked up; the binary never
-  // calls `equal_range` (0x005C49B0) in here.
+  // ReconTick hands over the range it already looked up.
   if (!sourceUnit || it == end) {
     return;
   }
@@ -1935,8 +1795,8 @@ void CAiReconDBImpl::UpdateBlips(
 
     if (IsFakeBlip(blip)) {
       if (refreshedFakeBlips >= requiredFakeBlips) {
-        // 0x005C2001: the surplus jammer entry leaves the map first; the intel
-        // events and blip teardown (0x005C2021..0x005C202E) follow.
+        // The surplus jammer entry leaves the map first; the intel events and
+        // blip teardown follow.
         EraseReconBlipNode(this, node);
         DeleteBlip(blip);
         continue;
@@ -1956,9 +1816,6 @@ void CAiReconDBImpl::UpdateBlips(
   }
 }
 
-/**
- * Address: 0x005C21F0 (FUN_005C21F0)
- */
 void CAiReconDBImpl::DeleteBlip(
   ReconBlip* const blip
 )
@@ -1981,27 +1838,15 @@ void CAiReconDBImpl::DeleteBlip(
 }
 
 /**
- * Address: 0x005C2230 (FUN_005C2230, Moho::CAiReconDBImpl::DeleteBlips)
- *
- * range-pair
- *
- * IDA signature:
- * void __thiscall Moho::CAiReconDBImpl::DeleteBlips(
- *   Moho::CAiReconDBImpl *this,
- *   ... range-pair ...);
- *
- * What it does:
- * Clears this army's recon state for all map blips from one source unit and
- * removes that source's range from the typed recon map.
+ * range-pair Clears this army's recon state for all map blips from one source unit and removes that source's range from
+ * the typed recon map.
  */
 void CAiReconDBImpl::DeleteBlips(
   const ReconBlipMap::iterator first,
   const ReconBlipMap::iterator last
 )
 {
-  // The range comes from ReconTick's lookup (0x005C2230 reads `[ecx]` and
-  // `[ecx+4]`). 0x005C2250..0x005C22D7 tears every blip in it down while the
-  // range is still mapped; only then does 0x005C22EC erase it at once.
+  // The range comes from ReconTick's lookup.
   for (auto it = first; it != last; ++it) {
     if (ReconBlip* const blip = it->second; blip != nullptr) {
       DeleteBlip(blip);
@@ -2016,19 +1861,6 @@ void CAiReconDBImpl::DeleteBlips(
 }
 
 /**
- * Address: 0x005CB360 (FUN_005CB360, Moho::CAiReconDBImpl::GetNewReconFor)
- *
- * Entity *, Wm3::Vector3<float> const &, EReconFlags, bool
- *
- * IDA signature:
- * Moho::EReconFlags __userpurge Moho::CAiReconDBImpl::GetNewReconFor@<eax>(
- *   Wm3::Vector3f *pos@<eax>,
- *   Moho::Entity *entity@<ecx>,
- *   Moho::CAiReconDBImpl *this,
- *   Moho::EReconFlags oldFlags,
- *   bool belowWater);
- *
- * What it does:
  * Computes one-army point recon senses (LOS/radar/sonar/omni) before
  * counter-intel suppression.
  */
@@ -2048,8 +1880,8 @@ EReconFlags CAiReconDBImpl::GetNewReconFor(
     }
   }
 
-  // The entity's `IsUnit`/`IsReconBlip` identity and layer were read once
-  // into the probe; the binary re-reads them here on every allied army.
+  // The entity's `IsUnit`/`IsReconBlip` identity and layer were read once into
+  // the probe.
   const bool sonarEligible = belowWater || probe.mUsesWaterSenseLane;
 
   if (sonarEligible && HasFlag(oldFlags, RECON_Sonar) && probe.IsVisibleIn(mSonarGrid.get())) {
@@ -2068,18 +1900,6 @@ EReconFlags CAiReconDBImpl::GetNewReconFor(
 }
 
 /**
- * Address: 0x005CB460 (FUN_005CB460, Moho::CAiReconDBImpl::ApplyReconCounters)
- *
- * Entity *, Wm3::Vector3<float> const &, EReconFlags
- *
- * IDA signature:
- * unsigned int __userpurge Moho::CAiReconDBImpl::ApplyReconCounters@<eax>(
- *   Wm3::Vector3f *pos@<eax>,
- *   Moho::Entity *entity@<ecx>,
- *   Moho::CAiReconDBImpl *this,
- *   Moho::EReconFlags flags);
- *
- * What it does:
  * Applies point counter-intel and stealth/counter-stealth suppression to
  * raw recon flags.
  */
@@ -2121,19 +1941,6 @@ EReconFlags CAiReconDBImpl::ApplyReconCounters(
 }
 
 /**
- * Address: 0x005C9600 (FUN_005C9600, Moho::CAiReconDBImpl::GetReconFlags)
- *
- * Entity *, Wm3::Vector3<float> const &, EReconFlags, bool
- *
- * IDA signature:
- * Moho::EReconFlags __userpurge Moho::CAiReconDBImpl::GetReconFlags@<eax>(
- *   Moho::CAiReconDBImpl *this@<ebx>,
- *   Moho::Entity *entity,
- *   Wm3::Vector3f *pos,
- *   Moho::EReconFlags oldFlags,
- *   bool belowWater);
- *
- * What it does:
  * Merges point recon senses from this army and allied recon DBs, then
  * applies point counter-intel filtering.
  */
@@ -2157,10 +1964,9 @@ EReconFlags CAiReconDBImpl::GetReconFlags(
       }
 
       CAiReconDBImpl* const allyReconDb = allyArmy->GetReconDB();
-      // Every army is in its own ally set, so the binary meets this recon DB
-      // a second time here. `GetNewReconFor` is a const read of grids and the
-      // probe (no state, RNG or script), and its result is OR-merged, so the
-      // repeat cannot change `combined`.
+      // Every army is in its own ally set. `GetNewReconFor` is a const read of
+      // grids and the probe (no state, RNG or script), and its result is
+      // OR-merged, so the repeat cannot change `combined`.
       if (!allyReconDb || (sim_ReconSkipSelfAlly && allyReconDb == this)) {
         continue;
       }
@@ -2177,18 +1983,6 @@ EReconFlags CAiReconDBImpl::GetReconFlags(
 }
 
 /**
- * Address: 0x005C9720 (FUN_005C9720, sub_5C9720)
- *
- * gpg::Rect2<int> const &, EReconFlags, bool
- *
- * IDA signature:
- * Moho::EReconFlags __stdcall sub_5C9720(
- *   Moho::CAiReconDBImpl *this,
- *   gpg::Rect2i *rect,
- *   Moho::EReconFlags oldFlags,
- *   bool underwater);
- *
- * What it does:
  * Merges rectangle recon detection across this army and allied recon DBs, then
  * applies rectangle counter-intel filtering.
  */
@@ -2228,18 +2022,6 @@ EReconFlags CAiReconDBImpl::GetReconFlagsForRect(
 }
 
 /**
- * Address: 0x005CB520 (FUN_005CB520, Moho::CAiReconDBImpl::GetDetection)
- *
- * gpg::Rect2<int> const &, EReconFlags, bool
- *
- * IDA signature:
- * int __userpurge Moho::CAiReconDBImpl::GetDetection@<eax>(
- *   Moho::CAiReconDBImpl *this@<edx>,
- *   gpg::Rect2i *rect@<ecx>,
- *   Moho::EReconFlags_8 oldFlags,
- *   bool isUnderwater@<al>);
- *
- * What it does:
  * Computes direct recon senses (LOS/radar/sonar/omni) for this army over one
  * world-space rectangle.
  */
@@ -2277,17 +2059,6 @@ EReconFlags CAiReconDBImpl::GetDetection(
 }
 
 /**
- * Address: 0x005CB600 (FUN_005CB600, Moho::CAiReconDBImpl::DoCounterDetection)
- *
- * gpg::Rect2<int> const &, EReconFlags
- *
- * IDA signature:
- * Moho::EReconFlags __userpurge Moho::CAiReconDBImpl::DoCounterDetection@<eax>(
- *   Moho::CAiReconDBImpl *this,
- *   gpg::Rect2i *rect@<ebx>,
- *   Moho::EReconFlags flags);
- *
- * What it does:
  * Clears recon senses suppressed by active counter-intel grids.
  */
 EReconFlags CAiReconDBImpl::DoCounterDetection(
@@ -2311,9 +2082,6 @@ EReconFlags CAiReconDBImpl::DoCounterDetection(
   return flags;
 }
 
-/**
- * Address: 0x005C18A0 (FUN_005C18A0, Moho::CAiReconDBImpl::ReconCanDetect)
- */
 EReconFlags CAiReconDBImpl::ReconCanDetect(
   const moho::Rect2<int>& rect,
   const float y,
@@ -2321,7 +2089,8 @@ EReconFlags CAiReconDBImpl::ReconCanDetect(
 ) const
 {
   const EReconFlags senseMask = static_cast<EReconFlags>(oldFlags);
-  // Engine addition (water bodies): the level at the rectangle's centre.
+  // Added in our engine implementation (water bodies): the level at the
+  // rectangle's centre.
   const float waterElevation = mMapData
     ? mMapData->GetWaterElevationAt(
         static_cast<float>(rect.x0 + rect.x1) * 0.5f, static_cast<float>(rect.z0 + rect.z1) * 0.5f
@@ -2332,18 +2101,6 @@ EReconFlags CAiReconDBImpl::ReconCanDetect(
 }
 
 /**
- * Address: 0x005C18F0 (FUN_005C18F0, Moho::CAiReconDBImpl::ReconCanDetect)
- *
- * Entity *, Wm3::Vector3<float> const &, EReconFlags
- *
- * IDA signature:
- * unsigned int __userpurge Moho::CAiReconDBImpl::ReconCanDetect@<eax>(
- *   Moho::Entity *ent@<edi>,
- *   Moho::CAiReconDBImpl *this@<esi>,
- *   Wm3::Vector3f *pos,
- *   Moho::EReconFlags oldFlags);
- *
- * What it does:
  * Applies map/alliance/layer gates for one entity probe, then resolves
  * point recon flags through `GetReconFlags`.
  */
@@ -2354,13 +2111,14 @@ EReconFlags CAiReconDBImpl::ReconCanDetect(
 ) const
 {
   if (!ent) {
-    const float waterElevation = mMapData ? mMapData->GetWaterElevationAt(pos.x, pos.z) : -10000.0f; // engine addition
+    const float waterElevation =
+      mMapData ? mMapData->GetWaterElevationAt(pos.x, pos.z) : -10000.0f; // Added in our engine implementation
     const bool belowWater = waterElevation > pos.y;
     return GetReconFlags(nullptr, pos, oldFlags, belowWater);
   }
 
   if (mMapData && mArmy) {
-    // 0x005C1916: `STIMap::IsWithin(pos, 0.0f, UseWholeMap())` (0x0062CA60).
+    // `STIMap::IsWithin(pos, 0.0f, UseWholeMap())`.
     if (!mMapData->IsWithin(pos, 0.0f, mArmy->UseWholeMap())) {
       return RECON_None;
     }
@@ -2375,9 +2133,6 @@ EReconFlags CAiReconDBImpl::ReconCanDetect(
 }
 
 /**
- * Address: 0x00655610 (FUN_00655610, Moho::CAiReconDBImpl::BeamIsVisible)
- *
- * What it does:
  * Probes LOS at the far beam endpoint selected by `mFromStart`.
  */
 bool CAiReconDBImpl::BeamIsVisible(
@@ -2396,31 +2151,18 @@ bool CAiReconDBImpl::BeamIsVisible(
   return ReconCanDetect(beamEndProbe, RECON_LOSNow) != RECON_None;
 }
 
-/**
- * Address: 0x005C1850 (FUN_005C1850, Moho::CAiReconDBImpl::ReconCanDetect)
- *
- * Wm3::Vector3<float> const &, int
- *
- * IDA signature:
- * Moho::EReconFlags __thiscall Moho::CAiReconDBImpl::ReconCanDetect(
- *   Moho::CAiReconDBImpl *this,
- *   Wm3::Vector3f *pos,
- *   Moho::EReconFlags oldFlags)
- */
 EReconFlags CAiReconDBImpl::ReconCanDetect(
   const moho::math::Vector3f& pos,
   const int oldFlags
 ) const
 {
-  const float waterElevation = mMapData ? mMapData->GetWaterElevationAt(pos.x, pos.z) : -10000.0f; // engine addition
+  const float waterElevation =
+    mMapData ? mMapData->GetWaterElevationAt(pos.x, pos.z) : -10000.0f; // Added in our engine implementation
   const bool belowWater = waterElevation > pos.y;
   return GetReconFlags(nullptr, pos, static_cast<EReconFlags>(oldFlags), belowWater);
 }
 
 /**
- * Address: 0x005C1720 (FUN_005C1720)
- *
- * What it does:
  * Appends blips whose source-unit collision primitive overlaps `box`.
  */
 void CAiReconDBImpl::ReconGetBlips(
@@ -2439,9 +2181,6 @@ void CAiReconDBImpl::ReconGetBlips(
 }
 
 /**
- * Address: 0x005C1640 (FUN_005C1640)
- *
- * What it does:
  * Appends blips whose world position is inside a sphere centered at `center`
  * with radius `radius` (3D distance check, no output clear).
  */
@@ -2456,8 +2195,8 @@ void CAiReconDBImpl::ReconGetBlips(
     if (!blip) {
       continue;
     }
-    // 0x005C1683: the probe is the blip's PENDING position (`blip+0x160`), and
-    // the squared distance sums x, z, then y (0x005C16AE..0x005C16C7).
+    // The probe is the blip's PENDING position (`blip+0x160`), and the squared
+    // distance sums x, z, then y.
     const moho::math::Vector3f pos = BlipProbePosition(blip);
     const float dx = pos.x - center.x;
     const float dz = pos.z - center.z;
@@ -2469,9 +2208,6 @@ void CAiReconDBImpl::ReconGetBlips(
 }
 
 /**
- * Address: 0x005C1590 (FUN_005C1590)
- *
- * What it does:
  * Returns the per-army current blip list container by reference.
  */
 const fa::vector<ReconBlip*>& CAiReconDBImpl::ReconGetBlips() const
@@ -2479,74 +2215,47 @@ const fa::vector<ReconBlip*>& CAiReconDBImpl::ReconGetBlips() const
   return mBblips;
 }
 
-/**
- * Address: 0x005C1A10 (FUN_005C1A10)
- */
 std::shared_ptr<CIntelGrid> CAiReconDBImpl::ReconGetVisionGrid() const
 {
   return mVisionGrid;
 }
 
-/**
- * Address: 0x005C1A40 (FUN_005C1A40)
- */
 std::shared_ptr<CIntelGrid> CAiReconDBImpl::ReconGetWaterGrid() const
 {
   return mWaterGrid;
 }
 
-/**
- * Address: 0x005C1A70 (FUN_005C1A70)
- */
 std::shared_ptr<CIntelGrid> CAiReconDBImpl::ReconGetRadarGrid() const
 {
   return mRadarGrid;
 }
 
-/**
- * Address: 0x005C1AA0 (FUN_005C1AA0)
- */
 std::shared_ptr<CIntelGrid> CAiReconDBImpl::ReconGetSonarGrid() const
 {
   return mSonarGrid;
 }
 
-/**
- * Address: 0x005C1AD0 (FUN_005C1AD0)
- */
 std::shared_ptr<CIntelGrid> CAiReconDBImpl::ReconGetOmniGrid() const
 {
   return mOmniGrid;
 }
 
-/**
- * Address: 0x005C1B00 (FUN_005C1B00)
- */
 std::shared_ptr<CIntelGrid> CAiReconDBImpl::ReconGetRCIGrid() const
 {
   return mRCIGrid;
 }
 
-/**
- * Address: 0x005C1B30 (FUN_005C1B30)
- */
 std::shared_ptr<CIntelGrid> CAiReconDBImpl::ReconGetSCIGrid() const
 {
   return mSCIGrid;
 }
 
-/**
- * Address: 0x005C1B60 (FUN_005C1B60)
- */
 std::shared_ptr<CIntelGrid> CAiReconDBImpl::ReconGetVCIGrid() const
 {
   return mVCIGrid;
 }
 
 /**
- * Address: 0x005C08F0 (FUN_005C08F0)
- *
- * What it does:
  * Updates `mFogOfWar` only when a vision grid exists.
  */
 void CAiReconDBImpl::ReconSetFogOfWar(
@@ -2559,9 +2268,6 @@ void CAiReconDBImpl::ReconSetFogOfWar(
 }
 
 /**
- * Address: 0x005C0910 (FUN_005C0910)
- *
- * What it does:
  * Returns true when fog-of-war mode is enabled and vision grid storage exists.
  */
 bool CAiReconDBImpl::ReconGetFogOfWar() const
@@ -2570,20 +2276,13 @@ bool CAiReconDBImpl::ReconGetFogOfWar() const
 }
 
 /**
- * Address: 0x005C29C0 (FUN_005C29C0, nullsub_1553)
- *
- * What it does:
  * Intentionally empty hook (binary no-op).
  */
 void CAiReconDBImpl::UpdateSimChecksum() {}
 
 /**
- * Address: 0x005C15A0 (FUN_005C15A0)
- *
- * What it does:
  * Returns the first recon blip entry keyed by `unit`'s id in the recon map
- * (`find`, 0x005C4950: lower-bound descent plus the equality test), or
- * `nullptr` when the unit has none.
+ * (`find`), or `nullptr` when the unit has none.
  */
 ReconBlip* CAiReconDBImpl::ReconGetBlip(
   Unit* const unit
@@ -2593,10 +2292,10 @@ ReconBlip* CAiReconDBImpl::ReconGetBlip(
     return nullptr;
   }
 
-  // `find`, not a bare `lower_bound`: for a unit with no blip a lower bound
-  // is the next unit's entry, and `Unit::UpdateBlipsInRange` (0x006ACC60)
-  // gates its candidate list on this call returning null.
-  // Engine change (sim_ReconBlipIndex): the same answer from the id index, built here on first use.
+  // `find`, not a bare `lower_bound`: for a unit with no blip a lower bound is the next unit's
+  // entry, and `Unit::UpdateBlipsInRange` gates its candidate list on this call returning null.
+  // Changed in our engine implementation (sim_ReconBlipIndex): the same answer from the id index,
+  // built here on first use.
   if (sim_ReconBlipIndex && !IsSimWorkerThread()) {
     auto [index, created] = gReconBlipIndexes.try_emplace(this);
     if (created) {
@@ -2612,17 +2311,8 @@ ReconBlip* CAiReconDBImpl::ReconGetBlip(
 }
 
 /**
- * Address: 0x005C20C0 (FUN_005C20C0)
- *
- * What it does:
- * Returns `unit`'s blips that this army does not know to be fake. The probe
- * key is a real `SReconKey` built from the unit (0x005C2110..0x005C2145: the
- * weak pointer linked onto the entity's chain, then its id), alive for the
- * whole walk and unlinked at 0x005C21A9; `equal_range` (0x005C49B0) runs on
- * it. Each blip's per-army record is `mReconDat[armyIndex]` (0x34 stride at
- * +0x4C4), and a blip is added unless `RECON_KnownFake` (bit 5) is set. The
- * binary tests nothing else: no null or `DestroyQueued` check on the unit, no
- * null blip, and no re-seeding of the map.
+ * Returns `unit`'s blips that this army does not know to be fake. The probe key is a real `SReconKey` built from the
+ * unit (then its id), alive for the whole walk and unlinked; `equal_range` runs on it.
  */
 EntitySetTemplate<Entity> CAiReconDBImpl::ReconGetJamingBlips(
   Unit* const unit
@@ -2640,19 +2330,13 @@ EntitySetTemplate<Entity> CAiReconDBImpl::ReconGetJamingBlips(
   return out;
 }
 
-/**
- * Address: 0x005C05A0 (FUN_005C05A0)
- */
 void CAiReconDBImpl::ReconFlushBlipsInRect(
   const moho::Rect2<int>& rect
 )
 {
-  ++gReconMapOutsideErases; // engine addition, sim_ReconMergeWalk
-  // No map re-seed: 0x005C05A0 walks the orphan list straight away.
-  //
-  // Orphans (0x005C05C0..0x005C0637): one inside the rect leaves the list
-  // first, then goes through `DeleteBlip` (0x005C21F0) -- intel-loss events,
-  // record cleared, and `DestroyIfUnused`.
+  ++gReconMapOutsideErases; // Added in our engine implementation, sim_ReconMergeWalk
+  // Orphans: one inside the rect leaves the list first, then goes through
+  // `DeleteBlip` -- intel-loss events, record cleared, and `DestroyIfUnused`.
   for (auto it = mTempBlips.begin(); it != mTempBlips.end();) {
     ReconBlip* const blip = *it;
     if (blip && IsInsideRectXZ(rect, blip->GetCurrentPosition())) {
@@ -2663,9 +2347,9 @@ void CAiReconDBImpl::ReconFlushBlipsInRect(
     }
   }
 
-  // Mapped blips (0x005C064D..0x005C06CD): inside the rect AND still holding a
-  // live source unit (`mCreator`, 0x005C068E) -- no layer test. The entry
-  // leaves the map (0x005C4580) before `DeleteBlip` runs.
+  // Mapped blips: inside the rect AND still holding a live source unit
+  // (`mCreator`) -- no layer test. The entry leaves the map before `DeleteBlip`
+  // runs.
   for (auto it = mBlipMap.begin(); it != mBlipMap.end();) {
     const auto node = it++;
 
@@ -2681,9 +2365,6 @@ void CAiReconDBImpl::ReconFlushBlipsInRect(
   RebuildBlipListFromMapAndOrphans(this);
 }
 
-/**
- * Address: 0x005C36A0 (FUN_005C36A0, ??2CAiReconDBImpl@Moho@@QAE@@Z)
- */
 CAiReconDBImpl* CAiReconDBImpl::Create(
   SimArmy* const army,
   const bool fogOfWar
@@ -2693,13 +2374,7 @@ CAiReconDBImpl* CAiReconDBImpl::Create(
 }
 
 /**
- * Recovery-side helper only (not a distinct binary address): the original
- * constructor inlines `operator new` + `CIntelGrid::CIntelGrid(map, size)`
- * directly at each of its 8 call sites (e.g. 0x005C00A6-0x005C00C5) rather
- * than factoring it into a callable function. Factored here for clarity;
- * each call site still passes the result to `shared_ptr::reset`
- * to match the binary's separate `shared_ptr_CIntelGrid::operator=` call
- * (e.g. 0x005C00D7) rather than binding a custom deleter.
+ * Factored here for clarity.
  */
 CIntelGrid* CAiReconDBImpl::MakeGrid(
   STIMap* const map,

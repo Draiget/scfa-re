@@ -47,9 +47,7 @@ namespace
   /**
    * One cell of the 9x9 octile search `BuildClusterEdgeCosts` runs from each
    * source node: a `gpg::DListItem` ring link (the search's FIFO open list)
-   * followed by the cell's search state. 0x00954940 is the constructor the
-   * binary runs over the grid with `eh vector constructor iterator`: links
-   * self-linked, cost, flags and cell zeroed.
+   * followed by the cell's search state.
    */
   struct PathSearchFrontierNode : gpg::DListItem<PathSearchFrontierNode>
   {
@@ -71,12 +69,6 @@ namespace
     "PathSearchFrontierNode::packedCell offset must be 0x0D"
   );
 
-  /**
-   * The binary sorts and deduplicates both builds' boundary node sets through
-   * one shared sort instantiation (0x0092F4E0, called from 0x0092FE30 and
-   * 0x009550E0) on the packed `x | (z << 8)` word, compared as a signed 16-bit
-   * value.
-   */
   [[nodiscard]] std::int16_t PackedNodeKey(
     const gpg::HaStar::Cluster::Node& node
   ) noexcept
@@ -98,17 +90,7 @@ namespace
     nodes.erase(uniqueEnd, nodes.end());
   }
 
-  /**
-   * Address: 0x009550E0 (FUN_009550E0)
-   *
-   * What it does:
-   * Finds the level-1 cluster's boundary nodes: walks the four edges of the
-   * 9x9 occupation window, and for every run of passable cells along an edge
-   * appends one node at the run's midpoint (snapped to the edge centre or a
-   * corner when the run covers it), then sorts and deduplicates the set.
-   * Each append is `fastvector<Node>::push_back`, whose grow arm is
-   * `insert_range` 0x0092D9B0.
-   */
+  /** Finds the level-1 cluster's boundary nodes: walks the four edges of the 9x9 occupation window. */
   void BuildOccupationEdgeContacts(
     const gpg::HaStar::OccupationData& occupationData,
     gpg::fastvector<gpg::HaStar::Cluster::Node>& outNodes
@@ -170,12 +152,8 @@ namespace
 namespace gpg::HaStar
 {
   /**
-   * Address: 0x00931460 (FUN_00931460)
-   *
-   * What it does:
-   * Orders two occupation windows by their 0x12 bytes (an inlined
-   * `memcmp(lhs, rhs, sizeof(OccupationData)) < 0`). The occupation cache's
-   * `hash_compare` uses it to keep each bucket window sorted.
+   * Orders two occupation windows by their 0x12 bytes (an inlined `memcmp(lhs, rhs, sizeof(OccupationData)) < 0`). The
+   * occupation cache's `hash_compare` uses it to keep each bucket window sorted.
    */
   [[nodiscard]] bool operator<(
     const OccupationData& lhs,
@@ -186,22 +164,8 @@ namespace gpg::HaStar
   }
 
   /**
-   * Address: 0x00932080 (FUN_00932080) - the inlined key-hash half; the
-   *   enclosing bucket fold is `fa::hash_map::_Buckno`
-   *
-   * What it does:
-   * MSVC8's `stdext::hash_value` for an occupation window: `gpg::HashBytes`
-   * over its 0x12 bytes with salt 0x7BEF2693 (`push 12h` / `push 7BEF2693h`
-   * at 0x0093208A / 0x00932085), then the Park-Miller pseudorandomizing step
-   * `stdext::hash_compare::operator()(const Key&)` applies to every key
-   * (`fa::hash_value`). `fa::hash_compare` finds it by argument-dependent
-   * lookup.
-   *
-   * 0x00932080 is the out-of-line `_Buckno` of
-   * `fa::hash_map<OccupationData, Cluster::Data*>`, shared by `find`
-   * (0x00932B70), `equal_range` (0x00933EF0) and `erase` (0x00933F80): `mov
-   * ecx,[esi+20h]` is `mMask`, `cmp [esi+24h],eax` is `mMaxidx`. The fold
-   * itself lives once in `legacy/containers/HashMap.h`.
+   * enclosing bucket fold is `fa::hash_map::_Buckno` MSVC8's `stdext::hash_value` for an occupation window:
+   * `gpg::HashBytes` over its 0x12 bytes with salt 0x7BEF2693.
    */
   [[nodiscard]] std::size_t hash_value(
     const OccupationData& key
@@ -212,17 +176,8 @@ namespace gpg::HaStar
   }
 
   /**
-   * Address: 0x00931500 (FUN_00931500)
-   *
-   * What it does:
-   * Hashes a subcluster for the subcluster cache: a Murmur-style mix of
-   * `mLevel` seeded with 0x7BEF2693 (`xor eax, 7BEF2693h`), then of
-   * `hash_value` of each of the 16 cluster handles, so structurally equal
-   * subclusters hash equal whichever allocations back their clusters.
-   *
-   * The binary inlines MSVC8's `stdext::hash_compare` Park-Miller step right
-   * after the call (0x00934C89 and 0x00934D84, inside `insert` 0x00934BE0);
-   * `fa::hash_value` below is that step.
+   * Hashes a subcluster for the subcluster cache: a Murmur-style mix of `mLevel` seeded with 0x7BEF2693, then of
+   * `hash_value` of each of the 16 cluster handles.
    */
   [[nodiscard]] std::size_t hash_value(
     const SubclusterData& key
@@ -241,14 +196,8 @@ namespace gpg::HaStar
   }
 
   /**
-   * Address: 0x00931560 (FUN_00931560)
-   *
-   * What it does:
-   * Orders two subclusters by level first, then each of the 16 cluster
-   * handles by payload (`Cluster::cmp`). The subcluster cache's
-   * `hash_compare` keeps each bucket window sorted by it, which is what lets
-   * `insert` (0x00934BE0) scan a window backwards and stop at the first key
-   * that does not compare greater.
+   * Orders two subclusters by level first, then each of the 16 cluster handles by payload (`Cluster::cmp`). The
+   * subcluster cache's `hash_compare` keeps each bucket window sorted by it.
    */
   [[nodiscard]] bool operator<(
     const SubclusterData& lhs,
@@ -273,44 +222,20 @@ namespace
 
   /**
    * The occupation half of `ClusterCache`, built from the same MSVC8
-   * `stdext::hash_map` template as the subcluster half below. The whole
-   * member family the binary emits for this key type reads the container
-   * through the layout `fa::hash_map` already models:
+   * `stdext::hash_map` template as the subcluster half below.
    *
-   *   `mov ecx,[edi+14h]` / `[ecx+eax*4]` / `[ecx+eax*4+4]`
-   *                       -> `mVec._Myfirst[bucket]` and `[bucket + 1]`,
-   *                          i.e. the window `[mVec[b], mVec[b + 1])`
-   *                          (0x00932B81, 0x00933F00, 0x00933F92)
-   *   `mov ebx,[ebx+8]`   -> `mList._Myhead`, the `end()` sentinel the miss
-   *                          paths return (0x00933F28, 0x0093528D)
-   *   `add [edi+0Ch],-1`  -> `mList._Mysize` (0x00933FD5)
-   *   `[esi+20h]`/`[esi+24h]`
-   *                       -> `mMask` / `mMaxidx` (0x009320B8, 0x009320BF)
-   *
-   * and each list node is `{_Next, _Prev, pair<const key, Data*>}` - every
-   * key access in those bodies is `node + 8` (0x00933F11, 0x00933F87), and
+   * and each list node is `{_Next, _Prev, pair<const key, Data*>}` - every key
+   * access in those bodies is `node + 8`, and
    * `ClusterInternalCache<OccupationData>::Fetch` publishes `node + 8` as the
-   * eviction key at 0x0093506A.
+   * eviction key.
    */
   using OccupationCacheMap = fa::hash_map<gpg::HaStar::OccupationData, gpg::HaStar::Cluster::Data*>;
 
   /**
-   * The subcluster half of `ClusterCache` as the binary actually builds it:
-   * MSVC8's `stdext::hash_map`, already recovered once as `fa::hash_map`
-   * (`legacy/containers/HashMap.h`) for the pathfinder node table. The
-   * cluster-cache emission is a second instantiation of that same template -
-   * every `this` displacement in 0x00934BE0 lines up slot for slot:
-   *
-   *   `lea ecx,[esi+4]`  -> `mList`      (list, +0x04 proxy / +0x08 head / +0x0C size)
-   *   `mov edi,[esi+14h]`-> `mVec._Myfirst`, `[esi+18h]` -> `mVec._Mylast`
-   *   `mov [esi+20h],eax`-> `mMask`
-   *   `add [esi+24h],1`  -> `mMaxidx`
-   *
-   * and the load-factor test at 0x00934BE8 (`[esi+0Ch] >> 2` against
-   * `[esi+24h]`) is `mMaxidx <= size() / bucket_size` with the MSVC8
-   * `bucket_size = 4`. The nine bucket slots the occupation table re-arms in
-   * `clear()` (`push 9` at 0x00934EDB) are the same `min_buckets + 1` this
-   * container seeds `mVec` with.
+   * and the load-factor test is `mMaxidx <= size() / bucket_size` with the
+   * MSVC8 `bucket_size = 4`. The nine bucket slots the occupation table re-arms
+   * in `clear()` are the same `min_buckets + 1` this container seeds `mVec`
+   * with.
    */
   using SubclusterCacheMap = fa::hash_map<gpg::HaStar::SubclusterData, gpg::HaStar::Cluster::Data*>;
 
@@ -337,8 +262,6 @@ namespace
     }
 
     if (data->mReleaseObject) {
-      // Binary: `mov edx,[ecx]; mov edx,[edx]; call edx` at
-      // 0x009350A0..0x009350AB - a slot-0 virtual dispatch through
       // `Cluster::Data::mReleaseObject`. `ICache::Evict` is that slot.
       data->mReleaseObject->Evict(data->mReleaseArg);
     }
@@ -377,27 +300,15 @@ namespace
    * `gpg::HaStar::ClusterInternalCache<T>`: one `ICache` plus one
    * `fa::hash_map<T, Cluster::Data*>`, keyed directly on the build input
    * (`OccupationData` or `SubclusterData`). `ClusterCache::ClusterCache()`
-   * (0x00935580) constructs both instantiations in place, `mOccupationData`
-   * at `this+0x00` and `mSubclusterData` at `this+0x2C`, each `sizeof ==
-   * 0x2C` (vtable + the 0x28-byte map: `mMask`/`mMaxidx` at `this+0x20`/
-   * `+0x24`, list head/size at `this+0x0C`/`+0x10` in FUN_00934820 and
-   * FUN_00934B60).
+   * constructs both instantiations in place, `mOccupationData` at `this+0x00`
+   * and `mSubclusterData` at `this+0x2C`, each `sizeof == 0x2C` (vtable + the
+   * 0x28-byte map: `mMask`/`mMaxidx` at `this+0x20`/ `+0x24`).
    *
-   * `fa::hash_map`'s default constructor reproduces FUN_00934820 /
-   * FUN_00934B60: `_Init()` seeds the same nine bucket copies of
-   * `mList.end()`. The one binary write not reproduced is
-   * `this->mBool = *cacheEnabledFlag` at the map's `+0x00` traits slot: both
-   * construct sites (0x0093559B / 0x009355A0) pass the same uninitialised
-   * stack byte and no member ever reads it back.
+   * The one binary write not reproduced is `this->mBool = *cacheEnabledFlag` at
+   * the map's `+0x00` traits slot: both construct sites pass the same
+   * uninitialised stack byte and no member ever reads it back.
    *
    * Per instantiation:
-   *   OccupationData: dtor 0x00933DE0, Fetch 0x00934F80, Evict 0x009355F0
-   *     (vtable 0x00D47884 slot 0, tail-jumps into `hash_map::erase`
-   *     0x00935480), 0x20-byte map nodes.
-   *   SubclusterData: dtor 0x00934500, Fetch 0x009350F0, Evict 0x00935600
-   *     (tail-jumps into `hash_map::erase` 0x009354D0), 0x50-byte map nodes
-   *     whose 16 `Cluster` keys are copy-constructed (0x009329A0) and
-   *     destroyed with the node.
    */
   template <class T>
   class ClusterInternalCache final : public gpg::HaStar::ICache
@@ -406,19 +317,8 @@ namespace
     ClusterInternalCache() = default;
 
     /**
-     * Address: 0x00933DE0 (FUN_00933DE0, OccupationData)
-     * Address: 0x00934500 (FUN_00934500, SubclusterData)
-     * Mangled: ??1?$ClusterInternalCache@UOccupationData@HaStar@gpg@@@HaStar@gpg@@UAE@XZ
-     *
-     * What it does:
-     * Severs every live entry's backpointer (asserting `data->mCache ==
-     * this`, `ClusterCache.cpp:70`, then clearing
-     * `mReleaseObject`/`mReleaseArg`) so a handle that outlives this cache
-     * never calls back into a destroyed `ICache::Evict`. `mVec`'s own
-     * destructor then frees the bucket vector and the nodes.
-     *
-     * Not `override`: `ICache`'s vtable has one slot (`Evict`), no virtual
-     * destructor.
+     * Severs every live entry's backpointer (asserting `data->mCache == this`, `ClusterCache.cpp:70`, then clearing
+     * `mReleaseObject`/`mReleaseArg`) so a handle that outlives this cache never calls back into a destroyed.
      */
     ~ClusterInternalCache()
     {
@@ -434,17 +334,7 @@ namespace
       }
     }
 
-    /**
-     * Address: 0x00934F80 (FUN_00934F80, OccupationData)
-     * Address: 0x009350F0 (FUN_009350F0, SubclusterData)
-     *
-     * What it does:
-     * Returns the cached cluster for `key`, building and caching one on a
-     * miss. A successful insert arms this cache's `ICache::Evict` on the
-     * new `Cluster::Data` (`mov [ecx+4], edi` / `add edx, 8; mov [eax+8],
-     * edx` at 0x00935063 / 0x0093506A) so `ReleaseClusterData` drops the
-     * entry once the last `Cluster` handle to it goes.
-     */
+    /** Returns the cached cluster for `key`, building and caching one on a miss. */
     [[nodiscard]] gpg::HaStar::Cluster Fetch(
       const T& key
     )
@@ -477,12 +367,7 @@ namespace
     using Map = fa::hash_map<T, gpg::HaStar::Cluster::Data*>;
 
     /**
-     * Address: 0x009355F0 (OccupationData), 0x00935600 (SubclusterData)
-     *
-     * What it does:
-     * Vtable slot 0: `add ecx, 4` onto `mVec`, then a tail `jmp` into
-     * `hash_map::erase(const key_type&)`. `key` is the map node's key that
-     * `Fetch` published as `mReleaseArg`.
+     * `key` is the map node's key that `Fetch` published as `mReleaseArg`.
      */
     void Evict(
       const void* const key
@@ -507,14 +392,10 @@ namespace
 namespace gpg::HaStar
 {
   /**
-   * The real backing object behind `ClusterCache`'s shared handle (see
-   * that class's Doxygen block in `Cluster.h` for the handle/impl split's
-   * evidence trail). Constructs/destroys its two `ClusterInternalCache<T>`
-   * members in declaration order - reverse order on the way out, which is
-   * exactly what FUN_00934F30 does by explicit call
-   * (`sub_934500(this+44)` then `sub_933DE0(this)`) and what
-   * FUN_00935580 does by explicit vtable-write-then-construct
-   * (`mOccupationData` at `this+0`, `mSubclusterData` at `this+0x2C`).
+   * The real backing object behind `ClusterCache`'s shared handle (see that
+   * class's Doxygen block in `Cluster.h` for the handle/impl split's evidence
+   * trail). Constructs/destroys its two `ClusterInternalCache<T>` members in
+   * declaration order - reverse order on the way out.
    *
    * `ClusterInternalCache<T>` lives in this TU's anonymous namespace;
    * unqualified lookup from here finds it.
@@ -523,33 +404,17 @@ namespace gpg::HaStar
   {
   public:
     /**
-     * Address: 0x00935580 (FUN_00935580, ??0ClusterCache@HaStar@gpg@@QAE@@Z)
-     *
-     * What it does:
-     * Constructs `mOccupationData` then `mSubclusterData` in place -
-     * `operator new(0x58)` for the block this lands in is the caller's
-     * job (`boost::shared_ptr<ClusterCacheImpl>`'s own constructor,
-     * FUN_009356E0). If `mSubclusterData`'s construction were to throw,
-     * the compiler-generated unwind funclet for this constructor runs
-     * `mOccupationData.~ClusterInternalCache()` (FUN_00933DE0) - the
-     * `owner_ea=FUN_00935580` unwind edge recorded against that token.
+     * Constructs `mOccupationData` then `mSubclusterData` in place - `operator new(0x58)` for the block this lands in
+     * is the caller's job (`boost::shared_ptr<ClusterCacheImpl>`'s own constructor).
      */
     ClusterCacheImpl() = default;
 
     /**
-     * Address: 0x00934F30 (FUN_00934F30)
-     *
-     * What it does:
-     * Destroys `mSubclusterData` then `mOccupationData` - the binary's
-     * `sub_934500(this+44)` then `sub_933DE0(this)` pair, reproduced
-     * here by ordinary reverse-declaration-order member destruction.
+     * Destroys `mSubclusterData` then `mOccupationData`, reproduced here by
+     * ordinary reverse-declaration-order member destruction.
      */
     ~ClusterCacheImpl() = default;
 
-    /**
-     * Address: 0x00935420 (FUN_00935420,
-     * ?FetchCluster@ClusterCache@HaStar@gpg@@QAE?AVCluster@23@ABUOccupationData@23@@Z)
-     */
     [[nodiscard]] gpg::HaStar::Cluster FetchCluster(
       const gpg::HaStar::OccupationData& occupationData
     )
@@ -557,10 +422,6 @@ namespace gpg::HaStar
       return mOccupationData.Fetch(occupationData);
     }
 
-    /**
-     * Address: 0x00935450 (FUN_00935450,
-     * ?FetchCluster@ClusterCache@HaStar@gpg@@QAE?AVCluster@23@ABUSubclusterData@23@@Z)
-     */
     [[nodiscard]] gpg::HaStar::Cluster FetchCluster(
       const gpg::HaStar::SubclusterData& subclusterData
     )
@@ -608,19 +469,11 @@ namespace
   }
 
   // ------------------------------------------------------------------
-  // gpg::HaStar cluster edge-cost search (octile grid label-correcting)
-  // tables. The binary's four relaxation blocks (loop unrolled x4 over the
-  // eight octile neighbours) all read the same underlying delta/mask tables at
-  // a shifted base, so a single ascending pass over `k = 0..7` reproduces the
-  // exact relaxation order. Values extracted byte-for-byte from the `.rdata`
-  // blocks at 0x00D49430 (sHaStar_datf8, step costs), 0x00D49450
-  // (sHaStar_dat7, row deltas), 0x00D49458 (sHaStar_dat6, column deltas) and
-  // 0x00D49460 (sHaStar_dat5, diagonal prerequisite masks).
-  // ------------------------------------------------------------------
-  // The diagonal step is 0x3FB4FDF4 = 1.414f, not sqrt(2) (0x3FB504F3). The
-  // node distance it is quantised against uses the sqrt(2)-1 factor, so a
-  // straight-plus-diagonal route comes out just under its octile distance
-  // and lands in bucket 0 rather than 1.
+  // gpg::HaStar cluster edge-cost search (octile grid label-correcting) tables.
+  // Values extracted byte-for-byte from the `.rdata` blocks (sHaStar_datf8,
+  // step costs), not sqrt(2) (0x3FB504F3). The node distance it is quantised
+  // against uses the sqrt(2)-1 factor, so a straight-plus-diagonal route comes
+  // out just under its octile distance and lands in bucket 0 rather than 1.
   constexpr std::array<float, 8> kOctileStepCost = {1.0f, 1.0f, 1.0f, 1.0f, 1.414f, 1.414f, 1.414f, 1.414f};
   constexpr std::array<std::int8_t, 8> kOctileRowDelta = {-1, 0, 1, 0, -1, 1, 1, -1};
   constexpr std::array<std::int8_t, 8> kOctileColDelta = {0, -1, 0, 1, -1, -1, 1, 1};
@@ -634,23 +487,8 @@ namespace
   constexpr std::int32_t kEdgeSearchGridCells = kEdgeSearchGridSpan * kEdgeSearchGridSpan; // 81
 
   /**
-   * Address: 0x00954A40 (FUN_00954A40)
-   *
-   * IDA signature:
-   * void __cdecl sub_954A40(
-   *   gpg::HaStar::OccupationData *a1,
-   *   gpg::fastvector<gpg::HaStar::Cluster::Node> *a2,
-   *   gpg::fastvector<gpg::HaStar::Cluster::Edge> *a3);
-   *
-   * What it does:
-   * Builds the cluster's triangular edge-cost matrix. For each ordered node
-   * pair (s < t) it runs a label-correcting octile-grid search (FIFO ring
-   * open-list over a 9x9 cell grid, seeded from node s) and, once the grid is
-   * settled, stores `Cluster::Node::CostTo(s, t, pathCost)` (inlined here) at
-   * triangular index `s + t*(t-1)/2`. Unreachable pairs store -1. When fewer
-   * than two nodes exist the edge vector is emptied. The fill is
-   * `fastvector<Edge>::resize` (0x0092E410), the same emission the subcluster
-   * build uses.
+   * Builds the cluster's triangular edge-cost matrix. For each ordered node pair (s < t) it runs a label-correcting
+   * octile-grid search (FIFO ring open-list over a 9x9 cell grid, seeded from node s) and, once the grid is settled.
    */
   void BuildClusterEdgeCosts(
     const gpg::HaStar::OccupationData& occupation,
@@ -673,10 +511,7 @@ namespace
     noEdge.cost = -1;
     outEdges.resize(Cluster::TriangularSize(nodeCount), noEdge);
 
-    // 9x9 search grid. The binary constructs all 81 cells once (0x00954940
-    // over an `eh vector constructor iterator`), then re-inits cost, flags and
-    // cell once per source expansion; the ring links are self-linked again
-    // by the time each expansion ends.
+    // 9x9 search grid.
     std::array<PathSearchFrontierNode, kEdgeSearchGridCells> grid{};
     const std::uint16_t* const layerRows = occupation.mRows;
 
@@ -751,24 +586,15 @@ namespace
 namespace gpg::HaStar
 {
   /**
-   * Address: 0x00954650 (FUN_00954650,
-   * ?EraseUnconnectedNodes@HaStar@gpg@@YAXAAV?$fastvector@UNode@Cluster@HaStar@gpg@@@2@AAV?$fastvector@UEdge@Cluster@HaStar@gpg@@@2@@Z)
-   *
-   * What it does:
-   * Drops every cluster node that has no non-negative edge to any other node,
-   * compacting both the node array and the triangular edge matrix in place so
-   * that only reachable nodes and their pairwise edges survive. A node counts
-   * as reached if it is an endpoint of at least one edge whose quantized cost
-   * is >= 0. Asserts `nnodes_used == ioNodes.size()` and
-   * `ioEdges.size() == TriangularSize(nnodes_used)`. Both `ClusterBuild`
-   * overloads call it (0x00955369, 0x009312E7).
+   * Drops every cluster node that has no non-negative edge to any other node, compacting both the node array and the
+   * triangular edge matrix in place so that only reachable nodes and their pairwise edges survive.
    */
   void EraseUnconnectedNodes(
     gpg::fastvector<Cluster::Node>& ioNodes,
     gpg::fastvector<Cluster::Edge>& ioEdges
   )
   {
-    // One byte per node, in the binary's 12-element inline stack buffer.
+    // One byte per node.
     gpg::fastvector_n<char, 12> reachable;
 
     const std::uint32_t nodeCount = static_cast<std::uint32_t>(ioNodes.Size());
@@ -827,16 +653,10 @@ namespace gpg::HaStar
   }
 
   /**
-   * Address: 0x009315C0 (FUN_009315C0)
-   *
-   * What it does:
    * Initializes one `ICache` interface object by binding its vtable.
    */
   ICache::ICache() = default;
 
-  /**
-   * Address: 0x00765840 (FUN_00765840, ??0Cluster@HaStar@gpg@@QAE@ABV012@@Z)
-   */
   Cluster::Cluster(
     const Cluster& other
   )
@@ -845,9 +665,6 @@ namespace gpg::HaStar
     RetainClusterData(mData);
   }
 
-  /**
-   * Address: 0x008E3450 (FUN_008E3450, ??4Cluster@HaStar@gpg@@QAEAAV012@ABV012@@Z)
-   */
   Cluster& Cluster::operator=(
     const Cluster& other
   )
@@ -856,17 +673,12 @@ namespace gpg::HaStar
     return *this;
   }
 
-  /**
-   * Address: 0x00765860 (FUN_00765860, ??1Cluster@HaStar@gpg@@QAE@XZ)
-   */
   Cluster::~Cluster()
   {
     ReleaseClusterData(mData);
   }
 
   /**
-   * Address: 0x00F32C60 (?sDefaultConstructData@Cluster@HaStar@gpg@@0UData@123@B)
-   *
    * Shared zero-node sentinel payload used by `ClusterBuild`. Initialized with
    * `mRefs=1` so the sentinel is never destroyed, no dispose callback, and zero
    * nodes; the trailing `mNodes[1]` flexible slot is value-initialized.
@@ -874,9 +686,6 @@ namespace gpg::HaStar
   Cluster::Data Cluster::sDefaultConstructData = {1, nullptr, 0u, 0u, {{0u, 0u}}};
 
   /**
-   * Address: 0x0092D8B0 (FUN_0092D8B0, ?QuantizeEdgeCost@Cluster@HaStar@gpg@@SAMMM@Z)
-   *
-   * What it does:
    * Quantizes one edge-cost ratio into a 0..31 cost bucket.
    */
   float Cluster::QuantizeEdgeCost(
@@ -884,14 +693,13 @@ namespace gpg::HaStar
     const float b
   )
   {
-    // 0x0092D8B0..0x0092D8C4: `fld a; fdiv b; fldln2; fxch; fyl2x; fmul 6.0f`.
     // The logarithm is never rounded to float on its own.
     const float scaled = fa::ScaledLnQuotient(a, b, 6.0f);
-    // 0x0092D8C8..0x0092D8E2: ceil as `frndint`, +1 when the value is above its
-    // nearest integer (`cmova`, false when unordered), added to the `fistp`. An
-    // infinite or NaN quotient stores the integer indefinite, which the clamp
-    // below turns into bucket 0; a plain cast of `ceil(+inf)` is undefined, and
-    // clang's x64 code saturated it into bucket 31 (difffuzz, plan WPR.21).
+    // Ceil as `frndint`, +1 when the value is above its nearest integer
+    // (`cmova`, false when unordered), added to the `fistp`. An infinite or NaN
+    // quotient stores the integer indefinite, which the clamp below turns into
+    // bucket 0; a plain cast of `ceil(+inf)` is undefined, and clang's x64 code
+    // saturated it into bucket 31 (difffuzz, plan WPR.21).
     const float nearest = std::nearbyint(scaled);
     int quantized =
       static_cast<int>(static_cast<std::uint32_t>(fa::RoundToInt(nearest)) + (scaled > nearest ? 1u : 0u));
@@ -905,9 +713,6 @@ namespace gpg::HaStar
   }
 
   /**
-   * Address: 0x0092E2E0 (FUN_0092E2E0, gpg::HaStar::Cluster::Node::CostTo)
-   *
-   * What it does:
    * Quantises `cost` against the octile distance between the two nodes.
    */
   std::int8_t Cluster::Node::CostTo(
@@ -922,24 +727,7 @@ namespace gpg::HaStar
     return static_cast<std::int8_t>(static_cast<int>(QuantizeEdgeCost(cost, distance)));
   }
 
-  /**
-   * Address: 0x00954110 (FUN_00954110,
-   * ?SetData@Cluster@HaStar@gpg@@QAEXPBUNode@123@PBUEdge@123@I@Z)
-   *
-   * IDA signature:
-   * void __thiscall gpg::HaStar::Cluster::SetData(
-   *   gpg::HaStar::Cluster *this@<ecx>,
-   *   const Node *nodes, const Edge *edges, unsigned int nodeCount);
-   *
-   * What it does:
-   * If the current payload is null, has a different node count, or is shared
-   * (refcount != 1), allocates a fresh payload sized for the requested node
-   * count (`header + nodeCount*2 + nodeCount*(nodeCount-1)/2`) and releases
-   * the prior payload (invoking its dispose-callback when refcount hits zero).
-   * Then copies `nodeCount` `Node` entries (2 bytes each) and
-   * `nodeCount*(nodeCount-1)/2` `Edge` buckets (1 byte each) into the trailing
-   * storage. Asserts `nodeCount < 256`.
-   */
+  /** If the current payload is null, has a different node count, or is shared (refcount != 1). */
   void Cluster::SetData(
     const Cluster::Node* const nodes,
     const Cluster::Edge* const edges,
@@ -973,10 +761,7 @@ namespace gpg::HaStar
         Cluster::Data* const prior = mData;
         if (prior->mRefs == 0) {
           if (prior->mReleaseObject != nullptr) {
-            // Slot-0 virtual dispatch through `mReleaseObject` - see
-            // `ICache::Evict`'s Doxygen block in Cluster.h for the
-            // binary evidence (`mov edx,[ecx]; mov edx,[edx];
-            // call edx` at 0x009350A0..0x009350AB).
+            // Slot-0 virtual dispatch through `mReleaseObject`.
             prior->mReleaseObject->Evict(prior->mReleaseArg);
           }
           ::operator delete[](prior);
@@ -995,15 +780,7 @@ namespace gpg::HaStar
     }
   }
 
-  /**
-   * Address: 0x00954030 (FUN_00954030, ?cmp@Cluster@HaStar@gpg@@QBEHABV123@@Z)
-   *
-   * What it does:
-   * Total-orders two cluster handles by their shared payload. Handles that
-   * reference the same Data compare equal; otherwise the inline payload blob
-   * (mNodeCount + Node[n] + Edge[n*(n-1)/2], n = this handle's node count) is
-   * compared byte-for-byte and the sign normalized to -1 / 0 / +1.
-   */
+  /** Total-orders two cluster handles by their shared payload. Handles that reference the same Data compare equal. */
   int Cluster::cmp(
     const Cluster& other
   ) const
@@ -1016,10 +793,7 @@ namespace gpg::HaStar
 
     const unsigned int nodeCount = self->mNodeCount;
 
-    // The binary's inline compare (0x00954057..0x00954072) stops at the first word that differs, and the
-    // node count is the first byte, so it never reads past a smaller cluster. std::memcmp may read ahead
-    // over its whole length, which faulted at the end of a mapping (replay 26904000). Counts that differ
-    // decide the order here, as that first byte does in the binary.
+    // Counts that differ decide the order here.
     if (nodeCount != rhs->mNodeCount) {
       return (nodeCount < rhs->mNodeCount) ? -1 : 1;
     }
@@ -1030,20 +804,8 @@ namespace gpg::HaStar
   }
 
   /**
-   * Address: 0x009540E0 (FUN_009540E0, ?hash_value@HaStar@gpg@@YAIABVCluster@12@@Z)
-   *
-   * IDA signature:
-   * unsigned int __cdecl gpg::HaStar::hash_value(gpg::HaStar::Cluster const &cluster);
-   *
-   * What it does:
-   * Hashes one cluster handle's inline payload blob - the same
-   * `mNodeCount + Node[n] + Edge[n*(n-1)/2]` span `Cluster::cmp` compares
-   * byte-for-byte - through the engine's general-purpose `gpg::HashBytes`,
-   * salted with a fixed constant. Two handles sharing the same payload bytes
-   * hash equal regardless of which heap block backs them, which is the whole
-   * point: this is `SubclusterData::Hash`'s per-cluster mixing step, and a
-   * subcluster cache keyed on cluster identity instead of payload would never
-   * hit.
+   * Hashes one cluster handle's inline payload blob - the same `mNodeCount + Node[n] + Edge[n*(n-1)/2]` span
+   * `Cluster::cmp` compares byte-for-byte - through the engine's general-purpose `gpg::HashBytes`.
    */
   unsigned int hash_value(
     const Cluster& cluster
@@ -1056,27 +818,13 @@ namespace gpg::HaStar
   }
 
   /**
-   * Address: 0x009552D0 (FUN_009552D0,
-   * ?ClusterBuild@HaStar@gpg@@YA?AVCluster@12@ABUOccupationData@12@@Z)
-   *
-   * IDA signature:
-   * gpg::HaStar::Cluster *__cdecl gpg::HaStar::ClusterBuild(
-   *   gpg::HaStar::Cluster *result, const gpg::HaStar::OccupationData *occupation);
-   *
-   * What it does:
-   * Builds a cluster payload from occupancy cell data. Extracts the boundary
-   * node set (`BuildOccupationEdgeContacts`), computes the pairwise octile-search
-   * edge-cost matrix (`BuildClusterEdgeCosts`), drops nodes with no reachable
-   * edge (`EraseUnconnectedNodes`), seeds the handle with the shared empty
-   * sentinel payload, then commits the surviving nodes/edges via
-   * `Cluster::SetData`. Both scratch vectors free their heap storage (edges
-   * first, then nodes) before returning.
+   * Builds a cluster payload from occupancy cell data. Extracts the boundary node set (`BuildOccupationEdgeContacts`),
+   * computes the pairwise octile-search edge-cost matrix (`BuildClusterEdgeCosts`).
    */
   Cluster ClusterBuild(
     const OccupationData& occupationData
   )
   {
-    // Scratch with the binary's inline sizes: 16 nodes, 120 edges.
     gpg::fastvector_n<Cluster::Node, 16> nodes;
     gpg::fastvector_n<Cluster::Edge, 120> edges;
 
@@ -1095,12 +843,9 @@ namespace gpg::HaStar
   namespace
   {
     /**
-     * One search cell of the subcluster merge: the running distance the
-     * search reached this node with, plus the node's coordinates inside the
-     * parent (level+1) cluster. The binary hashes and compares cells by the
-     * packed `(x | z << 8)` word only (`a3` in FUN_00930D60), the distance is
-     * payload. `AStarNode<SubclusterCell>` is IDA's `struct_Ha4`: cell @+0x00,
-     * state @+0x08, parent @+0x0C, cost @+0x10, estimate @+0x14, handle @+0x18.
+     * One search cell of the subcluster merge: the running distance the search
+     * reached this node with, plus the node's coordinates inside the parent
+     * (level+1) cluster.
      */
     struct SubclusterCell
     {
@@ -1138,9 +883,8 @@ namespace gpg::HaStar
     using SubclusterCellTraits = fa::hash_compare<SubclusterCell, SubclusterCellLess>;
 
     /**
-     * One neighbour emitted by `SubclusterSearch::ExpandNode` (the 12-byte
-     * record `v42` in FUN_009304F0): the distance reached through this edge,
-     * the neighbour node, and the edge cost itself.
+     * One neighbour emitted by `SubclusterSearch::ExpandNode`: the distance
+     * reached through this edge, the neighbour node, and the edge cost itself.
      */
     struct SubclusterNeighbour
     {
@@ -1153,24 +897,17 @@ namespace gpg::HaStar
 
     /**
      * The Dijkstra the subcluster merge runs from each boundary node over the
-     * 4x4 child clusters' edge graphs. IDA's `struct_Ha1` is exactly
-     * `gpg::AStarSearch<SubclusterCell, SubclusterSearch>`: the node hash map
-     * at +0x00 and the open heap (`struct_Ha2`) at +0x28.
+     * 4x4 child clusters' edge graphs.
      *
-     * Address: 0x00930C00 (FUN_00930C00, struct_Ha1::struct_Ha1) -- the
-     *   `AStarSearch` constructor emission for this instantiation.
-     * Address: 0x0092EF80 (FUN_0092EF80, struct_Ha2::Reset) -- `ResetSearch`'s
      *   open-heap clear.
-     * Address: 0x00930C80 (FUN_00930C80) -- `AddStartNode` for this
      *   instantiation (`ClusterBuild` seeds it with cost 0).
-     * Address: 0x0092DD60 / 0x00930B40 (FUN_0092DD60, FUN_00930B40) --
      *   `fa::hash_map<SubclusterCell, AStarNode>::find` / `clear`.
      */
     class SubclusterSearch final : public gpg::AStarSearch<SubclusterCell, SubclusterSearch, SubclusterCellTraits>
     {
     public:
       // The merge is a plain shortest-path relaxation: no heuristic, no
-      // closest-cell tracking (both hooks are empty in the binary).
+      // closest-cell tracking.
       [[nodiscard]] float GetHeuristicCost(
         const SubclusterCell&
       ) const noexcept
@@ -1184,16 +921,8 @@ namespace gpg::HaStar
       {}
 
       /**
-       * Address: 0x009304F0 (FUN_009304F0)
-       *
-       * What it does:
-       * Emits every neighbour reachable from `node` through the child
-       * clusters that contain it: for each child cluster of the parent's 4x4
-       * grid whose index rect covers the node, finds the node's slot in that
-       * child's node table and, for every other node of the child with a
-       * non-negative quantised edge, pushes a neighbour whose edge cost is
-       * the dequantised bucket scaled by the octile distance. Never reports
-       * a goal (the merge wants every node's distance).
+       * Emits every neighbour reachable from `node` through the child clusters that contain it: for each child cluster
+       * of the parent's 4x4 grid whose index rect covers the node.
        */
       bool ExpandNode(
         const SubclusterData& data,
@@ -1202,13 +931,8 @@ namespace gpg::HaStar
       ) const;
 
       /**
-       * Address: 0x00930D60 (FUN_00930D60)
-       *
-       * What it does:
-       * Drains the open heap: expands the cheapest node, closes it, and
-       * relaxes every emitted neighbour -- fresh nodes open with the
-       * reached cost, open nodes improve when the reached cost is lower.
-       * Returns true only if an expansion reports a goal (never, here).
+       * Drains the open heap: expands the cheapest node, closes it, and relaxes every emitted neighbour -- fresh nodes
+       * open with the reached cost, open nodes improve when the reached cost is lower.
        */
       bool Run(const SubclusterData& data);
     };
@@ -1338,14 +1062,8 @@ namespace gpg::HaStar
     }
 
     /**
-     * Address: 0x0092FE30 (FUN_0092FE30)
-     *
-     * What it does:
-     * Gathers the parent cluster's boundary node set from its sixteen
-     * children: every child node that lands on the parent-size grid boundary
-     * (`x` or `z` a multiple of the level+1 cluster size) is appended in
-     * parent-local coordinates, then the set is sorted by its packed
-     * `(x | z << 8)` word and deduplicated.
+     * Gathers the parent cluster's boundary node set from its sixteen children: every child node that lands on the
+     * parent-size grid boundary (`x` or `z` a multiple of the level+1 cluster size) is appended in parent-local.
      */
     void CollectSubclusterBoundaryNodes(
       const SubclusterData& data,
@@ -1380,24 +1098,8 @@ namespace gpg::HaStar
   } // namespace
 
   /**
-   * Address: 0x009310E0 (FUN_009310E0,
-   * ?ClusterBuild@HaStar@gpg@@YA?AVCluster@12@ABUSubclusterData@12@@Z)
-   *
-   * IDA signature:
-   * gpg::HaStar::Cluster *__cdecl gpg::HaStar::ClusterBuild(
-   *   gpg::HaStar::Cluster *result, gpg::HaStar::SubclusterData *children);
-   *
-   * What it does:
-   * Builds one level-N cluster from its sixteen level-(N-1) children: collects
-   * the parent-boundary node set (`CollectSubclusterBoundaryNodes`), sizes the
-   * triangular edge table to n(n-1)/2 "no edge" buckets, then for every node i
-   * runs one `SubclusterSearch` from it over the children's edge graphs and
-   * quantises the distance to each earlier node j into edge (j, i)
-   * (`Cluster::Node::CostTo`). Nodes that end up with no edge are dropped and
-   * the survivors are committed through `Cluster::SetData`.
-   *
-   * Address: 0x0092E410 (FUN_0092E410) -- `edges.resize(n(n-1)/2, {-1})`, the
-   *   `gpg::fastvector_n<Cluster::Edge, 50>::resize` fill emission.
+   * Builds one level-N cluster from its sixteen level-(N-1) children: collects the parent-boundary node set
+   * (`CollectSubclusterBoundaryNodes`), sizes the triangular edge table to n(n-1)/2 "no edge" buckets.
    */
   Cluster ClusterBuild(
     const SubclusterData& subclusterData
@@ -1445,18 +1147,11 @@ namespace gpg::HaStar
   }
 
   /**
-   * Address: 0x00931FB0 (FUN_00931FB0, ??1WeakPtr_ClusterCache@Moho@@QAE@@Z)
-   *
-   * Note:
-   * `ClusterCache` is the two-word `boost::shared_ptr<ClusterCacheImpl>` handle. 0x00931FB0 loads the control block
-   * and releases it, never reading the pointee: the impl is deleted by the control block's `dispose()` when the last
-   * reference goes, running `ClusterCacheImpl::~ClusterCacheImpl()` (FUN_00934F30), which destroys
-   * `mSubclusterData` then `mOccupationData` (FUN_00934500/FUN_00933DE0).
+   * Note: `ClusterCache` is the two-word `boost::shared_ptr<ClusterCacheImpl>` handle.
    */
   ClusterCache::~ClusterCache() = default;
 
   /**
-   * Address: 0x00935580 (FUN_00935580) + 0x009356E0 (FUN_009356E0), see the
    * Doxygen block on the declaration (`Cluster.h`) for the full evidence
    * trail.
    */
@@ -1464,24 +1159,16 @@ namespace gpg::HaStar
     ClusterCache& outCache
   )
   {
-    // Address: 0x00931EB0 (FUN_00931EB0 -- `sp_counted_impl_p<ClusterCache::Impl>`'s constructor), 0x00931ED0
-    // (FUN_00931ED0 -- its `get_deleter`, null) and 0x00935520 (FUN_00935520 -- its `dispose`, `delete px`) are the
     // control block this `shared_ptr` makes; formerly hand-built in BoostWrappers over a raw vtable probe.
     outCache.mImpl.reset(new ClusterCacheImpl());
   }
 
-  /**
-   * Address: 0x008E3420 (FUN_008E3420, ??0struct_Subcluster@@QAE@@Z)
-   */
   Subcluster::Subcluster()
     : mArray(nullptr)
     , mWidth(0)
     , mHeight(0)
   {}
 
-  /**
-   * Address: 0x008E36C0 (FUN_008E36C0, ??0struct_Subcluster@@QAE@HH@Z)
-   */
   Subcluster::Subcluster(
     const int width,
     const int height
@@ -1493,15 +1180,13 @@ namespace gpg::HaStar
     CreateSubclusterStorage(*this, width, height);
   }
 
-  /**
-   * Address: 0x0076BF30 (FUN_0076BF30, ??1struct_Subcluster@@QAE@@Z)
-   */
   Subcluster::~Subcluster()
   {
     DestroySubclusterStorage(*this);
   }
 
-  // Engine addition (sim_PathReplay): the dirty stamps of the maps a recorded path search read (Cluster.h).
+  // Added in our engine implementation (sim_PathReplay): the dirty stamps of the maps a recorded path
+  // search read (Cluster.h).
   std::uint32_t gClusterDirtySerial = 0u;
   std::uint32_t gClusterMapEpoch = 0u;
   void (*gClusterMapGoneHook)() = nullptr;
@@ -1588,10 +1273,6 @@ namespace gpg::HaStar
     return (checkLevel.ptr[bitIndex] & bitMask) == 0;
   }
 
-  /**
-   * Address: 0x008E3CD0 (FUN_008E3CD0,
-   * ??0ClusterMap@HaStar@gpg@@QAE@PAUIOccupationSource@12@IIABVClusterCache@12@IABV?$Rect2@H@2@@Z)
-   */
   ClusterMap::ClusterMap(
     IOccupationSource* const source,
     const unsigned int widthM,
@@ -1636,24 +1317,18 @@ namespace gpg::HaStar
       mCheckLevels[level].Reset(levelWidth, levelHeight);
       mCheckLevels[level].FillRect(0, 0, static_cast<int>(levelWidth), static_cast<int>(levelHeight), true);
     }
-    ForgetClusterDirtyStamps(*this); // engine addition (sim_PathReplay)
+    ForgetClusterDirtyStamps(*this); // Added in our engine implementation (sim_PathReplay)
   }
 
-  /**
-   * Address: 0x0076BB60 (FUN_0076BB60, ??1ClusterMap@HaStar@gpg@@QAE@@Z)
-   */
   ClusterMap::~ClusterMap()
   {
-    ForgetClusterDirtyStamps(*this); // engine addition (sim_PathReplay)
+    ForgetClusterDirtyStamps(*this); // Added in our engine implementation (sim_PathReplay)
     if (gClusterMapGoneHook != nullptr) {
-      gClusterMapGoneHook(); // engine addition (sim_PathReplay): kept cluster handles go before their cache
+      gClusterMapGoneHook(); // Added in our engine implementation (sim_PathReplay): kept cluster handles go before
+                             // their cache
     }
   }
 
-  /**
-   * Address: 0x00935420 (FUN_00935420,
-   * ?FetchCluster@ClusterCache@HaStar@gpg@@QAE?AVCluster@23@ABUOccupationData@23@@Z)
-   */
   Cluster ClusterCache::FetchCluster(
     const OccupationData& occupationData
   )
@@ -1664,10 +1339,6 @@ namespace gpg::HaStar
     return mImpl->FetchCluster(occupationData);
   }
 
-  /**
-   * Address: 0x00935450 (FUN_00935450,
-   * ?FetchCluster@ClusterCache@HaStar@gpg@@QAE?AVCluster@23@ABUSubclusterData@23@@Z)
-   */
   Cluster ClusterCache::FetchCluster(
     const SubclusterData& subclusterData
   )
@@ -1678,10 +1349,6 @@ namespace gpg::HaStar
     return mImpl->FetchCluster(subclusterData);
   }
 
-  /**
-   * Address: 0x008E3530 (FUN_008E3530,
-   * ?ClusterRect@ClusterMap@HaStar@gpg@@QBE?AV?$Rect2@H@3@ABV43@E@Z)
-   */
   gpg::Rect2i ClusterMap::ClusterRect(
     const gpg::Rect2i& worldRect,
     const std::uint8_t level
@@ -1714,11 +1381,6 @@ namespace gpg::HaStar
     return out;
   }
 
-  /**
-   * Address: 0x008E35A0 (FUN_008E35A0,
-   * ?ClusterIndexRect@ClusterMap@HaStar@gpg@@QBE?AV?$Rect2@H@3@ABV43@E@Z)
-   * Alt binary: 0x10035650 (FUN_10035650, ?...@Z_0)
-   */
   gpg::Rect2i ClusterMap::ClusterIndexRect(
     const gpg::Rect2i& worldRect,
     const std::uint8_t level
@@ -1752,10 +1414,6 @@ namespace gpg::HaStar
     return out;
   }
 
-  /**
-   * Address: 0x008E3620 (FUN_008E3620,
-   * ?DirtyRect@ClusterMap@HaStar@gpg@@QAEXABV?$Rect2@H@3@@Z_0)
-   */
   std::atomic<std::uint32_t> gClusterDirtyVersion{0u};
   void (*gClusterWriteHook)() = nullptr;
   thread_local bool tClusterAhead = false;
@@ -1765,13 +1423,15 @@ namespace gpg::HaStar
     const gpg::Rect2i& worldRect
   )
   {
-    // Engine addition (sim_ParallelPath): searches running ahead finish first, and they learn that clusters changed.
+    // Added in our engine implementation (sim_ParallelPath): searches running ahead finish first, and they learn
+    // that clusters changed.
     if (gClusterWriteHook != nullptr) {
       gClusterWriteHook();
     }
     gClusterDirtyVersion.fetch_add(1u, std::memory_order_relaxed);
 
-    // Engine addition (sim_PathReplay): the clusters marked below get this call's serial in their stamps.
+    // Added in our engine implementation (sim_PathReplay): the clusters marked below get this call's
+    // serial in their stamps.
     const std::uint32_t dirtySerial = ++gClusterDirtySerial;
     ClusterDirtyStamps* const stamps = FindClusterDirtyStamps(*this);
 
@@ -1799,10 +1459,6 @@ namespace gpg::HaStar
     }
   }
 
-  /**
-   * Address: 0x008E37D0 (FUN_008E37D0,
-   * ?WorkOnCluster@ClusterMap@HaStar@gpg@@QAE_NHHHAAH@Z)
-   */
   bool ClusterMap::WorkOnCluster(
     const int width,
     const int height,
@@ -1819,8 +1475,8 @@ namespace gpg::HaStar
       return true;
     }
 
-    // Engine addition (sim_ParallelPath): a search running ahead stops at a dirty cluster; the search on its turn
-    // rebuilds it.
+    // Added in our engine implementation (sim_ParallelPath): a search running ahead stops at a dirty cluster; the
+    // search on its turn rebuilds it.
     if (tClusterAhead) {
       tClusterAheadStopped = true;
       return false;
@@ -1831,7 +1487,8 @@ namespace gpg::HaStar
     }
 
     if (gClusterWriteHook != nullptr) {
-      gClusterWriteHook(); // engine addition (sim_ParallelPath): searches running ahead finish before the rebuild
+      gClusterWriteHook(); // Added in our engine implementation (sim_ParallelPath): searches running ahead finish
+                           // before the rebuild
     }
 
     Cluster resolvedCluster{};
@@ -1907,7 +1564,7 @@ namespace gpg::HaStar
     std::unordered_map<std::string, Cluster>& shared
   )
   {
-    ForgetClusterDirtyStamps(*this); // engine addition (sim_PathReplay): every cluster is replaced
+    ForgetClusterDirtyStamps(*this); // Added in our engine implementation (sim_PathReplay): every cluster is replaced
     bool isDone = false;
     archive->ReadBool(&isDone);
     mIsDone = isDone ? 1u : 0u;
@@ -1951,10 +1608,6 @@ namespace gpg::HaStar
     }
   }
 
-  /**
-   * Address: 0x008E3C00 (FUN_008E3C00,
-   * ?BackgroundWork@ClusterMap@HaStar@gpg@@QAEXAAH@Z)
-   */
   void ClusterMap::BackgroundWork(
     int& budget
   )

@@ -10,9 +10,6 @@
 using namespace gpg;
 
 /**
- * Address: 0x0043D180 (FUN_0043D180)
- *
- * What it does:
  * Constructs PrematureEOF runtime_error payload ("Premature EOF").
  */
 BinaryReader::PrematureEOF::PrematureEOF()
@@ -20,18 +17,11 @@ BinaryReader::PrematureEOF::PrematureEOF()
 {}
 
 /**
- * Address: 0x0043D270 (FUN_0043D270)
- * Demangled: gpg::BinaryReader::PrematureEOF::dtr
- *
- * What it does:
  * Destroys PrematureEOF exception payload.
  */
 BinaryReader::PrematureEOF::~PrematureEOF() noexcept = default;
 
 /**
- * Address: 0x0043D210 (FUN_0043D210)
- *
- * What it does:
  * Reads exactly `size` bytes or throws PrematureEOF on underrun.
  */
 void BinaryReader::Read(
@@ -57,14 +47,6 @@ void BinaryReader::Read(
 }
 
 /**
- * Address: 0x00540A10 (FUN_00540A10, gpg::BinaryReader::ReadInt)
- *
- * int *
- *
- * IDA signature:
- * int * __usercall gpg::BinaryReader::ReadInt@<eax>(gpg::BinaryReader *this@<eax>, int *outValue@<ecx>);
- *
- * What it does:
  * Reads one 32-bit integer into `outValue`, preferring the stream's resident
  * read window and throwing `PrematureEOF` on short reads.
  */
@@ -95,9 +77,6 @@ int* BinaryReader::ReadInt(
 }
 
 /**
- * Address: 0x00445590 (FUN_00445590)
- *
- * What it does:
  * Reads one 32-bit integer and returns it by value via `ReadInt`.
  */
 int BinaryReader::ReadInt32() const
@@ -108,9 +87,6 @@ int BinaryReader::ReadInt32() const
 }
 
 /**
- * Address: 0x004D4DC0 (FUN_004D4DC0, gpg::BinaryReader::ReadChar)
- *
- * What it does:
  * Reads one byte from stream input and returns it as unsigned char.
  */
 std::uint8_t BinaryReader::ReadChar() const
@@ -121,9 +97,6 @@ std::uint8_t BinaryReader::ReadChar() const
 }
 
 /**
- * Address: 0x004CCDD0 (FUN_004CCDD0)
- *
- * What it does:
  * Reads one NUL-terminated string from stream bytes.
  */
 void BinaryReader::ReadString(
@@ -155,9 +128,6 @@ void BinaryReader::ReadString(
 }
 
 /**
- * Address: <synthetic host-build helper>
- *
- * What it does:
  * Reads one 32-bit length-prefixed byte string into legacy string storage.
  */
 void BinaryReader::ReadLengthPrefixedString(

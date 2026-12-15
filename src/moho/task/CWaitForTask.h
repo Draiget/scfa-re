@@ -24,45 +24,27 @@ namespace moho
   public:
     SCFA_TYPE_POOLED(
       CWaitForTask
-    ) // engine addition (sim_TypePools): its own dense pool
+    ) // Added in our engine implementation (sim_TypePools): its own dense pool
 
     /**
-     * Address: 0x004CA470 (FUN_004CA470, sub_4CA470)
-     *
-     * What it does:
      * Default-constructs a wait task with empty linkage and empty Lua payload.
      */
     CWaitForTask();
 
     /**
-     * Address: 0x004CA520 (FUN_004CA520, ??0CWaitForTask@Moho@@QAE@ABVLuaObject@LuaPlus@@@Z)
-     *
-     * What it does:
      * Constructs a wait task and copies the Lua payload object to watch.
      */
     explicit CWaitForTask(const LuaPlus::LuaObject& payload);
 
-    /**
-     * Address: 0x004CA500 (FUN_004CA500, scalar deleting thunk)
-     * Address: 0x004CA5B0 (FUN_004CA5B0, sub_4CA5B0)
-     *
-     * VFTable SLOT: 0
-     */
     ~CWaitForTask() override;
 
     /**
-     * Address: 0x004CA660 (FUN_004CA660, ?Execute@CWaitForTask@Moho@@UAEHXZ)
-     *
-     * What it does:
      * Resolves a script event from Lua payload, registers wait-link on that
      * event, and keeps yielding while the weak-link owner slot remains active.
      */
     int Execute() override;
 
     /**
-     * Address: 0x004CA750 (FUN_004CA750)
-     *
-     * What it does:
      * Builds a new `CWaitForTask` for an archive load and hands it back unowned; its
      * members are loaded over it afterwards.
      */
@@ -70,23 +52,17 @@ namespace moho
     MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
 
     /**
-     * Address: 0x004CC3B0 (FUN_004CC3B0, Moho::CWaitForTask::MemberSerialize in export label)
-     *
-     * What it does:
      * Loads base `CTask`, wait-link weak pointer, and Lua payload object from archive.
      */
     void MemberDeserialize(gpg::ReadArchive* archive);
 
     /**
-     * Address: 0x004CC460 (FUN_004CC460, Moho::CWaitForTask::MemberDeserialize in export label)
-     *
-     * What it does:
      * Saves base `CTask`, wait-link weak pointer, and Lua payload object to archive.
      */
     void MemberSerialize(gpg::WriteArchive* archive) const;
 
   public:
-    // 0x18: reserved/unknown dword (constructors 0x004CA470/0x004CA520 do not initialize it).
+    // 0x18: reserved/unknown dword.
     SCFA_PACKED_PLACE(WeakPtr<STaskEventLinkage> mEventLinkRef); // 0x1C
     SCFA_PACKED_PLACE(LuaPlus::LuaObject mEventObject);          // 0x24
     std::uint32_t mReserved18;
@@ -97,23 +73,11 @@ namespace moho
   class CWaitForTaskTypeInfo : public gpg::RType
   {
   public:
-    /**
-     * Address: 0x004CA3C0 (FUN_004CA3C0, scalar deleting destructor thunk)
-     * Slot: 2
-     */
     ~CWaitForTaskTypeInfo() override;
 
-    /**
-     * Address: 0x004CA3B0 (FUN_004CA3B0, ?GetName@CWaitForTaskTypeInfo@Moho@@UBEPBDXZ)
-     * Slot: 3
-     */
     [[nodiscard]]
     const char* GetName() const override;
 
-    /**
-     * Address: 0x004CA390 (FUN_004CA390, ?Init@CWaitForTaskTypeInfo@Moho@@UAEXXZ)
-     * Slot: 9
-     */
     void Init() override;
   };
 
@@ -124,9 +88,6 @@ namespace moho
   SCFA_LAYOUT_ASSERT(sizeof(CWaitForTaskTypeInfo) == 0x64, "CWaitForTaskTypeInfo size must be 0x64");
 
   /**
-   * Address: 0x00BC6280 (FUN_00BC6280, CWaitForTask startup type-info registration)
-   *
-   * What it does:
    * Pre-registers `CWaitForTask` reflected type metadata.
    */
   void register_CWaitForTaskTypeInfo();

@@ -1,6 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// FAF addition, not in the shipped binary: see ShaderCompiler.h.
+// Added in our engine implementation: see ShaderCompiler.h.
 
 #include "ShaderCompiler.h"
 #include "platform/EnvNames.h"
@@ -51,10 +51,10 @@ namespace gpg::gal::effects
   {
 #if SCFA_PLATFORM_WINDOWS
     /**
-     * Engine addition: a DXC compiler and utils object per thread. One object must not be used
-     * by two threads at once, but separate objects compile in parallel, so the background
-     * shader workers (EffectProgram::PrepareInBackground) and the render thread never queue
-     * behind one another.
+     * Added in our engine implementation: a DXC compiler and utils object per thread. One
+     * object must not be used by two threads at once, but separate objects compile in
+     * parallel, so the background shader workers (EffectProgram::PrepareInBackground) and the
+     * render thread never queue behind one another.
      */
     struct ThreadDxc
     {
@@ -264,8 +264,9 @@ namespace gpg::gal::effects
     case ShaderStage::Pixel:
       break;
     }
-    // Engine addition (ren_RayTracedShadows): an effect with inline ray queries needs shader model 6.5 (DXR 1.1)
-    // and, for SPIR-V, Vulkan 1.2's ray query extension. Every stage of it, since they share the declarations.
+    // Added in our engine implementation (ren_RayTracedShadows): an effect with inline ray queries needs shader
+    // model 6.5 (DXR 1.1) and, for SPIR-V, Vulkan 1.2's ray query extension. Every stage of it, since they share
+    // the declarations.
     const bool rayQueries = hlsl.contains("RayQuery<");
     std::wstring rayProfile;
     if (rayQueries) {

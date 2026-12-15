@@ -4,16 +4,6 @@
 
 #include "legacy/math/X87Float.h"
 
-// The binary's x87 rules (fa::X87Float): an expression stays on the stack,
-// and is rounded to float wherever the 2007 build stored it - each named
-// variable, each Vector3 temporary, each argument and result of an inlined
-// Wild Magic member (Dot, FAbs, Sqrt: IntrSegment3Sphere3<float>::Find stores
-// kDiff.Dot(kDiff) at 0x00A47214 before subtracting the squared radius).
-// Where the binary calls the out-of-line SSE Vector3 operators (operator+
-// 0x00428DB0, scalar * vector 0x005006F0) the code below uses the vector
-// types' float operators (moho/math/Vector3.h), which compute what Wild Magic's
-// did.
-
 namespace
 {
   using fa::X87Float;
@@ -99,8 +89,8 @@ namespace
     return std::fabs(value);
   }
 
-  /// Math<float>::Sqrt: `_CIsqrt` (0x00A91000) runs `fsqrt` under 24-bit
-  /// precision control, one rounding of the root to a float.
+  /// Math<float>::Sqrt: `_CIsqrt` runs `fsqrt` under 24-bit precision control,
+  /// one rounding of the root to a float.
   [[nodiscard]] float BinarySqrt(
     const float value
   ) noexcept
@@ -116,9 +106,8 @@ namespace
     return Store(X87Float(1.0f) / BinarySqrt(value));
   }
 
-  /// IntrLine3Box3<float>::Clip (0x00A4FCC0): the products stay on the stack
-  /// for the comparisons, the quotient is stored. A NaN denominator takes
-  /// the last branch (`test ah, 41h` / `test ah, 5` at 0x00A4FCCA, 0x00A4FD10).
+  /// IntrLine3Box3<float>::Clip: the products stay on the stack for the comparisons, the quotient is stored. A NaN
+  /// denominator takes the last branch.
   [[nodiscard]] bool Clip(
     const float denom,
     const float numer,
@@ -147,8 +136,8 @@ namespace
     return numer <= 0.0f;
   }
 
-  /// IntrLine3Box3<float>::DoClipping (0x00A50220). The intersection points
-  /// are formed inline (0x00A504AC..0x00A50548).
+  /// IntrLine3Box3<float>::DoClipping. The intersection points are formed
+  /// inline.
   [[nodiscard]] int DoClipping(
     float t0,
     float t1,
@@ -224,7 +213,7 @@ namespace moho::math
     Vector3f points[2]
   ) noexcept
   {
-    constexpr float kZeroThreshold = 1e-06f; // Math<float>::ZERO_TOLERANCE, set by the ctor 0x00A46A10
+    constexpr float kZeroThreshold = 1e-06f; // Math<float>::ZERO_TOLERANCE
 
     const Vector3f diff = Sub(segment.Origin, sphere.Center);
     const float a0 = Store(X87Float(Dot(diff, diff)) - X87Float(sphere.Radius) * sphere.Radius);
@@ -238,12 +227,11 @@ namespace moho::math
     const float tmp1 = Store(X87Float(2.0f) * a1 * segment.Extent);
     const float qm = Store(X87Float(tmp0) - tmp1);
     const float qp = Store(X87Float(tmp0) + tmp1);
-    // 0x00A472AD..0x00A472BE: the product is compared on the stack - two
-    // values a hair either side of the sphere give one past the float range.
+    // The product is compared on the stack - two values a hair either side of
+    // the sphere give one past the float range.
     if (X87Float(qm) * qp <= X87Float(0.0f)) {
       const float root = BinarySqrt(discr);
       const float t = Store(qm > 0.0f ? -X87Float(a1) - root : -X87Float(a1) + root);
-      // 0x00A47308..0x00A4735B: formed inline.
       points[0] = Add(segment.Origin, Scale(t, segment.Direction));
       return 1;
     }
@@ -253,13 +241,12 @@ namespace moho::math
         const float root = BinarySqrt(discr);
         const float t0 = Store(-X87Float(a1) - root);
         const float t1 = Store(-X87Float(a1) + root);
-        // 0x00A473DB..0x00A47424: the SSE operators.
         points[0] = segment.Origin + t0 * segment.Direction;
         points[1] = segment.Origin + t1 * segment.Direction;
         return 2;
       }
       const float t = -a1;
-      points[0] = segment.Origin + t * segment.Direction; // 0x00A47469..0x00A47479
+      points[0] = segment.Origin + t * segment.Direction;
       return 1;
     }
     return 0;
@@ -887,15 +874,10 @@ namespace moho::math
       signZ = -1;
     }
 
-    // Wild Magic leaves these unset on the paths that return 0, and Wild Magic
-    // 3.8 then reports a hit (`iRetVal != 0` is the miss test below). Retail
-    // reads them from slots its frame shares with other locals or from the
-    // caller's stack (difffuzz, with the stack below the call zeroed: one
-    // coordinate came back as the box-space az, one as |ax|, one as 0), which
-    // no port reproduces. CColPrimitive<Sphere3f>::CollideBox calls Find with
-    // zero velocities only after Test passed; with finite lanes Find then
-    // returns -1 (already touching) or the centre-inside hit, so the
-    // simulation never reaches them (ColSphere::CollideBox, 0 mismatches).
+    // CColPrimitive<Sphere3f>::CollideBox calls Find with zero velocities only
+    // after Test passed; with finite lanes Find then returns -1 (already
+    // touching) or the centre-inside hit, so the simulation never reaches them
+    // (ColSphere::CollideBox, 0 mismatches).
     float ix = 0.0f;
     float iy = 0.0f;
     float iz = 0.0f;

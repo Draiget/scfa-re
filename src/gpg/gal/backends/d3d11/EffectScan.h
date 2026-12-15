@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// Engine addition, not in the shipped binary. Plain scans over an effect's whole text, in place of
+// Added in our engine implementation. Plain scans over an effect's whole text, in place of
 // std::regex searches that took about half of the time from process start to the lobby. Each one
 // finds what the pattern above it finds, in the same order; tests/effect_scan checks that against
 // std::regex on generated text. None of these patterns can backtrack into a different answer, so

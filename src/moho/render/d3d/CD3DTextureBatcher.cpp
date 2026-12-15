@@ -54,9 +54,6 @@ namespace moho
     constexpr std::int32_t kDynamicTextureFormat = 12;
 
     /**
-     * Address: 0x00448A30 (FUN_00448A30)
-     *
-     * What it does:
      * Copies one batch-texture shared handle into destination scratch storage.
      */
     [[nodiscard]] BatchTextureHandle* AssignBatchTextureHandle(
@@ -69,9 +66,6 @@ namespace moho
     }
 
     /**
-     * Address: 0x00448E10 (FUN_00448E10)
-     *
-     * What it does:
      * Releases one batch-texture shared handle scratch lane.
      */
     void ReleaseBatchTextureHandle(
@@ -84,9 +78,6 @@ namespace moho
     }
 
     /**
-     * Address: 0x004492D0 (FUN_004492D0, sub_4492D0)
-     *
-     * What it does:
      * Returns whether one 32-bit value lane is zero.
      */
     [[nodiscard]] bool IsZero(
@@ -99,9 +90,6 @@ namespace moho
   } // namespace
 
   /**
-   * Address: 0x00448FC0 (FUN_00448FC0)
-   *
-   * What it does:
    * Orders atlas entries by shared-owner control block, then raw pointee.
    */
   bool CD3DTextureBatcher::TextureAtlasEntryLess::operator()(
@@ -109,7 +97,6 @@ namespace moho
     const TextureAtlasEntry& rhs
   ) const noexcept
   {
-    // Retail's `boost::shared_ptr` `operator<` is the owner order (control-block pointers): `owner_before`.
     const bool lhsOwnerFirst = lhs.mTexture.owner_before(rhs.mTexture);
     const bool rhsOwnerFirst = rhs.mTexture.owner_before(lhs.mTexture);
     if (!lhsOwnerFirst && !rhsOwnerFirst) {
@@ -119,9 +106,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00448A60 (FUN_00448A60)
-   *
-   * What it does:
    * Initializes the 1024x1024 composite atlas, allocates one byte-packed
    * backing store, and creates one dynamic texture sheet.
    */
@@ -155,23 +139,16 @@ namespace moho
   }
 
   /**
-   * Address: 0x00448B60 (FUN_00448B60)
-   *
-   * What it does:
    * Releases atlas buffers, tree nodes, and retained dynamic-sheet ownership.
    */
   CD3DTextureBatcher::~CD3DTextureBatcher()
   {
-    // FUN_00448B30: the explicit atlas-tree clear ahead of member teardown.
     std::memset(sAtlasCache, 0, sizeof(sAtlasCache));
     mMap.clear();
     batch_texture_stats::OnAtlas(-static_cast<std::int64_t>(mWidth) * static_cast<std::int64_t>(mHeight));
   }
 
   /**
-   * Address: 0x00448C30 (FUN_00448C30)
-   *
-   * What it does:
    * Returns cached UVs for one batch texture or allocates new atlas space,
    * uploads the texture payload, and stores one new UV mapping.
    */
@@ -230,9 +207,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00448E50 (FUN_00448E50)
-   *
-   * What it does:
    * Clears atlas mappings/free-rect lanes, restores one full free rectangle,
    * and zeroes the byte buffer.
    */
@@ -256,9 +230,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00448EF0 (FUN_00448EF0)
-   *
-   * What it does:
    * Uploads dirty atlas bytes to the dynamic texture and returns the retained
    * sheet handle as `ID3DTextureSheet`.
    */
@@ -274,12 +245,10 @@ namespace moho
         SCFA_PROFILE_COUNT(
           "atlas.uploadpixels", static_cast<std::uint64_t>(mWidth) * static_cast<std::uint64_t>(mHeight)
         );
-        // Binary 0x00448EF0 memcpy's raw BYTES (FUN_00A89190): the atlas
-        // buffer holds one byte per texel (width*height bytes total, sized
-        // 0x100000 by the ctor). Fast path copies the whole width*height-byte
-        // blob in one call (single imul of width*height, bytes not pixels);
-        // otherwise height/4 blocks of 4*width bytes each, destination
-        // strided by pitch. Both paths move exactly width*height bytes.
+        // Fast path copies the whole width*height-byte blob in one call (single
+        // imul of width*height, bytes not pixels); otherwise height/4 blocks of
+        // 4*width bytes each, destination strided by pitch. Both paths move
+        // exactly width*height bytes.
         if (pitch == static_cast<std::uint32_t>(4 * mWidth)) {
           std::copy_n(
             mPixels.begin(),
@@ -308,9 +277,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00448FE0 (FUN_00448FE0)
-   *
-   * What it does:
    * Selects the best-fit free rectangle (top-most, then left-most) that can
    * fit the requested dimensions.
    */
@@ -343,9 +309,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00449060 (FUN_00449060, sub_449060)
-   *
-   * What it does:
    * Removes one allocated rectangle from the free list and re-inserts
    * remaining split fragments.
    */
@@ -384,9 +347,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x004491F0 (FUN_004491F0, Moho::CD3DTextureBatcher::AddAvailableRect)
-   *
-   * What it does:
    * Inserts one free rectangle while removing dominated fragments and skipping
    * insertion when fully covered by an existing entry.
    */

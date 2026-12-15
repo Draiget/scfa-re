@@ -1,6 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// Engine addition (issue #480): a phone screen's short side in millimetres (src/platform/touch/ScreenSize.h).
+// Added in our engine implementation (issue #480): a phone screen's short side in millimetres
+// (src/platform/touch/ScreenSize.h).
 
 #include <gtest/gtest.h>
 

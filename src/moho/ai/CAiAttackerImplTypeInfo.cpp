@@ -18,9 +18,6 @@ using namespace moho;
 
 namespace
 {
-  /**
-   * Address: 0x00BF8310 (FUN_00BF8310, atexit destructor of the CAiAttackerImplTypeInfo object)
-   */
   [[nodiscard]] CAiAttackerImplTypeInfo* AcquireCAiAttackerImplTypeInfo()
   {
     static CAiAttackerImplTypeInfo sInstance;
@@ -40,33 +37,21 @@ namespace
 } // namespace
 
 /**
- * Address: 0x005D5DE0 (FUN_005D5DE0, Moho::CAiAttackerImplTypeInfo::CAiAttackerImplTypeInfo)
- *
- * What it does:
  * Preregisters `CAiAttackerImpl` RTTI so the reflection table resolves to the
- * recovered helper.
+ * helper.
  */
 CAiAttackerImplTypeInfo::CAiAttackerImplTypeInfo()
 {
   gpg::PreRegisterRType(typeid(CAiAttackerImpl), this);
 }
 
-/**
- * Address: 0x005D5E80 (FUN_005D5E80, scalar deleting thunk)
- */
 CAiAttackerImplTypeInfo::~CAiAttackerImplTypeInfo() = default;
 
-/**
- * Address: 0x005D5E70 (FUN_005D5E70, Moho::CAiAttackerImplTypeInfo::GetName)
- */
 const char* CAiAttackerImplTypeInfo::GetName() const
 {
   return "CAiAttackerImpl";
 }
 
-/**
- * Address: 0x005DE970 (FUN_005DE970, Moho::CAiAttackerImplTypeInfo::AddBase_IAiAttacker)
- */
 void CAiAttackerImplTypeInfo::AddBase_IAiAttacker(
   gpg::RType* const typeInfo
 )
@@ -75,8 +60,6 @@ void CAiAttackerImplTypeInfo::AddBase_IAiAttacker(
 }
 
 /**
- * Address: 0x005DE9D0 (FUN_005DE9D0, Moho::CAiAttackerImplTypeInfo::AddBase_CScriptObject)
- *
  * Offset 0x0C: CScriptObject is the second base, after IAiAttacker at 0.
  */
 void CAiAttackerImplTypeInfo::AddBase_CScriptObject(
@@ -88,9 +71,6 @@ void CAiAttackerImplTypeInfo::AddBase_CScriptObject(
   );
 }
 
-/**
- * Address: 0x005D5E40 (FUN_005D5E40, Moho::CAiAttackerImplTypeInfo::Init)
- */
 void CAiAttackerImplTypeInfo::Init()
 {
   SCFA_LAYOUT_ASSERT(sizeof(moho::CAiAttackerImpl) == 0xA4, "moho::CAiAttackerImpl is 0xA4 bytes on x86");
@@ -104,9 +84,6 @@ void CAiAttackerImplTypeInfo::Init()
 }
 
 /**
- * Address: 0x00BCE810 (FUN_00BCE810, register_CAiAttackerImplTypeInfo)
- *
- * What it does:
  * Registers `CAiAttackerImpl` type-info object and installs process-exit
  * cleanup.
  */

@@ -59,7 +59,6 @@ namespace
     return kEntity;
   }
 
-  /** Wild Magic's AxisAlignedBox3::TestIntersection: inclusive on every axis. */
   bool Touch(
     const moho::math::AxisAlignedBox3f& a,
     const moho::math::AxisAlignedBox3f& b
@@ -183,8 +182,9 @@ namespace
   };
 } // namespace
 
-// Each entry is kept in one map, by the first of unit, projectile, prop its mask has (0x00502200), and a typed
-// collect returns the entries of the maps whose bits it asks for.
+// Each entry is kept in one map, by the first of unit, projectile, prop its
+// mask has, and a typed collect returns the entries of the maps whose bits it
+// asks for.
 TEST_F(
   SpatialDbFixture,
   TypedCollectFindsEachEntryInItsOneMap
@@ -206,7 +206,7 @@ TEST_F(
 }
 
 // A box collect returns the units whose box touches the query box, edges included, inside the map grid and in
-// the overflow lane (0x00504040 collects units only).
+// the overflow lane.
 TEST_F(
   SpatialDbFixture,
   BoxCollectFindsTheTouchingUnits
@@ -249,8 +249,9 @@ TEST_F(
   }
 }
 
-// A small move inside one cell only grows the cell's bounds (UpdateBounds, 0x00501C10): the entry stays found
-// at its new place, and at the old one only where the old box still touches the query.
+// A small move inside one cell only grows the cell's bounds (UpdateBounds): the entry
+// stays found at its new place, and at the old one only where the old box still
+// touches the query.
 TEST_F(
   SpatialDbFixture,
   SmallMoveStaysFoundAtItsNewPlace
@@ -267,7 +268,7 @@ TEST_F(
 }
 
 // Entries registered without bounds wait in the database's own map; a collect hands them back whatever type it
-// asks for (0x00503F80 walks that map without a type test).
+// asks for.
 TEST_F(
   SpatialDbFixture,
   EntriesWithoutBoundsAreCollectedForAnyType
@@ -284,7 +285,8 @@ TEST_F(
   EXPECT_EQ(Collect(kProp), prop);
 }
 
-// The map's order (0x00504990): entries that never fade first, ascending, then fading ones by descending cutoff.
+// The map's order: entries that never fade first, ascending, then fading ones
+// by descending cutoff.
 TEST(
   SpatialEntryOrder,
   NeverFadingFirstThenLongestFadeFirst

@@ -31,11 +31,11 @@
 #include "remote/client/ServerViewClient.h"
 #include "remote/client/ShotLead.h"
 
-// Engine addition, server mode (plan WP2.8, WP11; research/WP11-network-client-map.md "Session start and the sim
-// assumptions"): the driver of a game client in a server session, which has no sim. Every beat's `SSyncData` is
-// rebuilt from the server's `View` messages (`CServerViewClient`); commands go to the server as the messages a
-// lockstep client broadcasts (`CMarshaller`), in `ESeatMessage::Command` frames on the session's channel; the session
-// is ready once this client has loaded, as the server holds the game until every player has (`Loaded`).
+// Added in our engine implementation, server mode (plan WP2.8, WP11; research/WP11-network-client-map.md "Session
+// start and the sim assumptions"): the driver of a game client in a server session, which has no sim. Every beat's
+// `SSyncData` is rebuilt from the server's `View` messages (`CServerViewClient`); commands go to the server as the
+// messages a lockstep client broadcasts (`CMarshaller`), in `ESeatMessage::Command` frames on the session's channel;
+// the session is ready once this client has loaded, as the server holds the game until every player has (`Loaded`).
 //
 // What the server doesn't send yet stays empty in the packets (research map: session tables, poses, the lanes nobody
 // sends). The beat a command is issued at (`IssueCommand`'s return) is the newest beat shown plus one: the server's
@@ -69,9 +69,8 @@ namespace scfa::remote::client
   {
   public:
     /**
-     * `rules`: the session's (`CWldSession::mRules`), which outlives the driver. The local client: the session's
-     * client index, the player's uid and command source, as the launch info gives them. `heights`: the client's own
-     * map's, as loaded (the server's terrain edits go on a copy); may be null.
+     * `rules`: the session's (`CWldSession::mRules`), which outlives the driver. The local client: the session's client
+     * index, the player's uid and command source, as the launch info gives them.
      */
     CNetworkSimDriver(
       moho::RRuleGameRules& rules,
@@ -198,9 +197,8 @@ namespace scfa::remote::client
      */
     void LeadOwnShots(moho::SSyncData& packet, const std::vector<SLedOffset>& offsets, bool advanced);
     /**
-     * docs/CLIENT_SERVER.md "Own units on the client": a led walking unit's walk clip on `pose` (a copy of the bones
-     * of the view at `dataBeat`, -1 when unknown, where the unit stood at `dataPos`), moved to where the screen's
-     * steps (`at`: its last and current shown transforms) put it (WalkPhase.h). Units without a walk clip are left.
+     * docs/CLIENT_SERVER.md "Own units on the client": a led walking unit's walk clip on `pose` (a copy of the bones of
+     * the view at `dataBeat`, -1 when unknown, where the unit stood at `dataPos`).
      */
     void LeadWalk(
       std::uint32_t id,
@@ -345,7 +343,10 @@ namespace scfa::remote::client
   void SetServerLaunch(const SServerLaunch& launch);
   /** A server session's launch was set: `WLD_DoLoading` makes the network driver, not a sim. */
   [[nodiscard]] bool HasServerLaunch() noexcept;
-  /** Engine addition (in-game launcher): the server session ended; the next session is a lockstep one. */
+  /**
+   * Added in our engine implementation (in-game launcher): the server session ended; the next session
+   * is a lockstep one.
+   */
   void ClearServerLaunch() noexcept;
   /** `WLD_DoLoading`, in a server session: the driver, over the session's rules and its map's heights (may be null). */
   [[nodiscard]] moho::ISTIDriver* CreateServerSessionDriver(

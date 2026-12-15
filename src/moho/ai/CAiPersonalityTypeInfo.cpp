@@ -14,9 +14,6 @@ using namespace moho;
 
 namespace
 {
-  /**
-   * Address: 0x00BF76B0 (FUN_00BF76B0, atexit destructor of the CAiPersonalityTypeInfo object)
-   */
   [[nodiscard]] CAiPersonalityTypeInfo* AcquireCAiPersonalityTypeInfo()
   {
     static CAiPersonalityTypeInfo sInstance;
@@ -24,9 +21,6 @@ namespace
   }
 
   /**
-   * Address: 0x005B6810 (FUN_005B6810, preregister_CAiPersonalityTypeInfo)
-   *
-   * What it does:
    * Constructs static CAiPersonality RTTI storage and preregisters it.
    */
   [[nodiscard]] gpg::RType* preregister_CAiPersonalityTypeInfo()
@@ -37,9 +31,6 @@ namespace
   }
 
   /**
-   * Address: 0x005B9520 (FUN_005B9520)
-   *
-   * What it does:
    * Registers `CScriptObject` as one reflected base lane for
    * `CAiPersonality` at offset `+0x00`.
    */
@@ -51,22 +42,13 @@ namespace
   }
 } // namespace
 
-/**
- * Address: 0x005B68A0 (FUN_005B68A0, scalar deleting thunk)
- */
 CAiPersonalityTypeInfo::~CAiPersonalityTypeInfo() = default;
 
-/**
- * Address: 0x005B6890 (FUN_005B6890, ?GetName@CAiPersonalityTypeInfo@Moho@@UBEPBDXZ)
- */
 const char* CAiPersonalityTypeInfo::GetName() const
 {
   return "CAiPersonality";
 }
 
-/**
- * Address: 0x005B6870 (FUN_005B6870, ?Init@CAiPersonalityTypeInfo@Moho@@UAEXXZ)
- */
 void CAiPersonalityTypeInfo::Init()
 {
   size_ = sizeof(CAiPersonality);
@@ -76,9 +58,6 @@ void CAiPersonalityTypeInfo::Init()
 }
 
 /**
- * Address: 0x00BCD600 (FUN_00BCD600, register_CAiPersonalityTypeInfo)
- *
- * What it does:
  * Constructs/preregisters static CAiPersonality RTTI storage.
  */
 void moho::register_CAiPersonalityTypeInfo()

@@ -34,32 +34,20 @@ namespace
 
 namespace moho
 {
-  /**
-   * Address: 0x0051C260 (FUN_0051C260, Moho::RProjectileBlueprintTypeInfo::RProjectileBlueprintTypeInfo)
-   */
   RProjectileBlueprintTypeInfo::RProjectileBlueprintTypeInfo()
     : gpg::RType()
   {
     gpg::PreRegisterRType(typeid(RProjectileBlueprint), this);
   }
 
-  /**
-   * Address: 0x00BF2EF0 (FUN_00BF2EF0, scalar deleting destructor thunk)
-   */
   RProjectileBlueprintTypeInfo::~RProjectileBlueprintTypeInfo() = default;
 
-  /**
-   * Address: 0x0051C2F0 (FUN_0051C2F0)
-   */
   const char* RProjectileBlueprintTypeInfo::GetName() const
   {
     return "RProjectileBlueprint";
   }
 
   /**
-   * Address: 0x0051CD60 (FUN_0051CD60)
-   *
-   * What it does:
    * Adds `REntityBlueprint` as the reflected base class lane.
    */
   void RProjectileBlueprintTypeInfo::AddBaseREntityBlueprint(
@@ -70,9 +58,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0051C3A0 (FUN_0051C3A0)
-   *
-   * What it does:
    * Registers projectile-blueprint field descriptors and descriptions.
    */
   void RProjectileBlueprintTypeInfo::AddFields(
@@ -97,9 +82,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0051C2C0 (FUN_0051C2C0)
-   *
-   * What it does:
    * Sets `RProjectileBlueprint` size, registers `REntityBlueprint` base
    * metadata, and publishes projectile-blueprint fields.
    */
@@ -112,9 +94,6 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x00BC86B0 (FUN_00BC86B0, register_RProjectileBlueprintTypeInfo)
-   */
   void register_RProjectileBlueprintTypeInfo()
   {
     (void)AcquireRProjectileBlueprintTypeInfo();

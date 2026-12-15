@@ -300,8 +300,7 @@ float4 OceanCopyPS(float4 position : SV_Position) : SV_Target
     }
 
     // The wind sea as a directional JONSWAP spectrum, a Gaussian draw per wave number, scaled so that the significant
-    // height (four standard deviations of the surface) is the one asked for. Each cascade holds the wave numbers of its
-    // own band, so no wave is counted twice. Per element: h0(k), conj(h0(-k)).
+    // height (four standard deviations of the surface) is the one asked for.
     std::vector<float> BuildSpectrum(
       const float seed,
       const float windAngle,

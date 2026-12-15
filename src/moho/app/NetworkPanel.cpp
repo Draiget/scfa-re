@@ -148,10 +148,8 @@ namespace moho
       return value.IsNumber() ? std::clamp(static_cast<float>(value.GetNumber()), 0.5f, 4.0f) : 1.0f;
     }
 
-    // A monospaced face that draws smooth: Consolas from Windows' fonts folder, given
-    // to the MSDF registry like the game's own font files (issue #306), so the panel's
-    // text comes from an atlas as the interface's does. GDI still gives the advances.
-    // Without the file (older Windows, Wine): Courier New through GDI glyphs.
+    // A monospaced face that draws smooth: Consolas from Windows' fonts folder, given to the MSDF registry like the
+    // game's own font files (issue #306), so the panel's text comes from an atlas as the interface's does.
     [[nodiscard]] const char* PanelFace()
     {
       static const bool registered = [] {

@@ -9,9 +9,6 @@
 
 namespace moho
 {
-  /**
-   * Address: 0x00448120 (FUN_00448120, Moho::CD3DRawBatchTexture::CD3DRawBatchTexture)
-   */
   CD3DRawBatchTexture::CD3DRawBatchTexture(
     const DataHandle& data,
     const std::uint32_t border
@@ -20,18 +17,11 @@ namespace moho
     , mData(data)
   {}
 
-  /**
-   * Address: 0x004481D0 (FUN_004481D0, Moho::CD3DRawBatchTexture::dtr)
-   * Address: 0x004481F0 (FUN_004481F0, helper lane)
-   */
   CD3DRawBatchTexture::~CD3DRawBatchTexture()
   {
     mData.reset();
   }
 
-  /**
-   * Address: 0x00448180 (FUN_00448180, Moho::CD3DRawBatchTexture::Func1)
-   */
   void CD3DRawBatchTexture::BuildTextureData(
     void* const destination,
     const std::uint32_t destinationPitchBytes
@@ -55,9 +45,6 @@ namespace moho
     }
   }
 
-  /**
-   * Address: 0x00448190 (FUN_00448190, Moho::CD3DRawBatchTexture::GetAlphaAt)
-   */
   std::uint8_t CD3DRawBatchTexture::GetAlphaAt(
     const std::uint32_t x,
     const std::uint32_t y

@@ -17,13 +17,9 @@
  *               call `gpg::LookupRType`, which throws unless the type - and
  *               every type its `Init()` touches - was already pre-registered.
  *
- * The 2007 link ordered all 5071 initializers so that every provider preceded
- * the consumers needing it. We cannot reproduce that order by ordering source
- * files, because our decomposition differs from the original's: a single one of
- * our translation units routinely holds initializers the original had spread
- * thousands of slots apart (`CConCommand.cpp` alone covers slots 606..5055), so
- * every file's index span overlaps another's and no file ordering satisfies all
- * the constraints.
+ * We cannot reproduce that order by ordering source files, so every file's
+ * index span overlaps another's and no file ordering satisfies all the
+ * constraints.
  *
  * Ordering by *initializer* rather than by file does satisfy them, and since
  * providers have no dependencies it is enough to run every provider before any
@@ -63,10 +59,10 @@
       &gGpgPreRegisterThunk_##TAG;
 #else
 /*
- * Engine addition (dedicated-server plan WPL.5, WPL.18): the same phase on ELF. A
- * constructor of priority 101 goes into `.init_array.00101`, which the loader runs before
- * the unprioritised `.init_array` that holds ordinary dynamic initializers; among
- * themselves they run in link order, as the `.CRT$XCL` entries do.
+ * Added in our engine implementation (dedicated-server plan WPL.5, WPL.18): the same
+ * phase on ELF. A constructor of priority 101 goes into `.init_array.00101`, which the
+ * loader runs before the unprioritised `.init_array` that holds ordinary dynamic
+ * initializers; among themselves they run in link order, as the `.CRT$XCL` entries do.
  */
 #define GPG_PREREGISTER_INIT(TAG, FN)                                                                                  \
   __attribute__((constructor(101))) static void gGpgPreRegisterThunk_##TAG()                                           \

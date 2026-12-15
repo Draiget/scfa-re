@@ -11,28 +11,16 @@
 using namespace moho;
 
 /**
- * Address: 0x00482750 (FUN_00482750)
- * Address: 0x1007C560 (sub_1007C560)
- *
- * What it does:
  * Base deleting-destructor entry for TCP server interface.
  */
 INetTCPServer::~INetTCPServer() = default;
 
 /**
- * Address: 0x00482740 (FUN_00482740)
- * Address: 0x00483260 (FUN_00483260, ctor alias lane)
- *
- * What it does:
  * Initializes interface vtable for TCP server instances.
  */
 INetTCPServer::INetTCPServer() = default;
 
 /**
- * Address: 0x00483390 (FUN_00483390)
- * Address: 0x1007D1A0 (sub_1007D1A0)
- *
- * What it does:
  * Creates a listening TCP server socket bound to `hostAddress:port`.
  */
 INetTCPServer* moho::NET_CreateTCPServer(

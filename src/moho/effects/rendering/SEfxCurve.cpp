@@ -27,55 +27,25 @@ namespace gpg
   class RFastVectorType<moho::SEfxCurve> final : public gpg::RType, public gpg::RIndexed
   {
   public:
-    /**
-     * Address: 0x0065EEC0 (FUN_0065EEC0, gpg::RFastVectorType_SEfxCurve::GetName)
-     */
     [[nodiscard]] const char* GetName() const override;
 
-    /**
-     * Address: 0x0065EF80 (FUN_0065EF80, gpg::RFastVectorType_SEfxCurve::GetLexical)
-     */
     [[nodiscard]] fa::string GetLexical(const gpg::RRef& ref) const override;
 
-    /**
-     * Address: 0x0065F010 (FUN_0065F010, gpg::RFastVectorType_SEfxCurve::IsIndexed)
-     */
     [[nodiscard]] const gpg::RIndexed* IsIndexed() const override;
 
-    /**
-     * Address: 0x0065EF60 (FUN_0065EF60, gpg::RFastVectorType_SEfxCurve::Init)
-     */
     void Init() override;
 
-    /**
-     * Address: 0x0065F0C0 (FUN_0065F0C0, gpg::RFastVectorType_SEfxCurve::SubscriptIndex)
-     */
     gpg::RRef SubscriptIndex(void* obj, int ind) const override;
 
-    /**
-     * Address: 0x0065F020 (FUN_0065F020, gpg::RFastVectorType_SEfxCurve::GetCount)
-     */
     size_t GetCount(void* obj) const override;
 
-    /**
-     * Address: 0x0065F040 (FUN_0065F040, gpg::RFastVectorType_SEfxCurve::SetCount)
-     */
     void SetCount(void* obj, int count) const override;
 
-    /**
-     * Address: 0x0065FC70 (FUN_0065FC70, gpg::RFastVectorType_SEfxCurve::dtr)
-     */
     ~RFastVectorType() override;
 
   private:
-    /**
-     * Address: 0x0065F450 (FUN_0065F450, gpg::RFastVectorType_SEfxCurve::SerLoad)
-     */
     static void SerLoad(gpg::ReadArchive* archive, void* objectPtr, int version, gpg::RRef* ownerRef);
 
-    /**
-     * Address: 0x0065F540 (FUN_0065F540, gpg::RFastVectorType_SEfxCurve::SerSave)
-     */
     static void SerSave(gpg::WriteArchive* archive, void* objectPtr, int version, gpg::RRef* ownerRef);
   };
 
@@ -86,9 +56,6 @@ namespace
 {
   using FastVectorSEfxCurveType = gpg::RFastVectorType<moho::SEfxCurve>;
 
-  /**
-   * Address: 0x00BFBED0 (FUN_00BFBED0, atexit destructor of the FastVectorSEfxCurveType object)
-   */
   [[nodiscard]] FastVectorSEfxCurveType* AcquireFastVectorSEfxCurveType()
   {
     static FastVectorSEfxCurveType sInstance;
@@ -104,9 +71,6 @@ namespace
 namespace gpg
 {
   /**
-   * Address: 0x0065F450 (FUN_0065F450, gpg::RFastVectorType_SEfxCurve::SerLoad)
-   *
-   * What it does:
    * Reads vector length, resizes payload storage with default `SEfxCurve`
    * fill, then deserializes each element with the archived owner reference.
    */
@@ -132,9 +96,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x0065F540 (FUN_0065F540, gpg::RFastVectorType_SEfxCurve::SerSave)
-   *
-   * What it does:
    * Writes current vector length, then serializes each `SEfxCurve` element.
    */
   void RFastVectorType<moho::SEfxCurve>::SerSave(
@@ -155,10 +116,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x0065EEC0 (FUN_0065EEC0, gpg::RFastVectorType_SEfxCurve::GetName)
-   * Address: 0x00BFBEA0 (FUN_00BFBEA0, atexit destructor of GetName's cached name)
-   *
-   * What it does:
    * Builds `fastvector<SEfxCurve>` once and returns it.
    */
   const char* RFastVectorType<moho::SEfxCurve>::GetName() const
@@ -168,9 +125,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x0065EF80 (FUN_0065EF80, gpg::RFastVectorType_SEfxCurve::GetLexical)
-   *
-   * What it does:
    * Appends `size=<count>` to the base reflection lexical dump string.
    */
   fa::string RFastVectorType<moho::SEfxCurve>::GetLexical(
@@ -182,9 +136,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x0065F010 (FUN_0065F010, gpg::RFastVectorType_SEfxCurve::IsIndexed)
-   *
-   * What it does:
    * Exposes indexed reflection interface for fastvector element lookup.
    */
   const gpg::RIndexed* RFastVectorType<moho::SEfxCurve>::IsIndexed() const
@@ -193,9 +144,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x0065EF60 (FUN_0065EF60, gpg::RFastVectorType_SEfxCurve::Init)
-   *
-   * What it does:
    * Initializes runtime layout/version metadata and archive callbacks.
    */
   void RFastVectorType<moho::SEfxCurve>::Init()
@@ -211,9 +159,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x0065F0C0 (FUN_0065F0C0, gpg::RFastVectorType_SEfxCurve::SubscriptIndex)
-   *
-   * What it does:
    * Returns reflected element reference for index `ind` in raw vector storage.
    */
   gpg::RRef RFastVectorType<moho::SEfxCurve>::SubscriptIndex(
@@ -228,9 +173,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x0065F020 (FUN_0065F020, gpg::RFastVectorType_SEfxCurve::GetCount)
-   *
-   * What it does:
    * Returns number of `SEfxCurve` elements in raw fastvector storage.
    */
   size_t RFastVectorType<moho::SEfxCurve>::GetCount(
@@ -241,9 +183,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x0065F040 (FUN_0065F040, gpg::RFastVectorType_SEfxCurve::SetCount)
-   *
-   * What it does:
    * Resizes raw fastvector storage to `count`, default-constructing fill values.
    */
   void RFastVectorType<moho::SEfxCurve>::SetCount(
@@ -257,9 +196,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x0065FC70 (FUN_0065FC70, gpg::RFastVectorType_SEfxCurve::dtr)
-   *
-   * What it does:
    * Destroys vector/reflection owned buffers through `RType` base teardown.
    */
   RFastVectorType<moho::SEfxCurve>::~RFastVectorType() = default;
@@ -268,16 +204,8 @@ namespace gpg
 namespace moho
 {
   /**
-   * Address: 0x00515270 (FUN_00515270)
-   *
-   * IDA signature:
-   * float *__usercall sub_515270@<eax>(float *point@<eax>, SEfxCurve *curve@<ecx>);
-   *
-   * What it does:
-   * Returns the key nearest `point` in curve space, measuring plain Euclidean
-   * distance over `(time, value)` and ignoring the tangent lane. Returns
-   * `mKeys.end()` when the curve has no keys, so callers can use the result
-   * directly as the "no selection" sentinel.
+   * Returns the key nearest `point` in curve space, measuring plain Euclidean distance over `(time, value)` and
+   * ignoring the tangent lane.
    */
   moho::math::Vector3f* FindNearestCurveKey(
     SEfxCurve& curve,
@@ -302,16 +230,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x005158C0 (FUN_005158C0)
-   *
-   * IDA signature:
-   * float *__usercall sub_5158C0@<eax>(
-   *   float *first@<eax>, float *last@<edx>, gpg::fastvector *keys@<ebx>);
-   *
-   * What it does:
-   * Erases `[first, last)` from the key vector by shifting the trailing keys
-   * down over the hole and pulling the end lane back. Matches
-   * `std::vector::erase(first, last)` semantics for the 12-byte key stride.
+   * Erases `[first, last)` from the key vector by shifting the trailing keys down over the hole and pulling the end
+   * lane back. Matches `std::vector::erase(first, last)` semantics for the 12-byte key stride.
    */
   moho::math::Vector3f* EraseEmitterCurveKeyRange(
     moho::math::Vector3f* const first,
@@ -328,17 +248,7 @@ namespace moho
     return curve.mKeys.erase(first, last);
   }
 
-  /**
-   * Address: 0x00514FF0 (FUN_00514FF0, SEfxCurve y-bounds recompute lane)
-   *
-   * What it does:
-   * Recomputes Y min/max bounds from the current key vector by scanning
-   * every `(x,y,z)` key lane.
-   *
-   * Externally visible because the curve editor calls it from its own
-   * translation unit after moving a key (`WCurveEditor::MoveSelectedKeyTo`,
-   * FUN_006614B0, calls this at 0x006615A0).
-   */
+  /** Recomputes Y min/max bounds from the current key vector by scanning every `(x,y,z)` key lane. */
   void RecomputeEmitterCurveYBounds(
     SEfxCurve& curve
   )
@@ -381,9 +291,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00514E50 (FUN_00514E50, Moho::SEfxCurve::GetValue)
-   *
-   * What it does:
    * Evaluates one interpolated curve sample at `interp` and applies per-key
    * random spread (Z lane) through the process-global random helper.
    */
@@ -427,9 +334,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00515090 (FUN_00515090, rescale_emitter_curve_x_range)
-   *
-   * What it does:
    * Rescales the curve key X lanes to a new X range, updates stored X bounds,
    * then recomputes Y min/max bounds from all retained keys.
    */
@@ -455,9 +359,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x005151B0 (FUN_005151B0, insert_emitter_curve_key)
-   *
-   * What it does:
    * Inserts one key into ascending-X order and refreshes Y bounds from all
    * retained keys.
    */
@@ -476,9 +377,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00515320 (FUN_00515320, make_emitter_curve_from_blueprint)
-   *
-   * What it does:
    * Clears runtime key storage, imports all blueprint keys in ascending-X
    * order, and assigns default bounds/key when source keys are empty.
    */
@@ -514,12 +412,6 @@ namespace moho
     return sType;
   }
 
-  /**
-   * Address: 0x00516D20 (FUN_00516D20, Moho::SEfxCurve::MemberDeserialize)
-   *
-   * IDA signature:
-   * void __usercall func_ReadArchive_SEfxCurve(Moho::SEfxCurve *a1@<eax>, gpg::ReadArchive *a2@<ebx>);
-   */
   void SEfxCurve::MemberDeserialize(
     gpg::ReadArchive* const archive
   )
@@ -538,12 +430,6 @@ namespace moho
     archive->Read(keyVectorType, &mKeys, nullOwner);
   }
 
-  /**
-   * Address: 0x00516DD0 (FUN_00516DD0, Moho::SEfxCurve::MemberSerialize)
-   *
-   * IDA signature:
-   * void __usercall Moho::SEfxCurve::MemberSerialize(Moho::SEfxCurve *a1@<eax>, BinaryWriteArchive *a2@<ebx>);
-   */
   void SEfxCurve::MemberSerialize(
     gpg::WriteArchive* const archive
   ) const
@@ -563,9 +449,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0065FBA0 (FUN_0065FBA0, preregister_FastVectorSEfxCurveType)
-   *
-   * What it does:
    * Constructs/preregisters RTTI metadata for `gpg::fastvector<SEfxCurve>`.
    */
   gpg::RType* preregister_FastVectorSEfxCurveType()
@@ -576,9 +459,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00BD4430 (FUN_00BD4430, register_FastVectorSEfxCurveType)
-   *
-   * What it does:
    * Registers `fastvector<SEfxCurve>` reflection and installs process-exit teardown.
    */
   void register_FastVectorSEfxCurveType()
@@ -613,21 +493,11 @@ GPG_PREREGISTER_INIT(
 
 namespace moho
 {
-  /**
-   * `gpg::SerSaveLoadHelper<SEfxCurve>`, vtable 0x00E0F988.
-   *
-   * Address: 0x00BC8440 (FUN_00BC8440 -- constructs the global and registers its destructor.)
-   * Address: 0x00BF29D0 (FUN_00BF29D0 -- the global's destructor.)
-   * Address: 0x00515B30 (FUN_00515B30 -- `Init`.)
-   * Address: 0x00514D40 (FUN_00514D40 -- `Deserialize`, a forward to `MemberDeserialize`.)
-   * Address: 0x00514D50 (FUN_00514D50 -- `Serialize`, a forward to `MemberSerialize`.)
-   */
   struct SEfxCurveSerializer : gpg::SerSaveLoadHelper<SEfxCurve>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010AAA14 -- process-global `SEfxCurveSerializer` singleton.
   moho::SEfxCurveSerializer gSEfxCurveSerializer;
 } // namespace

@@ -47,8 +47,7 @@ namespace scfa::editor
 
     /**
      * The heads' sizes the pop-outs need now; true when one differs from `context` (and `context` was changed to them).
-     * A size is taken once it stayed the same for a moment and no mouse button is down, so a drag re-makes the
-     * heads once at its end.
+     * A size is taken once it stayed the same for a moment and no mouse button is down.
      */
     [[nodiscard]] bool WantHeadSizes(gpg::gal::DeviceContext& context);
 

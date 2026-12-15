@@ -1,7 +1,8 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// Engine addition (issue #650): what the launcher decides about a replay's generated map (moho/app/MapGenerator.h).
-// A replay on neroxis_map_generator_1.21.2_psztgyl7tqz44_ asked FAF's map vault, which never has generated maps.
+// Added in our engine implementation (issue #650): what the launcher decides about a replay's generated map
+// (moho/app/MapGenerator.h). A replay on neroxis_map_generator_1.21.2_psztgyl7tqz44_ asked FAF's map vault, which
+// never has generated maps.
 
 #include <gtest/gtest.h>
 

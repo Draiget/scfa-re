@@ -2,14 +2,14 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// FAF addition, not in the shipped binary.
+// Added in our engine implementation.
 //
-// Engine addition (`ren_TextureAnisotropy`): the game's effects sample their tiled textures (terrain layers, unit
-// albedo, normal and specular maps) trilinearly, so ground and hulls seen at a slant blur into their smallest mips.
-// On Direct3D 11, 12 and Vulkan those samplers can take anisotropic filtering instead. Only a sampler that is trilinear
-// and wraps in both directions changes: screen targets, shadow maps, lookups with point or no mips and clamped
-// textures keep what their effect asks for, and so do lookup tables read by computed coordinates (a texture named
-// *lookup*, such as mesh.fx's lookupTexture for shields and scrolling). Direct3D 11 takes the same rule
+// Added in our engine implementation (`ren_TextureAnisotropy`): the game's effects sample their tiled textures (terrain
+// layers, unit albedo, normal and specular maps) trilinearly, so ground and hulls seen at a slant blur into their
+// smallest mips. On Direct3D 11, 12 and Vulkan those samplers can take anisotropic filtering instead. Only a sampler
+// that is trilinear and wraps in both directions changes: screen targets, shadow maps, lookups with point or no mips
+// and clamped textures keep what their effect asks for, and so do lookup tables read by computed coordinates (a texture
+// named *lookup*, such as mesh.fx's lookupTexture for shields and scrolling). Direct3D 11 takes the same rule
 // (TakesTextureAnisotropy) on the sampler states of its Effects 11 samplers.
 
 #include <algorithm>
@@ -24,11 +24,7 @@ namespace gpg::gal::effects
   /** Anisotropy for tiled trilinear textures, 2 to 16; 0 or 1 leaves every sampler as its effect wrote it. */
   extern int gTextureAnisotropy;
 
-  /**
-   * The rule, on a sampler's description alone: trilinear (`filter` 0x15, D3D11_FILTER_MIN_MAG_MIP_LINEAR), wrapping in
-   * both directions (`addressU` / `addressV` 1, D3D11_TEXTURE_ADDRESS_WRAP) and not a lookup table (`texture` names no
-   * *lookup*). Every backend asks it, so the same samplers turn anisotropic on Direct3D 11, 12 and Vulkan.
-   */
+  /** The rule, on a sampler's description alone: trilinear (`filter` 0x15, D3D11_FILTER_MIN_MAG_MIP_LINEAR). */
   [[nodiscard]] inline bool TakesTextureAnisotropy(
     const std::uint32_t filter,
     const std::uint32_t addressU,

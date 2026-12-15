@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// Engine addition, not in the shipped binary: GPU-instanced projectile icons
+// Added in our engine implementation: GPU-instanced projectile icons
 // (`ren_GpuProjectileIcons`).
 //
 // `CWldSession::RenderProjectileIcons` draws one batcher quad per visible
@@ -57,10 +57,8 @@ namespace moho
     );
 
     /**
-     * Draws the icons added since `Begin` (or the last `Flush`) through
-     * `batcher`'s atlas, matrices and alpha multiplier, and empties the list.
-     * Returns false, having drawn nothing and kept the list, when a texture
-     * cannot go into the atlas; `DrawWithBatcher` then draws them on the CPU.
+     * Draws the icons added since `Begin` (or the last `Flush`) through `batcher`'s atlas, matrices and alpha
+     * multiplier, and empties the list.
      */
     [[nodiscard]] bool Flush(CD3DPrimBatcher& batcher);
 

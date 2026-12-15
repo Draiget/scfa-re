@@ -2,9 +2,9 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// Engine addition (issue #480): a finger is wider than FAF's small controls, so a tap beside one should still hit it
-// (docs/TOUCH_CONTROLS.md, "Tap help"): the choice among the controls around a tap, which the engine's control tree
-// offers one by one (UI_TapTarget, src/moho/ui/CUIWorldViewEvents.cpp).
+// Added in our engine implementation (issue #480): a finger is wider than FAF's small controls, so a tap beside one
+// should still hit it (docs/TOUCH_CONTROLS.md, "Tap help"): the choice among the controls around a tap, which the
+// engine's control tree offers one by one (UI_TapTarget, src/moho/ui/CUIWorldViewEvents.cpp).
 
 #include <algorithm>
 #include <cmath>
@@ -48,8 +48,7 @@ namespace platform::touch::tap_target
     }
 
     /// The pixel of the box nearest to a place, which a press there hits (a control's hit test takes its left and top
-    /// edges and leaves out its right and bottom ones). Sliders and scroll bars act on the place of a press, so a near
-    /// miss has to mean what the finger was next to, not the middle of the bar. A place on the box stays as it is.
+    /// edges and leaves out its right and bottom ones).
     [[nodiscard]] Place NearestPixel(
       const float x,
       const float y
@@ -63,8 +62,7 @@ namespace platform::touch::tap_target
   };
 
   /// Whether a control's handlers can act on a press: it has one of its own, not `plain`, which a plain Text, Bitmap or
-  /// Group has. A tooltip's wrapper is a handler too, and keeps what it wraps in `wrapped`: `plain` there is a label,
-  /// with nothing for a press, and a real button's own there is still a button.
+  /// Group has.
   template <class Handler>
   [[nodiscard]] bool ActsOnAPress(
     const Handler& handler,
@@ -93,10 +91,7 @@ namespace platform::touch::tap_target
     {}
 
     /// Whether a control across these columns can be one that Wants takes, before its Top and Bottom are read: what is
-    /// thinner than kLeastSide is a line, and what lies further across than the reach is out of it. The engine's own
-    /// hit test reads a control's Left and Right first and its Top and Bottom only where the place lies between them,
-    /// so FAF lays out no more of a control than that: the game's border group, 0 wide, has no Top, and reading it
-    /// fails with the engine's warning.
+    /// thinner than kLeastSide is a line, and what lies further across than the reach is out of it.
     [[nodiscard]] bool MayWant(
       const float left,
       const float right
@@ -107,8 +102,7 @@ namespace platform::touch::tap_target
     }
 
     /// Whether the control with this box would be the best so far, if it is one a finger can act on. What a tap is on
-    /// stays ahead of what is in it and only near: the lobby's AI choice holds its Fill Slots button below, and a tap
-    /// on the choice means the choice. A row that does nothing on a press is no candidate at all (ActsOnAPress).
+    /// stays ahead of what is in it and only near: the lobby's AI choice holds its Fill Slots button below.
     [[nodiscard]] bool Wants(
       const Box& box
     ) const

@@ -12,7 +12,7 @@
 #include "online/ControlService.h"
 #include "online/Json.h"
 
-// Engine addition: see HostedGame.h.
+// Added in our engine implementation: see HostedGame.h.
 
 namespace scfa::online
 {

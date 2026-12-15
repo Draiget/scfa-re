@@ -1,7 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// FAF addition, not in the shipped binary: the Effects 11 side of the
-// Direct3D 11 gal backend (effects, techniques, variables).
+// Added in our engine implementation: the Effects 11 side of the Direct3D 11
+// gal backend (effects, techniques, variables).
 
 #include <algorithm>
 #include "platform/EnvNames.h"
@@ -163,7 +163,7 @@ namespace gpg::gal
   {
     mSamplers->Collect(effect, samplerTextures);
     // The wrapper keeps no source once the effect exists (D3D10 empties the
-    // copied buffer in `SetEffect`, 0x0094BFE0).
+    // copied buffer in `SetEffect`).
     mContext.mSourceBuffer.Reset();
   }
 
@@ -682,8 +682,8 @@ namespace gpg::gal
         mType.Elements
       );
     }
-    // The D3D10 backend passes the address of its `matrices` parameter here
-    // (0x0094CAD8); the D3D9 one passes the pointer, which is what is meant.
+    // The D3D10 backend passes the address of its `matrices` parameter here;
+    // the D3D9 one passes the pointer, which is what is meant.
     CheckHresult(
       "EffectVariableD3D11.cpp", __LINE__, mVariable->AsMatrix()->SetMatrixArray(&matrices->r[0].x, 0U, count)
     );

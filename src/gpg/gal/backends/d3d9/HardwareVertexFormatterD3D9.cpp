@@ -6,26 +6,16 @@ namespace gpg::gal
 {
 
   /**
-   * Address: 0x009451C0 (FUN_009451C0, ??0HardwareVertexFormatterD3D9@gal@gpg@@QAE@@Z)
-   *
-   * What it does:
    * Initializes one D3D9 hardware-vertex formatter wrapper.
    */
   HardwareVertexFormatterD3D9::HardwareVertexFormatterD3D9() = default;
 
   /**
-   * Address: 0x009451D0 (FUN_009451D0)
-   * Address: 0x00945600 (FUN_00945600, slot 0: the scalar deleting destructor)
-   *
-   * What it does:
    * Nothing of its own; reinstalls the base `MeshFormatter` vtable.
    */
   HardwareVertexFormatterD3D9::~HardwareVertexFormatterD3D9() = default;
 
   /**
-   * Address: 0x009451E0 (FUN_009451E0)
-   *
-   * What it does:
    * Tail-calls `MeshInstancingEnabled`.
    */
   bool HardwareVertexFormatterD3D9::AllowMeshInstancing()
@@ -34,9 +24,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00945680 (FUN_00945680)
-   *
-   * What it does:
    * Creates vertex format 14 on the active device (slot 14, `[vtbl+0x38]`).
    */
   std::shared_ptr<VertexFormat> HardwareVertexFormatterD3D9::CreateVertexFormat(
@@ -47,9 +34,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x009451F0 (FUN_009451F0)
-   *
-   * What it does:
    * Returns packed hardware-vertex stride for the requested stream class.
    */
   std::uint32_t HardwareVertexFormatterD3D9::GetVertexStride(
@@ -61,9 +45,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00945210 (FUN_00945210)
-   *
-   * What it does:
    * Packs one mesh vertex into vertex format 14: the geometry record for
    * stream class 0 (position with w = 1), the instance record otherwise.
    */

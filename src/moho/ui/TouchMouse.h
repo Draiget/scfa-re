@@ -2,9 +2,9 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// Engine addition (issue #480): a finger's input for the engine (TouchMouse.cpp), what the touch layer (TouchLayer.cpp)
-// gives as a mouse's, in the picture's pixels, as tasks on the main thread in the order it was given
-// (src/platform/sdl/TouchSdl.h). Any thread.
+// Added in our engine implementation (issue #480): a finger's input for the engine (TouchMouse.cpp), what the touch
+// layer (TouchLayer.cpp) gives as a mouse's, in the picture's pixels, as tasks on the main thread in the order it was
+// given (src/platform/sdl/TouchSdl.h). Any thread.
 
 namespace moho::touch::mouse
 {

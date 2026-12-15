@@ -26,9 +26,6 @@ namespace gpg
 namespace moho
 {
   /**
-   * Address: 0x0050F230 (FUN_0050F230)
-   *
-   * What it does:
    * Reflection type init for `RTrailBlueprint` (`sizeof = 0x80`) and fields:
    * `Lifetime` (+0x28), `TrailLength` (+0x2C), `StartSize` (+0x30),
    * `SortOrder` (+0x34), `BlendMode` (+0x38), `LODCutoff` (+0x3C),
@@ -39,18 +36,13 @@ namespace moho
   struct RTrailBlueprint : public REffectBlueprint
   {
     /**
-     * What it does:
-     * Reads the owning rules and the blueprint id and hands back the rules'
-     * own `RTrailBlueprint` (owned by the rules, so the archive may not delete it).
-     * Inlined into `SerConstructHelper<RTrailBlueprint>::Construct` 0x005100C0.
+     * Reads the owning rules and the blueprint id and hands back the rules' own `RTrailBlueprint` (owned by the rules,
+     * so the archive may not delete it). Inlined into `SerConstructHelper<RTrailBlueprint>::Construct`.
      */
     static void
     MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
 
     /**
-     * Address: 0x0050FFE0 (FUN_0050FFE0)
-     *
-     * What it does:
      * Saves the owning rules (unowned) and the blueprint id for
      * `MemberConstruct` to look the blueprint up by.
      */
@@ -76,43 +68,26 @@ namespace moho
     static gpg::RType* sType;
 
     /**
-     * Address: 0x0050ED80 (FUN_0050ED80)
-     *
-     * What it does:
      * Initializes trail-blueprint defaults and empty texture string storage.
      */
     RTrailBlueprint();
 
     /**
-     * Address: 0x0050EE20 (FUN_0050EE20, Moho::RTrailBlueprint::dtr core)
-     *
-     * What it does:
      * Releases trail texture string storage and resets base resource-id storage.
      */
     ~RTrailBlueprint() override;
 
     /**
-     * Address: 0x0050ED40 (FUN_0050ED40)
-     * Mangled: ?GetClass@RTrailBlueprint@Moho@@UBEPAVRType@gpg@@XZ
-     *
-     * What it does:
      * Returns cached reflection descriptor for `RTrailBlueprint`.
      */
     [[nodiscard]] gpg::RType* GetClass() const override;
 
     /**
-     * Address: 0x0050ED60 (FUN_0050ED60)
-     * Mangled: ?GetDerivedObjectRef@RTrailBlueprint@Moho@@UAE?AVRRef@gpg@@XZ
-     *
-     * What it does:
      * Packs `{this, GetClass()}` as a reflection reference handle.
      */
     gpg::RRef GetDerivedObjectRef() override;
 
     /**
-     * Address: 0x0050EDF0 (FUN_0050EDF0)
-     *
-     * What it does:
      * Trail cast hook for effect-blueprint unions. Returns `this`.
      */
     [[nodiscard]] RTrailBlueprint* IsTrail() override;

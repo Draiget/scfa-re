@@ -24,7 +24,8 @@
 
 namespace moho
 {
-  // Engine addition (ren_RayTracedShadows): the biases and reach of the shadow rays (RayTracedShadows.h).
+  // Added in our engine implementation (ren_RayTracedShadows): the biases and reach of the shadow rays
+  // (RayTracedShadows.h).
   float ren_RayShadowBias = 0.02f;
   float ren_RayShadowTerrainBias = 0.05f;
   float ren_RayShadowTerrainBiasFar = 0.02f;
@@ -32,12 +33,14 @@ namespace moho
   int ren_RayShadowDebug = 0;
   int ren_RayShadowTerrainStep = 0;
   int ren_RayShadowFailTest = 0;
-  // Engine addition (ren_RaySunAngle): soft shadows from a sun that is a disc, not a point.
+  // Added in our engine implementation (ren_RaySunAngle): soft shadows from a sun that is a
+  // disc, not a point.
   float ren_RaySunAngle = 0.0f;
   int ren_RayWaterReflections = 0;
   float ren_RayWaterReach = 400.0f;
   int ren_RaySoftRays = 4;
-  // Engine addition (ren_RayAlphaShadows): alpha-tested meshes (trees) in the scene too.
+  // Added in our engine implementation (ren_RayAlphaShadows): alpha-tested meshes
+  // (trees) in the scene too.
   int ren_RayAlphaShadows = 1;
   // The most triangles of meshes seen for the first time that go into the scene in one frame (see PiecesFor).
   int ren_RayBuildBudget = 24000;

@@ -1,7 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// Engine addition (issue #480): Griff's rail, Box and Plus (src/platform/touch/Rail.h): a tap lights a button for the
-// next action, a hold counts while held; how they look.
+// Added in our engine implementation (issue #480): Griff's rail, Box and Plus (src/platform/touch/Rail.h): a tap
+// lights a button for the next action, a hold counts while held; how they look.
 
 #include "platform/touch/Rail.h"
 #include "platform/touch/TouchInput.h"

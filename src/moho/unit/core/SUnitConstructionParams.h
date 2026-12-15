@@ -15,22 +15,11 @@ namespace moho
   class Unit;
 
   /**
-   * Address context:
-   * - 0x00748AA0 (cheat CreateUnit entry)
-   * - 0x007489E0 (Sim::CreateUnit(const SUnitConstructionParams&, bool))
-   * - 0x007468E0 (unit transfer path)
-   *
-   * What it does:
    * Carries unit spawn/build parameters into Sim/Unit construction routines.
    */
   struct SUnitConstructionParams
   {
     /**
-     * Address: 0x00585AB0 (FUN_00585AB0, Moho::SUnitConstructionParams::SUnitConstructionParams)
-     * Mangled:
-     * ??0SUnitConstructionParams@Moho@@QAE@HABUdeprecated_struct_VecQuatB@@PAVCArmyImpl@1@PAVRUnitBlueprint@1@PAVUnit@1@E@Z
-     *
-     * What it does:
      * Initializes one unit-construction payload from full transform/layer/
      * owner inputs and applies the original layer-elevation gate.
      */
@@ -44,10 +33,6 @@ namespace moho
     );
 
     /**
-     * Address: 0x005F54D0 (FUN_005F54D0, Moho::SUnitConstructionParams::SUnitConstructionParams)
-     * Mangled: ??0SUnitConstructionParams@Moho@@QAE@@Z_0
-     *
-     * What it does:
      * Initializes one unit-construction payload from layer/position/owner
      * inputs, writes identity orientation, and configures elevation handling.
      */

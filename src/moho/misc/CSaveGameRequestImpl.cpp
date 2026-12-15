@@ -29,10 +29,6 @@
 #include "moho/serialization/SSavedGameHeader.h"
 
 /**
- * Address: 0x0087FCE0 (FUN_0087FCE0, ??0ISaveRequest@Moho@@QAE@XZ)
- * Address: 0x00881390 (FUN_00881390, ISaveRequest ctor lane)
- *
- * What it does:
  * Initializes one save-request base interface object.
  */
 moho::ISaveRequest::ISaveRequest() = default;
@@ -145,7 +141,7 @@ namespace
     const std::wstring wideTargetPath = gpg::STR_Utf8ToWide(targetPath.c_str());
     const std::wstring wideTempPath = gpg::STR_Utf8ToWide(tempPath.c_str());
     const bool moved = ::MoveFileExW(wideTempPath.c_str(), wideTargetPath.c_str(), MOVEFILE_REPLACE_EXISTING) != FALSE;
-    moho::DISK_InvalidateFileLookups(); // engine addition (res_CacheFileLookups)
+    moho::DISK_InvalidateFileLookups(); // Added in our engine implementation (res_CacheFileLookups)
     return moved;
   }
 
@@ -155,7 +151,7 @@ namespace
   {
     const std::wstring wideTempPath = gpg::STR_Utf8ToWide(tempPath.c_str());
     const bool deleted = ::DeleteFileW(wideTempPath.c_str()) != FALSE;
-    moho::DISK_InvalidateFileLookups(); // engine addition (res_CacheFileLookups)
+    moho::DISK_InvalidateFileLookups(); // Added in our engine implementation (res_CacheFileLookups)
     return deleted;
   }
 } // namespace
@@ -164,9 +160,6 @@ namespace moho
 {
 
   /**
-   * Address: 0x008823B0 (FUN_008823B0, Moho::WeakPtr_FILE::Release)
-   *
-   * What it does:
    * Clears one `boost::shared_ptr<std::FILE>` lane and releases the control
    * block ownership counts.
    */
@@ -181,9 +174,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0087FDC0 (FUN_0087FDC0, Moho::SaveLoadError::SaveLoadError)
-   *
-   * What it does:
    * Formats the inherited `runtime_error` message as `Save/Load error %s` and
    * stores the raw message lane separately for UI/reporting paths.
    */
@@ -195,9 +185,6 @@ namespace moho
   {}
 
   /**
-   * Address: 0x00880700 (FUN_00880700, Moho::SaveLoadError::SaveLoadError copy-ctor)
-   *
-   * What it does:
    * Copies inherited runtime-error payload and the raw save/load message lane.
    */
   SaveLoadError::SaveLoadError(
@@ -208,13 +195,6 @@ namespace moho
   {}
 
   /**
-   * Address: 0x0087FE90 (FUN_0087FE90, Moho::SaveLoadError::~SaveLoadError)
-   * Address: 0x0087FE70 (FUN_0087FE70, vtable-slot-2 scalar deleting
-   * destructor: tail-calls the body below then conditionally frees the
-   * object -- ordinary C++ `delete` semantics, not modeled as a separate
-   * function here)
-   *
-   * What it does:
    * Releases raw-message string storage before base exception teardown.
    */
   SaveLoadError::~SaveLoadError() noexcept = default;
@@ -234,9 +214,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x008819E0 (FUN_008819E0)
-   *
-   * What it does:
    * Releases active write archive, shared file handle, and callback/string fields.
    */
   CSaveGameRequestImpl::~CSaveGameRequestImpl()
@@ -247,9 +224,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00880EF0 (FUN_00880EF0)
-   *
-   * What it does:
    * Returns the write archive that receives serialized sim data.
    */
   gpg::WriteArchive* CSaveGameRequestImpl::GetArchive()
@@ -258,9 +232,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x008813A0 (FUN_008813A0)
-   *
-   * What it does:
    * Finalizes save output, writes fixed file header payload, and dispatches
    * completion callback state.
    */

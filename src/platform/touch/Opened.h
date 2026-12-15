@@ -2,11 +2,11 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// Engine addition (issue #480): what the player opened of FAF's, which nothing of the touch scheme Griff's may cover
-// (docs/TOUCH_CONTROLS.md, "What Griff shows"): FAF's windows, its popups, the dropouts of its multifunction panel and
-// the content of its tabs, as griff.lua reports those that show (opened.lua), in the picture's pixels. Box, Plus, the
-// undo's button and the draft's tick and cross, which FAF's UI draws (griffhud.lua), step aside there as FAF's UI says,
-// and the fingers' targets over them with them.
+// Added in our engine implementation (issue #480): what the player opened of FAF's, which nothing of the touch scheme
+// Griff's may cover (docs/TOUCH_CONTROLS.md, "What Griff shows"): FAF's windows, its popups, the dropouts of its
+// multifunction panel and the content of its tabs, as griff.lua reports those that show (opened.lua), in the picture's
+// pixels. Box, Plus, the undo's button and the draft's tick and cross, which FAF's UI draws (griffhud.lua), step aside
+// there as FAF's UI says, and the fingers' targets over them with them.
 
 #include <algorithm>
 #include <array>
@@ -68,8 +68,7 @@ namespace platform::touch
     }
 
     /// How a piece shows: not at all where it is not wanted; where something the player opened lies under it, kept in
-    /// its place unseen, which takes no finger and covers nothing while the pieces beside it stay where they are; else
-    /// seen.
+    /// its place unseen, which takes no finger and covers nothing while the pieces beside it stay where they are.
     [[nodiscard]] static Shows Visibility(
       const bool wanted,
       const bool aside

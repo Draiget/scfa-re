@@ -44,12 +44,6 @@ namespace
   constexpr std::int32_t kTriangleListPrimitiveType = 4;
   constexpr float kMinDecalAlpha = 0.0039215689f; // 1/255
 
-  /**
-   * x87 "frndint" (round-to-nearest) + correction is the binary's idiom for
-   * floor-toward-negative-infinity float-to-int conversion, used repeatedly
-   * in the decal-rect-query bounds below. std::floor + truncating cast is
-   * the identical IEEE-754 result for every finite input.
-   */
   [[nodiscard]] std::int32_t FloorToInt(
     const float value
   ) noexcept
@@ -74,9 +68,8 @@ namespace
   // mDecalDrawCommands (+0x50) holds up to 500 TerrainDecalDrawCommand and
   // mSplatVertices (+0x2F40) up to 1000 CWldSplat::SplatVertex.
 
-  /// Binds one command's index/vertex sub-range and submits one indexed
-  /// triangle-list draw over the terrain sheets (mirror of the medium-fidelity
-  /// SubmitDecalCommandDraw helper).
+  /// Binds one command's index/vertex sub-range and submits one indexed triangle-list draw over the terrain sheets
+  /// (mirror of the medium-fidelity SubmitDecalCommandDraw helper).
   void SubmitLowFidelityDecalDraw(
     moho::CD3DVertexSheet* const vertexSheet,
     moho::CD3DIndexSheet* const indexSheet,
@@ -100,8 +93,7 @@ namespace
   }
 
   /// Resolves one animated decal texture slot and binds it into `target`. Frame
-  /// seed is the game tick, which IDA mistypes as a MeshRenderer* because it
-  /// arrives in a register (see WRenViewport::RenderCompositeTerrain @0x007F827E).
+  /// seed is the game tick.
   void BindLowFidelityDecalTexture(
     moho::ShaderVar& target,
     moho::CWldTerrainDecal& decal,
@@ -134,12 +126,7 @@ namespace moho
   CD3DTextureBatcher* texture_batcher = nullptr;
 
   /**
-   * Part of 0x00809E80 (the device-teardown sweep).
-   *
-   * Binary order at 0x0080A050..0x0080A0E0: batcher (0x010C0AB8) deleted, water
-   * surface (0x010BF730) through its scalar deleting destructor, then the grid
-   * texture (0x010BF70C / count 0x010BF710) dropped. This lane owns one shared
-   * texture where the other two fidelities own three.
+   * This lane owns one shared texture where the other two fidelities own three.
    */
   void ReleaseLowFidelityTerrainSharedResources() noexcept
   {
@@ -149,17 +136,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00809E80 (FUN_00809E80, sub_809E80)
-   *
-   * IDA signature:
-   * void sub_809E80();
-   *
-   * What it does:
-   * Drops every process-wide terrain resource when the D3D device goes away,
-   * high fidelity first, then medium, then low - the order the binary walks
-   * them in. Each group is a named helper in its own translation unit because
-   * the statics it releases are private there; the binary has them all inlined
-   * into this one function.
+   * Drops every process-wide terrain resource when the D3D device goes away, high fidelity first, then medium, then
+   * low. Each group is a named helper in its own translation unit because the statics it releases are private there.
    */
   void REN_ReleaseTerrainSharedResources() noexcept
   {
@@ -169,19 +147,12 @@ namespace moho
   }
 
   /**
-   * Address: 0x00807FC0 (??0LowFidelityTerrain@Moho@@QAE@@Z)
-   * Mangled: ??0LowFidelityTerrain@Moho@@QAE@@Z
-   *
-   * What it does:
    * Initializes low-fidelity terrain runtime ownership lanes and both inline
    * patch-index storage vectors.
    */
   LowFidelityTerrain::LowFidelityTerrain() = default;
 
   /**
-   * Address: 0x00808590 (FUN_00808590, Moho::LowFidelityTerrain::Destroy)
-   *
-   * What it does:
    * Releases owned tessellator/render-sheet lanes and drops retained decal
    * mask texture ownership.
    */
@@ -196,10 +167,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00808070 (??1LowFidelityTerrain@Moho@@QAE@@Z)
-   * Mangled: ??1LowFidelityTerrain@Moho@@QAE@@Z
-   *
-   * What it does:
    * Tears down low-fidelity terrain runtime resources and restores inline
    * patch-index storage ownership.
    */
@@ -216,9 +183,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00809D80 (FUN_00809D80, ??3LowFidelityTerrain@Moho@@QAE@@Z)
-   *
-   * What it does:
    * Runs the low-fidelity terrain destructor lane and conditionally frees the
    * object storage when the delete flag requests heap release.
    */
@@ -235,15 +199,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00808190 (FUN_00808190, Moho::LowFidelityTerrain::Func1)
-   *
-   * IDA signature:
-   * bool __thiscall Moho::LowFidelityTerrain::Func1(LowFidelityTerrain *this, int fidelity);
-   *
-   * What it does:
-   * Reports low fidelity. `IRenTerrain::Create` (0x00809DA0) constructs this
-   * class when `graphics_Fidelity` is 0, and the binary compares against that
-   * same constant here (as `cmp [esp+4], eax` with eax already zeroed).
+   * Reports low fidelity. `IRenTerrain::Create` constructs this class when
+   * `graphics_Fidelity` is 0.
    */
   bool LowFidelityTerrain::IsFidelity(
     const std::int32_t fidelity
@@ -253,9 +210,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x008081A0 (FUN_008081A0, Moho::LowFidelityTerrain::Create)
-   *
-   * What it does:
    * Binds the terrain resource, clears shared global terrain-water assets,
    * then dispatches initialization.
    */
@@ -273,9 +227,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00808240 (FUN_00808240, Moho::LowFidelityTerrain::Init)
-   *
-   * What it does:
    * Rebuilds low-fidelity terrain tessellation and render-sheet ownership
    * lanes for the active terrain resource.
    */
@@ -351,9 +302,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00809B30 (FUN_00809B30, Moho::LowFidelityTerrain::DrawWaterLine)
-   *
-   * What it does:
    * Dispatches the shared low-fidelity water alpha-mask render lane for the
    * active terrain camera.
    */
@@ -366,12 +314,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00807F50 (FUN_00807F50, low-fidelity indexed draw helper)
-   *
-   * What it does:
    * Issues one triangle-list draw of the prebuilt terrain batch when it has a
-   * non-zero index count. The binary reads this+0x14 and +0x18 for the sheets,
-   * +0x20 for the index count and +0x24 for the end vertex (0x00807F59-0x00807F7D).
+   * non-zero index count.
    */
   void LowFidelityTerrain::DrawTriangles()
   {
@@ -400,19 +344,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00808F90 (FUN_00808F90, Moho::LowFidelityTerrain::DrawTerrainDepth)
-   *
-   * IDA signature:
-   * void __thiscall sub_808F90(_DWORD **this, int camera);
-   *
-   * What it does:
-   * Depth-only terrain pass. Gated on `ren_Terrain` like every other draw in
-   * this class, it selects the `terrain` effect's `TTerrainDepth` technique,
-   * binds the camera view/projection matrices and the tesselator's height
-   * scale, then issues the one prebuilt low-fidelity batch.
-   *
-   * Each shader-var write is guarded by `Exists()`, as in the binary - the
-   * technique does not necessarily declare all three.
+   * Depth-only terrain pass. Gated on `ren_Terrain` like every other draw in this class, it selects the `terrain`
+   * effect's `TTerrainDepth` technique, binds the camera view/projection matrices and the tesselator's height scale.
    */
   void LowFidelityTerrain::DrawTerrainDepth(
     const GeomCamera3& camera
@@ -441,26 +374,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00809050 (FUN_00809050, Moho::LowFidelityTerrain::CondDrawTerrainTechnique)
-   * Primary vtable slot 7 (??_7LowFidelityTerrain@Moho@@6B@ @0x00E41A94, +0x1C).
-   *
-   * IDA signature:
-   * void __userpurge sub_809050(int this@<ecx>, int@<edi>, int@<esi>,
-   *     float, int params);
-   *
-   * What it does:
-   * Draws one terrain pass under a caller-chosen technique. Gated on
-   * `ren_Terrain` like the rest of the class: selects the `terrain` effect and
-   * the technique named by the params block, binds that pass's view/projection
-   * matrices and the tesselator height scale, then issues the one prebuilt
-   * low-fidelity terrain batch.
-   *
-   * Unlike `DrawTerrainDepth` the technique is not a literal - it comes from
-   * the params block, which is what makes this the `Cond` variant. The body is
-   * the medium-fidelity override (0x00805B50) instruction for instruction,
-   * differing only in the tesselator field offset (`mov ecx, [ebx+10h]` at
-   * 0x008090D5 versus `[edi+2F30h]`) and in the closing draw helper
-   * (`sub_807F50` with `this` in esi, versus medium's `sub_805490`).
+   * Primary vtable slot 7 (+0x1C). Draws one terrain pass under a caller-chosen technique. Gated on `ren_Terrain` like
+   * the rest of the class: selects the `terrain` effect and the technique named by the params block.
    */
   void LowFidelityTerrain::CondDrawTerrainTechnique(
     const STerrainTechniqueDrawParams& params
@@ -482,9 +397,6 @@ namespace moho
       shaderVars.projMatrix.SetMatrix4x4(&params.mProjection);
     }
 
-    // The height scale is read before the Exists() guard in the binary
-    // (0x008090D5-0x008090DF precedes the shader-var probe), so the tesselator
-    // call happens whether or not the var is bound.
     const float heightScale = mTesselator->GetHeightScale();
     if (shaderVars.heightScale.Exists()) {
       shaderVars.heightScale.SetFloat(heightScale);
@@ -494,27 +406,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00809B50 (FUN_00809B50, Moho::LowFidelityTerrain::DrawWaterTerrain)
-   * Primary vtable slot 11 (vftable @0x00E41A94).
-   *
-   * IDA signature:
-   * volatile signed __int32 *__thiscall sub_809B50(
-   *     int this, int a2, int a3, int a4, volatile signed __int32 *a5,
-   *     int a6, volatile signed __int32 *a7);
-   * (`a4`+`a5` and `a6`+`a7` are the split halves of two by-value
-   * boost::shared_ptr<ID3DRenderTarget> arguments.)
-   *
-   * What it does:
-   * Hands the frame's water surface to the active WaterSurface fidelity.
-   * Low fidelity adds no viewport setup of its own - it fetches the terrain's
-   * water shader properties and issues the one surface pass.
-   *
-   * The argument mapping was taken from the .asm rather than the decompiler,
-   * which normalises `[esp+24h+arg_10]` and `[esp+2Ch+arg_10]` to one name
-   * across three `sub esp, 8` adjustments and so prints the tick and the frame
-   * delta as if they were the shared_ptr halves. At the slot-4 call the stack
-   * holds, low to high: tick, tickLerp, camera, shaderProperties, then the two
-   * retained shared_ptr pairs.
+   * Primary vtable slot 11. Hands the frame's water surface to the active WaterSurface fidelity. Low fidelity adds no
+   * viewport setup of its own - it fetches the terrain's water shader properties and issues the one surface pass.
    */
   void LowFidelityTerrain::DrawWaterTerrain(
     const std::int32_t tick,
@@ -531,12 +424,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00809C80 (FUN_00809C80, Moho::LowFidelityTerrain::DrawTerrainSkirt)
-   *
-   * What it does:
-   * Selects the terrain-skirt technique and submits one indexed triangle-list
-   * draw from low-fidelity skirt lanes when terrain/skirt toggles and skirt
-   * range gating permit.
+   * Selects the terrain-skirt technique and submits one indexed triangle-list draw from low-fidelity skirt lanes when
+   * terrain/skirt toggles and skirt range gating permit.
    */
   void LowFidelityTerrain::DrawTerrainSkirt()
   {
@@ -569,9 +458,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00809B20 (FUN_00809B20, Moho::LowFidelityTerrain::DrawTerrainNormal)
-   *
-   * What it does:
    * Preserves the low-fidelity terrain normal pass as an intentional no-op
    * hook for this terrain fidelity lane.
    */
@@ -582,16 +468,8 @@ namespace moho
   {}
 
   /**
-   * Address: 0x00809D30 (FUN_00809D30, Moho::LowFidelityTerrain::DrawTerrain)
-   *
-   * Primary vtable slot 13.
-   *
-   * What it does:
-   * Nothing: low fidelity draws no separate opaque terrain technique pass.
-   * The whole body is the by-value `shared_ptr` parameter's destructor, which
-   * is why IDA types this as `(int, sp_counted_base*, int)` -- it only ever saw
-   * the handle's two raw words go past. The `retn 0Ch` matches the medium and
-   * high overrides exactly, so the parameter list is theirs.
+   * Primary vtable slot 13. Nothing: low fidelity draws no separate opaque terrain technique pass. The whole body is
+   * the by-value `shared_ptr` parameter's destructor -- it only ever saw the handle's two raw words go past.
    */
   void LowFidelityTerrain::DrawTerrain(
     std::shared_ptr<CD3DDynamicTextureSheet> /*overlayTexture*/,
@@ -600,13 +478,8 @@ namespace moho
   {}
 
   /**
-   * Address: 0x00809D70 (FUN_00809D70, Moho::LowFidelityTerrain::DrawDirtyTerrain)
-   * Primary vtable slot 14 (??_7LowFidelityTerrain@Moho@@6B@ @0x00E41A94, +0x38).
-   *
-   * What it does:
-   * Preserves the dirty-terrain pass hook as an intentional no-op for this
-   * low-fidelity terrain lane - the whole body is `retn 4`. The parameter type
-   * comes from the medium-fidelity override of the same slot (0x00805F10).
+   * Primary vtable slot 14 (+0x38). Preserves the dirty-terrain pass hook as an intentional no-op for this low-fidelity
+   * terrain lane - the whole body is `retn 4`.
    */
   void LowFidelityTerrain::DrawDirtyTerrain(
     CD3DPrimBatcher* const /*primBatcher*/
@@ -614,12 +487,8 @@ namespace moho
   {}
 
   /**
-   * Address: 0x008079B0 (FUN_008079B0, Moho::LowFidelityTerrain::LoadShaderVars)
-   *
-   * What it does:
-   * Selects the `terrain` effect + `LowFidelityTerrain` technique, then binds the
-   * camera view/projection matrices, tesselator height scale, terrain scale, all
-   * stratum albedo textures + tile scale lanes, and the decal-mask texture.
+   * Selects the `terrain` effect + `LowFidelityTerrain` technique, then binds the camera view/projection matrices,
+   * tesselator height scale, terrain scale, all stratum albedo textures + tile scale lanes, and the decal-mask texture.
    */
   void LowFidelityTerrain::LoadShaderVars()
   {
@@ -683,12 +552,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00807D20 (FUN_00807D20, Moho::LowFidelityTerrain::LoadTerrainLighting)
-   *
-   * What it does:
-   * Selects the `LowFidelityLighting` technique, binds lighting multiplier, sun
-   * direction/ambience/color and shadow-fill color from the terrain resource, and
-   * enables + binds the cast-shadow lane when a shadow context is present.
+   * Selects the `LowFidelityLighting` technique, binds lighting multiplier, sun direction/ambience/color and
+   * shadow-fill color from the terrain resource.
    */
   void LowFidelityTerrain::LoadTerrainLighting(
     Shadow* const shadowContext
@@ -733,9 +598,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x008094B0 (FUN_008094B0, sub_8094B0)
-   *
-   * What it does:
    * Draws every queued decal command whose type equals `decalType`.
    */
   void LowFidelityTerrain::DrawDecalPass(
@@ -780,9 +642,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00809730 (FUN_00809730, sub_809730)
-   *
-   * What it does:
    * Draws every glowing decal command (mType == WldTerrainDecalType_Glow) with the
    * `TDecalsGlow` technique.
    */
@@ -825,13 +684,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00809930 (FUN_00809930, sub_809930)
-   *
-   * What it does:
-   * Uploads the composited splat-vertex lane into the dynamic vertex sheet,
-   * selects the `LowFidelitySplat` technique, binds the shared texture-batcher
-   * composite texture into the decal-albedo lane, and submits one indexed
-   * triangle-list draw over all splat quads.
+   * Uploads the composited splat-vertex lane into the dynamic vertex sheet, selects the `LowFidelitySplat` technique,
+   * binds the shared texture-batcher composite texture into the decal-albedo lane.
    */
   void LowFidelityTerrain::DrawSplatComposite()
   {
@@ -884,9 +738,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00809120 (FUN_00809120, Moho::LowFidelityTerrain::DrawNormals)
-   *
-   * What it does:
    * The low-fidelity terrain normal/decal render pass (see header).
    */
   bool LowFidelityTerrain::DrawNormals(
@@ -970,15 +821,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00808640 (FUN_00808640, Moho::LowFidelityTerrain::Func3)
-   *
-   * What it does: see the header - per-frame render-context update. See the
-   * header's own Doxygen block for the full behavioural summary; this is the
-   * simplest of the three fidelity classes' overrides - no viewport-block
-   * fields, no shoreline, and (unlike High/Medium) the vertex/index-sheet
-   * re-upload and splat pass run every call, not gated behind the dirty
-   * check (confirmed via the binary's own jump targets: both "skip
-   * tessellation" paths land directly at the unconditional tail).
+   * see the header - per-frame render-context update. See the header's own Doxygen block for the full behavioural
+   * summary; this is the simplest of the three fidelity classes' overrides - no viewport-block fields, no shoreline.
    */
   void LowFidelityTerrain::UpdateRenderContext(
     const std::int32_t gameTick,
@@ -993,7 +837,8 @@ namespace moho
 
     auto* const terrainRes = mTerrainResource;
 
-    // Engine addition: in edit mode only when the heights moved (TerrainHeightsMoved), not every frame.
+    // Added in our engine implementation: in edit mode only when the heights moved
+    // (TerrainHeightsMoved), not every frame.
     bool dirty = terrainRes->IsInEditMode() && TerrainHeightsMoved(this);
     if (!dirty) {
       dirty = mCamera->tranform.Compare(mCachedCameraTransform);
@@ -1155,8 +1000,9 @@ namespace moho
 
       auto& splatVertexLane = mSplatVertices;
 
-      // Engine fix (ren_SplatAtlasFix): when the atlas has no room for a splat, it is cleared and
-      // the walk runs once more, so only this frame's textures hold places.
+      // Fixed in our engine implementation (ren_SplatAtlasFix): when the atlas has no room for a
+      // splat, it is cleared and the walk runs once more, so only this frame's textures hold
+      // places.
       for (bool mayRestart = true;; mayRestart = false) {
         bool restart = false;
         std::size_t splatBudget = 0;

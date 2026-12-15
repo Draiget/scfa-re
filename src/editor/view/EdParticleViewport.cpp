@@ -129,7 +129,8 @@ namespace scfa::editor
       mHeading += frameSeconds * 0.35f;
     }
 
-    // The orbit camera round the effect, built as CameraImpl::UpdateCoords builds the game's (0x007AA330).
+    // The orbit camera round the effect, built as CameraImpl::UpdateCoords
+    // builds the game's.
     const float kPlaceX = PlaceX();
     const float kPlaceZ = PlaceZ();
     const moho::math::Vector3f target{kPlaceX, kPlaceY + mOptions.height + 1.0f, kPlaceZ};

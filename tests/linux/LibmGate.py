@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Engine addition (dedicated-server plan WPL.13): the scfa_sim objects call no host libm
+"""Added in our engine implementation (dedicated-server plan WPL.13): the scfa_sim objects call no host libm
 transcendental outside the reviewed list.
 
 A transcendental from the C library (sin, cos, tan, atan2, exp, log, pow, ...) can round

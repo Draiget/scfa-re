@@ -10,11 +10,8 @@ namespace moho
   class Unit;
 
   /**
-   * Engine addition (`sim_ParallelTargetGather`): the gathers of `Unit::UpdateBlipsInRange` ahead of time. A unit's
-   * search repeats every few ticks; the step it is due in, a worker gathers the units around it before the army ticks
-   * run. The search takes that result only when the unit asks for the same place and radius and no unit has moved in
-   * the grid or been placed elsewhere since (`gUnitPlacesVersion`); else it gathers as before. So it only ever saves
-   * work.
+   * Added in our engine implementation (`sim_ParallelTargetGather`): the gathers of `Unit::UpdateBlipsInRange` ahead of
+   * time.
    */
   void GATHER_PrepareTargets(Sim& sim);
 

@@ -21,18 +21,12 @@ namespace
   using WeakPtrEntityFastVectorType = gpg::RFastVectorType<moho::WeakPtr<moho::Entity>>;
   using ReconBlipPtrFastVectorType = gpg::RFastVectorType<moho::ReconBlip*>;
 
-  /**
-   * Address: 0x00BFDB80 (FUN_00BFDB80, atexit destructor of the WeakPtrEntityFastVectorType object)
-   */
   [[nodiscard]] WeakPtrEntityFastVectorType* AcquireWeakPtrEntityFastVectorType()
   {
     static WeakPtrEntityFastVectorType sInstance;
     return &sInstance;
   }
 
-  /**
-   * Address: 0x00BFDB20 (FUN_00BFDB20, atexit destructor of the ReconBlipPtrFastVectorType object)
-   */
   [[nodiscard]] ReconBlipPtrFastVectorType* AcquireReconBlipPtrFastVectorType()
   {
     static ReconBlipPtrFastVectorType sInstance;
@@ -143,9 +137,6 @@ namespace
   }
 
   /**
-   * Address: 0x006AF3F0 (FUN_006AF3F0, sub_6AF3F0)
-   *
-   * What it does:
    * Deserializes `fastvector<WeakPtr<Entity>>` count/lane payloads.
    */
   void LoadFastVectorWeakPtrEntity(
@@ -166,9 +157,6 @@ namespace
   }
 
   /**
-   * Address: 0x006AF4C0 (FUN_006AF4C0, sub_6AF4C0)
-   *
-   * What it does:
    * Serializes `fastvector<WeakPtr<Entity>>` count/lane payloads.
    */
   void SaveFastVectorWeakPtrEntity(
@@ -188,9 +176,6 @@ namespace
   }
 
   /**
-   * Address: 0x006AF530 (FUN_006AF530, gpg::RFastVectorType_ReconBlip_P::SerLoad)
-   *
-   * What it does:
    * Deserializes `fastvector<ReconBlip*>` count and tracked-pointer lanes.
    */
   void LoadFastVectorReconBlipPointer(
@@ -219,9 +204,6 @@ namespace
   }
 
   /**
-   * Address: 0x006AF590 (FUN_006AF590, gpg::RFastVectorType_ReconBlip_P::SerSave)
-   *
-   * What it does:
    * Serializes `fastvector<ReconBlip*>` count and tracked-pointer lanes.
    */
   void SaveFastVectorReconBlipPointer(
@@ -263,10 +245,6 @@ namespace gpg
 {
   RFastVectorType<moho::WeakPtr<moho::Entity>>::~RFastVectorType() = default;
 
-  /**
-   * Address: 0x006AE400 (FUN_006AE400, gpg::RFastVectorType_WeakPtr_Entity::GetName)
-   * Address: 0x00BFDA90 (FUN_00BFDA90, atexit destructor of GetName's cached name)
-   */
   const char* RFastVectorType<moho::WeakPtr<moho::Entity>>::GetName() const
   {
     static const fa::string sName =
@@ -274,9 +252,6 @@ namespace gpg
     return sName.c_str();
   }
 
-  /**
-   * Address: 0x006AE4C0 (FUN_006AE4C0, gpg::RFastVectorType_WeakPtr_Entity::GetLexical)
-   */
   fa::string RFastVectorType<moho::WeakPtr<moho::Entity>>::GetLexical(
     const gpg::RRef& ref
   ) const
@@ -285,17 +260,11 @@ namespace gpg
     return gpg::STR_Printf("%s, size=%d", base.c_str(), static_cast<int>(GetCount(ref.mObj)));
   }
 
-  /**
-   * Address: 0x006AE550 (FUN_006AE550, gpg::RFastVectorType_WeakPtr_Entity::IsIndexed)
-   */
   const gpg::RIndexed* RFastVectorType<moho::WeakPtr<moho::Entity>>::IsIndexed() const
   {
     return this;
   }
 
-  /**
-   * Address: 0x006AE4A0 (FUN_006AE4A0, gpg::RFastVectorType_WeakPtr_Entity::Init)
-   */
   void RFastVectorType<moho::WeakPtr<moho::Entity>>::Init()
   {
     SCFA_LAYOUT_ASSERT(
@@ -308,9 +277,6 @@ namespace gpg
     serSaveFunc_ = &SaveFastVectorWeakPtrEntity;
   }
 
-  /**
-   * Address: 0x006AE5F0 (FUN_006AE5F0, gpg::RFastVectorType_WeakPtr_Entity::SubscriptIndex)
-   */
   gpg::RRef RFastVectorType<moho::WeakPtr<moho::Entity>>::SubscriptIndex(
     void* obj,
     const int ind
@@ -330,9 +296,6 @@ namespace gpg
     return MakeWeakPtrEntityRef(vec.Data() + ind);
   }
 
-  /**
-   * Address: 0x006AE560 (FUN_006AE560, gpg::RFastVectorType_WeakPtr_Entity::GetCount)
-   */
   size_t RFastVectorType<moho::WeakPtr<moho::Entity>>::GetCount(
     void* obj
   ) const
@@ -345,9 +308,6 @@ namespace gpg
     return vec.size();
   }
 
-  /**
-   * Address: 0x006AE570 (FUN_006AE570, gpg::RFastVectorType_WeakPtr_Entity::SetCount)
-   */
   void RFastVectorType<moho::WeakPtr<moho::Entity>>::SetCount(
     void* const obj,
     const int count
@@ -360,19 +320,12 @@ namespace gpg
 
   RFastVectorType<moho::ReconBlip*>::~RFastVectorType() = default;
 
-  /**
-   * Address: 0x006AE630 (FUN_006AE630, gpg::RFastVectorType_ReconBlip_P::GetName)
-   * Address: 0x00BFDA60 (FUN_00BFDA60, atexit destructor of GetName's cached name)
-   */
   const char* RFastVectorType<moho::ReconBlip*>::GetName() const
   {
     static const fa::string sName = gpg::STR_Printf("fastvector<%s>", moho::ReconBlip::GetPointerType()->GetName());
     return sName.c_str();
   }
 
-  /**
-   * Address: 0x006AE6D0 (FUN_006AE6D0, gpg::RFastVectorType_ReconBlip_P::GetLexical)
-   */
   fa::string RFastVectorType<moho::ReconBlip*>::GetLexical(
     const gpg::RRef& ref
   ) const
@@ -381,17 +334,11 @@ namespace gpg
     return gpg::STR_Printf("%s, size=%d", base.c_str(), static_cast<int>(GetCount(ref.mObj)));
   }
 
-  /**
-   * Address: 0x006AE760 (FUN_006AE760, gpg::RFastVectorType_ReconBlip_P::IsIndexed)
-   */
   const gpg::RIndexed* RFastVectorType<moho::ReconBlip*>::IsIndexed() const
   {
     return this;
   }
 
-  /**
-   * Address: 0x006AE6B0 (FUN_006AE6B0, gpg::RFastVectorType_ReconBlip_P::Init)
-   */
   void RFastVectorType<moho::ReconBlip*>::Init()
   {
     SCFA_LAYOUT_ASSERT(
@@ -404,9 +351,6 @@ namespace gpg
     serSaveFunc_ = &SaveFastVectorReconBlipPointer;
   }
 
-  /**
-   * Address: 0x006AE7A0 (FUN_006AE7A0, gpg::RFastVectorType_ReconBlip_P::SubscriptIndex)
-   */
   gpg::RRef RFastVectorType<moho::ReconBlip*>::SubscriptIndex(
     void* obj,
     const int ind
@@ -426,9 +370,6 @@ namespace gpg
     return MakeReconBlipPointerSlotRef(vec.Data() + ind);
   }
 
-  /**
-   * Address: 0x006AE770 (FUN_006AE770, gpg::RFastVectorType_ReconBlip_P::GetCount)
-   */
   size_t RFastVectorType<moho::ReconBlip*>::GetCount(
     void* obj
   ) const
@@ -441,9 +382,6 @@ namespace gpg
     return vec.size();
   }
 
-  /**
-   * Address: 0x006AE780 (FUN_006AE780, gpg::RFastVectorType_ReconBlip_P::SetCount)
-   */
   void RFastVectorType<moho::ReconBlip*>::SetCount(
     void* obj,
     const int count
@@ -464,9 +402,6 @@ namespace gpg
 namespace moho
 {
   /**
-   * Address: 0x006B1710 (FUN_006B1710, register_FastVectorWeakPtrEntityType_00)
-   *
-   * What it does:
    * Constructs/preregisters RTTI for `fastvector<WeakPtr<Entity>>`.
    */
   gpg::RType* register_FastVectorWeakPtrEntityType_00()
@@ -477,9 +412,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00BD6BE0 (FUN_00BD6BE0, register_FastVectorWeakPtrEntityType)
-   *
-   * What it does:
    * Registers `fastvector<WeakPtr<Entity>>` reflection.
    */
   void register_FastVectorWeakPtrEntityType()
@@ -488,9 +420,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006B1780 (FUN_006B1780, register_FastVectorReconBlipPtrType_00)
-   *
-   * What it does:
    * Constructs/preregisters RTTI for `fastvector<ReconBlip*>`.
    */
   gpg::RType* register_FastVectorReconBlipPtrType_00()
@@ -501,9 +430,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00BD6C00 (FUN_00BD6C00, register_FastVectorReconBlipPtrType)
-   *
-   * What it does:
    * Registers `fastvector<ReconBlip*>` reflection.
    */
   void register_FastVectorReconBlipPtrType()

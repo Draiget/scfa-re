@@ -17,7 +17,8 @@
 #include "moho/sim/SimDriver.h"
 #include "moho/unit/core/Unit.h"
 
-// Engine addition: see StateDigest.h. Moved from ReplayRunner.cpp unchanged, so the server writes the same digests.
+// Added in our engine implementation: see StateDigest.h. Moved from ReplayRunner.cpp unchanged, so the server
+// writes the same digests.
 
 namespace scfa::headless
 {

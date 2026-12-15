@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// FAF addition, not in the shipped binary.
+// Added in our engine implementation.
 //
 // The CPU side of an effect's parameters for the backends without an effect
 // framework (Direct3D 12, Vulkan): one $Globals image in the layout
@@ -34,7 +34,7 @@ namespace gpg::gal::effects
     std::shared_ptr<Texture> texture;
     std::shared_ptr<RenderTarget> renderTarget;
     std::shared_ptr<DepthStencilTarget>
-      depthStencil; // FAF addition: its depth, sampled (EffectVariable::SetDepthStencil)
+      depthStencil; // Added in our engine implementation: its depth, sampled (EffectVariable::SetDepthStencil)
 
     [[nodiscard]] bool Empty() const noexcept
     {
@@ -84,7 +84,7 @@ namespace gpg::gal::effects
 
     void SetTexture(std::uint32_t parameter, const std::shared_ptr<Texture>& texture);
     void SetRenderTarget(std::uint32_t parameter, const std::shared_ptr<RenderTarget>& renderTarget);
-    /** FAF addition: the depth of `depthStencil`, sampled (null unbinds). */
+    /** Added in our engine implementation: the depth of `depthStencil`, sampled (null unbinds). */
     void SetDepthStencil(std::uint32_t parameter, const std::shared_ptr<DepthStencilTarget>& depthStencil);
     [[nodiscard]] const TextureBinding& Binding(std::uint32_t parameter) const;
 

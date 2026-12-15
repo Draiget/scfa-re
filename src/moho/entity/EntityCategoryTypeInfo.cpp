@@ -14,9 +14,6 @@ using namespace moho;
 namespace
 {
   /**
-   * Address: 0x00556450 (FUN_00556450)
-   *
-   * What it does:
    * Completes startup preregistration for `EntityCategoryTypeInfo` by
    * publishing RTTI for `EntityCategory`.
    */
@@ -58,9 +55,6 @@ namespace
   }
 
   /**
-   * Address: 0x005564D0 (FUN_005564D0)
-   *
-   * What it does:
    * Installs the primary reference-lifecycle callbacks for
    * `EntityCategoryTypeInfo` (`NewRef`, `CtrRef`, `Delete`, `Destruct`).
    */
@@ -76,9 +70,6 @@ namespace
   }
 
   /**
-   * Address: 0x005564F0 (FUN_005564F0)
-   *
-   * What it does:
    * Installs the copy/move reference-lifecycle callbacks for
    * `EntityCategoryTypeInfo` (`CpyRef`, `MovRef`, `Delete`, `Destruct`).
    */
@@ -94,9 +85,6 @@ namespace
   }
 
   /**
-   * Address: 0x00556030 (FUN_00556030)
-   *
-   * What it does:
    * Configures `EntityCategoryTypeInfo` callback lanes, element size/version,
    * and serializer entrypoints for `EntityCategorySet`.
    */
@@ -113,9 +101,6 @@ namespace
     return typeInfo;
   }
 
-  /**
-   * Address: 0x00BF4C10 (FUN_00BF4C10, atexit destructor of the EntityCategoryTypeInfo object)
-   */
   [[nodiscard]] EntityCategoryTypeInfo& Acquire()
   {
     static EntityCategoryTypeInfo sInstance;
@@ -133,9 +118,6 @@ namespace
 } // namespace
 
 /**
- * Address: 0x00555E90 (FUN_00555E90, ??0EntityCategoryTypeInfo@Moho@@QAE@@Z)
- *
- * What it does:
  * Preregisters `EntityCategory` (BVSet<RBlueprint const*, EntityCategoryHelper>)
  * RTTI into the reflection lookup table.
  */
@@ -147,16 +129,12 @@ EntityCategoryTypeInfo::EntityCategoryTypeInfo()
 
 EntityCategoryTypeInfo::~EntityCategoryTypeInfo() = default;
 
-/** Address: 0x00555F40 (FUN_00555F40) */
 const char* EntityCategoryTypeInfo::GetName() const
 {
   return "EntityCategory";
 }
 
 /**
- * Address: 0x00555EF0 (FUN_00555EF0, Moho::EntityCategoryTypeInfo::Init)
- *
- * What it does:
  * Sets size = 0x28, version = 1, installs ref-management and serialization
  * function pointers, then finalizes.
  */
@@ -167,9 +145,6 @@ void EntityCategoryTypeInfo::Init()
 }
 
 /**
- * Address: 0x00556A90 (FUN_00556A90, Moho::EntityCategoryTypeInfo::NewRef)
- *
- * What it does:
  * Allocates and default-initializes one `EntityCategorySet`, then returns the
  * typed reflection reference.
  */
@@ -180,9 +155,6 @@ gpg::RRef EntityCategoryTypeInfo::NewRef()
 }
 
 /**
- * Address: 0x00556AF0 (FUN_00556AF0, Moho::EntityCategoryTypeInfo::CpyRef)
- *
- * What it does:
  * Allocates one destination `EntityCategorySet`, copies source universe/start
  * lanes and packed word storage, then returns a typed reflection reference.
  */
@@ -202,9 +174,6 @@ gpg::RRef EntityCategoryTypeInfo::CpyRef(
 }
 
 /**
- * Address: 0x00556B90 (FUN_00556B90, Moho::EntityCategoryTypeInfo::Delete)
- *
- * What it does:
  * Deletes one heap-owned `EntityCategorySet` through the normal delete path.
  */
 void EntityCategoryTypeInfo::Delete(
@@ -215,9 +184,6 @@ void EntityCategoryTypeInfo::Delete(
 }
 
 /**
- * Address: 0x00556BD0 (FUN_00556BD0, Moho::EntityCategoryTypeInfo::CtrRef)
- *
- * What it does:
  * Placement-constructs one `EntityCategorySet` in caller-provided storage and
  * returns its typed reflection reference.
  */
@@ -230,9 +196,6 @@ gpg::RRef EntityCategoryTypeInfo::CtrRef(
 }
 
 /**
- * Address: 0x00556C20 (FUN_00556C20, Moho::EntityCategoryTypeInfo::MovRef)
- *
- * What it does:
  * Copies one source `EntityCategorySet` payload into caller-provided storage
  * and returns the typed reflection reference to destination storage.
  */
@@ -253,9 +216,6 @@ gpg::RRef EntityCategoryTypeInfo::MovRef(
 }
 
 /**
- * Address: 0x00556CB0 (FUN_00556CB0, Moho::EntityCategoryTypeInfo::Destruct)
- *
- * What it does:
  * Runs one in-place `EntityCategorySet` destructor without freeing backing
  * object storage.
  */
@@ -270,7 +230,6 @@ void EntityCategoryTypeInfo::Destruct(
   static_cast<EntityCategorySet*>(objectStorage)->~EntityCategorySet();
 }
 
-/** Address: 0x00BC9ED0 (FUN_00BC9ED0) */
 void moho::register_EntityCategoryTypeInfoStartup()
 {
   (void)Acquire();

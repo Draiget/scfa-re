@@ -29,11 +29,11 @@ namespace moho
    *   (`"waterColor"`, `"normalRepeatRate"`, `"SunDirection"`, ... -- see
    *   `WaterShaderVars.cpp`), and the float count each `SetShaderVarMem` call
    *   passes, which is what makes the array members arrays;
-   * - the defaults the constructor at 0x0089F600 seeds, which are the stock
-   *   map water settings verbatim -- `SunDirection` normalises to
-   *   (0.0999, -0.9626, 0.2519) and `SunColor` to (0.8127, 0.4741, 0.3387);
-   * - the archive order of `Save`/`Load` (0x0089FEA0 / 0x008A03C0), which is
-   *   the `.scmap` water-settings block field for field.
+   * - the defaults the constructor seeds, which are the stock map water
+   *   settings verbatim -- `SunDirection` normalises to (0.0999, -0.9626,
+   *   0.2519) and `SunColor` to (0.8127, 0.4741, 0.3387);
+   * - the archive order of `Save`/`Load`, which is the `.scmap`
+   *   water-settings block field for field.
    *
    * `mSunStrength` is the one lane no render path binds: it round-trips
    * through the archive and is otherwise unread, which is why the earlier
@@ -93,104 +93,61 @@ namespace moho
   /**
    * Water shader parameters and texture handles for the high-fidelity water
    * rendering path in Moho/ForgedAlliance.
-   *
-   * VFTABLE: 0x00E4BD4C  (??_7CWaterShaderProperties@Moho@@6B@)
-   * COL: 0x00EDF584
    */
   class CWaterShaderProperties
   {
   public:
     /**
-     * Address: 0x0089F600 (FUN_0089F600, ??0CWaterShaderProperties@Moho@@QAE@XZ)
-     *
-     * What it does:
-     * Seeds default water-shader numeric lanes, initializes wave/cubemap/ramp
-     * texture path strings, clears cached texture handles, and normalizes
-     * the two direction vectors used by wave projection.
+     * Seeds default water-shader numeric lanes, initializes wave/cubemap/ramp texture path strings, clears cached
+     * texture handles, and normalizes the two direction vectors used by wave projection.
      */
     CWaterShaderProperties();
 
     /**
-     * Address: 0x0089F8D0 (FUN_0089F8D0, ??0CWaterShaderProperties@Moho@@QAE@ABV01@@Z)
-     *
-     * What it does:
      * Constructs one water-shader payload from another instance, initializing
      * local string/shared-pointer lanes and then copying scalar + string state.
      */
     CWaterShaderProperties(const CWaterShaderProperties& rhs);
 
     /**
-     * Address: 0x0089F9A0 (FUN_0089F9A0)
-     * Mangled: ??1CWaterShaderProperties@Moho@@UAE@XZ
-     *
-     * What it does:
      * Resets the vtable pointer, releases all texture handles via releaseTextures(),
      * frees texture shared-ptr lanes, and destroys all string members.
      */
     virtual ~CWaterShaderProperties();
 
     /**
-     * Address: 0x0089FEA0 (FUN_0089FEA0, ?Save@CWaterShaderProperties@Moho@@QBEXAAVBinaryWriter@gpg@@@Z)
-     * Mangled: ?Save@CWaterShaderProperties@Moho@@QBEXAAVBinaryWriter@gpg@@@Z
-     *
-     * What it does:
      * Persists one deterministic water-shader payload in the legacy terrain
      * archive order (float lanes + shader-name strings + ramp/cubemap paths).
      */
     void Save(gpg::BinaryWriter& writer) const;
 
     /**
-     * Address: 0x008A03C0 (FUN_008A03C0, ?Load@CWaterShaderProperties@Moho@@QAEXIAAVBinaryReader@gpg@@@Z)
-     * Mangled: ?Load@CWaterShaderProperties@Moho@@QAEXIAAVBinaryReader@gpg@@@Z
-     *
-     * What it does:
      * Restores one water-shader payload from the legacy terrain archive lane,
      * including the interleaved `(float,float,string)` wave entries.
      */
     void Load(unsigned int version, gpg::BinaryReader& reader);
 
     /**
-     * Address: 0x008A0740 (FUN_008A0740)
-     * Mangled: ?releaseTextures@CWaterShaderProperties@Moho@@QAEXXZ
-     *
-     * What it does:
      * Clears all mTextures entries (sheet ptr + reference count) using the
      * atomic boost shared_ptr release pattern.
      */
     void releaseTextures();
 
     /**
-     * Address: 0x0089FD70 (FUN_0089FD70)
-     * Mangled: ?GetWaterRamp@CWaterShaderProperties@Moho@@QBE?AV?$shared_ptr@VID3DTextureSheet@Moho@@@boost@@XZ
-     *
-     * What it does:
-     * Lazily resolves one water-ramp texture resource from the stored ramp-path
-     * string, caches it in mTextures[5], and returns one retained shared
-     * texture-sheet handle.
+     * Lazily resolves one water-ramp texture resource from the stored ramp-path string, caches it in mTextures[5], and
+     * returns one retained shared texture-sheet handle.
      */
     [[nodiscard]] std::shared_ptr<ID3DTextureSheet> GetWaterRamp() const;
 
     /**
-     * Address: 0x0089FC40 (FUN_0089FC40,
-     * ?GetCubeMap@CWaterShaderProperties@Moho@@QBE?AV?$shared_ptr@VID3DTextureSheet@Moho@@@boost@@XZ) Mangled:
-     * ?GetCubeMap@CWaterShaderProperties@Moho@@QBE?AV?$shared_ptr@VID3DTextureSheet@Moho@@@boost@@XZ
-     *
-     * What it does:
-     * Lazily resolves one water-cubemap texture from mWaterCubemap, caches
-     * it in mTextures[4], and returns one retained shared texture-sheet
-     * handle.
+     * Lazily resolves one water-cubemap texture from mWaterCubemap, caches it in mTextures[4], and returns one retained
+     * shared texture-sheet handle.
      */
     [[nodiscard]] std::shared_ptr<ID3DTextureSheet> GetCubeMap() const;
 
     /**
-     * Address: 0x0089FB00 (FUN_0089FB00,
-     * ?GetNormalMap@CWaterShaderProperties@Moho@@QBE?AV?$shared_ptr@VID3DTextureSheet@Moho@@@boost@@H@Z) Mangled:
-     * ?GetNormalMap@CWaterShaderProperties@Moho@@QBE?AV?$shared_ptr@VID3DTextureSheet@Moho@@@boost@@H@Z
-     *
-     * What it does:
-     * Lazily resolves one indexed normal-map texture from mShaderNames[index],
-     * caches it in mTextures[index], and returns one retained shared texture
-     * sheet handle.
+     * Lazily resolves one indexed normal-map texture from mShaderNames[index], caches it in mTextures[index], and
+     * returns one retained shared texture sheet handle.
      */
     [[nodiscard]] std::shared_ptr<ID3DTextureSheet> GetNormalMap(int index) const;
 
@@ -214,9 +171,6 @@ namespace moho
 
   private:
     /**
-     * Address: 0x008A08D0 (FUN_008A08D0, ?copy@CWaterShaderProperties@Moho@@AAEXABV12@@Z)
-     *
-     * What it does:
      * Releases resident texture handles, copies scalar shader lanes, and
      * assigns all shader/cubemap/ramp strings from rhs.
      */

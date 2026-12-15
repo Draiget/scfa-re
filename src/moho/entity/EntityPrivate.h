@@ -117,12 +117,10 @@ namespace
   }
 
   /**
-   * The `Sound{}` userdata holds a `CSndParams*`, so what the reflection
-   * upcast yields is the *slot*, not the object - `func_GetCObj_CSndParams`
-   * (0x004E4B40) is typed `CSndParams**` for exactly that reason, and every
-   * ground-truth caller dereferences it (`v8 = *CObj_CSndParams` in
-   * cfunc_EntityPlaySoundL 0x0068CCB0, cfunc_EntitySetAmbientSoundL
-   * 0x0068CE40, cfunc_UnitWeaponPlaySoundL 0x006D7C50).
+   * The `Sound{}` userdata holds a `CSndParams*`, so what the reflection upcast
+   * yields is the *slot*, not the object - `func_GetCObj_CSndParams` is typed
+   * `CSndParams**` for exactly that reason, and every ground-truth caller
+   * dereferences it.
    *
    * A local resolver here used to upcast to the *object* type and hand back
    * `upcast.mObj` undereferenced, so callers received the address of the
@@ -131,9 +129,6 @@ namespace
    */
 
   /**
-   * Address: 0x0067F100 (FUN_0067F100, func_CastRPropBlueprint)
-   *
-   * What it does:
    * Upcasts one reflected object reference to `RPropBlueprint` and returns
    * the typed pointer when compatible.
    */

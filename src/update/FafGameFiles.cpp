@@ -1,6 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// Engine addition: FAF's game files (FafGameFiles.h).
+// Added in our engine implementation: FAF's game files (FafGameFiles.h).
 
 #include "update/FafGameFiles.h"
 

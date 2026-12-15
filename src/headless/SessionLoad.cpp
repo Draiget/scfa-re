@@ -18,7 +18,7 @@
 #include "moho/sim/SimDriver.h"
 #include "moho/sim/WldSessionInfo.h"
 
-// Engine addition, server mode: see SessionLoad.h.
+// Added in our engine implementation, server mode: see SessionLoad.h.
 
 namespace scfa::headless
 {

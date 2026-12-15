@@ -10,9 +10,6 @@
 namespace gpg::gal
 {
   /**
-   * VFTABLE: 0x00D47B38
-   * COL:     0x00E530C8
-   *
    * One indexed draw: `Device::DrawIndexedPrimitive` (slot 46) takes it.
    * The fields are the arguments of `IDirect3DDevice9::DrawIndexedPrimitive`,
    * except that the index count stands where the primitive count goes.
@@ -21,19 +18,11 @@ namespace gpg::gal
   {
   public:
     /**
-     * Address: 0x0093F090 (FUN_0093F090)
-     * Mangled: ??0DrawIndexedContext@gal@gpg@@QAE@XZ
-     *
-     * What it does:
      * Zeroes every field.
      */
     DrawIndexedContext();
 
     /**
-     * Address: 0x0093F0B0 (FUN_0093F0B0)
-     * Mangled: ??0DrawIndexedContext@gal@gpg@@QAE@W4TOPOLOGY@DrawContext@12@IIII@Z
-     *
-     * What it does:
      * A draw whose minimum vertex index is zero.
      */
     DrawIndexedContext(
@@ -45,9 +34,6 @@ namespace gpg::gal
     );
 
     /**
-     * Address: 0x0093F0F0 (FUN_0093F0F0)
-     *
-     * What it does:
      * A draw with an explicit minimum vertex index.
      */
     DrawIndexedContext(
@@ -60,18 +46,11 @@ namespace gpg::gal
     );
 
     /**
-     * Address: 0x0093F130 (FUN_0093F130, gpg::gal::DrawIndexedContext::~DrawIndexedContext)
-     * Address: 0x0093F160 (FUN_0093F160, scalar deleting destructor)
-     *
-     * What it does:
      * Restores the DrawIndexedContext vtable.
      */
     virtual ~DrawIndexedContext();
 
     /**
-     * Address: 0x0093F490 (FUN_0093F490)
-     *
-     * What it does:
      * The number of primitives `indexCount_` indices make in this
      * topology.
      */

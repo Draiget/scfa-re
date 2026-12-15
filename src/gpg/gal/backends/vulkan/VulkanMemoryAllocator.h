@@ -2,7 +2,8 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// FAF addition: device-memory sub-allocation, independent of texture formats.
+// Added in our engine implementation: device-memory sub-allocation, independent
+// of texture formats.
 #include <cstdint>
 #include <map>
 #include <memory>

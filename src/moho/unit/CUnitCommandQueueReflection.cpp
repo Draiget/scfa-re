@@ -10,9 +10,6 @@
 
 namespace
 {
-  /**
-   * Address: 0x00BFEEB0 (FUN_00BFEEB0, atexit destructor of the CUnitCommandQueueTypeInfo object)
-   */
   [[nodiscard]] moho::CUnitCommandQueueTypeInfo* AcquireCUnitCommandQueueTypeInfo()
   {
     static moho::CUnitCommandQueueTypeInfo sInstance;
@@ -23,31 +20,19 @@ namespace
 
 namespace moho
 {
-  /**
-   * Address: 0x006EDAA0 (FUN_006EDAA0, ??0CUnitCommandQueueTypeInfo@Moho@@QAE@@Z)
-   */
   CUnitCommandQueueTypeInfo::CUnitCommandQueueTypeInfo()
     : gpg::RType()
   {
     gpg::PreRegisterRType(typeid(CUnitCommandQueue), this);
   }
 
-  /**
-   * Address: 0x006EDB30 (FUN_006EDB30, Moho::CUnitCommandQueueTypeInfo::dtr)
-   */
   CUnitCommandQueueTypeInfo::~CUnitCommandQueueTypeInfo() = default;
 
-  /**
-   * Address: 0x006EDB20 (FUN_006EDB20, Moho::CUnitCommandQueueTypeInfo::GetName)
-   */
   const char* CUnitCommandQueueTypeInfo::GetName() const
   {
     return "CUnitCommandQueue";
   }
 
-  /**
-   * Address: 0x006EDB00 (FUN_006EDB00, Moho::CUnitCommandQueueTypeInfo::Init)
-   */
   void CUnitCommandQueueTypeInfo::Init()
   {
     size_ = sizeof(CUnitCommandQueue);
@@ -56,9 +41,6 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x006F8C50 (FUN_006F8C50, Moho::CUnitCommandQueueTypeInfo::AddBase_Broadcaster_EUnitCommandQueueStatus)
-   */
   void CUnitCommandQueueTypeInfo::AddBase_Broadcaster_EUnitCommandQueueStatus(
     gpg::RType* const typeInfo
   )
@@ -71,9 +53,6 @@ namespace moho
     gpg::AddReflectedBaseType(typeInfo, baseType);
   }
 
-  /**
-   * Address: 0x00BD9280 (FUN_00BD9280, register_CUnitCommandQueueTypeInfo)
-   */
   void register_CUnitCommandQueueTypeInfo()
   {
     (void)AcquireCUnitCommandQueueTypeInfo();
@@ -89,50 +68,21 @@ GPG_PREREGISTER_INIT(
 
 namespace moho
 {
-  /**
-   * `gpg::SerConstructHelper<CUnitCommandQueue>`, vtable 0x00E2F234.
-   *
-   * Address: 0x00BD92D0 (FUN_00BD92D0 -- constructs the global and registers its destructor.)
-   * Address: 0x00BFEF40 (FUN_00BFEF40 -- the global's destructor.)
-   * Address: 0x006F84A0 (FUN_006F84A0 -- `Init`.)
-   * Address: 0x006EEAA0 (FUN_006EEAA0 -- `Construct`, a forward to `MemberConstruct`.)
-   * Address: 0x006F8D00 (FUN_006F8D00 -- `Delete`.)
-   */
   struct CUnitCommandQueueConstruct : gpg::SerConstructHelper<CUnitCommandQueue>
   {};
 
-  /**
-   * `gpg::SerSaveConstructHelper<CUnitCommandQueue>`, vtable 0x00E2F224.
-   *
-   * Address: 0x00BD92A0 (FUN_00BD92A0 -- constructs the global and registers its destructor.)
-   * Address: 0x00BFEF10 (FUN_00BFEF10 -- the global's destructor.)
-   * Address: 0x006F8420 (FUN_006F8420 -- `Init`.)
-   * Address: 0x006EE8C0 (FUN_006EE8C0 -- `SaveConstructArgs`, `MemberSaveConstructArgs` inlined.)
-   */
   struct CUnitCommandQueueSaveConstruct : gpg::SerSaveConstructHelper<CUnitCommandQueue>
   {};
 
-  /**
-   * `gpg::SerSaveLoadHelper<CUnitCommandQueue>`, vtable 0x00E2F244.
-   *
-   * Address: 0x00BD9310 (FUN_00BD9310 -- constructs the global and registers its destructor.)
-   * Address: 0x00BFEF70 (FUN_00BFEF70 -- the global's destructor.)
-   * Address: 0x006F8520 (FUN_006F8520 -- `Init`.)
-   * Address: 0x006EEB70 (FUN_006EEB70 -- `Deserialize`, a forward to `MemberDeserialize`.)
-   * Address: 0x006EEB90 (FUN_006EEB90 -- `Serialize`, a forward to `MemberSerialize`.)
-   */
   struct CUnitCommandQueueSerializer : gpg::SerSaveLoadHelper<CUnitCommandQueue>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010B7FE8 -- process-global `CUnitCommandQueueConstruct` singleton.
   moho::CUnitCommandQueueConstruct gCUnitCommandQueueConstruct;
 
-  // Address: 0x010B85F8 -- process-global `CUnitCommandQueueSaveConstruct` singleton.
   moho::CUnitCommandQueueSaveConstruct gCUnitCommandQueueSaveConstruct;
 
-  // Address: 0x010B7FFC -- process-global `CUnitCommandQueueSerializer` singleton.
   moho::CUnitCommandQueueSerializer gCUnitCommandQueueSerializer;
 } // namespace

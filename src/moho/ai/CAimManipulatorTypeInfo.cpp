@@ -14,9 +14,6 @@
 
 namespace
 {
-  /**
-   * Address: 0x00BFA900 (FUN_00BFA900, atexit destructor of the moho::CAimManipulatorTypeInfo object)
-   */
   [[nodiscard]] moho::CAimManipulatorTypeInfo* AcquireCAimManipulatorTypeInfo()
   {
     static moho::CAimManipulatorTypeInfo sInstance;
@@ -34,9 +31,6 @@ namespace
 
 namespace moho
 {
-  /**
-   * Address: 0x0062FED0 (FUN_0062FED0, Moho::CAimManipulatorTypeInfo::CAimManipulatorTypeInfo)
-   */
   CAimManipulatorTypeInfo::CAimManipulatorTypeInfo()
     : gpg::RType()
   {
@@ -45,17 +39,11 @@ namespace moho
 
   CAimManipulatorTypeInfo::~CAimManipulatorTypeInfo() = default;
 
-  /**
-   * Address: 0x0062FF70 (FUN_0062FF70, Moho::CAimManipulatorTypeInfo::GetName)
-   */
   const char* CAimManipulatorTypeInfo::GetName() const
   {
     return "CAimManipulator";
   }
 
-  /**
-   * Address: 0x0062FF30 (FUN_0062FF30, Moho::CAimManipulatorTypeInfo::Init)
-   */
   void CAimManipulatorTypeInfo::Init()
   {
     SCFA_LAYOUT_ASSERT(sizeof(moho::CAimManipulator) == 0x110, "moho::CAimManipulator is 0x110 bytes on x86");
@@ -73,9 +61,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00632EA0 (FUN_00632EA0, Moho::CAimManipulatorTypeInfo::NewRef)
-   *
-   * What it does:
    * Allocates and default-constructs one reflected aim manipulator.
    */
   gpg::RRef CAimManipulatorTypeInfo::NewRef()
@@ -84,9 +69,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00632F40 (FUN_00632F40, Moho::CAimManipulatorTypeInfo::CtrRef)
-   *
-   * What it does:
    * Default-constructs supplied storage and returns its reflected reference.
    */
   gpg::RRef CAimManipulatorTypeInfo::CtrRef(
@@ -98,9 +80,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00632F20 (FUN_00632F20, Moho::CAimManipulatorTypeInfo::Delete)
-   *
-   * What it does:
    * Deletes the reflected object through its virtual destructor.
    */
   void CAimManipulatorTypeInfo::Delete(
@@ -111,9 +90,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00632FB0 (FUN_00632FB0, Moho::CAimManipulatorTypeInfo::Destruct)
-   *
-   * What it does:
    * Runs the virtual destructor without releasing supplied storage.
    */
   void CAimManipulatorTypeInfo::Destruct(
@@ -123,9 +99,6 @@ namespace moho
     static_cast<CAimManipulator*>(objectStorage)->~CAimManipulator();
   }
 
-  /**
-   * Address: 0x00632FD0 (FUN_00632FD0, Moho::CAimManipulatorTypeInfo::AddBase_IAniManipulator)
-   */
   void CAimManipulatorTypeInfo::AddBase_IAniManipulator(
     gpg::RType* const typeInfo
   )
@@ -134,9 +107,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00BD2270 (FUN_00BD2270, register_CAimManipulatorTypeInfo)
-   *
-   * What it does:
    * Registers `CAimManipulator` RTTI startup owner and installs process-exit
    * cleanup for its static storage.
    */

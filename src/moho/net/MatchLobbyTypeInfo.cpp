@@ -11,9 +11,6 @@
 
 namespace
 {
-  /**
-   * Address: 0x00C039C0 (FUN_00C039C0, atexit destructor of the CLobbyTypeInfo object)
-   */
   [[nodiscard]] moho::CMatchLobbyTypeInfo& GetCMatchLobbyTypeInfo() noexcept
   {
     static moho::CMatchLobbyTypeInfo sInstance;
@@ -21,9 +18,6 @@ namespace
   }
 
   /**
-   * Address: 0x007CB630 (FUN_007CB630)
-   *
-   * What it does:
    * Registers `CScriptObject` as one reflected `CMatchLobby` base lane at
    * offset `+0x00`.
    */
@@ -35,9 +29,6 @@ namespace
   }
 
   /**
-   * Address: 0x00BDFE30 (FUN_00BDFE30, register_CLobbyTypeInfo)
-   *
-   * What it does:
    * Constructs the global CMatchLobby type descriptor.
    */
   void register_CMatchLobbyTypeInfo()
@@ -58,37 +49,19 @@ namespace
 
 namespace moho
 {
-  /**
-   * Address: 0x007C0820 (FUN_007C0820, Moho::CLobbyTypeInfo::CLobbyTypeInfo)
-   */
   CMatchLobbyTypeInfo::CMatchLobbyTypeInfo()
     : gpg::RType()
   {
     gpg::PreRegisterRType(typeid(CMatchLobby), this);
   }
 
-  /**
-   * Address: 0x007C08C0 (FUN_007C08C0, Moho::CLobbyTypeInfo::dtr)
-   */
   CMatchLobbyTypeInfo::~CMatchLobbyTypeInfo() = default;
 
-  /**
-   * Address: 0x007C08B0 (FUN_007C08B0, Moho::CLobbyTypeInfo::GetName)
-   *
-   * IDA signature:
-   * const char *Moho::CMatchLobbyTypeInfo::GetName();
-   */
   const char* CMatchLobbyTypeInfo::GetName() const
   {
     return "CLobby";
   }
 
-  /**
-   * Address: 0x007C0880 (FUN_007C0880, Moho::CLobbyTypeInfo::Init)
-   *
-   * IDA signature:
-   * void __thiscall Moho::CMatchLobbyTypeInfo::Init(gpg::RType *this);
-   */
   void CMatchLobbyTypeInfo::Init()
   {
     size_ = sizeof(CMatchLobby);

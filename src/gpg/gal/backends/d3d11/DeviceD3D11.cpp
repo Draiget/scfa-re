@@ -1,6 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// FAF addition, not in the shipped binary: the Direct3D 11 gal device.
+// Added in our engine implementation: the Direct3D 11 gal device.
 
 #include "DeviceD3D11.h"
 #include "platform/EnvNames.h"
@@ -114,8 +114,8 @@ namespace gpg::gal
       const char* value;
     };
 
-    // DeviceD3D10::CreateEffect's twenty macros (0x008FEA00), plus one naming
-    // this backend for effect sources that want to tell the two apart.
+    // DeviceD3D10::CreateEffect's twenty macros, plus one naming this backend
+    // for effect sources that want to tell the two apart.
     constexpr MacroPair kInjectedMacros[] = {
       {"technique", "technique10"},
       {"VERSION", "DIRECT3D10"},
@@ -152,7 +152,7 @@ namespace gpg::gal
     constexpr UINT kEffectCompileFlags = D3DCOMPILE_ENABLE_BACKWARDS_COMPATIBILITY;
     constexpr UINT kHelperCompileFlags = D3DCOMPILE_ENABLE_STRICTNESS;
 
-    // D3D10's primitive topology per gal token (0x00D43078).
+    // D3D10's primitive topology per gal token.
     constexpr D3D11_PRIMITIVE_TOPOLOGY kTopologyByToken[15] = {
       D3D11_PRIMITIVE_TOPOLOGY_UNDEFINED,
       D3D11_PRIMITIVE_TOPOLOGY_POINTLIST,
@@ -171,7 +171,7 @@ namespace gpg::gal
       D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST,
     };
 
-    // gal image file format -> D3DX11_IMAGE_FILE_FORMAT (D3D10's 0x00D430A0).
+    // gal image file format -> D3DX11_IMAGE_FILE_FORMAT.
     constexpr D3DX11_IMAGE_FILE_FORMAT kImageFileFormats[5] = {
       D3DX11_IFF_BMP,
       D3DX11_IFF_JPG,
@@ -474,8 +474,8 @@ namespace gpg::gal
       static_cast<void>(mDevice.As(&mInfoQueue));
     }
 
-    // The D3D9 device is created D3DCREATE_MULTITHREADED (0x44 at 0x008F1752);
-    // keep the same guarantee for the immediate context.
+    // The D3D9 device is created D3DCREATE_MULTITHREADED; keep the same
+    // guarantee for the immediate context.
     ComPtr<ID3D11Multithread> multithread;
     if (SUCCEEDED(mImmediate.As(&multithread))) {
       static_cast<void>(multithread->SetMultithreadProtected(TRUE));
@@ -711,7 +711,7 @@ namespace gpg::gal
     mDeviceContext = *context;
     mDeviceContext.mDeviceType = api;
 
-    // The D3D10 backend's capabilities (`CheckAvailableFormats`, 0x008FF5B0).
+    // The D3D10 backend's capabilities (`CheckAvailableFormats`).
     mDeviceContext.mMaxPrimitiveCount = 0x10000U;
     mDeviceContext.mMaxVertexCount = 0xFFFFU;
     mDeviceContext.mHWBasedInstancing = true;
@@ -791,8 +791,8 @@ namespace gpg::gal
         desc.Width,
         desc.Height
       );
-      // Engine change: sampled, so the ambient occlusion pass (GpuBindings::depthTarget) can read the scene depth, as
-      // on Direct3D 12 and Vulkan.
+      // Changed in our engine implementation: sampled, so the ambient occlusion pass (GpuBindings::depthTarget) can
+      // read the scene depth, as on Direct3D 12 and Vulkan.
       const DepthStencilTargetContext depthContext(desc.Width, desc.Height, 3U, true);
       output.depthStencil = CreateDepthStencilTarget(&depthContext);
     }
@@ -993,9 +993,7 @@ namespace gpg::gal
     ));
   }
 
-  // Which texture parameter each sampler of the effect reads, from the effect source preprocessed, translated and
-  // parsed the way the Direct3D 12 and Vulkan runtimes do (anisotropic filtering leaves lookup tables alone, which only
-  // the texture's name says). Empty when any step fails.
+  // Which texture parameter each sampler of the effect reads, from the effect source preprocessed.
   std::vector<std::pair<std::string, std::string>> DeviceD3D11::SamplerTextures(
     const char* const source,
     const std::size_t sourceBytes,
@@ -1188,8 +1186,7 @@ namespace gpg::gal
       "DeviceD3D11.cpp", __LINE__, mDevice->CreateShaderResourceView(texture.Get(), nullptr, &shaderResourceView)
     );
 
-    // As DeviceD3D10::CreateRenderTarget (0x008FB1D0): a viewport covering
-    // the new target.
+    // As DeviceD3D10::CreateRenderTarget: a viewport covering the new target.
     D3DVIEWPORT9 viewport{};
     viewport.Width = desc.Width;
     viewport.Height = desc.Height;
@@ -1668,8 +1665,8 @@ namespace gpg::gal
         );
       }
     }
-    // D3D10's fallback (0x008FBDF0): encode the source, reload it as one
-    // level of BC3, and copy that into the destination.
+    // D3D10's fallback: encode the source, reload it as one level of BC3, and
+    // copy that into the destination.
     ComPtr<ID3D10Blob> encoded;
     CheckHresult(
       "DeviceD3D11.cpp",
@@ -1781,8 +1778,8 @@ namespace gpg::gal
       return;
     }
 
-    // As D3D10 (0x008FCAC0): one level of BC3, read back to the CPU. D3DX11
-    // decodes straight into a staging texture.
+    // As D3D10: one level of BC3, read back to the CPU. D3DX11 decodes straight
+    // into a staging texture.
     //
     // The resource prefetch thread calls this while the render thread draws.
     // Decoding on the render device mapped a staging texture on the shared
@@ -1831,9 +1828,9 @@ namespace gpg::gal
     ComPtr<ID3D11Texture2D> staging;
     CheckHresult("DeviceD3D11.cpp", __LINE__, decoded.As(&staging));
 
-    // The size is the file's, as D3D9 reports it (0x008ECD20). A BC3 texture
-    // is padded to a multiple of 4, so the desc of a 792x21 image says 792x24;
-    // the blocks below are copied at that padded size.
+    // The size is the file's, as D3D9 reports it. A BC3 texture is padded to a
+    // multiple of 4, so the desc of a 792x21 image says 792x24; the blocks
+    // below are copied at that padded size.
     D3D11_TEXTURE2D_DESC desc{};
     staging->GetDesc(&desc);
     *outWidth = sourceInfo.Width;
@@ -2765,8 +2762,8 @@ namespace gpg::gal
     }
     mImmediate->IASetPrimitiveTopology(kTopologyByToken[token]);
 
-    // D3D10 passes base vertex 0 (0x008FD16E); D3D9 passes the context's
-    // BaseVertexIndex, which is what the engine means.
+    // D3D10 passes base vertex 0; D3D9 passes the context's BaseVertexIndex,
+    // which is what the engine means.
     const auto instanceCount = static_cast<UINT>(mStreamFrequencies[0]);
     if (instanceCount > 1U) {
       mImmediate->DrawIndexedInstanced(

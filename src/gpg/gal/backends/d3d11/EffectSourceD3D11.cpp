@@ -1,6 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// FAF addition, not in the shipped binary: see EffectSourceD3D11.h.
+// Added in our engine implementation: see EffectSourceD3D11.h.
 
 #include "EffectSourceD3D11.h"
 #include "platform/EnvNames.h"
@@ -394,9 +394,8 @@ namespace gpg::gal::d3d11
 
     private:
       /**
-       * The compat preamble maps every D3D9 profile to vs_4_0/ps_4_0. Shader
-       * model 4.1 doubles the vertex inputs to 32: mesh.fx's float16
-       * instanced format (vertex format 16) declares 17 elements.
+       * The compat preamble maps every D3D9 profile to vs_4_0/ps_4_0. Shader model 4.1 doubles the vertex inputs to 32:
+       * mesh.fx's float16 instanced format (vertex format 16) declares 17 elements.
        */
       void RaiseShaderModel()
       {
@@ -494,9 +493,8 @@ namespace gpg::gal::d3d11
       }
 
       /**
-       * D3D9 effects may name a technique like a struct (sky.fx's `Cirrus`);
-       * fx_5_0 rejects the clash. The struct is renamed: the engine looks
-       * techniques up by name.
+       * D3D9 effects may name a technique like a struct (sky.fx's `Cirrus`); fx_5_0 rejects the clash. The struct is
+       * renamed: the engine looks techniques up by name.
        */
       void RenameTypesShadowingTechniques()
       {
@@ -673,11 +671,7 @@ namespace gpg::gal::d3d11
 
       /**
        * D3D9's compiler lets a local take an effect parameter's name and still read the parameter in its own
-       * initializer: the original water2.fx has `float2 waterLerp` and, in a pixel shader,
-       * `float waterLerp = clamp(waterDepth, waterLerp.x, waterLerp.y);`. Shader model 4 and later already see the
-       * local there and reject `.y` on a float. The local is renamed for the rest of its block, so the initializer
-       * reads the parameter and the later uses read the local, as in D3D9. FAF's own copy of water2.fx renamed the
-       * local in 2024 (fa #6452); the original game's and older FAF copies still have it.
+       * initializer: the original water2.fx has `float2 waterLerp` and, in a pixel shader.
        */
       void RenameLocalsShadowingParameters()
       {
@@ -808,11 +802,8 @@ namespace gpg::gal::d3d11
       }
 
       /**
-       * Shader model 4 links a pixel shader's inputs to the vertex shader's
-       * outputs by register; D3D9 linked them by semantic. When a pass's
-       * pixel shader does not take exactly the vertex shader's output struct
-       * (or a prefix of it), route it through a wrapper that does and
-       * forwards each input by semantic.
+       * Shader model 4 links a pixel shader's inputs to the vertex shader's outputs by register; D3D9 linked them by
+       * semantic.
        */
       std::string RelinkPixelShader(
         const std::string& vertexValue,
@@ -981,18 +972,8 @@ namespace gpg::gal::d3d11
       }
 
       /**
-       * Every RasterizerState block, the compat file's and the generated
-       * ones, gets the two D3D9 behaviours the D3D10 dialect loses:
-       *  - depth clipping: D3D9 always clips to the near and far planes, but
-       *    the compat states say `DepthClipEnable = FALSE`, so shadow casters
-       *    beyond the light's depth range were clamped onto the map (a dark
-       *    strip along the west edge at some zoom levels);
-       *  - fractional depth biases: the compat states keep D3D9's values in
-       *    depth units (`Rasterizer_Bias_Decal` -0.00001), which D3D10/11 read
-       *    as an integer count of depth steps and truncate to 0 (acne where
-       *    decals meet the terrain). They become steps of the 24-bit depth
-       *    buffer, as the generated pass states already convert D3D9's
-       *    DEPTHBIAS. Integer values are left alone.
+       * Every RasterizerState block, the compat file's and the generated ones, gets the two D3D9 behaviours the D3D10
+       * dialect loses: - depth clipping: D3D9 always clips to the near and far planes.
        */
       void RestoreD3D9RasterizerSemantics()
       {
@@ -1047,14 +1028,8 @@ namespace gpg::gal::d3d11
       }
 
       /**
-       * D3D9 blends alpha with the colour factors unless a pass enables
-       * SEPARATEALPHABLENDENABLE. The compat states pin SrcBlendAlpha = ONE,
-       * DestBlendAlpha = ZERO in every BlendState, so each additive pass
-       * overwrote the frame's alpha, which the game keeps as its glow mask
-       * (the commander's warp-in light drew as a hard-edged square). Every
-       * BlendState, the compat file's and the generated ones, takes its alpha
-       * factors and operation from its colour ones, except a generated state
-       * whose pass enabled separate alpha.
+       * D3D9 blends alpha with the colour factors unless a pass enables SEPARATEALPHABLENDENABLE. The compat states pin
+       * SrcBlendAlpha = ONE, DestBlendAlpha = ZERO in every BlendState.
        */
       void RestoreD3D9AlphaBlending()
       {
@@ -1115,10 +1090,8 @@ namespace gpg::gal::d3d11
       }
 
       /**
-       * Shader model 2/3 evaluated sqrt, rsqrt and pow on |x|; shader model 4
-       * and later return NaN for negative inputs (warning X3571), which the
-       * effects relied on not happening. pow keeps the sign of a negative base
-       * for an odd integer exponent, as the D3D9 shaders' results show.
+       * Shader model 2/3 evaluated sqrt, rsqrt and pow on |x|; shader model 4 and later return NaN for negative inputs
+       * (warning X3571).
        */
       void PrependD3D9IntrinsicDomains()
       {
@@ -1171,19 +1144,8 @@ namespace gpg::gal::d3d11
       }
 
       /**
-       * GPG's D3D10 fixed-function vertex shaders that an effect defines itself
-       * (frame.fx's FixedFuncVS and FixedFuncBloomVS, terrain.fx's FixedFuncVS)
-       * already add D3D10's half pixel to the pre-transformed position. The
-       * backends also move every viewport origin by that half pixel
-       * (DeviceD3D11::SetViewport, Direct3D9PixelCentreShift), so these passes
-       * drew half a pixel right of and below where D3D9 puts them. The bloom
-       * passes each copy the previous pass's output, so the glow drifted down
-       * and right by half a texel per pass: (1 + 2 * ren_BloomBlurCount) half
-       * texels of the half-size target, plus half a pixel for the composite.
-       *
-       * The effect's function is renamed and called through a wrapper of the
-       * old name that moves the position back by the viewport's shift, read
-       * from scfa_ViewportSize (the origin is a whole pixel plus the shift).
+       * The backends also move every viewport origin by that half pixel (DeviceD3D11::SetViewport,
+       * Direct3D9PixelCentreShift), so these passes drew half a pixel right of and below where D3D9 puts them.
        */
       void CancelViewportShiftInEffectFixedFunction()
       {
@@ -1252,15 +1214,8 @@ namespace gpg::gal::d3d11
       }
 
       /**
-       * The same emulation for D3DCompile (fxc). Its preprocessor does not
-       * expand a macro whose replacement contains the macro's own name, so
-       * PrependD3D9IntrinsicDomains' `#define sqrt(x) sqrt(abs(x))` leaves
-       * every sqrt as the shader model 4 one: NaN for a negative operand, which
-       * stores as black (the UEF shield's normal reconstruction
-       * sqrt(1 - dot(xy, xy)) went black this way). Here the macros name
-       * helper functions, defined before the macros so they use the real
-       * intrinsics; pow keeps D3D9's |x|^y and the sign of a negative base for
-       * an odd integer exponent.
+       * The same emulation for D3DCompile (fxc). Its preprocessor does not expand a macro whose replacement contains
+       * the macro's own name.
        */
       void PrependD3D9IntrinsicFunctions()
       {
@@ -1380,15 +1335,8 @@ namespace gpg::gal::d3d11
       };
 
       /**
-       * D3D9 alpha tests (AlphaTestEnable / AlphaFunc / AlphaRef) sit in the
-       * passes inside `#ifndef DIRECT3D10`, so the D3D10-dialect preprocessing
-       * removes them, and D3D10/11 have no alpha-test state anyway: water2's
-       * HighFidelityPS returns alpha = 1 - landMask and relies on
-       * NotEqual 0 to drop land pixels (grey water polygons over the beaches
-       * without it). They are read here from the source before
-       * preprocessing, comments and directives stripped, keyed by technique
-       * name and pass index, and applied in the pixel shader (see
-       * WrapAlphaTest).
+       * D3D9 alpha tests (AlphaTestEnable / AlphaFunc / AlphaRef) sit in the passes inside `#ifndef DIRECT3D10`, so the
+       * D3D10-dialect preprocessing removes them.
        */
       void CollectAlphaTests(
         const std::string_view original
@@ -1516,10 +1464,8 @@ namespace gpg::gal::d3d11
       }
 
       /**
-       * The next `keyword [name] [<annotations>] {` at or after `from`, where
-       * keyword is one of `keywords` as a whole identifier. Returns the
-       * keyword's position (npos when there is none) and sets `name` and
-       * `open` (the brace). A keyword not followed by that shape is skipped.
+       * The next `keyword [name] [<annotations>] {` at or after `from`, where keyword is one of `keywords` as a whole
+       * identifier. Returns the keyword's position (npos when there is none) and sets `name` and `open` (the brace).
        */
       [[nodiscard]] static std::size_t FindBlock(
         const std::string& text,
@@ -1603,11 +1549,8 @@ namespace gpg::gal::d3d11
       }
 
       /**
-       * The compat preamble's emulation of the alpha test, which a few
-       * shaders call themselves. D3D9 never ran it (the D3D9 build compiles
-       * those calls out), and with the pass's own test now applied as well it
-       * would test twice; water2 passes its mask in the red channel, which
-       * turned the water teal.
+       * The compat preamble's emulation of the alpha test, which a few shaders call themselves. D3D9 never ran it (the
+       * D3D9 build compiles those calls out), and with the pass's own test now applied as well it would test twice.
        */
       void DisableAlphaTestD3D10()
       {
@@ -1641,12 +1584,8 @@ namespace gpg::gal::d3d11
       }
 
       /**
-       * Routes the pixel shader of a pass with a D3D9 alpha test through a
-       * wrapper with the same signature that calls it and discards what the
-       * test would have rejected: the output alpha (the float4 returned, or the
-       * output struct's first float4 member) as the 8-bit value D3D9 compared.
-       * Returns the new PixelShader value, or `pixelValue` when the shader
-       * cannot be wrapped.
+       * Routes the pixel shader of a pass with a D3D9 alpha test through a wrapper with the same signature that calls
+       * it and discards what the test would have rejected: the output alpha (the float4 returned, or the output.
        */
       std::string WrapAlphaTest(
         const std::string& pixelValue,
@@ -1857,8 +1796,8 @@ namespace gpg::gal::d3d11
               pixelIndex = index;
             }
           }
-          // Engine addition: in a tessellated pass the pixel shader reads what the
-          // domain shader writes.
+          // Added in our engine implementation: in a tessellated pass the pixel
+          // shader reads what the domain shader writes.
           if (domainIndex < kept.size()) {
             vertexIndex = domainIndex;
           }

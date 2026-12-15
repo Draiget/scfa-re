@@ -7,8 +7,8 @@
 #include <cstdint>
 #include <string>
 
-// FAF addition, not in the shipped binary: the screen-space ambient occlusion that darkens the finished 3D world where
-// the geometry closes in (creases, the feet of cliffs and buildings, the gaps between units). Ground-truth ambient
+// Added in our engine implementation: the screen-space ambient occlusion that darkens the finished 3D world where the
+// geometry closes in (creases, the feet of cliffs and buildings, the gaps between units). Ground-truth ambient
 // occlusion (GTAO) from the scene depth alone: the view-space normal comes from depth differences, the horizons from a
 // few depth taps along some screen directions, the result is cleaned with two depth-aware blur passes. The HLSL is
 // shared by Direct3D 11, 12 and Vulkan (the GPU programs of GpuDriven.h; docs/RENDERER_BACKENDS.md, "Ambient

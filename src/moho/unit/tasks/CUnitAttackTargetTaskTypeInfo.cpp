@@ -18,9 +18,6 @@ namespace
 {
   using TypeInfo = moho::CUnitAttackTargetTaskTypeInfo;
 
-  /**
-   * Address: 0x00BF9040 (FUN_00BF9040, atexit destructor of the CUnitAttackTargetTaskTypeInfo object)
-   */
   [[nodiscard]] TypeInfo& AcquireTypeInfo()
   {
     static TypeInfo sInstance;
@@ -32,9 +29,6 @@ namespace
 namespace moho
 {
   /**
-   * Address: 0x005F2510 (FUN_005F2510, ??0CUnitAttackTargetTaskTypeInfo@Moho@@QAE@@Z)
-   *
-   * What it does:
    * Preregisters `CUnitAttackTargetTask` RTTI into the reflection lookup table.
    */
   CUnitAttackTargetTaskTypeInfo::CUnitAttackTargetTaskTypeInfo()
@@ -43,23 +37,14 @@ namespace moho
     gpg::PreRegisterRType(typeid(CUnitAttackTargetTask), this);
   }
 
-  /**
-   * Address: 0x005F25D0 (FUN_005F25D0, scalar deleting thunk)
-   */
   CUnitAttackTargetTaskTypeInfo::~CUnitAttackTargetTaskTypeInfo() = default;
 
-  /**
-   * Address: 0x005F25C0 (FUN_005F25C0)
-   */
   const char* CUnitAttackTargetTaskTypeInfo::GetName() const
   {
     return "CUnitAttackTargetTask";
   }
 
   /**
-   * Address: 0x005F2570 (FUN_005F2570)
-   *
-   * What it does:
    * Sets the reflected size (0x90) and wires base/allocator callbacks.
    */
   void CUnitAttackTargetTaskTypeInfo::Init()
@@ -81,9 +66,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x005F4760 (FUN_005F4760, Moho::CUnitAttackTargetTaskTypeInfo::AddBase_CCommandTask)
-   *
-   * What it does:
    * Registers `CCommandTask` as the primary reflection base.
    */
   void CUnitAttackTargetTaskTypeInfo::AddBase_CCommandTask(
@@ -94,9 +76,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x005F47C0 (FUN_005F47C0, Moho::CUnitAttackTargetTaskTypeInfo::AddBase_Listener_EAiAttackerEvent)
-   *
-   * What it does:
    * Registers `Listener<EAiAttackerEvent>` as the secondary reflection base at
    * offset `0x34`.
    */
@@ -110,9 +89,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x005F4820 (FUN_005F4820, Moho::CUnitAttackTargetTaskTypeInfo::AddBase_Listener_ECommandEvent)
-   *
-   * What it does:
    * Registers `Listener<ECommandEvent>` as the secondary reflection base at
    * offset `0x44`.
    */
@@ -126,9 +102,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x005F4640 (FUN_005F4640, Moho::CUnitAttackTargetTaskTypeInfo::NewRef)
-   *
-   * What it does:
    * Allocates one `CUnitAttackTargetTask` and returns typed reflection
    * reference for it.
    */
@@ -139,9 +112,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x005F46E0 (FUN_005F46E0, Moho::CUnitAttackTargetTaskTypeInfo::CtrRef)
-   *
-   * What it does:
    * Placement-constructs one `CUnitAttackTargetTask` in caller-provided
    * storage and returns typed reflection reference for it.
    */
@@ -154,9 +124,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x005F46C0 (FUN_005F46C0, Moho::CUnitAttackTargetTaskTypeInfo::Delete)
-   *
-   * What it does:
    * Deletes one heap-owned `CUnitAttackTargetTask`.
    */
   void CUnitAttackTargetTaskTypeInfo::Delete(
@@ -167,9 +134,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x005F4750 (FUN_005F4750, Moho::CUnitAttackTargetTaskTypeInfo::Destruct)
-   *
-   * What it does:
    * Runs in-place destructor for one `CUnitAttackTargetTask` without
    * deallocating storage.
    */
@@ -185,9 +149,6 @@ namespace moho
     task->~CUnitAttackTargetTask();
   }
 
-  /**
-   * Address: 0x00BCF4A0 (FUN_00BCF4A0, register_CUnitAttackTargetTaskTypeInfo)
-   */
   void register_CUnitAttackTargetTaskTypeInfo()
   {
     (void)AcquireTypeInfo();

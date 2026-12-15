@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// FAF addition, not in the shipped binary.
+// Added in our engine implementation.
 //
 // The DXGI side of a modern gal backend: the factory, the adapters and their
 // outputs, and the display modes those outputs list. Nothing here touches a
@@ -62,19 +62,16 @@ namespace gpg::gal::dxgi
     HRESULT Create();
 
     /**
-     * Lists every hardware adapter, its outputs and their `modeFormat` modes.
-     * Software adapters (WARP, the Basic Render Driver) are left out unless
-     * nothing else exists.
+     * Lists every hardware adapter, its outputs and their `modeFormat` modes. Software adapters (WARP, the Basic Render
+     * Driver) are left out unless nothing else exists.
      */
     void EnumerateAdapters(DXGI_FORMAT modeFormat);
 
     void Release() noexcept;
 
     /**
-     * Issue #566: the adapter a new device goes on, as an index into `Adapters()`: `contextAdapter` (the
-     * `/adapter` switch, `DeviceContext::mAdapter`) when the command line chose it, else the adapter the
-     * Graphics card option names (`AdapterChoice`). Automatic asks DXGI for its high-performance adapter
-     * and falls back to the first adapter when DXGI has no preference.
+     * Issue #566: the adapter a new device goes on, as an index into `Adapters()`: `contextAdapter` (the `/adapter`
+     * switch, `DeviceContext::mAdapter`) when the command line chose it.
      */
     [[nodiscard]] std::uint32_t ChooseAdapter(std::int32_t contextAdapter) const;
     /** Every adapter's name, as `ChooseAdapter` matches them. */

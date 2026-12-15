@@ -12,15 +12,13 @@ namespace gpg::gal
   /**
    * One mesh vertex together with the per-instance values that ride with it:
    * what a `MeshFormatter` packs into the backend's vertex streams (the
-   * formatters' source file is gpggal's `MeshVertex.cpp`, whose path the
-   * binary keeps at 0x0094212C).
+   * formatters' source file is gpggal's `MeshVertex.cpp`).
    *
-   * Moho fills it in two halves. `HardwareMeshBatch::Initialize`
-   * (0x007E7540) copies each SCM vertex into the geometry fields and packs
-   * stream 0; `HardwareMeshBatch::FillBatch` fills the instance fields per
-   * drawn mesh and packs stream 1. Each field is named for the shader input
-   * it feeds - the D3D10 input layouts of vertex formats 14-16 spell those
-   * semantics out.
+   * Moho fills it in two halves. `HardwareMeshBatch::Initialize` copies each
+   * SCM vertex into the geometry fields and packs stream 0;
+   * `HardwareMeshBatch::FillBatch` fills the instance fields per drawn mesh and
+   * packs stream 1. Each field is named for the shader input it feeds - the
+   * D3D10 input layouts of vertex formats 14-16 spell those semantics out.
    */
   struct MeshVertex
   {
@@ -91,13 +89,16 @@ namespace gpg::gal
   SCFA_LAYOUT_ASSERT(offsetof(HardwareVertex, boneIndices) == 0x44, "HardwareVertex::boneIndices offset must be 0x44");
   SCFA_LAYOUT_ASSERT(sizeof(HardwareVertex) == 0x48, "HardwareVertex size must be 0x48");
 
-  /** Engine addition: the gal vertex format of `PackedHardwareVertex`. Stream 1 is format 14's. */
+  /**
+   * Added in our engine implementation: the gal vertex format of `PackedHardwareVertex`.
+   * Stream 1 is format 14's.
+   */
   inline constexpr std::uint32_t kPackedHardwareVertexFormat = 23U;
 
   /**
-   * Engine addition (ren_MeshPackedVertices): stream 0 at half the size of `HardwareVertex`, in formats
-   * the card unpacks to the floats the shaders declare. Only for a mesh whose values fit: unit
-   * directions, and texture coordinates from 0 to 1.
+   * Added in our engine implementation (ren_MeshPackedVertices): stream 0 at half the size of
+   * `HardwareVertex`, in formats the card unpacks to the floats the shaders declare. Only for a mesh
+   * whose values fit: unit directions, and texture coordinates from 0 to 1.
    */
   struct PackedHardwareVertex
   {
@@ -119,13 +120,17 @@ namespace gpg::gal
   );
   SCFA_LAYOUT_ASSERT(sizeof(PackedHardwareVertex) == 0x24, "PackedHardwareVertex size must be 0x24");
 
-  /** Engine addition: the gal vertex format of `PackedWideUvHardwareVertex`. Stream 1 is format 14's. */
+  /**
+   * Added in our engine implementation: the gal vertex format of `PackedWideUvHardwareVertex`.
+   * Stream 1 is format 14's.
+   */
   inline constexpr std::uint32_t kPackedWideUvHardwareVertexFormat = 24U;
 
   /**
-   * Engine addition (ren_MeshPackedVertices): `PackedHardwareVertex` with the texture coordinates kept
-   * as floats, for a mesh with unit directions whose texture coordinates leave 0 to 1 (map borders,
-   * tiled panels). 44 bytes instead of 72, and every texture coordinate exact.
+   * Added in our engine implementation (ren_MeshPackedVertices): `PackedHardwareVertex` with the
+   * texture coordinates kept as floats, for a mesh with unit directions whose texture coordinates
+   * leave 0 to 1 (map borders, tiled panels). 44 bytes instead of 72, and every texture coordinate
+   * exact.
    */
   struct PackedWideUvHardwareVertex
   {

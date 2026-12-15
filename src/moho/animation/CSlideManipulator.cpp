@@ -64,25 +64,12 @@ namespace
   constexpr const char* kBeenDestroyedName = "BeenDestroyed";
   constexpr const char* kBeenDestroyedHelpText = "CSlideManipulator:BeenDestroyed()";
 
-  // Address: 0x00BD34C0 (FUN_00BD34C0, register_CSlideManipulatorSerializer)
   // -- MSVC's own compiler-generated dynamic initializer for this global runs
-  // the real `gpg::SerSaveLoadHelper<CSlideManipulator>` ctor (self-links
-  // into `sNewHelpers`, binds `mLoadCallback`/`mSaveCallback` to the
-  // template's `Deserialize`/`Serialize`, installs the vtable) and registers
-  // the real mangled destructor (`??1CSlideManipulatorSerializer@Moho@@QAE@@Z`,
-  // 0x00BFB2C0) via `atexit`. Dead zero-xref COMDAT duplicate ctor:
-  // 0x00648490.
   moho::CSlideManipulatorSerializer gCSlideManipulatorSerializer;
 
   /**
-   * Address: 0x00BD34C0 (FUN_00BD34C0, register_CSlideManipulatorSerializer)
-   *
-   * What it does:
-   * Forces this translation unit's global `CSlideManipulatorSerializer`
-   * instance to link into the reflection bootstrap sequence. See the Doxygen
-   * comment on the declaration (CSlideManipulator.h) and on
-   * `gCSlideManipulatorSerializer` above for why this function's body has no
-   * field-setting logic of its own.
+   * Forces this translation unit's global `CSlideManipulatorSerializer` instance to link into the reflection bootstrap
+   * sequence.
    */
   void register_CSlideManipulatorSerializer()
   {
@@ -100,17 +87,8 @@ namespace
   [[maybe_unused]] CSlideManipulatorSerializerStartupBootstrap gCSlideManipulatorSerializerStartupBootstrap;
 
   /**
-   * Address: 0x00647250 (FUN_00647250)
-   *
-   * IDA signature:
-   * BOOL __usercall sub_647250@<eax>(float *a1@<esi>);
-   *
-   * What it does:
-   * Predicate that computes the current manipulator-to-goal distance and
-   * the kinematic braking distance from the deceleration rate and current
-   * speed. Returns true when the braking distance would overshoot the
-   * remaining distance, meaning the slide should start decelerating now.
-   * Called once per `ManipulatorUpdate` step at 0x00647300.
+   * Predicate that computes the current manipulator-to-goal distance and the kinematic braking distance from the
+   * deceleration rate and current speed.
    */
   [[nodiscard]] bool ShouldDecelerateBeforeGoal(
     const moho::CSlideManipulator& manipulator
@@ -121,11 +99,8 @@ namespace
       manipulator.mGoal.y - manipulator.mCurrentPosition.y,
       manipulator.mGoal.z - manipulator.mCurrentPosition.z
     };
-    // 0x00647281..0x0064729B sums the squares as (x^2 + z^2) + y^2.
     const float remainingDistance = std::sqrt(((delta.x * delta.x) + (delta.z * delta.z)) + (delta.y * delta.y));
 
-    // 0x006472D3 `comiss decelRate, 0; jbe`: only an ordered positive rate
-    // computes a braking distance.
     const float decelRate = manipulator.mDeceleration * 10.0f;
     const float brakingDistance = (decelRate > 0.0f)
       ? ((manipulator.mCurrentSpeed * 10.0f) * (manipulator.mCurrentSpeed * 10.0f)) / (decelRate * 2.0f)
@@ -133,9 +108,6 @@ namespace
     return brakingDistance > remainingDistance;
   }
 
-  /**
-   * Address: 0x00BFB260 (FUN_00BFB260, atexit destructor of the CSlideManipulatorTypeInfo object)
-   */
   [[nodiscard]] moho::CSlideManipulatorTypeInfo* AcquireCSlideManipulatorTypeInfo()
   {
     static moho::CSlideManipulatorTypeInfo sInstance;
@@ -143,9 +115,6 @@ namespace
   }
 
   /**
-   * Address: 0x00646E00 (FUN_00646E00)
-   *
-   * What it does:
    * Constructs and preregisters startup reflection metadata for
    * `CSlideManipulator`.
    */
@@ -157,9 +126,6 @@ namespace
   }
 
   /**
-   * Address: 0x00BD34A0 (FUN_00BD34A0)
-   *
-   * What it does:
    * Registers startup `CSlideManipulator` type-info preregistration.
    */
   void register_CSlideManipulatorTypeInfoStartup()
@@ -178,9 +144,6 @@ namespace
   CSlideManipulatorTypeInfoStartupBootstrap gCSlideManipulatorTypeInfoStartupBootstrap;
 
   /**
-   * Address: 0x00648450 (FUN_00648450, sub_648450)
-   *
-   * What it does:
    * Resolves/caches reflection type metadata for `CSlideManipulator`.
    */
   [[nodiscard]] gpg::RType* CachedCSlideManipulatorType()
@@ -198,9 +161,6 @@ namespace
   }
 
   /**
-   * Address: 0x006487E0 (FUN_006487E0, func_GetCSlideManipulatorOpt)
-   *
-   * What it does:
    * Converts one Lua object to `CSlideManipulator*` with type errors for invalid
    * game-object payloads and `nullptr` return for destroyed objects.
    */
@@ -229,7 +189,8 @@ namespace
     }
 
 #if SCFA_ARCH_64BIT
-    // Engine addition (sim_PoseSleep): a script call on a manipulator may change what its pose step does.
+    // Added in our engine implementation (sim_PoseSleep): a script call on a manipulator may change what
+    // its pose step does.
     moho::POSE_WakeActor(
       static_cast<moho::IAniManipulator*>(static_cast<moho::CSlideManipulator*>(upcast.mObj))->mOwnerActor
     );
@@ -238,12 +199,8 @@ namespace
   }
 
   /**
-   * Address: 0x00647530 (FUN_00647530, Moho::CSlideManipulator::SetGoal)
-   *
-   * What it does:
-   * Writes one new goal vector, applies actor-pose scaling when not using world
-   * units, and updates the task-event signaled lane when goal equals current
-   * slide position.
+   * Writes one new goal vector, applies actor-pose scaling when not using world units, and updates the task-event
+   * signaled lane when goal equals current slide position.
    */
   void SetSlideManipulatorGoal(
     moho::CSlideManipulator* const manipulator,
@@ -264,19 +221,14 @@ namespace
   }
 
   /**
-   * Address: 0x006475C0 (FUN_006475C0)
-   *
-   * What it does:
-   * Applies one requested slide speed to the runtime lanes, clamping
-   * non-positive values to disabled speed (`-1`) and optionally converting to
-   * pose-space units when world-units mode is disabled.
+   * Applies one requested slide speed to the runtime lanes, clamping non-positive values to disabled speed (`-1`) and
+   * optionally converting to pose-space units when world-units mode is disabled.
    */
   [[nodiscard]] moho::CSlideManipulator* ApplySlideManipulatorRequestedSpeed(
     moho::CSlideManipulator* const manipulator,
     const float requestedSpeed
   ) noexcept
   {
-    // 0x006475C3 `comiss speed, 0; jbe`: NaN takes the disabled lane too.
     if (!(requestedSpeed > 0.0f)) {
       manipulator->mSpeed = -1.0f;
       manipulator->mCurrentSpeed = 0.0f;
@@ -296,9 +248,6 @@ namespace
   }
 
   /**
-   * Address: 0x006486F0 (FUN_006486F0, func_CreateCSlideManipulatorObject)
-   *
-   * What it does:
    * Fills one LuaObject with the cached `CSlideManipulator` metatable factory
    * result and returns the destination slot.
    */
@@ -319,9 +268,6 @@ namespace moho
 } // namespace moho
 
 /**
- * Address: 0x00648B10 (FUN_00648B10, Moho::CSlideManipulator::MemberDeserialize)
- *
- * What it does:
  * Loads `IAniManipulator` base state, current/goal vectors, scalar motion
  * parameters, and the world-units flag.
  */
@@ -351,9 +297,6 @@ void moho::CSlideManipulator::MemberDeserialize(
 }
 
 /**
- * Address: 0x00648C20 (FUN_00648C20, Moho::CSlideManipulator::MemberSerialize)
- *
- * What it does:
  * Saves `IAniManipulator` base state, current/goal vectors, scalar motion
  * parameters, and the world-units flag.
  */
@@ -384,9 +327,6 @@ void moho::CSlideManipulator::MemberSerialize(
 }
 
 /**
- * Alias of FUN_10015880 (non-canonical helper lane).
- *
- * What it does:
  * Stores one metatable-factory index used by `CScrLuaObjectFactory::Get`.
  */
 moho::CScrLuaMetatableFactory<moho::CSlideManipulator>::CScrLuaMetatableFactory()
@@ -400,10 +340,6 @@ moho::CScrLuaMetatableFactory<moho::CSlideManipulator>::Instance()
 }
 
 /**
- * Address: 0x00648420 (FUN_00648420,
- * ?Create@?$CScrLuaMetatableFactory@VCSlideManipulator@Moho@@@Moho@@MAE?AVLuaObject@LuaPlus@@PAVLuaState@4@@Z)
- *
- * What it does:
  * Creates the default metatable used by `CSlideManipulator` Lua userdata.
  */
 LuaPlus::LuaObject moho::CScrLuaMetatableFactory<moho::CSlideManipulator>::Create(
@@ -414,9 +350,6 @@ LuaPlus::LuaObject moho::CScrLuaMetatableFactory<moho::CSlideManipulator>::Creat
 }
 
 /**
- * Address: 0x00647020 (FUN_00647020, ??0CSlideManipulator@Moho@@QAE@XZ)
- *
- * What it does:
  * Builds detached/default slide-manipulator state used by reflection allocator
  * lanes.
  */
@@ -433,9 +366,6 @@ moho::CSlideManipulator::CSlideManipulator()
 }
 
 /**
- * Address: 0x006470D0 (FUN_006470D0, ??0CSlideManipulator@Moho@@QAE@@Z)
- *
- * What it does:
  * Builds the slide manipulator, creates its Lua userdata, and arms the watched
  * bone/signaled state.
  */
@@ -466,16 +396,8 @@ moho::CSlideManipulator::CSlideManipulator(
 }
 
 /**
- * Address: 0x00647300 (FUN_00647300, Moho::CSlideManipulator::MoveManipulator)
- *
- * What it does:
  * Advances one step toward goal, updates pose-space translation of the watched
  * bone, and marks completion when the destination is reached.
- *
- * Ground truth (`FUN_00647300.c`) rotates via
- * `Moho::MultQuadVec(&v15, v8, (Wm3::Quaternionf*)(v11+32))` -- the bone's own
- * `orient_` field -- not the generic `moho::math::MultiplyQuaternionVector`, same
- * quaternion-convention mismatch as the other `orient_`-consuming sites.
  */
 bool moho::CSlideManipulator::ManipulatorUpdate()
 {
@@ -499,8 +421,8 @@ bool moho::CSlideManipulator::ManipulatorUpdate()
   watchedBone->mLocalTransform.pos_.x += rotatedOffset.x;
   watchedBone->mLocalTransform.pos_.y += rotatedOffset.y;
   watchedBone->mLocalTransform.pos_.z += rotatedOffset.z;
-  // 0x006474F4..0x006474FA: `CAniPose::MarkBoneDirty` (0x0054B990), which also
-  // dirties every child bone below the slid one -- not just this bone's flag.
+  // `CAniPose::MarkBoneDirty`, which also dirties every child bone below the
+  // slid one -- not just this bone's flag.
   watchedBone->mPose->MarkBoneDirty(watchedBone->mIdx);
   if (mSpeed < 0.0f) {
     watchedBone->mSkipNextInterp = 1;
@@ -510,14 +432,12 @@ bool moho::CSlideManipulator::ManipulatorUpdate()
 }
 
 /**
- * 0x00647315..0x00647488 of `ManipulatorUpdate` (0x00647300) without its stores: the speed (+0x9C), the position
- * (+0x80) and the signal (+0x04, or EventSetSignaled(true)) the step leaves. Its own function (engine refactor) so
- * that `EvaluatePoseStep` predicts the step with the same instructions.
+ * Its own function (engine refactor) so that `EvaluatePoseStep` predicts the step with the same instructions.
  */
 moho::CSlideManipulator::SSlideStep moho::CSlideManipulator::NextSlideStep() const
 {
-  // 0x00647370..0x006473B0: `max > v ? v : max`, then `0 > v ? 0 : v`, so an
-  // unordered speed lands on `max`.
+  // `max > v ? v : max`, then `0 > v ? 0 : v`, so an unordered speed lands on
+  // `max`.
   const auto clampStepSpeed = [](const float speed, const float maxSpeed) noexcept {
     const float capped = (maxSpeed > speed) ? speed : maxSpeed;
     return (0.0f > capped) ? 0.0f : capped;
@@ -526,7 +446,6 @@ moho::CSlideManipulator::SSlideStep moho::CSlideManipulator::NextSlideStep() con
   SSlideStep step{mCurrentPosition, mCurrentSpeed, false};
   const float maxSpeed = mSpeed;
   if (maxSpeed > 0.0f) {
-    // 0x00647347: FUN_00647250 reads the speed and position as they were before this step.
     if (mDeceleration > 0.0f && ShouldDecelerateBeforeGoal(*this)) {
       step.mSpeed = clampStepSpeed(mCurrentSpeed - (mDeceleration * kSlideRateScale), maxSpeed);
     } else if (mAcceleration > 0.0f) {
@@ -542,7 +461,7 @@ moho::CSlideManipulator::SSlideStep moho::CSlideManipulator::NextSlideStep() con
     step.mPosition.x += delta.x;
     step.mPosition.y += delta.y;
     step.mPosition.z += delta.z;
-    step.mSignal = false; // 0x0064745A: `mov byte [edi+4], 0`, no waiter woken
+    step.mSignal = false;
   } else {
     step.mSpeed = 0.0f;
     step.mPosition = mGoal;
@@ -552,12 +471,8 @@ moho::CSlideManipulator::SSlideStep moho::CSlideManipulator::NextSlideStep() con
 }
 
 /**
- * Engine addition (sim_PoseSteadySkip), not in the binary. The update returns before any write without an active
- * first watch bone (0x0064730F). Otherwise it stores the step's speed, position and signal, and adds the position,
- * turned by the watched bone's orientation, to that bone (0x006474C3..0x006474FA), with the interpolation skip when
- * the speed is negative (0x0064750B); nothing goes into the pose when the bone does not resolve. The position is
- * written only here and by the constructors and the loader, so a steady step writes what the last update wrote.
- * Steady when the step would leave speed, position and signal as they are (no waiter woken).
+ * The update returns before any write without an active first watch bone. Otherwise it stores the step's speed,
+ * position and signal, and adds the position, turned by the watched bone's orientation, to that bone.
  */
 std::uint8_t moho::CSlideManipulator::EvaluatePoseStep(
   bool& outSteady
@@ -582,9 +497,6 @@ std::uint8_t moho::CSlideManipulator::EvaluatePoseStep(
 }
 
 /**
- * Address: 0x00647620 (FUN_00647620)
- *
- * What it does:
  * Stores clamped acceleration scalar as runtime rate (`max(0,value) * 0.1`).
  */
 moho::CSlideManipulator* moho::CSlideManipulator::SetAccelerationRateFromScript(
@@ -597,9 +509,6 @@ moho::CSlideManipulator* moho::CSlideManipulator::SetAccelerationRateFromScript(
 }
 
 /**
- * Address: 0x00647640 (FUN_00647640)
- *
- * What it does:
  * Stores clamped deceleration scalar as runtime rate (`max(0,value) * 0.1`).
  */
 moho::CSlideManipulator* moho::CSlideManipulator::SetDecelerationRateFromScript(
@@ -612,9 +521,6 @@ moho::CSlideManipulator* moho::CSlideManipulator::SetDecelerationRateFromScript(
 }
 
 /**
- * Address: 0x00647520 (FUN_00647520)
- *
- * What it does:
  * Sets world-units flag lane used by goal/move conversion logic.
  */
 void moho::CSlideManipulator::SetWorldUnits(
@@ -625,9 +531,6 @@ void moho::CSlideManipulator::SetWorldUnits(
 }
 
 /**
- * Address: 0x00647660 (FUN_00647660, cfunc_CreateSlider)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to `cfunc_CreateSliderL`.
  */
 int moho::cfunc_CreateSlider(
@@ -638,9 +541,6 @@ int moho::cfunc_CreateSlider(
 }
 
 /**
- * Address: 0x006476E0 (FUN_006476E0, cfunc_CreateSliderL)
- *
- * What it does:
  * Reads `(unit, bone, [goal_x, goal_y, goal_z, [speed, [world_space]]])`,
  * constructs one slide manipulator, and returns it to Lua.
  */
@@ -666,7 +566,8 @@ int moho::cfunc_CreateSliderL(
     LuaPlus::LuaState::Error(boneArg.m_state, "A valid bone is required");
   }
 
-  moho::CSlideManipulator* const manipulator = [&] { // engine addition: made in the unit's part block (sim_UnitParts)
+  moho::CSlideManipulator* const manipulator =
+    [&] { // Added in our engine implementation: made in the unit's part block (sim_UnitParts)
     const moho::SUnitPartScope partScope(unit);
     return new moho::CSlideManipulator(unit->SimulationRef, unit->AniActor, boneIndex);
   }();
@@ -713,9 +614,6 @@ int moho::cfunc_CreateSliderL(
 }
 
 /**
- * Address: 0x00647680 (FUN_00647680, func_CreateSlider_LuaFuncDef)
- *
- * What it does:
  * Publishes the global `CreateSlider(...)` Lua binder.
  */
 moho::CScrLuaInitForm* moho::func_CreateSlider_LuaFuncDef()
@@ -732,9 +630,6 @@ moho::CScrLuaInitForm* moho::func_CreateSlider_LuaFuncDef()
 }
 
 /**
- * Address: 0x00647A30 (FUN_00647A30, cfunc_CSlideManipulatorSetWorldUnits)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to
  * `cfunc_CSlideManipulatorSetWorldUnitsL`.
  */
@@ -746,9 +641,6 @@ int moho::cfunc_CSlideManipulatorSetWorldUnits(
 }
 
 /**
- * Address: 0x00647A50 (FUN_00647A50, func_CSlideManipulatorSetWorldUnits_LuaFuncDef)
- *
- * What it does:
  * Publishes the `CSlideManipulator:SetWorldUnits(bool)` Lua binder.
  */
 moho::CScrLuaInitForm* moho::func_CSlideManipulatorSetWorldUnits_LuaFuncDef()
@@ -765,9 +657,6 @@ moho::CScrLuaInitForm* moho::func_CSlideManipulatorSetWorldUnits_LuaFuncDef()
 }
 
 /**
- * Address: 0x00647AB0 (FUN_00647AB0, cfunc_CSlideManipulatorSetWorldUnitsL)
- *
- * What it does:
  * Resolves one `CSlideManipulator*` and updates world-unit mode from Lua arg #2.
  */
 int moho::cfunc_CSlideManipulatorSetWorldUnitsL(
@@ -786,9 +675,6 @@ int moho::cfunc_CSlideManipulatorSetWorldUnitsL(
 }
 
 /**
- * Address: 0x00647B80 (FUN_00647B80, cfunc_CSlideManipulatorSetSpeed)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to `cfunc_CSlideManipulatorSetSpeedL`.
  */
 int moho::cfunc_CSlideManipulatorSetSpeed(
@@ -799,9 +685,6 @@ int moho::cfunc_CSlideManipulatorSetSpeed(
 }
 
 /**
- * Address: 0x00647BA0 (FUN_00647BA0, func_CSlideManipulatorSetSpeed_LuaFuncDef)
- *
- * What it does:
  * Publishes the `CSlideManipulator:SetSpeed(speed)` Lua binder.
  */
 moho::CScrLuaInitForm* moho::func_CSlideManipulatorSetSpeed_LuaFuncDef()
@@ -818,9 +701,6 @@ moho::CScrLuaInitForm* moho::func_CSlideManipulatorSetSpeed_LuaFuncDef()
 }
 
 /**
- * Address: 0x00647C00 (FUN_00647C00, cfunc_CSlideManipulatorSetSpeedL)
- *
- * What it does:
  * Applies one speed scalar and optional pose-space scale conversion.
  */
 int moho::cfunc_CSlideManipulatorSetSpeedL(
@@ -850,9 +730,6 @@ int moho::cfunc_CSlideManipulatorSetSpeedL(
 }
 
 /**
- * Address: 0x00647D80 (FUN_00647D80, cfunc_CSlideManipulatorSetAcceleration)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to
  * `cfunc_CSlideManipulatorSetAccelerationL`.
  */
@@ -864,9 +741,6 @@ int moho::cfunc_CSlideManipulatorSetAcceleration(
 }
 
 /**
- * Address: 0x00647DA0 (FUN_00647DA0, func_CSlideManipulatorSetAcceleration_LuaFuncDef)
- *
- * What it does:
  * Publishes the `CSlideManipulator:SetAcceleration(acc)` Lua binder.
  */
 moho::CScrLuaInitForm* moho::func_CSlideManipulatorSetAcceleration_LuaFuncDef()
@@ -883,9 +757,6 @@ moho::CScrLuaInitForm* moho::func_CSlideManipulatorSetAcceleration_LuaFuncDef()
 }
 
 /**
- * Address: 0x00647E00 (FUN_00647E00, cfunc_CSlideManipulatorSetAccelerationL)
- *
- * What it does:
  * Stores clamped acceleration (`max(0,arg) * 0.1`) into the manipulator lane.
  */
 int moho::cfunc_CSlideManipulatorSetAccelerationL(
@@ -911,9 +782,6 @@ int moho::cfunc_CSlideManipulatorSetAccelerationL(
 }
 
 /**
- * Address: 0x00647F20 (FUN_00647F20, cfunc_CSlideManipulatorSetDeceleration)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to
  * `cfunc_CSlideManipulatorSetDecelerationL`.
  */
@@ -925,9 +793,6 @@ int moho::cfunc_CSlideManipulatorSetDeceleration(
 }
 
 /**
- * Address: 0x00647F40 (FUN_00647F40, func_CSlideManipulatorSetDeceleration_LuaFuncDef)
- *
- * What it does:
  * Publishes the `CSlideManipulator:SetDeceleration(dec)` Lua binder.
  */
 moho::CScrLuaInitForm* moho::func_CSlideManipulatorSetDeceleration_LuaFuncDef()
@@ -944,9 +809,6 @@ moho::CScrLuaInitForm* moho::func_CSlideManipulatorSetDeceleration_LuaFuncDef()
 }
 
 /**
- * Address: 0x00647FA0 (FUN_00647FA0, cfunc_CSlideManipulatorSetDecelerationL)
- *
- * What it does:
  * Stores clamped deceleration (`max(0,arg) * 0.1`) into the manipulator lane.
  */
 int moho::cfunc_CSlideManipulatorSetDecelerationL(
@@ -972,9 +834,6 @@ int moho::cfunc_CSlideManipulatorSetDecelerationL(
 }
 
 /**
- * Address: 0x006480C0 (FUN_006480C0, cfunc_CSlideManipulatorSetGoal)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to `cfunc_CSlideManipulatorSetGoalL`.
  */
 int moho::cfunc_CSlideManipulatorSetGoal(
@@ -985,9 +844,6 @@ int moho::cfunc_CSlideManipulatorSetGoal(
 }
 
 /**
- * Address: 0x006480E0 (FUN_006480E0, func_CSlideManipulatorSetGoal_LuaFuncDef)
- *
- * What it does:
  * Publishes the `CSlideManipulator:SetGoal(goal_x, goal_y, goal_z)` Lua binder.
  */
 moho::CScrLuaInitForm* moho::func_CSlideManipulatorSetGoal_LuaFuncDef()
@@ -1004,9 +860,6 @@ moho::CScrLuaInitForm* moho::func_CSlideManipulatorSetGoal_LuaFuncDef()
 }
 
 /**
- * Address: 0x00648140 (FUN_00648140, cfunc_CSlideManipulatorSetGoalL)
- *
- * What it does:
  * Reads `(self, x, y, z)` and applies goal update semantics to the slide
  * manipulator runtime lane.
  */
@@ -1046,9 +899,6 @@ int moho::cfunc_CSlideManipulatorSetGoalL(
 }
 
 /**
- * Address: 0x006482E0 (FUN_006482E0, cfunc_CSlideManipulatorBeenDestroyed)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to
  * `cfunc_CSlideManipulatorBeenDestroyedL`.
  */
@@ -1060,9 +910,6 @@ int moho::cfunc_CSlideManipulatorBeenDestroyed(
 }
 
 /**
- * Address: 0x00648300 (FUN_00648300, func_CSlideManipulatorBeenDestroyed_LuaFuncDef)
- *
- * What it does:
  * Publishes the `CSlideManipulator:BeenDestroyed()` Lua binder.
  */
 moho::CScrLuaInitForm* moho::func_CSlideManipulatorBeenDestroyed_LuaFuncDef()
@@ -1079,9 +926,6 @@ moho::CScrLuaInitForm* moho::func_CSlideManipulatorBeenDestroyed_LuaFuncDef()
 }
 
 /**
- * Address: 0x00648360 (FUN_00648360, cfunc_CSlideManipulatorBeenDestroyedL)
- *
- * What it does:
  * Returns whether the optional slide-manipulator object reference is null.
  */
 int moho::cfunc_CSlideManipulatorBeenDestroyedL(
@@ -1100,9 +944,6 @@ int moho::cfunc_CSlideManipulatorBeenDestroyedL(
 }
 
 /**
- * Address: 0x00648550 (FUN_00648550, Moho::CSlideManipulatorTypeInfo::NewRef)
- *
- * What it does:
  * Allocates one `CSlideManipulator`, runs detached default construction, and
  * returns the typed reflection reference.
  */
@@ -1120,9 +961,6 @@ gpg::RRef moho::CSlideManipulatorTypeInfo::NewRef()
 }
 
 /**
- * Address: 0x006485F0 (FUN_006485F0, Moho::CSlideManipulatorTypeInfo::CtrRef)
- *
- * What it does:
  * Constructs one detached `CSlideManipulator` in caller-owned storage and
  * returns its typed reflection reference.
  */
@@ -1141,9 +979,6 @@ gpg::RRef moho::CSlideManipulatorTypeInfo::CtrRef(
 }
 
 /**
- * Address: 0x006485D0 (FUN_006485D0, Moho::CSlideManipulatorTypeInfo::Delete)
- *
- * What it does:
  * Deletes one heap-owned `CSlideManipulator`.
  */
 void moho::CSlideManipulatorTypeInfo::Delete(
@@ -1154,9 +989,6 @@ void moho::CSlideManipulatorTypeInfo::Delete(
 }
 
 /**
- * Address: 0x00648660 (FUN_00648660, Moho::CSlideManipulatorTypeInfo::Destruct)
- *
- * What it does:
  * Runs non-deleting in-place destructor logic for `CSlideManipulator`.
  */
 void moho::CSlideManipulatorTypeInfo::Destruct(
@@ -1171,9 +1003,6 @@ void moho::CSlideManipulatorTypeInfo::Destruct(
 }
 
 /**
- * Address: 0x00648670 (FUN_00648670, Moho::CSlideManipulatorTypeInfo::AddBase_IAniManipulator)
- *
- * What it does:
  * Registers `IAniManipulator` as reflected base at offset `0`.
  */
 void moho::CSlideManipulatorTypeInfo::AddBase_IAniManipulator(
@@ -1197,9 +1026,6 @@ void moho::CSlideManipulatorTypeInfo::AddBase_IAniManipulator(
 }
 
 /**
- * Address: 0x00648530 (FUN_00648530)
- *
- * What it does:
  * Installs allocation and placement-construction callback lanes.
  */
 moho::CSlideManipulatorTypeInfo* moho::CSlideManipulatorTypeInfo::ConfigureCtorCallbacks(
@@ -1212,9 +1038,6 @@ moho::CSlideManipulatorTypeInfo* moho::CSlideManipulatorTypeInfo::ConfigureCtorC
 }
 
 /**
- * Address: 0x00648540 (FUN_00648540)
- *
- * What it does:
  * Installs deletion and in-place destruction callback lanes.
  */
 moho::CSlideManipulatorTypeInfo* moho::CSlideManipulatorTypeInfo::ConfigureDtorCallbacks(
@@ -1227,9 +1050,6 @@ moho::CSlideManipulatorTypeInfo* moho::CSlideManipulatorTypeInfo::ConfigureDtorC
 }
 
 /**
- * Address: 0x00648470 (FUN_00648470)
- *
- * What it does:
  * Installs all reflection lifecycle callbacks on one type-info instance.
  */
 moho::CSlideManipulatorTypeInfo* moho::CSlideManipulatorTypeInfo::ConfigureLifecycleCallbacks(
@@ -1242,9 +1062,6 @@ moho::CSlideManipulatorTypeInfo* moho::CSlideManipulatorTypeInfo::ConfigureLifec
 }
 
 /**
- * Address: 0x00646EA0 (FUN_00646EA0, Moho::CSlideManipulatorTypeInfo::GetName)
- *
- * What it does:
  * Returns the literal type name "CSlideManipulator" for reflection.
  */
 const char* moho::CSlideManipulatorTypeInfo::GetName() const
@@ -1253,9 +1070,6 @@ const char* moho::CSlideManipulatorTypeInfo::GetName() const
 }
 
 /**
- * Address: 0x00646E60 (FUN_00646E60, Moho::CSlideManipulatorTypeInfo::Init)
- *
- * What it does:
  * Sets reflected size/callback lanes for `CSlideManipulator`, registers
  * `IAniManipulator` base metadata, then finalizes type initialization.
  */
@@ -1271,9 +1085,6 @@ void moho::CSlideManipulatorTypeInfo::Init()
 namespace gpg
 {
   /**
-   * Address: 0x00648960 (FUN_00648960, gpg::RRef_CSlideManipulator)
-   *
-   * What it does:
    * Builds one typed reflection reference for `moho::CSlideManipulator*`,
    * preserving dynamic-derived ownership and base-offset adjustment.
    */
@@ -1303,14 +1114,8 @@ namespace
   /**
    * Drives this file's Lua binder definitions.
    *
-   * Each `func_*_LuaFuncDef` builds a function-local `CScrLuaBinder` and
-   * links it into its init-form set. In the shipped binary they are reached
-   * through compiler-generated dynamic initializers that the CRT's static-init
-   * array runs before `main`; nothing here reproduces that array, so a
-   * definition no source line names is never run - the binder is never
-   * constructed, the form never joins its set, and the Lua global or method it
-   * publishes is simply absent, with no diagnostic beyond FAF's own "access to
-   * nonexistent global variable".
+   * Each `func_*_LuaFuncDef` builds a function-local `CScrLuaBinder` and links
+   * it into its init-form set.
    *
    * This object is that call, and the source-level invocation that keeps these
    * definitions off the linker's dead-strip list.

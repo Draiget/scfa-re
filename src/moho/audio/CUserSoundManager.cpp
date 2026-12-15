@@ -66,8 +66,7 @@ namespace
   constexpr moho::ELayer kLayerSub = static_cast<moho::ELayer>(4);
   constexpr const char* kWorldCameraName = "WorldCamera";
 
-  // 0x008AC9EC `comiss xmm0, ds:dword_E4F8E4`; the constant reads 43 48 00 00 in
-  // the shipped image. Above this listener metric no entity loop is started.
+  // Above this listener metric no entity loop is started.
   constexpr float kEntityLoopListenerCutoff = 200.0f;
   constexpr const char* kAngleVariableName = "Angle";
   constexpr const char* kLuaExpectedArgsRangeWarning = "%s\n  expected between %d and %d args, but got %d";
@@ -95,9 +94,6 @@ namespace
   moho::StatItem* gEngineStatSoundPendingDestroy = nullptr;
 
   /**
-   * Address: 0x008AA210 (FUN_008AA210)
-   *
-   * What it does:
    * Returns one resolved sound-variable state lane.
    */
   [[nodiscard]] std::uint16_t ReadSndVarState(
@@ -108,9 +104,6 @@ namespace
   }
 
   /**
-   * Address: 0x008AA220 (FUN_008AA220)
-   *
-   * What it does:
    * Returns one resolved bank id from a sound-parameter descriptor.
    */
   [[nodiscard]] std::uint16_t ReadSndParamsBankId(
@@ -121,9 +114,6 @@ namespace
   }
 
   /**
-   * Address: 0x008AA230 (FUN_008AA230)
-   *
-   * What it does:
    * Returns one resolved cue id from a sound-parameter descriptor.
    */
   [[nodiscard]] std::uint16_t ReadSndParamsCueId(
@@ -134,9 +124,6 @@ namespace
   }
 
   /**
-   * Address: 0x008AA260 (FUN_008AA260)
-   *
-   * What it does:
    * Returns one script-loop owner context pointer from a script sound handle.
    */
   [[nodiscard]] moho::CSndParams* ReadSoundLoopOwnerContext(
@@ -147,9 +134,6 @@ namespace
   }
 
   /**
-   * Address: 0x008AA270 (FUN_008AA270)
-   *
-   * What it does:
    * Writes one loop-cue pointer into a script sound handle and returns the
    * same handle.
    */
@@ -163,9 +147,6 @@ namespace
   }
 
   /**
-   * Address: 0x008AA280 (FUN_008AA280)
-   *
-   * What it does:
    * Returns one loop-cue pointer from a script sound handle.
    */
   [[nodiscard]] moho::IXACTCue* ReadSoundLoopCue(
@@ -176,9 +157,6 @@ namespace
   }
 
   /**
-   * Address: 0x008AA2A0 (FUN_008AA2A0)
-   *
-   * What it does:
    * Returns one ducking-flag byte from a script sound handle.
    */
   [[nodiscard]] std::uint8_t ReadSoundAffectsDuckingFlag(
@@ -189,9 +167,6 @@ namespace
   }
 
   /**
-   * Address: 0x008AA300 (FUN_008AA300)
-   *
-   * What it does:
    * Returns one RPC-loop variable pointer from a sound-parameter descriptor.
    */
   [[nodiscard]] moho::CSndVar* ReadSndParamsRpcLoopVariable(
@@ -202,9 +177,6 @@ namespace
   }
 
   /**
-   * Address: 0x008AB1F0 (FUN_008AB1F0)
-   *
-   * What it does:
    * Packs one `(bankId, cueId)` pair into a 32-bit lookup key.
    */
   [[nodiscard]] std::uint32_t PackSndBankCueKey(
@@ -216,9 +188,6 @@ namespace
   }
 
   /**
-   * Address: 0x008AB440 (FUN_008AB440)
-   *
-   * What it does:
    * Destroys one loop cue attached to a script sound handle when present and
    * returns that cue pointer.
    */
@@ -234,12 +203,8 @@ namespace
   }
 
   /**
-   * Address: 0x008AB400 (FUN_008AB400, IXACTCUE::GetState)
-   *
-   * What it does:
-   * Queries the loop cue state for one script sound handle and returns true
-   * when cue state does not carry the stopped bit; null cues are treated as
-   * prepared.
+   * Queries the loop cue state for one script sound handle and returns true when cue state does not carry the stopped
+   * bit; null cues are treated as prepared.
    */
   [[nodiscard]] bool SoundHandleCueIsPrepared(
     moho::HSound* const sound
@@ -273,17 +238,11 @@ namespace
   SCFA_LAYOUT_ASSERT(sizeof(SelfLinkedDwordNode12) == 0x0C, "SelfLinkedDwordNode12 size must be 0x0C");
 
   /**
-   * Address: 0x008AE5D0 (FUN_008AE5D0)
-   *
-   * What it does:
    * Inserts one entity id into a loop-handle tracked-entity tree and returns
    * whether this was a new key.
    */
 
   /**
-   * Address: 0x008AA3B0 (FUN_008AA3B0)
-   *
-   * What it does:
    * Binds cue/owner lanes for one active sound-handle slot, inserts the
    * tracked entity id into that slot tree, and increments active-loop stats.
    */
@@ -320,9 +279,6 @@ namespace
   }
 
   /**
-   * Address: 0x008AA7C0 (FUN_008AA7C0)
-   *
-   * What it does:
    * Returns one reusable loop-handle id from the free-id bitset, or allocates
    * the next monotonic id when the free-id set is empty.
    */
@@ -352,7 +308,7 @@ namespace
     return LoopList::owner_from_member_node<moho::HSound, &moho::HSound::mSimLoopLink>(node);
   }
 
-  // Engine addition: the engine each script sound handle's cue plays on
+  // Added in our engine implementation: the engine each script sound handle's cue plays on
   // (CUserSoundManager::CreateScriptSound). Only the user thread, which plays and releases script
   // sounds, uses it; never destroyed, as a manager may outlive static destruction.
   using PlaybackEngineMap = std::unordered_map<const moho::HSound*, std::weak_ptr<moho::AudioEngine>>;
@@ -366,13 +322,13 @@ namespace
   struct ScriptSoundPlayback
   {
     std::shared_ptr<moho::AudioEngine> engine;
-    // The handle has a cue but its engine has none left: it was shut down (AudioSetLanguage,
-    // 0x008AE070) or is gone, and its cues went with it.
+    // The handle has a cue but its engine has none left: it was shut down (AudioSetLanguage)
+    // or is gone, and its cues went with it.
     bool orphaned = false;
   };
 
-  // Engine addition: the engine to ask whether a script sound handle's cue has finished, the one it
-  // plays on; retail asks the one its parameters resolve to (0x004E1260).
+  // Added in our engine implementation: the engine to ask whether a script sound handle's cue has
+  // finished, the one it plays on.
   [[nodiscard]] ScriptSoundPlayback ScriptSoundEngine(
     const moho::HSound& sound
   )
@@ -385,10 +341,8 @@ namespace
     return playback;
   }
 
-  // Engine addition: an orphaned handle's cue went with its engine, so it is neither stopped nor
-  // destroyed through FACT or XACT. On Windows the shutdown left its wrapper
-  // (RecoverableCue::Detach), freed here; on Linux and macOS the wrapper calls FACT on Destroy, so
-  // it is left.
+  // Added in our engine implementation: an orphaned handle's cue went with its engine, so it is neither stopped nor
+  // destroyed through FACT or XACT.
   void DestroyOrphanedCue(
     [[maybe_unused]] moho::IXACTCue* const cue
   )
@@ -472,15 +426,8 @@ namespace
   }
 
   /**
-   * The cue's `Angle` variable: degrees between straight down from the
-   * listener and the emitter (0 = right under the camera, 90 = on the horizon).
-   *
-   * Both callers (0x008AA5C9 entity loops, 0x008AC63E one-shots) call
-   * `COORDS_Pitch` (0x0050B710) on `emitter - listener`, which reads Y as up.
-   * A local `atan2(z, hypot(x, y))` stood here and read Z as up, so the angle
-   * tracked how far north or south the sound was rather than its elevation:
-   * sounds south of the camera played as if right under it and on-screen
-   * sounds as if on the horizon (issue #23).
+   * The cue's `Angle` variable: degrees between straight down from the listener and the emitter (0 = right under the
+   * camera, 90 = on the horizon). Both callers call `COORDS_Pitch` on `emitter - listener`, which reads Y as up.
    */
   [[nodiscard]] float ComputeCueAngleDegrees(
     const moho::math::Vector3f& worldPos,
@@ -508,12 +455,8 @@ namespace
   }
 
   /**
-   * Address: 0x008AA4E0 (FUN_008AA4E0)
-   *
-   * What it does:
-   * Resolves one representative entity from the loop's tracked-entity set,
-   * updates cue 3D emitter placement from interpolated entity transform, and
-   * writes optional angle variable when configured.
+   * Resolves one representative entity from the loop's tracked-entity set, updates cue 3D emitter placement from
+   * interpolated entity transform, and writes optional angle variable when configured.
    */
   void UpdateEntityLoopSpatialization(
     moho::SoundHandleRecord* const record,
@@ -550,11 +493,7 @@ namespace
 
   /**
    * Layout of the 12-byte intrusive tree-node the original MSVC8-era
-   * `fa::set<IXACTCue*>` allocates for each insertion. Only the three
-   * leading link pointers are observable in the binary's initialization
-   * routine (`FUN_008AF8D0`); the comparison key is stored through the
-   * `leftOrValue` lane because the set is used as a FIFO destroy queue and
-   * the base allocator emits exactly three-pointer writes per node.
+   * `fa::set<IXACTCue*>` allocates for each insertion.
    */
   struct PendingDestroyCueNodeLinks
   {
@@ -565,23 +504,8 @@ namespace
   SCFA_LAYOUT_ASSERT(sizeof(PendingDestroyCueNodeLinks) == 0xC, "PendingDestroyCueNodeLinks size must be 0x0C");
 
   /**
-   * Address: 0x008AF8D0 (FUN_008AF8D0)
-   *
-   * IDA signature:
-   * int *__stdcall sub_8AF8D0(int a1, int a2, int *a3);
-   *
-   * What it does:
-   * Writes the three leading link pointers into an already-allocated
-   * 12-byte pending-destroy cue tree-node: `{leftOrValue=a1, parent=a2,
-   * right=*a3}`. The three branchless null-pointer guards the decompiler
-   * synthesises (checking `result`, `result+4`, `result+8` separately
-   * against the `-4`/`-8` aliases of nullptr) collapse to a single
-   * non-null check here, because the binary's allocator
-   * (`FUN_008AFE10`, `operator new(12)`) either returns a valid 12-byte
-   * block or throws `std::bad_alloc`, so `result`, `result+4`, and
-   * `result+8` can never be the `-4`/`-8` sentinel values. The node is
-   * later threaded into the pending-destroy set by the caller's insertion
-   * path (see `Moho::CUserSoundManager::UpdateSoundRequests`).
+   * Writes the three leading link pointers into an already-allocated 12-byte pending-destroy cue tree-node:
+   * `{leftOrValue=a1, parent=a2, right=*a3}`.
    */
   PendingDestroyCueNodeLinks* StorePendingDestroyCueNodeLinks(
     PendingDestroyCueNodeLinks* const node,
@@ -601,22 +525,14 @@ namespace
   }
 
   /**
-   * Inserts one cue pointer into the pending-destroy set using the same
-   * node-layout contract the release binary records via
-   * `StorePendingDestroyCueNodeLinks`. The fa::set rewrite owns the
-   * allocation; we bind the initialized node-links layout alongside it so
-   * the insertion retains an explicit invocation of the recovered helper
-   * name rather than dropping it through opaque STL internals.
+   * Inserts one cue pointer into the pending-destroy set using the same node-layout contract the release binary records
+   * via `StorePendingDestroyCueNodeLinks`.
    */
   void EnqueuePendingDestroyCue(
     fa::set<moho::IXACTCue*>& pendingCues,
     moho::IXACTCue* const cue
   )
   {
-    // Build the node-link triplet FUN_008AF8D0 would have written: the
-    // left/parent lanes both reference the cue key (the set keys by the
-    // pointer value itself), and the `right` lane starts empty just like
-    // the binary stages before `fa::set::insert` links the node.
     PendingDestroyCueNodeLinks stagedLinks{};
     (void)StorePendingDestroyCueNodeLinks(&stagedLinks, cue, cue, nullptr);
 
@@ -663,9 +579,6 @@ namespace
 namespace moho
 {
   /**
-   * Address: 0x008AA7A0 (FUN_008AA7A0)
-   *
-   * What it does:
    * Initializes the free-id bitset runtime lanes and resets next-id to zero.
    */
   SoundHandleIdPool::SoundHandleIdPool()
@@ -674,11 +587,7 @@ namespace moho
   {}
 
   /**
-   * Address: 0x008AA340 (FUN_008AA340)
-   *
-   * What it does:
-   * An idle slot; the angle index at +0x10 is left unwritten, as the binary
-   * leaves it.
+   * An idle slot; the angle index at +0x10 is left unwritten.
    */
   SoundHandleRecord::SoundHandleRecord()
     : mLoop()
@@ -690,9 +599,6 @@ namespace moho
   {}
 
   /**
-   * Address: 0x008AA800 (FUN_008AA800, ??0CUserSoundManager@Moho@@QAE@XZ)
-   *
-   * What it does:
    * Initializes user-audio runtime containers, cue vars, and the primary
    * voice engine.
    */
@@ -723,14 +629,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x008AAA10 (FUN_008AAA10, ??1CUserSoundManager@Moho@@QAE@XZ)
-   *
-   * What it does:
-   * Nothing of its own: the members go in reverse order, the duck and camera
-   * `CSndVar`s, the language tag, the three engines, `mActiveLoops`,
-   * `mListenerArmy` (the unguarded splice-out walk at 0x008AAB7F),
-   * `mPendingDestroyCues`, then `mSoundHandles` through its out-of-line
-   * destructor 0x008AF710 and the two id-pool vectors.
+   * Nothing of its own: the members go in reverse order, the duck and camera `CSndVar`s, the language tag, the three
+   * engines, `mActiveLoops`, `mListenerArmy`, `mPendingDestroyCues`.
    */
   CUserSoundManager::~CUserSoundManager() = default;
 
@@ -745,8 +645,9 @@ namespace moho
 
   namespace
   {
-    // Engine addition (snd_CreateEarly): the build USER_StartSoundEarly started, and the work queued
-    // for it. Never destroyed: a builder still joinable at exit would terminate the process.
+    // Added in our engine implementation (snd_CreateEarly): the build USER_StartSoundEarly started,
+    // and the work queued for it. Never destroyed: a builder still joinable at exit would terminate
+    // the process.
     struct SEarlySound
     {
       std::mutex lock;
@@ -850,9 +751,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x008AB220 (FUN_008AB220, ?USER_GetSound@Moho@@YAPAVIUserSoundManager@1@XZ)
-   *
-   * What it does:
    * Returns the process-global user sound manager and lazily creates it.
    */
   IUserSoundManager* USER_GetSound()
@@ -876,9 +774,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x008AA470 (FUN_008AA470, Moho::SND_StopEntityLoop)
-   *
-   * What it does:
    * Stops one active entity-loop cue when it is not currently in the playing
    * state, with optional debug spew.
    */
@@ -906,12 +801,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x008AA650 (FUN_008AA650, Moho::SND_DestroyEntityLoop)
-   *
-   * What it does:
-   * Destroys one entity-loop cue handle, unlinks owner-chain state, returns
-   * loop index to free-id pool, clears per-record entity-set tree lanes, and
-   * decrements `Sound_ActiveEntityLoops` stat.
+   * Destroys one entity-loop cue handle, unlinks owner-chain state, returns loop index to free-id pool, clears
+   * per-record entity-set tree lanes, and decrements `Sound_ActiveEntityLoops` stat.
    */
   void SND_DestroyEntityLoop(
     SoundHandleRecord* const record
@@ -966,9 +857,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x008AA600 (FUN_008AA600)
-   *
-   * What it does:
    * Destroys one entity-loop record when its cue is in stopped state, or
    * updates per-record playing-seconds when the cue remains in playing state.
    */
@@ -997,20 +885,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x008AC0B0 (FUN_008AC0B0)
-   *
-   * gpg::fastvector<Moho::SAudioRequest> const&
-   *
-   * IDA signature:
-   * void __thiscall Moho::CUserSoundManager::UpdateSoundRequests(Moho::CUserSoundManager *this,
-   * gpg::fastvector_SAudioRequest const *requests);
-   *
-   * What it does:
-   * Consumes audio requests, updates camera-linked global sound vars, plays
-   * one-shot/loop cues, and schedules transient cues for deferred destroy.
-   * Then re-filters every live entity loop: RPC loops drop individual tracked
-   * entities through `EraseEntityLoopTreeNode` (and release the whole set once
-   * the last one goes), ambient loops stop or destroy outright.
+   * Consumes audio requests, updates camera-linked global sound vars, plays one-shot/loop cues, and schedules transient
+   * cues for deferred destroy.
    */
   void CUserSoundManager::UpdateSoundRequests(
     const gpg::fastvector<SAudioRequest>& requests
@@ -1029,9 +905,6 @@ namespace moho
 
     mRecentOneShotKeys.Clear();
 
-    // The binary keeps this camera live in a frame slot from here to the tail of
-    // the function (0x008AC1F8 stores it, 0x008AC9D4 reads it back), because the
-    // loop-start pass at the bottom needs it too.
     CameraImpl* worldCamera = nullptr;
     if (RCamManager* const camManager = CAM_GetManager(); camManager != nullptr) {
       worldCamera = camManager->GetCamera(kWorldCameraName);
@@ -1155,9 +1028,9 @@ namespace moho
       }
     }
 
-    // Second pass over the live handle table (0x008AC670..0x008AC9CE): every
-    // entity loop re-filters the entities it is tracking and drops the ones the
-    // sound filter no longer accepts.
+    // Second pass over the live handle table: every entity loop re-filters the
+    // entities it is tracking and drops the ones the sound filter no longer
+    // accepts.
     const std::size_t handleCount = mSoundHandles.Size();
     for (std::size_t handleIndex = 0; handleIndex < handleCount; ++handleIndex) {
       SoundHandleRecord& record = mSoundHandles.start_[handleIndex];
@@ -1169,8 +1042,8 @@ namespace moho
       const CSndVar* const rpcLoopVariable = ReadSndParamsRpcLoopVariable(*record.mParams);
 
       if (rpcLoopVariable == nullptr || rpcLoopVariable->mState == 0xFFFFu) {
-        // Ambient (non-RPC) loop at 0x008AC8C1: the first tracked entity alone
-        // decides whether the whole loop keeps playing.
+        // Ambient (non-RPC) loop: the first tracked entity alone decides
+        // whether the whole loop keeps playing.
         UserEntity* const entity = FindUserSessionEntityById(WLD_GetActiveSession(), *trackedSet.begin());
         const CSndParams* const ambientParams = entity != nullptr ? entity->mAmbientLoop.mParams : nullptr;
 
@@ -1199,8 +1072,8 @@ namespace moho
         continue;
       }
 
-      // RPC loop at 0x008AC6D4: each tracked entity is filtered on its own and
-      // culled from the set individually.
+      // RPC loop: each tracked entity is filtered on its own and culled from
+      // the set individually.
       for (auto node = trackedSet.begin(); node != trackedSet.end();) {
         UserEntity* const entity = FindUserSessionEntityById(WLD_GetActiveSession(), *node);
         const HSndEntityLoop* const entityLoop = entity != nullptr ? entity->mRumbleLoopHandle : nullptr;
@@ -1223,7 +1096,7 @@ namespace moho
 
         if (StopRPCEntityLoop(&record)) {
           // That was the final tracked entity: the cue is stopped and the whole
-          // tracked-entity set is released in one shot (0x008AC882).
+          // tracked-entity set is released in one shot.
           trackedSet.clear();
           break;
         }
@@ -1232,20 +1105,20 @@ namespace moho
       }
     }
 
-    // Third pass (0x008AC9D4..0x008ACBBF): start the loops that are not playing
-    // yet. Nothing else in the engine starts an entity's ambient or rumble loop,
-    // so without this pass `StartEntityLoop` / `StartRPCEntityLoop` are never
-    // reached and no unit is ever audible.
+    // Third pass: start the loops that are not playing yet. Nothing else in the
+    // engine starts an entity's ambient or rumble loop, so without this pass
+    // `StartEntityLoop` / `StartRPCEntityLoop` are never reached and no unit is
+    // ever audible.
     //
     // The candidate set is whatever the world camera currently has in frustum
     // (`CacheCameraFrustumUnits` refreshes it a few times a second), walked as
     // weak references so an entity destroyed since the last refresh drops out on
-    // its own -- the binary's `mov esi,[ecx]; sub esi,8` is
-    // `WeakPtr<UserEntity>::DecodeOwnerObject`, null slot and sentinel included.
+    // its own, null slot and sentinel included.
     if (worldCamera == nullptr) {
       return;
     }
-    // Engine addition: with snd_DistantSounds on, loops start at any zoom (the LOS check still applies).
+    // Added in our engine implementation: with snd_DistantSounds on, loops start at any zoom (the LOS
+    // check still applies).
     if (snd_DistantSounds <= 0.0f && mCurrentCameraDistanceMetric > kEntityLoopListenerCutoff) {
       return;
     }
@@ -1260,7 +1133,7 @@ namespace moho
       const moho::math::Vector3f& position = entity->mVariableData.mCurTransform.pos_;
 
       // Ambient loop: the entity's own inline HSndEntityLoop, started once and
-      // then held down by its mLoopIndex leaving -1 (0x008ACA2F..0x008ACAE4).
+      // then held down by its mLoopIndex leaving -1.
       CSndParams* const ambientParams = entity->mAmbientLoop.mParams;
       if (
         ambientParams != nullptr && ParamsHasResolvedEngine(*ambientParams) && entity->mAmbientLoop.mLoopIndex == -1
@@ -1273,7 +1146,7 @@ namespace moho
 
       // Rumble loop: a shared handle, so the "already started for this entity"
       // latch lives on the entity instead (+0x144), set right after the start
-      // call at 0x008ACBA6 and cleared by the cull pass above.
+      // call and cleared by the cull pass above.
       HSndEntityLoop* const rumbleLoop = entity->mRumbleLoopHandle;
       CSndParams* const rumbleParams = rumbleLoop != nullptr ? rumbleLoop->mParams : nullptr;
       if (rumbleParams != nullptr && ParamsHasResolvedEngine(*rumbleParams) && entity->mHasInitialUpdate == 0u) {
@@ -1287,9 +1160,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x008ABC60 (FUN_008ABC60, Moho::CUserSoundManager::StopRPCEntityLoop)
-   *
-   * What it does:
    * Writes `(tracked_count - 1)` into the record RPC loop global variable and
    * stops the cue when this call removes the final tracked entity.
    */
@@ -1309,9 +1179,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x008ABE90 (FUN_008ABE90)
-   *
-   * What it does:
    * Starts one entity-loop cue, allocates/binds one sound-handle record, and
    * seeds initial 3D placement from the referenced entity.
    */
@@ -1364,9 +1231,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x008ABCD0 (FUN_008ABCD0)
-   *
-   * What it does:
    * Starts/reuses one RPC loop cue and writes tracked-entity count to the
    * RPC loop variable lane.
    */
@@ -1425,9 +1289,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x008ACBD0 (FUN_008ACBD0, Moho::CUserSoundManager::DumpActiveLoops)
-   *
-   * What it does:
    * Dumps one line per sound-handle slot, including active `bank.cue` label
    * and optional stopping-seconds suffix.
    */
@@ -1458,16 +1319,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x008AB770 (FUN_008AB770)
-   *
-   * float simDeltaSeconds, float frameSeconds
-   *
-   * IDA signature:
-   * int __thiscall Moho::CUserSoundManager::Frame(Moho::CUserSoundManager *this, float a2, float a3);
-   *
-   * What it does:
-   * Updates listener transform and active loop handles, runs duck interpolation,
-   * and destroys transient cues that reached stopped state.
+   * float simDeltaSeconds, float frameSeconds Updates listener transform and active loop handles, runs duck
+   * interpolation, and destroys transient cues that reached stopped state.
    */
   void CUserSoundManager::Frame(
     const float simDeltaSeconds,
@@ -1490,8 +1343,8 @@ namespace moho
       UpdateDuck(frameSeconds);
     }
 
-    // 0x008AB882: each script sound handle whose cue has finished is signalled, so a Lua `WaitFor`
-    // on it returns, and released.
+    // Each script sound handle whose cue has finished is signalled, so a Lua
+    // `WaitFor` on it returns, and released.
     auto* const loopSentinel = static_cast<LoopNode*>(&mActiveLoops);
     for (LoopNode* node = mActiveLoops.mNext; node != loopSentinel;) {
       LoopNode* const next = node->mNext;
@@ -1549,17 +1402,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x008AAC50 (FUN_008AAC50)
-   *
-   * fa::string const&, fa::string const&
-   *
-   * IDA signature:
-   * void __thiscall Moho::CUserSoundManager::Play(Moho::CUserSoundManager *this, fa::string const& bankName,
-   * fa::string const& cueName);
-   *
-   * What it does:
-   * Builds transient cue params from bank+cue names and plays a one-shot on
-   * the voice engine.
+   * fa::string const&, fa::string const& Builds transient cue params from bank+cue names and plays a one-shot on the
+   * voice engine.
    */
   void CUserSoundManager::Play(
     const fa::string& bankName,
@@ -1582,14 +1426,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x008AAE00 (FUN_008AAE00)
-   *
-   * Moho::CSndParams const&
-   *
-   * IDA signature:
-   * void __thiscall Moho::CUserSoundManager::Play2D(Moho::CUserSoundManager *this, Moho::CSndParams const& params);
-   *
-   * What it does:
    * Plays a one-shot from resolved cue parameters.
    */
   void CUserSoundManager::Play2D(
@@ -1611,14 +1447,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x008AAF30 (FUN_008AAF30)
-   *
-   * Moho::UserArmy*
-   *
-   * IDA signature:
-   * void __thiscall Moho::CUserSoundManager::SetListenerArmy(Moho::CUserSoundManager *this, Moho::UserArmy *army);
-   *
-   * What it does:
    * Rebinds listener-army intrusive hook to the new army visibility anchor.
    */
   void CUserSoundManager::SetListenerArmy(
@@ -1629,15 +1457,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x008AAF20 (FUN_008AAF20)
-   *
-   * Moho::VTransform const&
-   *
-   * IDA signature:
-   * void __thiscall Moho::CUserSoundManager::SetListenerTransform(Moho::CUserSoundManager *this, Moho::VTransform
-   * const& transform);
-   *
-   * What it does:
    * Forwards listener transform to the primary voice engine.
    */
   void CUserSoundManager::SetListenerTransform(
@@ -1650,9 +1469,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x008AAF50 (FUN_008AAF50, Moho::CUserSoundManager::EnableWorldSounds)
-   *
-   * What it does:
    * Writes world-sound enable lane used by `UpdateSoundRequests`.
    */
   void CUserSoundManager::EnableWorldSounds(
@@ -1663,9 +1479,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x008AB020 (FUN_008AB020, Moho::CUserSoundManager::PushDuck)
-   *
-   * What it does:
    * Adds one active ducking request and starts duck fade-in when transitioning
    * from zero active duckers.
    */
@@ -1682,9 +1495,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x008AB070 (FUN_008AB070, Moho::CUserSoundManager::PopDuck)
-   *
-   * What it does:
    * Removes one active ducking request (or all requests for immediate mode),
    * and transitions duck mode/values to stop ducking.
    */
@@ -1717,9 +1527,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x008AB2B0 (FUN_008AB2B0, Moho::CUserSoundManager::ScriptPlaySound)
-   *
-   * What it does:
    * Plays one script-triggered cue and wraps it into one intrusive `HSound`
    * node owned by `mActiveLoops`.
    */
@@ -1750,14 +1557,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x008AB2B0 (part of ScriptPlaySound, FUN_008AB2B0)
-   *
-   * What it does:
-   * Creates the script sound handle for a cue just played on `engine` and
-   * links it to the active script sounds.
-   *
-   * Engine addition: keeps `engine`, the one the cue plays on, for the
-   * frame's check (PlaybackEngines).
+   * Creates the script sound handle for a cue just played on `engine` and links it to the active script sounds. Added
+   * in our engine implementation: keeps `engine`, the one the cue plays on, for the frame's check (PlaybackEngines).
    */
   HSound* CUserSoundManager::CreateScriptSound(
     CSndParams* const params,
@@ -1768,7 +1569,8 @@ namespace moho
     HSound* const sound = new HSound(params);
     sound->mSimLoopLink.ListLinkBefore(static_cast<LoopNode*>(&mActiveLoops));
     (void)WriteSoundLoopCue(sound, cue);
-    // Engine addition: the engine this cue plays on, for the frame's check of a shut-down engine.
+    // Added in our engine implementation: the engine this cue plays on, for the frame's check of
+    // a shut-down engine.
     if (const SoundConfiguration* const configuration = sSoundConfiguration.get(); configuration != nullptr) {
       for (const std::shared_ptr<AudioEngine>& registered : configuration->mEngines) {
         if (registered.get() == engine) {
@@ -1781,9 +1583,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x008AB450 (FUN_008AB450, Moho::CUserSoundManager::ScriptStopSound)
-   *
-   * What it does:
    * Stops one script-driven cue and destroys the sound handle immediately when
    * no deferred stop path remains.
    */
@@ -1798,8 +1597,9 @@ namespace moho
 
     IXACTCue* const cue = ReadSoundLoopCue(*sound);
     if (cue != nullptr) {
-      // Engine addition: a cue whose engine AudioSetLanguage shut down went with it; only its
-      // wrapper is left, and the next frame signals and releases a handle stopped without delay.
+      // Added in our engine implementation: a cue whose engine AudioSetLanguage shut down went
+      // with it; only its wrapper is left, and the next frame signals and releases a handle
+      // stopped without delay.
       const bool orphaned = ScriptSoundEngine(*sound).orphaned;
       if (!immediate) {
         if (!orphaned) {
@@ -1821,20 +1621,13 @@ namespace moho
       }
     }
 
-    (void)PlaybackEngines().erase(sound); // engine addition
+    (void)PlaybackEngines().erase(sound); // Added in our engine implementation
     (void)sound->Destroy(1u);
   }
 
   /**
-   * Engine addition: AudioSetLanguage (0x008AE070) shuts the voice engines
-   * down under the script sounds that play on them, and the engine's cues
-   * go with it; retail's check of such a handle (0x004E1260) then reads the
-   * engine's freed implementation (0x004D9FA1: mov edx, [ecx]).
-   *
-   * What it does:
-   * Drops the cue of one script sound handle whose engine was shut down, ends
-   * the ducking it holds and deletes the handle, without touching the cue,
-   * which went with the engine (DestroyOrphanedCue).
+   * Added in our engine implementation: AudioSetLanguage shuts the voice engines down under the script sounds that play
+   * on them, and the engine's cues go with it.
    */
   void CUserSoundManager::ReleaseOrphanedScriptSound(
     HSound* const sound
@@ -1851,10 +1644,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x008AB8FA (inlined into Frame, FUN_008AB770; also into
-   * StopAllSounds, FUN_008AB4C0)
-   *
-   * What it does:
    * Ends the ducking one released script sound handle held.
    */
   void CUserSoundManager::EndScriptSoundDucking(
@@ -1871,10 +1660,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x008AB8D6 (inlined into Frame, FUN_008AB770; also into
-   * StopAllSounds, FUN_008AB4C0)
-   *
-   * What it does:
    * Stops and destroys one script sound handle's cue, ends the ducking it
    * holds, and deletes the handle.
    */
@@ -1893,12 +1678,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x008AB4C0 (FUN_008AB4C0)
-   *
-   * IDA signature:
-   * char __thiscall Moho::CUserSoundManager::StopAllSounds(Moho::CUserSoundManager *this);
-   *
-   * What it does:
    * Destroys active entity loops, drains transient loop handles, and stops the
    * global category on the active voice engine.
    */
@@ -1915,7 +1694,7 @@ namespace moho
     auto* const sentinel = static_cast<LoopNode*>(&mActiveLoops);
     while (mActiveLoops.mNext != sentinel) {
       HSound* const sound = LoopOwnerFromNode(mActiveLoops.mNext);
-      if (ScriptSoundEngine(*sound).orphaned) { // engine addition: its cue went with its engine
+      if (ScriptSoundEngine(*sound).orphaned) { // Added in our engine implementation: its cue went with its engine
         ReleaseOrphanedScriptSound(sound);
       } else {
         ReleaseScriptSound(sound);
@@ -1942,15 +1721,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x008AAF60 (FUN_008AAF60)
-   *
-   * gpg::StrArg, float
-   *
-   * IDA signature:
-   * void __thiscall Moho::CUserSoundManager::SetVolume(Moho::CUserSoundManager *this, gpg::StrArg category, float
-   * value);
-   *
-   * What it does:
    * Clears ducking state, resets "Duck" global variable, then pushes category
    * volume to active engines.
    */
@@ -1979,14 +1749,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x008AB000 (FUN_008AB000)
-   *
-   * gpg::StrArg
-   *
-   * IDA signature:
-   * double __thiscall Moho::CUserSoundManager::GetVolume(Moho::CUserSoundManager *this, gpg::StrArg category);
-   *
-   * What it does:
    * Returns category volume from the primary voice engine.
    */
   float CUserSoundManager::GetVolume(
@@ -2001,15 +1763,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x008AB670 (FUN_008AB670)
-   *
    * float deltaSeconds
    *
-   * IDA signature:
-   * unsigned __int8 __userpurge Moho::CUserSoundManager::UpdateDuck@<al>(Moho::CUserSoundManager *this@<edi>, float
-   * deltaSeconds);
-   *
-   * What it does:
    * Integrates ducking progress and writes the resulting duck scalar.
    */
   void CUserSoundManager::UpdateDuck(
@@ -2047,15 +1802,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x008ABBA0 (FUN_008ABBA0)
-   *
-   * Moho::CSndParams const*, Moho::ELayer, Wm3::Vector3<float> const*
-   *
-   * IDA signature:
-   * Moho::CUserSoundManager::EFilterType __userpurge Moho::CUserSoundManager::FilterSound@<eax>(Moho::CSndParams
-   * *params@<eax>, Moho::CUserSoundManager *this@<edx>, Moho::ELayer layer@<ecx>, Wm3::Vector3f *worldPos);
-   *
-   * What it does:
    * Applies distance and LOS filtering for candidate sounds.
    */
   CUserSoundManager::EFilterType CUserSoundManager::FilterSound(
@@ -2068,7 +1814,8 @@ namespace moho
       return EFilterType::MissingParams;
     }
 
-    // Engine addition: with snd_DistantSounds on, no sound is culled by the camera's zoom.
+    // Added in our engine implementation: with snd_DistantSounds on, no sound is culled by
+    // the camera's zoom.
     if (snd_DistantSounds <= 0.0f && snd_CheckDistance && params->mLodCutoff != nullptr) {
       const float lodCutoff = SND_GetGlobalFloat(params->mLodCutoff->mState);
       if (lodCutoff > -1.0f && mCurrentCameraDistanceMetric > lodCutoff) {
@@ -2098,9 +1845,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x008AD100 (FUN_008AD100, cfunc_PlaySound)
-   *
-   * What it does:
    * Unwraps Lua callback context and forwards to `cfunc_PlaySoundL`.
    */
   int cfunc_PlaySound(
@@ -2111,9 +1855,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x008AD120 (FUN_008AD120, func_PlaySound_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the global Lua binder definition for `PlaySound`.
    */
   CScrLuaInitForm* func_PlaySound_LuaFuncDef()
@@ -2125,9 +1866,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x008AD180 (FUN_008AD180, cfunc_PlaySoundL)
-   *
-   * What it does:
    * Resolves one `CSndParams` Lua object, plays one voice-engine cue, and
    * returns an `HSound` Lua object or nil.
    */
@@ -2163,9 +1901,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x008ACDA0 (FUN_008ACDA0, cfunc_PauseSound)
-   *
-   * What it does:
    * Unwraps Lua callback context and forwards to `cfunc_PauseSoundL`.
    */
   int cfunc_PauseSound(
@@ -2176,9 +1911,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x008ACDC0 (FUN_008ACDC0, func_PauseSound_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the global Lua binder definition for `PauseSound(category, bPause)`.
    */
   CScrLuaInitForm* func_PauseSound_LuaFuncDef()
@@ -2190,13 +1922,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x008ACE20 (FUN_008ACE20, cfunc_PauseSoundL)
-   *
-   * What it does:
-   * Resolves `(categoryString, bPause)` from Lua and forwards the pause
-   * request to the user sound manager's voice-engine instance when
-   * present. The FA binder names this entry point `PauseSound` but
-   * actually routes through `mVoiceEngine`, not the tutorial engine.
+   * Resolves `(categoryString, bPause)` from Lua and forwards the pause request to the user sound manager's
+   * voice-engine instance when present.
    */
   int cfunc_PauseSoundL(
     LuaPlus::LuaState* const state
@@ -2230,9 +1957,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x008ACF50 (FUN_008ACF50, cfunc_PauseVoice)
-   *
-   * What it does:
    * Unwraps Lua callback context and forwards to `cfunc_PauseVoiceL`.
    */
   int cfunc_PauseVoice(
@@ -2243,9 +1967,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x008ACF70 (FUN_008ACF70, func_PauseVoice_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the global Lua binder definition for `PauseVoice(category, bPause)`.
    */
   CScrLuaInitForm* func_PauseVoice_LuaFuncDef()
@@ -2257,13 +1978,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x008ACFD0 (FUN_008ACFD0, cfunc_PauseVoiceL)
-   *
-   * What it does:
-   * Resolves `(categoryString, bPause)` from Lua and forwards the pause
-   * request to the user sound manager's tutorial-engine instance when
-   * present. The FA binder names this entry point `PauseVoice` but
-   * routes through `mTutorialEngine`.
+   * Resolves `(categoryString, bPause)` from Lua and forwards the pause request to the user sound manager's
+   * tutorial-engine instance when present.
    */
   int cfunc_PauseVoiceL(
     LuaPlus::LuaState* const state
@@ -2297,9 +2013,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x008AD280 (FUN_008AD280, cfunc_SoundIsPrepared)
-   *
-   * What it does:
    * Unwraps Lua callback context and forwards to `cfunc_SoundIsPreparedL`.
    */
   int cfunc_SoundIsPrepared(
@@ -2310,9 +2023,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x008AD2A0 (FUN_008AD2A0, func_SoundIsPrepared_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the global Lua binder definition for `SoundIsPrepared`.
    */
   CScrLuaInitForm* func_SoundIsPrepared_LuaFuncDef()
@@ -2329,9 +2039,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x008AD300 (FUN_008AD300, cfunc_SoundIsPreparedL)
-   *
-   * What it does:
    * Returns whether an optional script `HSound` handle still has an active cue
    * state (`true` for nil/missing handles).
    */
@@ -2357,9 +2064,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x008AD400 (FUN_008AD400, cfunc_StartSound)
-   *
-   * What it does:
    * Unwraps Lua callback context and forwards to `cfunc_StartSoundL`.
    */
   int cfunc_StartSound(
@@ -2370,9 +2074,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x008AD420 (FUN_008AD420, func_StartSound_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the global Lua binder definition for `StartSound`.
    */
   CScrLuaInitForm* func_StartSound_LuaFuncDef()
@@ -2384,9 +2085,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x008AD480 (FUN_008AD480, cfunc_StartSoundL)
-   *
-   * What it does:
    * Resolves optional script `HSound` handle and triggers cue playback when a
    * loop cue instance exists.
    */
@@ -2411,9 +2109,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x008AD6D0 (FUN_008AD6D0, Moho::Con_DumpActiveLoops)
-   *
-   * What it does:
    * Runs one console helper that dumps active loop handles from the current
    * user sound manager when available.
    */
@@ -2425,9 +2120,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x008AD6F0 (FUN_008AD6F0, cfunc_SetVolume)
-   *
-   * What it does:
    * Unwraps Lua callback context and forwards to `cfunc_SetVolumeL`.
    */
   int cfunc_SetVolume(
@@ -2438,9 +2130,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x008AD710 (FUN_008AD710, func_SetVolume_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the global Lua binder definition for `SetVolume`.
    */
   CScrLuaInitForm* func_SetVolume_LuaFuncDef()
@@ -2452,9 +2141,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x008AD770 (FUN_008AD770, cfunc_SetVolumeL)
-   *
-   * What it does:
    * Parses `(category, volume)` and applies category volume on user audio
    * manager.
    */
@@ -2486,9 +2172,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x008AD850 (FUN_008AD850, cfunc_GetVolume)
-   *
-   * What it does:
    * Unwraps Lua callback context and forwards to `cfunc_GetVolumeL`.
    */
   int cfunc_GetVolume(
@@ -2499,9 +2182,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x008AD870 (FUN_008AD870, func_GetVolume_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the global Lua binder definition for `GetVolume`.
    */
   CScrLuaInitForm* func_GetVolume_LuaFuncDef()
@@ -2513,9 +2193,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x008AD8D0 (FUN_008AD8D0, cfunc_GetVolumeL)
-   *
-   * What it does:
    * Parses one category string, queries user audio manager volume, and pushes
    * one Lua number result.
    */
@@ -2542,9 +2219,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x008AD550 (FUN_008AD550, cfunc_StopSound)
-   *
-   * What it does:
    * Unwraps Lua callback context and forwards to `cfunc_StopSoundL`.
    */
   int cfunc_StopSound(
@@ -2555,9 +2229,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x008AD570 (FUN_008AD570, func_StopSound_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the global Lua binder definition for `StopSound`.
    */
   CScrLuaInitForm* func_StopSound_LuaFuncDef()
@@ -2569,9 +2240,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x008AD5D0 (FUN_008AD5D0, cfunc_StopSoundL)
-   *
-   * What it does:
    * Resolves optional script `HSound` handle and stops one cue immediately or
    * deferred based on the second Lua argument.
    */
@@ -2606,9 +2274,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x008AD970 (FUN_008AD970, cfunc_StopAllSounds)
-   *
-   * What it does:
    * Validates no-arg Lua call and stops all currently active user sounds.
    */
   int cfunc_StopAllSounds(
@@ -2626,9 +2291,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x008AD9C0 (FUN_008AD9C0, func_StopAllSounds_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the global Lua binder definition for `StopAllSounds`.
    */
   CScrLuaInitForm* func_StopAllSounds_LuaFuncDef()
@@ -2640,9 +2302,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x008ADA50 (FUN_008ADA50, cfunc_DisableWorldSounds)
-   *
-   * What it does:
    * Validates no-arg Lua call and disables world-sound playback requests.
    */
   int cfunc_DisableWorldSounds(
@@ -2660,9 +2319,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x008ADAA0 (FUN_008ADAA0, func_DisableWorldSounds_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the global Lua binder definition for `DisableWorldSounds`.
    */
   CScrLuaInitForm* func_DisableWorldSounds_LuaFuncDef()
@@ -2679,9 +2335,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x008ADB30 (FUN_008ADB30, cfunc_EnableWorldSounds)
-   *
-   * What it does:
    * Validates no-arg Lua call and enables world-sound playback requests.
    */
   int cfunc_EnableWorldSounds(
@@ -2699,9 +2352,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x008ADB80 (FUN_008ADB80, func_EnableWorldSounds_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the global Lua binder definition for `EnableWorldSounds`.
    */
   CScrLuaInitForm* func_EnableWorldSounds_LuaFuncDef()
@@ -2718,9 +2368,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x008ADC10 (FUN_008ADC10, cfunc_PlayTutorialVO)
-   *
-   * What it does:
    * Unwraps Lua callback context and forwards to `cfunc_PlayTutorialVOL`.
    */
   int cfunc_PlayTutorialVO(
@@ -2731,9 +2378,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x008ADC30 (FUN_008ADC30, func_PlayTutorialVO_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the global Lua binder definition for `PlayTutorialVO`.
    */
   CScrLuaInitForm* func_PlayTutorialVO_LuaFuncDef()
@@ -2745,9 +2389,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x008ADC90 (FUN_008ADC90, cfunc_PlayTutorialVOL)
-   *
-   * What it does:
    * Plays one tutorial VO cue, returning an `HSound` Lua object or nil.
    */
   int cfunc_PlayTutorialVOL(
@@ -2782,9 +2423,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x008ADD80 (FUN_008ADD80, cfunc_PlayVoice)
-   *
-   * What it does:
    * Unwraps Lua callback context and forwards to `cfunc_PlayVoiceL`.
    */
   int cfunc_PlayVoice(
@@ -2795,9 +2433,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x008ADDA0 (FUN_008ADDA0, func_PlayVoice_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the global Lua binder definition for `PlayVoice`.
    */
   CScrLuaInitForm* func_PlayVoice_LuaFuncDef()
@@ -2809,9 +2444,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x008ADE00 (FUN_008ADE00, cfunc_PlayVoiceL)
-   *
-   * What it does:
    * Plays one voice cue, optionally flags ducking behavior, and returns an
    * `HSound` Lua object or nil.
    */
@@ -2866,14 +2498,8 @@ namespace
   /**
    * Drives this file's Lua binder definitions.
    *
-   * Each `func_*_LuaFuncDef` builds a function-local `CScrLuaBinder` and
-   * links it into its init-form set. In the shipped binary they are reached
-   * through compiler-generated dynamic initializers that the CRT's static-init
-   * array runs before `main`; nothing here reproduces that array, so a
-   * definition no source line names is never run - the binder is never
-   * constructed, the form never joins its set, and the Lua global or method it
-   * publishes is simply absent, with no diagnostic beyond FAF's own "access to
-   * nonexistent global variable".
+   * Each `func_*_LuaFuncDef` builds a function-local `CScrLuaBinder` and links
+   * it into its init-form set.
    *
    * This object is that call, and the source-level invocation that keeps these
    * definitions off the linker's dead-strip list.

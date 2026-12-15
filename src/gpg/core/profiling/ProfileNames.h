@@ -2,8 +2,9 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// Engine addition: names for Tracy zones known only at run time. Profile builds only
-// (TRACY_ENABLE); without Tracy nothing here exists and no caller compiles it in.
+// Added in our engine implementation: names for Tracy zones known only at run time.
+// Profile builds only (TRACY_ENABLE); without Tracy nothing here exists and no
+// caller compiles it in.
 #if defined(TRACY_ENABLE)
 #include <string>
 #include <unordered_map>
@@ -11,9 +12,8 @@
 namespace gpg::profiling
 {
   /**
-   * The engine's Lua C functions by address, as CScrLuaBinder registers them ("Unit:GetPosition",
-   * "GetGameTick"). Filled while the binders are constructed, before the sim runs, and only read
-   * after that, so lookups take no lock.
+   * The engine's Lua C functions by address, as CScrLuaBinder registers them ("Unit:GetPosition", "GetGameTick").
+   * Filled while the binders are constructed, before the sim runs, and only read after that, so lookups take no lock.
    */
   [[nodiscard]] inline std::unordered_map<const void*, std::string>& LuaCFunctionNames()
   {

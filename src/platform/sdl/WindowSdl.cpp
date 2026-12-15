@@ -1,8 +1,8 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// Engine addition (issues #256, #407): platform::window (src/platform/Window.h) on SDL3, for every
-// platform. Windows are SDL windows; their events become platform::window events. What one system
-// alone needs is behind platform/sdl/WindowSdlPlatform.h.
+// Added in our engine implementation (issues #256, #407): platform::window (src/platform/Window.h)
+// on SDL3, for every platform. Windows are SDL windows; their events become platform::window
+// events. What one system alone needs is behind platform/sdl/WindowSdlPlatform.h.
 
 #include "platform/Window.h"
 
@@ -440,9 +440,6 @@ namespace
         break;
       case SDL_BUTTON_X1:
       case SDL_BUTTON_X2: {
-        // FAF's patch to the retail viewport's window procedure (FA-Binary-Patches
-        // OnWindowMessage, at 0x00430C0E) hands the side buttons on as presses of VK_XBUTTON1 and
-        // VK_XBUTTON2, so key bindings can name them.
         const int virtualKey = source.button.button == SDL_BUTTON_X1 ? VK_XBUTTON1 : VK_XBUTTON2;
         system::OnKey(virtualKey, down);
         out.type = down ? EventType::KeyDown : EventType::KeyUp;
@@ -1404,8 +1401,7 @@ namespace platform::window
         SDL_Delay(10);
       }
     } else {
-      // The main thread opens it when it next reads events; this thread waits, as the binary's
-      // modal DirDialog held the thread that asked.
+      // The main thread opens it when it next reads events; this thread waits.
       if (!SDL_RunOnMainThread(&StartFolderPick, &pick, false)) {
         return false;
       }

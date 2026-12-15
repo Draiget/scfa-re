@@ -28,7 +28,6 @@ namespace moho
   {
     static_assert(InlineVertices == 1000 || InlineVertices == 10000);
     constexpr std::size_t inlineQuads = InlineVertices / 4;
-    // Original code stops BEFORE appending the nominal 250th/2500th splat.
     // Invalid console/pref values must not increase the allocation budget.
     if (tier != 1 && tier != 2 && tier != 3) {
       vertices.ResetStorageToInline();

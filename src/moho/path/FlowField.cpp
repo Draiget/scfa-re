@@ -87,7 +87,7 @@ namespace moho
 
   namespace
   {
-    // The 8-way step table of PathTables.cpp (0x00E35E84..0x00E35E9C), the same steps the A* takes.
+    // The 8-way step table of PathTables.cpp, the same steps the A* takes.
     constexpr std::int8_t kStepOffsetX[8] = {0, -1, 0, 1, -1, -1, 1, 1};
     constexpr std::int8_t kStepOffsetZ[8] = {-1, 0, 1, 0, -1, 1, 1, -1};
     constexpr std::uint8_t kStepGate[8] = {0u, 0u, 0u, 0u, 3u, 6u, 12u, 9u};

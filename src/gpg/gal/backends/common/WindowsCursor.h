@@ -2,10 +2,10 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// FAF addition, not in the shipped binary: the Windows cursor the D3D10
-// backend uses in place of a hardware cursor (CursorD3D10), shared by the
-// Direct3D 12 and Vulkan backends. The engine takes it for every API but
-// Direct3D 9 (moho::d3d_WindowsCursor).
+// Added in our engine implementation: the Windows cursor the D3D10 backend uses
+// in place of a hardware cursor (CursorD3D10), shared by the Direct3D 12 and
+// Vulkan backends. The engine takes it for every API but Direct3D 9
+// (moho::d3d_WindowsCursor).
 
 #include <Windows.h>
 
@@ -18,10 +18,11 @@ namespace gpg::gal
   class Texture;
 
   /**
-   * Engine addition: `ren_CursorIconCache` (moho/render/GpuPathSettings.cpp). On, each cursor texture's icon is built
-   * once and kept: building one reads the texture back from the GPU, which waits for the GPU to finish every frame in
-   * flight, so a cursor that changes as it moves over units (any builder selected: build, reclaim, repair, assist,
-   * capture) stalled the frame each time. Off, the icon is built at every change, as the D3D10 backend does.
+   * Added in our engine implementation: `ren_CursorIconCache` (moho/render/GpuPathSettings.cpp). On, each cursor
+   * texture's icon is built once and kept: building one reads the texture back from the GPU, which waits for the GPU
+   * to finish every frame in flight, so a cursor that changes as it moves over units (any builder selected: build,
+   * reclaim, repair, assist, capture) stalled the frame each time. Off, the icon is built at every change, as the
+   * D3D10 backend does.
    */
   extern bool gCursorIconCache;
 

@@ -1,7 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// Engine addition (dedicated-server plan WPL.23): golden tests of the
-// simulation's parity-sensitive arithmetic.
+// Added in our engine implementation (dedicated-server plan WPL.23): golden tests
+// of the simulation's parity-sensitive arithmetic.
 //
 // Every src/legacy/math/X87Math* helper, and the other places
 // docs/RETAIL_REPLAY_PARITY.md ("Where divergences came from") names - the box
@@ -660,10 +660,8 @@ namespace
     return true;
   }
   /**
-   * Engine addition (plan WPL.12): `--sweep <function>` runs one unary float function of the
-   * engine on every float bit pattern (NaNs included) and prints one FNV-1a hash of the
-   * (input, output) bit pairs per block of 2^20 inputs, "function block hash". The same sweep
-   * on another platform, diffed, finds every input whose result differs.
+   * Added in our engine implementation (plan WPL.12): `--sweep <function>` runs one unary float function of the engine
+   * on every float bit pattern (NaNs included) and prints one FNV-1a hash of the (input, output) bit pairs per block.
    */
   int RunSweep(
     const char* const name

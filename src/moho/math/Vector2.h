@@ -2,12 +2,8 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// The engine's 2D vector, laid out as the 2007 engine's (two floats, 8 bytes).
-//
-// Every operation computes what Wild Magic 3.8's Vector2 computed, in the same
-// order (tests/math_types). It stays scalar: two lanes cost more in register
-// moves than they save, and the compiler pairs the operations itself.
-// Comparisons are bitwise (memcmp), as Wild Magic's were.
+// It stays scalar: two lanes cost more in register moves than they save, and
+// the compiler pairs the operations itself. Comparisons are bitwise (memcmp).
 
 #include <cmath>
 #include <compare>
@@ -181,7 +177,6 @@ namespace moho::math
     }
 
     // --------------------------------------------------------- products
-    /** sqrt through double, as Wild Magic's Math::Sqrt. */
     [[nodiscard]] Real Length() const noexcept
     {
       return Sqrt(x * x + y * y);

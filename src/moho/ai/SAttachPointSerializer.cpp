@@ -18,9 +18,6 @@ namespace
 namespace moho
 {
   /**
-   * Address: 0x005EB980 (FUN_005EB980)
-   *
-   * What it does:
    * Deserializes one `SAttachPoint` payload lane (`index`, `localPos`,
    * `distSq`) from the archive.
    */
@@ -39,9 +36,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x005EB9E0 (FUN_005EB9E0)
-   *
-   * What it does:
    * Serializes one `SAttachPoint` payload lane (`index`, `localPos`,
    * `distSq`) into the archive.
    */
@@ -62,21 +56,11 @@ namespace moho
 
 namespace moho
 {
-  /**
-   * `gpg::SerSaveLoadHelper<SAttachPoint>`, vtable 0x00E1F2F4.
-   *
-   * Address: 0x00BCEDF0 (FUN_00BCEDF0 -- constructs the global and registers its destructor.)
-   * Address: 0x00BF8A90 (FUN_00BF8A90 -- the global's destructor.)
-   * Address: 0x005E91E0 (FUN_005E91E0 -- `Init`.)
-   * Address: 0x005E42E0 (FUN_005E42E0 -- `Deserialize`, a forward to `MemberDeserialize`.)
-   * Address: 0x005E42F0 (FUN_005E42F0 -- `Serialize`, a forward to `MemberSerialize`.)
-   */
   struct SAttachPointSerializer : gpg::SerSaveLoadHelper<SAttachPoint>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010B07C4 -- process-global `SAttachPointSerializer` singleton.
   moho::SAttachPointSerializer gSAttachPointSerializer;
 } // namespace

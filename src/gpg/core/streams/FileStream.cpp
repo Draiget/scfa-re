@@ -36,9 +36,6 @@ namespace
 } // namespace
 
 /**
- * Address: 0x00955890 (FUN_00955890)
- *
- * What it does:
  * Builds a runtime_error payload from a Win32/system error code and stores that code in `mMsg`.
  */
 FileStream::IOError::IOError(
@@ -49,9 +46,6 @@ FileStream::IOError::IOError(
 {}
 
 /**
- * Address: 0x00955A50 (FUN_00955A50)
- *
- * What it does:
  * Copy-constructs IOError by copying runtime_error payload and error id lane.
  */
 FileStream::IOError::IOError(
@@ -62,19 +56,11 @@ FileStream::IOError::IOError(
 {}
 
 /**
- * Address: 0x00955900 (FUN_00955900)
- * Deleting owner: 0x00955940 (FUN_00955940)
- * Demangled: gpg::FileStream::IOError::dtr
- *
- * What it does:
  * Destroys IOError runtime_error payload.
  */
 FileStream::IOError::~IOError() noexcept = default;
 
 /**
- * Address: 0x00957950 (FUN_00957950, gpg::GetWin32ErrorString)
- *
- * What it does:
  * Resolves one Win32 system-message id to UTF-8 text via `FormatMessageW`.
  * Falls back to `"Unknown error 0x%08x"` when lookup fails.
  */
@@ -98,22 +84,12 @@ std::string FileStream::IOError::BuildMessage(
   return std::string(utf8Message.c_str());
 }
 
-/**
- * Address: 0x009557E0 (FUN_009557E0)
- * Deleting owner: 0x00955870 (FUN_00955870)
- *
- * What it does:
- * Restores FileStream vftable, closes active lanes via Stream close wrapper, then tears down owned buffer state.
- */
 FileStream::~FileStream()
 {
   CloseNoThrow(mAccessKind);
 }
 
 /**
- * Address: 0x00955BD0 (FUN_00955BD0)
- *
- * What it does:
  * Constructs FileStream with a freshly allocated internal `MemBuffer<char>` and opens the file.
  */
 FileStream::FileStream(
@@ -131,9 +107,6 @@ FileStream::FileStream(
 }
 
 /**
- * Address: 0x00955C50 (FUN_00955C50)
- *
- * What it does:
  * Constructs FileStream from a caller-provided `MemBuffer<char>` view and opens the file.
  */
 FileStream::FileStream(
@@ -151,9 +124,6 @@ FileStream::FileStream(
 }
 
 /**
- * Address: 0x00955990 (FUN_00955990)
- *
- * What it does:
  * Converts UTF-8 path to wide string, opens file handle with attribute-driven Win32 flags, and stores access mode.
  */
 void FileStream::DoOpen(
@@ -165,9 +135,9 @@ void FileStream::DoOpen(
   const std::wstring widePath = STR_Utf8ToWide(file);
   const auto modeValue = static_cast<unsigned int>(accessKind);
   const DWORD desiredAccess = ((modeValue * 4U) | (modeValue & 2U)) << 29;
-  // Engine addition: bit 0x40 adds FILE_SHARE_DELETE (no retail caller passes it). A mounted archive opens with it
-  // (CZipFile), so FAF's game files can be renamed aside and replaced while the game has them mounted
-  // (moho/misc/GameFilesUpdate.h, the launcher's update without a restart).
+  // Added in our engine implementation: bit 0x40 adds FILE_SHARE_DELETE. A mounted archive opens with
+  // it (CZipFile), so FAF's game files can be renamed aside and replaced while the game has them
+  // mounted (moho/misc/GameFilesUpdate.h, the launcher's update without a restart).
   const DWORD shareMode =
     ((attributes >> 3U) & 3U) | ((attributes & kShareDeleteAttribute) != 0 ? FILE_SHARE_DELETE : 0U);
   const DWORD creation = kCreationDispositionByAttribute[attributes & 7U];
@@ -183,9 +153,6 @@ void FileStream::DoOpen(
 }
 
 /**
- * Address: 0x00955CE0 (FUN_00955CE0)
- *
- * What it does:
  * Returns current logical stream position adjusted by unread/read-buffer and pending-write windows.
  */
 std::uint64_t FileStream::VirtTell(
@@ -214,9 +181,6 @@ std::uint64_t FileStream::VirtTell(
 }
 
 /**
- * Address: 0x00955DF0 (FUN_00955DF0)
- *
- * What it does:
  * Flushes pending write bytes, seeks by origin/mode with read-window compensation, and clears local windows.
  */
 std::uint64_t FileStream::VirtSeek(
@@ -260,9 +224,6 @@ std::uint64_t FileStream::VirtSeek(
 }
 
 /**
- * Address: 0x00955F80 (FUN_00955F80)
- *
- * What it does:
  * Reads up to `len` bytes using inline read window first, then refill/direct OS reads through DoRead.
  */
 size_t FileStream::VirtRead(
@@ -335,9 +296,6 @@ size_t FileStream::VirtRead(
 }
 
 /**
- * Address: 0x009560C0 (FUN_009560C0)
- *
- * What it does:
  * Checks end-of-stream by consuming buffered bytes first and issuing one refill read when empty.
  */
 bool FileStream::VirtAtEnd()
@@ -359,9 +317,6 @@ bool FileStream::VirtAtEnd()
 }
 
 /**
- * Address: 0x00956180 (FUN_00956180)
- *
- * What it does:
  * Writes bytes through inline write window and flushes/direct-writes when needed.
  */
 void FileStream::VirtWrite(
@@ -400,9 +355,6 @@ void FileStream::VirtWrite(
 }
 
 /**
- * Address: 0x00956290 (FUN_00956290)
- *
- * What it does:
  * Flushes any pending write-window bytes to the backing file handle.
  */
 void FileStream::VirtFlush()
@@ -417,9 +369,6 @@ void FileStream::VirtFlush()
 }
 
 /**
- * Address: 0x00956320 (FUN_00956320)
- *
- * What it does:
  * Closes requested read/write lanes, releases the OS handle, and resets owned memory buffer state.
  */
 void FileStream::VirtClose(
@@ -452,9 +401,6 @@ void FileStream::VirtClose(
 }
 
 /**
- * Address: 0x00955A80 (FUN_00955A80)
- *
- * What it does:
  * Flushes pending read-window offset compensation and writes bytes to the file handle.
  */
 void FileStream::DoWrite(
@@ -497,9 +443,6 @@ void FileStream::DoWrite(
 }
 
 /**
- * Address: 0x00955B60 (FUN_00955B60)
- *
- * What it does:
  * Flushes pending write window if needed, then reads bytes from file handle into caller buffer.
  */
 size_t FileStream::DoRead(

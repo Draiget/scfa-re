@@ -1,10 +1,9 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 // The reflected types of src/moho/serialization through WriteArchive/ReadArchive, as a save game and a replay
-// keyframe write them: the saved-game header and its army rows (SSavedGameHeader 0x00883280/0x008831C0, the army
-// vector 0x008827F0/0x008826C0), SBlackListInfo (0x006DD300/0x006DD2B0) and its vector, SBuildReserveInfo, an empty
-// CPrefetchSet, and the file header layout. Each archive is checked against bytes built by hand from the format
-// ReflectionTestSupport.h describes, read back, and cut or corrupted to check that a bad archive throws.
+// keyframe write them: the saved-game header and its army rows, SBlackListInfo and its vector, SBuildReserveInfo, an
+// empty CPrefetchSet, and the file header layout. Each archive is checked against bytes built by hand from the
+// format ReflectionTestSupport.h describes, read back, and cut or corrupted to check that a bad archive throws.
 //
 // No resource, entity or unit is built: weak pointers are empty, the launch info is null, the prefetch set is empty.
 
@@ -65,7 +64,7 @@ namespace
     return header;
   }
 
-  /** The bytes of MakeHeader(), from the member order of 0x00883280 and the vector body 0x008827F0. */
+  /** The bytes of MakeHeader(). */
   std::string ExpectedHeaderBytes(
     const std::int32_t headerVersion = 3
   )
@@ -120,8 +119,6 @@ namespace
     TypesAreRegisteredAsTheBinaryNamesThem
   )
   {
-    // SSavedGameHeaderTypeInfo 0x008801A0/0x00880170 (version 3), SSavedGameArmyInfoTypeInfo 0x0087FF80,
-    // RVectorType_SSavedGameArmyInfo 0x00882100/0x008821A0 (version 1).
     gpg::RType* const header = HeaderType();
     ASSERT_NE(header, nullptr);
     EXPECT_STREQ(header->GetName(), kHeaderName);
@@ -149,7 +146,6 @@ namespace
     AHeaderStartsAtVersion0x14
   )
   {
-    // 0x00880580.
     const moho::SSavedGameHeader header;
     EXPECT_EQ(header.mVersion, 0x14);
     EXPECT_EQ(header.mFocusArmy, 0);
@@ -224,7 +220,6 @@ namespace
     AnOlderHeaderVersionIsRefused
   )
   {
-    // 0x008831C9: `cmp version, 3; jge`, else throw "WrongVersion" (0x00E49A94).
     moho::SSavedGameHeader back;
     Read(ExpectedHeaderBytes(2), [&](gpg::ReadArchive& archive) {
       try {
@@ -261,7 +256,7 @@ namespace
     EXPECT_EQ(lexical.substr(0, std::strlen(kArmyVectorName) + 4), std::string(kArmyVectorName) + " at ");
     EXPECT_EQ(lexical.substr(lexical.size() - 8), ", size=3");
 
-    // Out of range: the element type with no object, after the binary's assertion.
+    // Out of range: the element type with no object.
     gpg::RRef outside{};
     EXPECT_NONFATAL_FAILURE(outside = indexed->SubscriptIndex(&armies, 3), "storage->size()");
     EXPECT_EQ(outside.mObj, nullptr);
@@ -285,8 +280,7 @@ namespace
     BlackListRowsWriteTheirWeakEntityThenTheValue
   )
   {
-    // SBlackListInfo::MemberSerialize 0x006DD300: the WeakPtr<Entity> (version 1, the entity as an unowned
-    // tracked pointer), then the int at +0x08. The vector (0x006DB670, version 1): the count, then each row.
+    // The vector (version 1): the count, then each row.
     gpg::RType* const type = gpg::RTypeOf<fa::vector<moho::SBlackListInfo>>();
     ASSERT_NE(type, nullptr);
     EXPECT_STREQ(type->GetName(), "vector<SBlackListInfo>");
@@ -414,9 +408,7 @@ namespace
     ReadingAPrefetchSetReplacesItsHandles
   )
   {
-    // The binary hands the loaded storage to the destination and frees the old one (0x004A657F..0x004A659C);
-    // LoadPrefetchHandleBaseVector moves the loaded vector into the set. A set holding two empty handles, read
-    // from an archive of an empty set, ends with none.
+    // A set holding two empty handles, read from an archive of an empty set, ends with none.
     moho::CPrefetchSet empty;
     const std::string bytes = Write([&](gpg::WriteArchive& archive) {
       archive.Write(gpg::RTypeOf<moho::CPrefetchSet>(), &empty, gpg::RRef{});
@@ -498,8 +490,6 @@ namespace
     AHugeArmyCountThrowsInsteadOfCrashing
   )
   {
-    // 0x008826C0 reserves the count it read before reading any row (0x0088270D), so a corrupted count asks for
-    // that much memory at once; it must end in an exception, not a crash.
     for (const std::uint32_t count : {0x7FFFFFFFu, 0xFFFFFFFFu}) {
       std::string bytes = ExpectedHeaderBytes();
       const std::size_t at = bytes.find(Bytes().U32(2).str(), bytes.find(kArmyVectorName));
@@ -567,8 +557,8 @@ namespace
       }
     });
   }
-  // A single-player save carries the session's launch info: the header's copies share it (0x00880580 copies retain,
-  // the destructor releases), and the archive writes it as a shared pointer and reads one owner back.
+  // A single-player save carries the session's launch info: the header's copies share it (the
+  // destructor releases), and the archive writes it as a shared pointer and reads one owner back.
   TEST_F(
     SavedGameSerialization,
     HeaderCopiesShareTheLaunchInfo

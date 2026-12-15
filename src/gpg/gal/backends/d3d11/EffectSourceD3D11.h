@@ -2,13 +2,11 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// FAF addition, not in the shipped binary.
+// Added in our engine implementation.
 //
-// The engine-side override layer between the game's .fx files and the
-// Direct3D 11 effect compiler. The effects carry a D3D10 dialect (the
-// d3d10states.compat preamble, `#ifdef DIRECT3D10` sections), but GPG never
-// shipped the D3D10 renderer and FAF's effects have since grown D3D9-only
-// constructs outside those sections. Instead of touching gamedata, the
+// The engine-side override layer between the game's .fx files and the Direct3D
+// 11 effect compiler. The effects carry a D3D10 dialect (the d3d10states.compat
+// preamble, `#ifdef DIRECT3D10` sections). Instead of touching gamedata, the
 // backend rewrites the preprocessed source before compiling it:
 //
 //   - D3D9 render states in pass blocks (ZEnable, CullMode, SrcBlend,
@@ -46,17 +44,8 @@ namespace gpg::gal::d3d11
   };
 
   /**
-   * Rewrites preprocessed effect source (no `#` directives besides `#line`)
-   * as described above. Text the layer does not understand passes through.
-   * The shaderModel41 flag raises the compat preamble's vs_4_0/ps_4_0 to 4.1
-   * (feature level 10.1 and up). `original` is the source before
-   * preprocessing, read for the D3D9 pass states the D3D10 dialect
-   * preprocesses away (the alpha test). With `functionMath` the text is for
-   * D3DCompile (fxc): sqrt, rsqrt and pow on |x| are helper functions behind
-   * macros that do not name themselves (fxc leaves a macro alone whose
-   * replacement contains its own name, so `#define sqrt(x) sqrt(abs(x))` is
-   * ignored there); the default keeps the self-referencing macros for the
-   * D3D12 and Vulkan layers, whose own compilers expand them.
+   * Rewrites preprocessed effect source (no `#` directives besides `#line`) as described above. Text the layer does not
+   * understand passes through.
    */
   [[nodiscard]] TranslatedEffectSource TranslateEffectSource(
     std::string_view preprocessed,
@@ -66,10 +55,11 @@ namespace gpg::gal::d3d11
   );
 
   /**
-   * Engine addition: `ren_EffectFastScan`. Scan effect text with EffectScan.h (true, the default) or
-   * with the std::regex patterns it replaced, which took about half of the time from process start
-   * to the lobby. `/fxregex` turns it off before the first effect loads. With the environment
-   * variable SCFA_FX_SCAN_VERIFY=1 each effect is translated both ways and any difference logged.
+   * Added in our engine implementation: `ren_EffectFastScan`. Scan effect text with EffectScan.h
+   * (true, the default) or with the std::regex patterns it replaced, which took about half of the
+   * time from process start to the lobby. `/fxregex` turns it off before the first effect loads.
+   * With the environment variable SCFA_FX_SCAN_VERIFY=1 each effect is translated both ways and any
+   * difference logged.
    */
   extern bool gEffectFastScan;
 } // namespace gpg::gal::d3d11

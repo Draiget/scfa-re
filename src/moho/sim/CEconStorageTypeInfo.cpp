@@ -13,9 +13,6 @@ using namespace moho;
 
 namespace
 {
-  /**
-   * Address: 0x00C022B0 (FUN_00C022B0, atexit destructor of the CEconStorageTypeInfo object)
-   */
   [[nodiscard]] CEconStorageTypeInfo& Acquire()
   {
     static CEconStorageTypeInfo sInstance;
@@ -32,9 +29,6 @@ namespace
   Bootstrap gBootstrap;
 } // namespace
 
-/**
- * Address: 0x00773320 (FUN_00773320, Moho::CEconStorageTypeInfo::CEconStorageTypeInfo)
- */
 CEconStorageTypeInfo::CEconStorageTypeInfo()
   : gpg::RType()
 {
@@ -56,9 +50,6 @@ void CEconStorageTypeInfo::Init()
   Finish();
 }
 
-/**
- * Address: 0x00BDD150 (FUN_00BDD150, register_CEconStorageTypeInfo)
- */
 void moho::register_CEconStorageTypeInfoStartup()
 {
   (void)Acquire();

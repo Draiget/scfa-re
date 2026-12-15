@@ -3,9 +3,6 @@
 // Part of LuaObject.cpp, included there: interned strings, pattern helpers and tables (lstring, ltable).
 
 /**
- * Address: 0x009248E0 (FUN_009248E0, luaS_newlstr)
- *
- * What it does:
  * Computes Lua string hash, probes interned-string bucket chain for an exact
  * byte match, and returns existing interned object or allocates a new one.
  */
@@ -38,9 +35,6 @@ TString* luaS_newlstr(
 }
 
 /**
- * Address: 0x00925A20 (FUN_00925A20, push_onecapture)
- *
- * What it does:
  * Pushes one pattern-capture result to Lua stack (error for unfinished
  * capture, numeric position for position captures, or captured substring).
  */
@@ -94,9 +88,6 @@ SCFA_LAYOUT_ASSERT(sizeof(MatchState) == 0x110, "MatchState size must be 0x110")
 [[nodiscard]] const char* match(MatchState* ms, const char* s, const char* p);
 
 /**
- * Address: 0x00925920 (FUN_00925920, lmemfind)
- *
- * What it does:
  * Searches one bounded source span for the first occurrence of a bounded
  * pattern span and returns the match pointer or null when not found.
  */
@@ -171,9 +162,6 @@ void push_onecapture(
 }
 
 /**
- * Address: 0x00925A80 (FUN_00925A80, push_captures)
- *
- * What it does:
  * Pushes all current pattern captures to Lua stack (or the full match slice
  * when there are no captures) and returns pushed value count.
  */
@@ -197,9 +185,6 @@ void push_onecapture(
 }
 
 /**
- * Address: 0x009250B0 (FUN_009250B0, luaI_classend)
- *
- * What it does:
  * Advances a pattern pointer to the end of the current class/range token,
  * raising Lua pattern syntax errors for truncated `%` or `[...]` forms.
  */
@@ -241,9 +226,6 @@ void push_onecapture(
 }
 
 /**
- * Address: 0x00925120 (FUN_00925120, match_class)
- *
- * What it does:
  * Evaluates one Lua character class against `c1`, honoring the legacy
  * uppercase-negation convention for class letters.
  */
@@ -299,9 +281,6 @@ void push_onecapture(
 }
 
 /**
- * Address: 0x00925230 (FUN_00925230, matchbracketclass)
- *
- * What it does:
  * Evaluates a bracket class or range list against one character and honors
  * `^` negation, character ranges, and embedded `%` class escapes.
  */
@@ -347,9 +326,6 @@ void push_onecapture(
 }
 
 /**
- * Address: 0x00925320 (FUN_00925320, matchbalance)
- *
- * What it does:
  * Matches one balanced-pair pattern lane and advances to the matching
  * closing delimiter when nesting depth returns to zero.
  */
@@ -388,9 +364,6 @@ void push_onecapture(
 }
 
 /**
- * Address: 0x00925390 (FUN_00925390, max_expand)
- *
- * What it does:
  * Greedily consumes the largest possible prefix matching the current
  * pattern atom, then backtracks until the tail pattern succeeds.
  */
@@ -446,9 +419,6 @@ void push_onecapture(
 }
 
 /**
- * Address: 0x00925430 (FUN_00925430, min_expand)
- *
- * What it does:
  * Tries the tail pattern at the current source position first and only
  * advances while the current atom still matches.
  */
@@ -486,9 +456,6 @@ void push_onecapture(
 }
 
 /**
- * Address: 0x00925580 (FUN_00925580, match_capture)
- *
- * What it does:
  * Compares a captured substring lane against the current source lane and
  * advances when they match byte-for-byte.
  */
@@ -517,9 +484,6 @@ void push_onecapture(
 }
 
 /**
- * Address: 0x009254D0 (FUN_009254D0, start_capture)
- *
- * What it does:
  * Starts one new capture lane, advances nested pattern matching, and rolls
  * back the capture depth when the tail pattern fails.
  */
@@ -547,9 +511,6 @@ void push_onecapture(
 }
 
 /**
- * Address: 0x00925520 (FUN_00925520, end_capture)
- *
- * What it does:
  * Completes the most recent open capture lane, then re-enters matching and
  * rolls the capture back open if the tail fails.
  */
@@ -582,9 +543,6 @@ void push_onecapture(
 }
 
 /**
- * Address: 0x00925650 (FUN_00925650, match)
- *
- * What it does:
  * Evaluates one Lua pattern atom against the current source lane, handling
  * anchors, captures, frontier checks, balanced pairs, and quantifiers.
  */
@@ -711,9 +669,6 @@ void push_onecapture(
 }
 
 /**
- * Address: 0x00926F70 (FUN_00926F70, luaH_mainposition)
- *
- * What it does:
  * Computes the canonical main hash-bucket node for one table key by key
  * tag (boolean/lightuserdata/number/string/default pointer lane).
  */
@@ -746,9 +701,6 @@ Node* luaH_mainposition(
 }
 
 /**
- * Address: 0x00927400 (FUN_00927400, luaH_getany)
- *
- * What it does:
  * Performs hash-table lookup for arbitrary key tags and returns the slot
  * value lane or `luaO_nilobject` when the key is not present.
  */
@@ -777,9 +729,6 @@ const TObject* luaH_getany(
 }
 
 /**
- * Address: 0x00927450 (FUN_00927450, luaH_getnum)
- *
- * What it does:
  * Looks up one integer key in table array-part first, then in hash chains
  * using Lua's numeric-key hash lane and nilobject-on-miss semantics.
  */
@@ -806,9 +755,6 @@ const TObject* luaH_getnum(
 }
 
 /**
- * Address: 0x009274D0 (FUN_009274D0, luaH_getstr)
- *
- * What it does:
  * Looks up one interned string key in table hash chains and returns either
  * the value lane or the shared Lua nil object on miss.
  */
@@ -829,17 +775,8 @@ const TObject* luaH_getstr(
 }
 
 /**
- * Address: 0x00928420 (FUN_00928420, luaT_gettm)
- *
- * IDA signature:
- * const TObject *__cdecl luaT_gettm(Table *events, char event, TString *ename);
- *
- * What it does:
- * Fetches one tag method from a metatable by name. On a miss it records the
- * absence in the metatable's `flags` cache - setting bit `event` so later
- * lookups for the same event can skip the table entirely - and returns null
- * rather than the shared nil object, which is what lets callers distinguish
- * "no such tag method" from "a tag method whose value is nil".
+ * Fetches one tag method from a metatable by name. On a miss it records the absence in the metatable's `flags` cache -
+ * setting bit `event` so later lookups for the same event can skip the table entirely.
  */
 const TObject* luaT_gettm(
   Table* const events,
@@ -857,18 +794,8 @@ const TObject* luaT_gettm(
 }
 
 /**
- * Address: 0x00928450 (FUN_00928450, luaT_gettmbyobj)
- *
- * IDA signature:
- * const TObject *__cdecl luaT_gettmbyobj(lua_State *L, const TObject *o, int event);
- *
- * What it does:
- * Resolves one tag method for an arbitrary value. Tables and userdata each
- * carry their own metatable, so the event name is looked up there. Every
- * other tag shares the per-type default metatable this fork keeps in
- * `global_State::_defaultmetatypes` - unlike stock Lua 5.0, which returns
- * the nil sentinel for those tags - so the slot is handed back directly and
- * the caller sees nil only when no default has been installed for the type.
+ * Resolves one tag method for an arbitrary value. Tables and userdata each carry their own metatable, so the event name
+ * is looked up there.
  */
 const TObject* luaT_gettmbyobj(
   lua_State* const state,
@@ -890,9 +817,6 @@ const TObject* luaT_gettmbyobj(
 }
 
 /**
- * Address: 0x00927510 (FUN_00927510, luaH_get)
- *
- * What it does:
  * Dispatches table get by key tag, including integer-fast-path for number
  * keys and string-fast-path for interned string keys.
  */
@@ -903,7 +827,7 @@ const TObject* luaH_get(
 {
   if (key->tt == LUA_TNUMBER) {
     const float numericKey = key->value.n;
-    const int integerKey = fa::TruncateToInt(numericKey); // the binary's cvttss2si
+    const int integerKey = fa::TruncateToInt(numericKey);
     if (static_cast<float>(integerKey) == numericKey) {
       return luaH_getnum(t, integerKey);
     }
@@ -915,9 +839,6 @@ const TObject* luaH_get(
 }
 
 /**
- * Address: 0x00927610 (FUN_00927610, luaH_index)
- *
- * What it does:
  * Resolves the linear iteration index used by `next`, validating incoming
  * key shape and mapping hash-node value-lane pointers back to node indices.
  */
@@ -933,7 +854,7 @@ int luaH_index(
 
   if (key->tt == LUA_TNUMBER) {
     const float numericKey = key->value.n;
-    const int integerKey = fa::TruncateToInt(numericKey); // the binary's cvttss2si
+    const int integerKey = fa::TruncateToInt(numericKey);
     if (static_cast<float>(integerKey) == numericKey && integerKey >= 1) {
       const int zeroBased = integerKey - 1;
       if ((zeroBased & 0xFF000000) == 0 && integerKey <= table->sizearray) {
@@ -956,9 +877,6 @@ int luaH_index(
 }
 
 /**
- * Address: 0x009276A0 (FUN_009276A0, luaH_next)
- *
- * What it does:
  * Advances Lua table iteration from `key` to the next occupied array/hash
  * slot and writes both next-key and next-value lanes into caller storage.
  */
@@ -1010,9 +928,6 @@ int luaH_next(
 }
 
 /**
- * Address: 0x0090A6B0 (FUN_0090A6B0, LuaPlusH_next)
- *
- * What it does:
  * Advances Lua table iteration using LuaPlus object wrappers, returning the
  * next key/value pair in `key` and `value` and `0` when exhausted.
  */

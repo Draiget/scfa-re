@@ -17,50 +17,29 @@ namespace moho
   {
   public:
     /**
-     * Address: 0x0080F970 (??1LowFidelityWater@Moho@@QAE@@Z)
-     * Mangled: ??1LowFidelityWater@Moho@@QAE@@Z
-     *
-     * What it does:
      * Releases retained low-fidelity render sheets and clears the bound
      * terrain-resource lane.
      */
     ~LowFidelityWater() override;
 
     /**
-     * Address: 0x0080FA10 (FUN_0080FA10)
-     *
-     * IWldTerrainRes *
-     *
-     * IDA signature:
-     * char __thiscall Moho::LowFidelityWater::InitVerts(float *this, int terrainRes);
-     *
-     * What it does:
      * Rebuilds one low-fidelity water quad vertex/index-sheet pair from the
      * current terrain map dimensions and water elevation.
      */
     bool InitVerts(IWldTerrainRes* terrainResource) override;
 
     /**
-     * Address: 0x0080FC40 (FUN_0080FC40)
-     *
-     * What it does:
      * Releases retained low-fidelity water vertex/index sheet ownership and
      * clears the bound terrain-resource lane.
      */
     void Destroy() override;
 
     /**
-     * Address: 0x0080FC70 (FUN_0080FC70, Moho::LowFidelityWater::Func2)
-     *
-     * What it does:
      * No-op water alpha-mask lane retained for low-fidelity slot parity.
      */
     bool RenderWaterLayerAlphaMask(const GeomCamera3* camera) override;
 
     /**
-     * Address: 0x0080FC80 (FUN_0080FC80, Moho::LowFidelityWater::Func3)
-     *
-     * What it does:
      * Binds `water2/TWater`, updates water shader uniforms from camera and
      * properties, binds normal/water-map textures, and draws the retained quad.
      */

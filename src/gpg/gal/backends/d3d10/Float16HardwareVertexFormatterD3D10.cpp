@@ -18,26 +18,16 @@ namespace gpg::gal
   } // namespace
 
   /**
-   * Address: 0x0094D770 (FUN_0094D770, ??0Float16HardwareVertexFormatterD3D10@gal@gpg@@QAE@@Z)
-   *
-   * What it does:
    * Initializes one D3D10 float16 hardware-vertex formatter wrapper.
    */
   Float16HardwareVertexFormatterD3D10::Float16HardwareVertexFormatterD3D10() = default;
 
   /**
-   * Address: 0x0094D780 (FUN_0094D780)
-   * Address: 0x0094D910 (FUN_0094D910, slot 0: the scalar deleting destructor)
-   *
-   * What it does:
    * Nothing of its own; reinstalls the base `MeshFormatter` vtable.
    */
   Float16HardwareVertexFormatterD3D10::~Float16HardwareVertexFormatterD3D10() = default;
 
   /**
-   * Address: 0x0094D790 (FUN_0094D790)
-   *
-   * What it does:
    * Needs both of the active device context's flags, hardware instancing
    * (+0x11) and float16 (+0x12); ignores the `mesh_Rebatch` switches.
    */
@@ -48,9 +38,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x0094D930 (FUN_0094D930)
-   *
-   * What it does:
    * Creates vertex format 15 on the active device. Unlike the D3D9 float16
    * formatter it never picks 16: `layoutVariant` is ignored.
    */
@@ -63,9 +50,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x0094D7C0 (FUN_0094D7C0)
-   *
-   * What it does:
    * Returns float16 packed stride for the requested stream class.
    */
   std::uint32_t Float16HardwareVertexFormatterD3D10::GetVertexStride(
@@ -78,13 +62,8 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x0094D7E0 (FUN_0094D7E0)
-   *
-   * What it does:
-   * Packs the instance half of one mesh vertex into the format 15 instance
-   * record (half-precision scalars). The body never looks at `streamClass`
-   * or `writeVariant` - the D3D10 float16 formatter only ever writes the
-   * instance stream.
+   * Packs the instance half of one mesh vertex into the format 15 instance record (half-precision scalars). The body
+   * never looks at `streamClass` or `writeVariant` - the D3D10 float16 formatter only ever writes the instance stream.
    */
   void Float16HardwareVertexFormatterD3D10::WriteFormattedVertex(
     const std::int32_t streamClass,

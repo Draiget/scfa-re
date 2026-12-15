@@ -1,8 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 // gpg/core/utils (ParseNum, the die handler, LocalCache) and gpg/core/time (Timer and the cycle conversions).
-// ParseNum's expected values follow the retail instructions at 0x008D8FA0, including its handling of capital
-// letters: only 'A' passes the letter check (`sub bl, 41h; jne fail`), and it then counts as 'A' - 'W' = -22.
 
 #include <cstdint>
 #include "platform/EnvNames.h"
@@ -62,8 +60,8 @@ namespace
     int value = 0;
     EXPECT_TRUE(gpg::ParseNum(text, text + 3, &value));
     EXPECT_EQ(value, 123);
-    // The end test (`cmp ecx, ebp; jne` at 0x008D9013) comes after the first digit, when the cursor has
-    // already passed an empty range's end: such a range reads on to the terminator.
+    // The end test comes after the first digit, when the cursor has already passed
+    // an empty range's end: such a range reads on to the terminator.
     EXPECT_TRUE(gpg::ParseNum(text, text, &value));
     EXPECT_EQ(value, 123456);
   }
@@ -90,7 +88,6 @@ namespace
     CapitalAIsTheRetailQuirk
   )
   {
-    // 0x008D8FF1: `sub bl, 41h; jne` lets 'A' through, then `sub eax, 57h` makes it -22, below any base.
     int value = 0;
     EXPECT_TRUE(Parse("0xA", &value));
     EXPECT_EQ(value, -22);

@@ -20,7 +20,6 @@
 
 namespace
 {
-  /** The thumbnail surfaces' side: `mov eax, 0x200` at 0x007EAB42, `push 0x200` at 0x007EABF2 and 0x007EAC75. */
   constexpr std::uint32_t kThumbnailSurfaceSize = 0x200;
 
   [[nodiscard]] bool Finite(
@@ -39,9 +38,6 @@ namespace
   }
 
   /**
-   * Address: 0x007EBC80 (FUN_007EBC80)
-   *
-   * What it does:
    * Allocates one intrusive queue-head node and initializes the head as a
    * self-linked sentinel.
    */
@@ -67,9 +63,6 @@ namespace
   }
 
   /**
-   * Address: 0x007EBDE0 (FUN_007EBDE0)
-   *
-   * What it does:
    * Increments queue size and throws `length_error` when size overflows.
    */
   void IncrementQueueSizeOrThrow(
@@ -84,20 +77,8 @@ namespace
   }
 
   /**
-   * Address: 0x007EC050 (FUN_007EC050)
-   *
-   * IDA signature:
-   * Moho::MeshThumbnail *__cdecl sub_7EC050(Moho::MeshThumbnail *a1);
-   *
-   * What it does:
-   * Guarded copy-construct wrapper the release binary used when a queue
-   * node had just been allocated: when the destination slot is non-null,
-   * invokes `MeshThumbnail::MeshThumbnail(const MeshThumbnail&)` on the
-   * supplied `source`; otherwise returns the slot pointer untouched. The
-   * SEH frame in the raw listing is the compiler-emitted stack unwinder
-   * for the copy constructor; no additional engine-level guard is
-   * needed here because `MeshThumbnail`'s copy constructor is
-   * exception-safe and releases its own partial state on failure.
+   * Guarded copy-construct wrapper the release binary used when a queue node had just been allocated: when the
+   * destination slot is non-null.
    */
   moho::MeshThumbnail* ConstructMeshThumbnailInAllocatedSlot(
     moho::MeshThumbnail* const destination,
@@ -111,16 +92,7 @@ namespace
     return ::new (destination) moho::MeshThumbnail(source);
   }
 
-  /**
-   * Address: 0x007EBD50 (FUN_007EBD50)
-   *
-   * What it does:
-   * Allocates one node and inserts it before `position`. The freshly
-   * allocated node is value-initialized, then its `value` slot receives
-   * the incoming thumbnail via the recovered copy-construct helper
-   * (`ConstructMeshThumbnailInAllocatedSlot`) so the observable
-   * allocation-then-copy sequence matches the release binary.
-   */
+  /** Allocates one node and inserts it before `position`. The freshly allocated node is value-initialized. */
   void InsertBefore(
     moho::MeshThumbnailQueue& queue,
     moho::MeshThumbnailNode* const position,
@@ -139,24 +111,8 @@ namespace
   }
 
   /**
-   * The camera derivation inside MeshThumbnailRenderer::PushRequest
-   * (0x007EB150, 0x007EB1F0..0x007EB2C6).
-   *
-   * What it does:
-   * Frames the mesh for a thumbnail. Looks at the bounds centre from ten
-   * bounding-sphere radii away along the caller's hint direction, then
-   * projects the bounds through the resulting view to size an orthographic
-   * volume that just contains them.
-   *
-   * The near and far planes are the smaller and larger of the two projected
-   * Z magnitudes, and the ortho extent is the larger of the projected width
-   * and height - so the mesh is framed by whichever axis needs more room.
-   * Both ortho extents get that one value, which is why thumbnails come out
-   * square regardless of the mesh's aspect.
-   *
-   * This replaces an approximation that left every camera matrix as identity
-   * and only positioned the transform, which meant the projection step never
-   * ran and ProjectBoxByMatrix (0x007E9AD0) had no caller.
+   * The camera derivation inside MeshThumbnailRenderer::PushRequest. Frames the mesh for a thumbnail. Looks at the
+   * bounds centre from ten bounding-sphere radii away along the caller's hint direction.
    */
   [[nodiscard]] moho::GeomCamera3 BuildThumbnailCamera(
     const moho::MeshInstance* const meshInstance,
@@ -166,8 +122,7 @@ namespace
     moho::GeomCamera3 camera{};
 
     // A missing or non-finite instance has no bounds to frame; the unit box
-    // keeps the derivation below well-defined. The binary reaches this only
-    // with a live instance.
+    // keeps the derivation below well-defined.
     moho::math::AxisAlignedBox3f bounds{};
     bounds.Min = moho::math::Vector3f(-0.5f, -0.5f, -0.5f);
     bounds.Max = moho::math::Vector3f(0.5f, 0.5f, 0.5f);
@@ -209,8 +164,8 @@ namespace
     const float extent = std::max(projectedWidth, projectedHeight);
 
     if (moho::ren_ThumbnailFov > 0.0f) {
-      // The map editor's perspective icon (not retail): the bounding sphere just inside the field of view, seen from
-      // the hint's direction.
+      // The map editor's perspective icon: the bounding sphere just inside the
+      // field of view, seen from the hint's direction.
       const float fov = std::clamp(moho::ren_ThumbnailFov, 1.0f, 120.0f) * 3.14159265f / 180.0f;
       const float hintLength = std::sqrt(
         viewOffsetHint.x * viewOffsetHint.x + viewOffsetHint.y * viewOffsetHint.y + viewOffsetHint.z * viewOffsetHint.z
@@ -236,12 +191,6 @@ namespace
 namespace moho
 {
   /**
-   * Address: 0x007FA620 (FUN_007FA620,
-   * ?REN_RequestThumbnail@Moho@@YAIPBVRMeshBlueprint@1@ABV?$Quaternion@M@Wm3@@IABV?$Vector3@M@4@V?$shared_ptr@VID3DTextureSheet@Moho@@@boost@@ABV?$Rect2@M@gpg@@@Z)
-   * Mangled:
-   * ?REN_RequestThumbnail@Moho@@YAIPBVRMeshBlueprint@1@ABV?$Quaternion@M@Wm3@@IABV?$Vector3@M@4@V?$shared_ptr@VID3DTextureSheet@Moho@@@boost@@ABV?$Rect2@M@gpg@@@Z
-   *
-   * What it does:
    * Copies one texture-sheet shared-pointer lane and forwards the thumbnail
    * request into the active global viewport thumbnail-renderer queue.
    */
@@ -261,9 +210,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x007EA920 (FUN_007EA920)
-   *
-   * What it does:
    * Initializes thumbnail renderer resources and both intrusive request queues.
    */
   MeshThumbnailRenderer::MeshThumbnailRenderer()
@@ -292,10 +238,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x007EA9C0 (FUN_007EA9C0)
-   * Deleting thunk: 0x007EA9A0 (FUN_007EA9A0)
-   *
-   * What it does:
    * Releases render-target state and tears down pending/completed request queues.
    */
   MeshThumbnailRenderer::~MeshThumbnailRenderer()
@@ -314,9 +256,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x007EAAF0 (FUN_007EAAF0)
-   *
-   * What it does:
    * Lazily initializes thumbnail texture/render-target/depth-stencil resources.
    */
   void MeshThumbnailRenderer::EnsureTargets()
@@ -325,10 +264,9 @@ namespace moho
       return;
     }
 
-    // 0x007EAB14..0x007EACF4: three 512 x 512 surfaces. The read-back texture through the gal device's CreateTexture
-    // (vtable +0x28) with a context of source 2, usage 3, format 2, one mip level; the colour target (format 2) and
-    // the depth-stencil (format 3) through the device resources' CreateRenderTarget (+0x08) and CreateDepthStencil
-    // (+0x10).
+    // Three 512 x 512 surfaces. The read-back texture through the gal device's CreateTexture (vtable +0x28) with a
+    // context of source 2, usage 3, format 2, one mip level; the colour target (format 2) and the depth-stencil
+    // (format 3) through the device resources' CreateRenderTarget (+0x08) and CreateDepthStencil (+0x10).
     CD3DDevice* const device = D3D_GetDevice();
     if (device == nullptr || device->GetResources() == nullptr || device->GetGalDevice() == nullptr) {
       return;
@@ -352,9 +290,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x007EAD80 (FUN_007EAD80)
-   *
-   * What it does:
    * Releases render-target/depth-stencil ownership and marks targets as uninitialized.
    */
   void MeshThumbnailRenderer::ReleaseTargets()
@@ -366,9 +301,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x007EAE40 (FUN_007EAE40)
-   *
-   * What it does:
    * Assigns one monotonic request id, snapshots request payload, and pushes it
    * onto the pending thumbnail queue.
    */
@@ -388,9 +320,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x007EB150 (FUN_007EB150)
-   *
-   * What it does:
    * Builds a mesh instance from blueprint input, derives one thumbnail camera
    * transform, then forwards to prepared-request enqueue.
    */
@@ -421,9 +350,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x007EB6B0 (FUN_007EB6B0)
-   *
-   * What it does:
    * Processes all currently pending requests and moves successfully rendered
    * entries to the completed queue.
    */
@@ -452,9 +378,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x007EB740 (FUN_007EB740)
-   *
-   * What it does:
    * Renders one queued thumbnail entry and writes it into the destination texture sheet.
    */
   bool MeshThumbnailRenderer::RenderThumbnail(
@@ -475,13 +398,12 @@ namespace moho
       meshRenderer->RenderThumbnail(request.camera, request.meshInstance, mColorTarget.get(), mDepthStencil.get());
     }
 
-    // 0x007EB7ED..0x007EB800: the instance is done with.
     delete request.meshInstance;
     request.meshInstance = nullptr;
 
-    // 0x007EB806..0x007EB919: the colour target read back into the thumbnail texture (gal Device +0x44,
-    // GetRenderTargetData), then that copied into the output sheet's rectangle (+0x4C, UpdateSurface, no source
-    // rect): the rectangle is the request's 0..1 rect times the sheet's dimensions (sheet vtable +0x04).
+    // The colour target read back into the thumbnail texture (gal Device +0x44, GetRenderTargetData), then that
+    // copied into the output sheet's rectangle (+0x4C, UpdateSurface, no source rect): the rectangle is the
+    // request's 0..1 rect times the sheet's dimensions (sheet vtable +0x04).
     const std::shared_ptr<ID3DTextureSheet> sheet = request.outputSheet;
     gpg::gal::Device* const gal = gpg::gal::Device::GetInstance();
     if (sheet && mColorTarget && mThumbnailTexture && gal != nullptr) {

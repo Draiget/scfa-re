@@ -67,16 +67,8 @@ void ClearUnitOwnedSidecars(
   DeleteAndNull(unit.AniActor);
 }
 /**
- * Address: 0x007736A0 (FUN_007736A0, sub_7736A0)
- *
- * IDA signature:
- * float *__userpurge sub_7736A0(
- *     Moho::SEconValue *dest@<eax>, Moho::CEconRequest *request@<edx>, Moho::SEconValue *desired);
- *
- * What it does:
- * Clamps `desired` to what remains in `request.mGranted` (component-wise
- * min), writes the clamped amount into `dest`, then reduces
- * `request.mGranted` by that withdrawn amount (floored at zero).
+ * Clamps `desired` to what remains in `request.mGranted` (component-wise min), writes the clamped amount into `dest`,
+ * then reduces `request.mGranted` by that withdrawn amount (floored at zero).
  */
 SEconValue& WithdrawFromGrantedEconValue(
   SEconValue& dest,
@@ -94,12 +86,6 @@ SEconValue& WithdrawFromGrantedEconValue(
 }
 }
 
-/**
- * Address: 0x006AD750 (FUN_006AD750, func_SetExtraStorage)
- *
- * IDA signature:
- * void callcnv_F3 func_SetExtraStorage(Moho::CEconStorage **a1@<eax>, Moho::CEconStorage *a2@<ecx>);
- */
 void Unit::SetExtraStorage(
   CEconStorage* const newStorage
 )
@@ -109,16 +95,8 @@ void Unit::SetExtraStorage(
 }
 
 /**
- * Address: 0x006AAAC0 (FUN_006AAAC0, ?HandleResourceManagement@Unit@Moho@@AAEXXZ)
- *
- * What it does:
- * Per-tick economy step. Consumes this unit's request lane (throttling its
- * own production by the consumption fulfillment ratio when it is not a
- * natural producer), then - while alive, not under construction, and
- * production-active - maintains the extra max-storage lane the blueprint's
- * storage economy requires and contributes production output into the
- * owning army's economy and this unit's own beat accumulators. Otherwise
- * (not producing), tears down any owned extra-storage lane.
+ * Per-tick economy step. Consumes this unit's request lane (throttling its own production by the consumption
+ * fulfillment ratio when it is not a natural producer), then - while alive, not under construction.
  */
 void Unit::HandleResourceManagement()
 {
@@ -141,7 +119,7 @@ void Unit::HandleResourceManagement()
 
     mUnitVarDat.mResourcesSpent.ENERGY += withdrawn.energy;
     mUnitVarDat.mResourcesSpent.MASS += withdrawn.mass;
-    NoteBeatAccumulated(); // engine addition, sim_UnitFlagLists
+    NoteBeatAccumulated(); // Added in our engine implementation, sim_UnitFlagLists
   }
 
   if (mVarDat.mIsBeingBuilt || IsDead() || !ProductionActive) {
@@ -177,19 +155,10 @@ void Unit::HandleResourceManagement()
   economyInfo->mPendingResources.mass += producedThisTick.mass;
   mUnitVarDat.mProduced.ENERGY += producedThisTick.energy;
   mUnitVarDat.mProduced.MASS += producedThisTick.mass;
-  NoteBeatAccumulated(); // engine addition, sim_UnitFlagLists
+  NoteBeatAccumulated(); // Added in our engine implementation, sim_UnitFlagLists
 }
 
-/**
- * Address: 0x006AA7A0 (FUN_006AA7A0, ?UpdateGuardFormation@Unit@Moho@@AAEXXZ)
- *
- * What it does:
- * When this unit has no guard formation yet but has guarded units and a
- * blueprint-defined guard-formation script, builds a new
- * `CAiFormationInstance` centered on this unit (oriented along this unit's
- * own transform when mobile, or a zero orientation otherwise), disbands any
- * prior formation, and primes the new one.
- */
+/** When this unit has no guard formation yet but has guarded units and a blueprint-defined guard-formation script. */
 void Unit::UpdateGuardFormation()
 {
 #if SCFA_ARCH_64BIT
@@ -240,19 +209,8 @@ void Unit::UpdateGuardFormation()
 }
 
 /**
- * Address: 0x006A5050 (FUN_006A5050, ??0Unit@Moho@@AAE@PAVSim@1@@Z)
- * Mangled: ??0Unit@Moho@@AAE@PAVSim@1@@Z
- *
- * IDA signature:
- * Moho::Unit *__thiscall Moho::Unit::Unit(Moho::Unit *this, Moho::Sim *sim);
- *
- * What it does:
- * Deserialization-construct constructor (private; invoked only by
- * Unit::MemberConstruct). Constructs the IUnit/Entity/InstanceCounter<Unit>
- * bases on `sim`, default-constructs the const/variable stat-data
- * subobjects, and zero-initializes every runtime lane: AI sidecars, weak-ref
- * slots, the guarded-by list, the armor-multiplier map head, the economy-event
- * list, the info cache, the occupancy rect, and the recon/blip vectors.
+ * Deserialization-construct constructor (private; invoked only by Unit::MemberConstruct). Constructs the
+ * IUnit/Entity/InstanceCounter<Unit> bases on `sim`, default-constructs the const/variable stat-data subobjects.
  */
 Unit::Unit(
   Sim* sim
@@ -295,11 +253,9 @@ Unit::Unit(
   FootprintDown = false;
   TransportLoadFactor = -1.0f;
 
-  // ArmorMultipliers (fa::map<fa::string,float>) self-constructs its
-  // sentinel head via its own default constructor (member init) -- see
-  // legacy/containers/RbTree.h's buy_head(), cited for this instantiation
-  // (0x006B01C0) exactly where the binary's manual head-alloc-and-self-link
-  // used to be modeled by hand here.
+  // ArmorMultipliers (fa::map<fa::string,float>) self-constructs its sentinel
+  // head via its own default constructor (member init) -- see
+  // legacy/containers/RbTree.h's buy_head().
 
   // mEconomyEventListHead self-links via its TDatListItem ctor (member init).
 
@@ -347,8 +303,7 @@ namespace
 
   /**
    * Floor the two minima and ceil the two maxima of a skirt rectangle onto the
-   * occupancy grid, which is what the binary's four `frndint`s plus sign
-   * fixups come out to (Unit::Unit, 0x006A618F..0x006A6220).
+   * occupancy grid.
    */
   [[nodiscard]] gpg::Rect2i SkirtRectToOgridRect(
     const gpg::Rect2f& skirt
@@ -364,23 +319,8 @@ namespace
 }
 
 /**
- * Address: 0x006A53F0 (FUN_006A53F0, ??0Unit@Moho@@AAE@ABUSUnitConstructionParams@1@@Z)
- * Mangled: ??0Unit@Moho@@AAE@ABUSUnitConstructionParams@1@@Z
- *
- * IDA signature:
- * Moho::Unit *__stdcall Moho::Unit::Unit(Moho::Unit *unit,
- *     const Moho::SUnitConstructionParams *params);
- *
- * What it does:
- * The gameplay constructor - what `Sim::CreateUnit` calls, and the only way a
- * unit comes into existence outside a savegame load. Reserves an entity id out
- * of the owning army's id family, runs the blueprint-aware `Entity` base
- * constructor, seeds health and attributes from the blueprint, resolves the
- * spawn orientation and elevation, builds the intel manager, attaches every AI
- * sidecar the blueprint calls for (motion/navigator/steering, weapons, builder,
- * silo builder, transport, command queue, command dispatch), publishes the unit
- * into `ArmyPool`, and runs `OnCreate` plus either `OnStartBeingBuilt` or
- * `OnStopBeingBuilt`.
+ * The gameplay constructor - what `Sim::CreateUnit` calls, and the only way a unit comes into existence outside a
+ * savegame load.
  */
 Unit::Unit(
   const SUnitConstructionParams& params
@@ -395,8 +335,9 @@ Unit::Unit(
       ENTITYTYPE_Unit
     )
 {
-  // Engine addition (sim_UnitParts): the intel manager, motion and command queue go to the block behind this unit.
-  // Only those three allocations open it: the scripts this constructor runs make objects other entities own.
+  // Added in our engine implementation (sim_UnitParts): the intel manager, motion and command queue go to the
+  // block behind this unit. Only those three allocations open it: the scripts this constructor runs make objects
+  // other entities own.
 #if SCFA_ARCH_64BIT
   mPartNext = sim_UnitParts ? reinterpret_cast<char*>(this) + PartOffset() : nullptr;
   char* const partEnd = PartEnd();
@@ -478,23 +419,18 @@ Unit::Unit(
   NeedSyncGameData = true;
   CaptorCount = 0;
 
-  // 0x006A572F: `mov byte ptr [ebp+1C0h], 1` -- `ebp` is the Unit here (the two
-  // neighbouring stores are `NeedSyncGameData` at Unit+0x68E and `CaptorCount`
-  // at Unit+0x690, and the next one is `MaxHealth` at Unit+0x9C), so this is
-  // `Entity::mQueueRelinkBlocked` at Entity+0x1B8.
-  //
-  // It pins the unit in `Sim::mCoordEntities` for life. `Entity::Sync`
-  // (0x0067A114) unlinks the node it was reached through *unless* this flag is
-  // set, and `Sim::Sync` publishes exactly the entities on that run -- so a
-  // unit that is never unlinked is republished on every sync, whether or not
-  // anything relinked it. That is what makes a value which changes with no
-  // other side effect reach the client at all: `Unit::WorkProgress`
-  // (Unit+0x2AC) is written by `CBuildTaskHelper::UpdateWorkProgress` and by
-  // the `SetWorkProgress` Lua binding (0x006CCC85) as a bare `fstp`, with no
-  // dirty mark and no relink anywhere. Without this line a stationary builder
-  // published once and then froze: a factory's build bar never moved, and
-  // neither did the intel-recharge bar Lua drives the same way. Props,
-  // projectiles and blips keep the base default and stay change-driven.
+  // It pins the unit in `Sim::mCoordEntities` for life. `Entity::Sync` unlinks
+  // the node it was reached through *unless* this flag is set, and `Sim::Sync`
+  // publishes exactly the entities on that run -- so a unit that is never
+  // unlinked is republished on every sync, whether or not anything relinked it.
+  // That is what makes a value which changes with no other side effect reach
+  // the client at all: `Unit::WorkProgress` (Unit+0x2AC) is written by
+  // `CBuildTaskHelper::UpdateWorkProgress` and by the `SetWorkProgress` Lua
+  // binding as a bare `fstp`, with no dirty mark and no relink anywhere.
+  // Without this line a stationary builder published once and then froze: a
+  // factory's build bar never moved, and neither did the intel-recharge bar Lua
+  // drives the same way. Props, projectiles and blips keep the base default and
+  // stay change-driven.
   mQueueRelinkBlocked = 1u;
 
   // --- blueprint-derived health and attributes ---------------------------
@@ -516,8 +452,7 @@ Unit::Unit(
   RunScript("OnPreCreate");
 
   // --- intel manager -----------------------------------------------------
-  // The slot was nulled by the Entity base a moment ago, so the binary's
-  // release-the-previous-manager branch cannot be taken here.
+  // The slot was nulled by the Entity base a moment ago.
   SCFA_UNIT_PART(mIntelManager = new CIntel(&blueprint.Intel, sim, ArmyRef->GetReconDB()))
 
   // --- spawn transform ---------------------------------------------------
@@ -568,15 +503,13 @@ Unit::Unit(
       IUnit::CalcSpawnElevation(sim->mMapData, mVarDat.mLayerMask, spawnTransform, VarDat().mAttributes);
   }
 
-  // Word-for-word copy (0x006A5BF9..0x006A5C23 stores the transform straight
-  // into +0x150). Getting the quaternion one lane off rotates it and flips every
-  // spawned unit upside-down on the user side (its skinned mesh draws as an
-  // unlit black blob), which is what happened while +0x150 was spelled as a
+  // Word-for-word copy. Getting the quaternion one lane off rotates it and flips
+  // every spawned unit upside-down on the user side (its skinned mesh draws as
+  // an unlit black blob), which is what happened while +0x150 was spelled as a
   // `moho::Vector4f` naming (x,y,z,w) over the quaternion's (w,x,y,z) words.
   mPendingTransform = spawnTransform;
-  // Twice, as the binary does: the first call publishes the spawn pose into the
-  // current lane and the second copies it into the previous-frame lane, so the
-  // unit does not interpolate in from wherever that lane happened to point.
+  // Twice, so the unit does not interpolate in from wherever that lane happened
+  // to point.
   AdvanceCoords();
   AdvanceCoords();
 
@@ -662,9 +595,6 @@ Unit::Unit(
   // --- being-built vs finished -------------------------------------------
   CArmyStats* const armyStats = ArmyRef->GetArmyStats();
   const char* const layerName = LayerToString(mVarDat.mLayerMask);
-  // 0x006A6563..0x006A6584 / 0x006A67E5..0x006A6806: with no creator the
-  // binary passes a nil LuaObject built on this unit's Lua state (0x00908970),
-  // not the unit's own script object.
   const auto makeCreatorObject = [this](Unit* const creator) -> LuaPlus::LuaObject {
     if (creator != nullptr) {
       return creator->GetLuaObject();
@@ -682,8 +612,8 @@ Unit::Unit(
     if (armyStats != nullptr) {
       IncrementArmyBlueprintFloatStat(armyStats, "Units_BeingBuilt", &blueprint, 1.0f);
     }
-    // 0x006A67B3..0x006A6830: creator read from `params.mLinkSourceUnit`
-    // (+0x2C), fired through `RunScript_ObjStr` (0x006B07D0).
+    // Creator read from `params.mLinkSourceUnit` (+0x2C), fired through
+    // `RunScript_ObjStr`.
     RunScriptObjectString("OnStartBeingBuilt", makeCreatorObject(params.mLinkSourceUnit), layerName);
   } else {
     if (UnitMotion == nullptr) {
@@ -694,16 +624,16 @@ Unit::Unit(
         if (neighbour == nullptr) {
           continue;
         }
-        // 0x006A64A3..0x006A64C9: `RunScript_OnAdjacentTo` (0x006B0660) as
-        // this->(neighbour, this), then neighbour->(this, this) -- both
-        // arguments of the second call are this unit.
+        // `RunScript_OnAdjacentTo` as this->(neighbour, this), then
+        // neighbour->(this, this) -- both arguments of the second call are this
+        // unit.
         RunScriptOnAdjacentTo(neighbour, this);
         neighbour->RunScriptOnAdjacentTo(this, this);
       }
     }
 
-    // 0x006A6522..0x006A65AB: creator read from the `CreatorRef` weak link
-    // (+0x4B8), fired through `RunScript_ObjStr` (0x006B07D0).
+    // Creator read from the `CreatorRef` weak link (+0x4B8), fired through
+    // `RunScript_ObjStr`.
     RunScriptObjectString("OnStopBeingBuilt", makeCreatorObject(CreatorRef.GetObjectPtr()), layerName);
 
     if (blueprint.General.CapCost > 0.0f && armyStats != nullptr) {
@@ -729,13 +659,8 @@ Unit::Unit(
 }
 
 /**
- * Address: 0x006AD3C0 (FUN_006AD3C0,
- * ?MemberConstruct@Unit@Moho@@CAXAAVReadArchive@gpg@@HABVRRef@4@AAVSerConstructResult@4@@Z)
- *
- * What it does:
- * Reflection construct-callback. Reads the owning `Sim*` from the archive,
- * allocates and constructs a fresh `Unit` on it, then publishes it to the
- * `SerConstructResult` as unowned.
+ * Reflection construct-callback. Reads the owning `Sim*` from the archive, allocates and constructs a fresh `Unit` on
+ * it, then publishes it to the `SerConstructResult` as unowned.
  */
 void Unit::MemberConstruct(
   gpg::ReadArchive& archive,
@@ -751,16 +676,15 @@ void Unit::MemberConstruct(
 }
 
 /**
- * Address: 0x006A6BF0 (FUN_006A6BF0, ??1Unit@Moho@@UAE@XZ)
- *
- * What it does:
  * Releases unit-owned AI, command, guard, economy, occupancy, recon, and
  * weak-link runtime lanes before base/member teardown.
  */
 Unit::~Unit()
 {
 #if SCFA_ARCH_64BIT
-  CPartSlab::ForgetCursor(&mPartNext); // engine addition: a scope left open on this unit's block ends with it
+  CPartSlab::ForgetCursor(
+    &mPartNext
+  ); // Added in our engine implementation: a scope left open on this unit's block ends with it
   // sim_UnitFlagLists: the accumulator list keeps no pointer to a deleted unit (ids in the kill list are looked up).
   if (mInBeatAccumulated && SimulationRef != nullptr) {
     std::vector<Unit*>& listed = SimulationRef->mBeatAccumulated;
@@ -772,10 +696,9 @@ Unit::~Unit()
   }
 
   ClearUnitOwnedSidecars(*this);
-  // ArmorMultipliers (fa::map<fa::string,float>) tears itself down via
-  // its own destructor (member teardown, reverse declaration order) -- see
-  // legacy/containers/RbTree.h's ~rb_tree()/destroy_subtree, matching the
-  // binary's 0x006A5380 teardown shape this used to hand-model.
+  // ArmorMultipliers (fa::map<fa::string,float>) tears itself down via its own
+  // destructor (member teardown, reverse declaration order) -- see
+  // legacy/containers/RbTree.h's ~rb_tree()/destroy_subtree.
   ClearGuardFormation(this);
   DestroyUnitEconomyEvents(*this);
   ReleaseOccupyGround();
@@ -790,6 +713,6 @@ Unit::~Unit()
   ClearUnitWeakReferences(*this);
   DestroyUnitEconomyRequest(mConsumptionData);
   DestroyUnitExtraStorage(mExtraStorage);
-  // After the members and `~Entity` (0x006A7369), the `IUnit` base's
-  // `WeakObject` drops its weak references (0x006A736E).
+  // After the members and `~Entity`, the `IUnit` base's `WeakObject` drops its
+  // weak references.
 }

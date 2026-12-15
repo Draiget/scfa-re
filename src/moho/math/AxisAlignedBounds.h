@@ -7,31 +7,16 @@
 
 namespace moho
 {
-  /**
-   * Address: 0x004FE2D0 (FUN_004FE2D0, Wm3::AxisAlignedBox3f box constructor)
-   *
-   * What it does:
-   * The retail box constructor:
-   * fits all eight vertices, then rebuilds min/max from center and extents.
-   */
   [[nodiscard]] moho::math::AxisAlignedBox3f AxisAlignedBoundsFromBox(const moho::math::Box3f& box) noexcept;
 
   template <class T>
   [[nodiscard]] const T& Empty();
 
-  /**
-   * Address: 0x00472BB0 (FUN_00472BB0, Moho::Empty<Wm3::AxisAlignedBox3<float>>)
-   */
   template <>
   [[nodiscard]] const moho::math::AxisAlignedBox3f& Empty<moho::math::AxisAlignedBox3f>();
 
   /**
    * Ray slab-clip state used by spatial-shard ray queries.
-   *
-   * Layout matches the binary's hand-rolled ray state record consumed by
-   * `RayBoxSlabClip` (FUN_00473DF0): origin and direction packed as 3+3
-   * floats, followed by a `[tEnter, tExit]` interval that the slab clip
-   * narrows in place.
    */
   struct RaySlabState
   {
@@ -48,14 +33,8 @@ namespace moho
   SCFA_LAYOUT_ASSERT(sizeof(RaySlabState) == 0x20, "RaySlabState size must be 0x20");
 
   /**
-   * Address: 0x00473DF0 (FUN_00473DF0, sub_473DF0)
-   *
-   * What it does:
-   * Clips the `[tEnter, tExit]` interval in `state` against the AABB along
-   * each axis (slab method). For each axis where the direction component
-   * is non-degenerate, intersects the per-slab `[t0, t1]` with the running
-   * `[tEnter, tExit]` lane. Returns true when the interval is still
-   * non-empty (i.e. the ray clipped the box).
+   * Clips the `[tEnter, tExit]` interval in `state` against the AABB along each axis (slab method). For each axis where
+   * the direction component is non-degenerate.
    */
   [[nodiscard]] bool RayBoxSlabClip(RaySlabState& state, const moho::math::AxisAlignedBox3f& box) noexcept;
 } // namespace moho

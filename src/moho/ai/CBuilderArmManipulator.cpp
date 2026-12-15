@@ -42,16 +42,11 @@ namespace
   constexpr std::uint8_t kTrackingResultOutsideTolerance = 0x01;
   constexpr std::uint8_t kTrackingResultHeadingMotion = 0x02;
 
-  // Addresses 0x00637190/0x00617AF0/0x0064B360 (deserialize "ThunkA", three
-  // compiled addresses) and 0x00637300/0x006354C0/0x0064B4D0 (deserialize
-  // "ThunkB", three more) and 0x006371A0 (serialize "ThunkA") and
-  // 0x00637310/0x00617B40 (serialize "ThunkB") formerly modeled here are all
-  // dead: zero data_refs/call_edges for all nine, and no source-level caller
-  // anywhere in src/**. `CBuilderArmManipulatorSerializer::Deserialize`/
-  // `Serialize` (CBuilderArmManipulatorSerializer.cpp, wired via that
-  // class's ctor -- independently confirmed by the 2026-08-26
-  // ArchiveSerialization audit) already call `CBuilderArmManipulator::
-  // MemberDeserialize`/`MemberSerialize` directly.
+  // `CBuilderArmManipulatorSerializer::Deserialize`/ `Serialize`
+  // (CBuilderArmManipulatorSerializer.cpp, wired via that class's ctor --
+  // independently confirmed by the 2026-08-26 ArchiveSerialization audit)
+  // already call `CBuilderArmManipulator:: MemberDeserialize`/`MemberSerialize`
+  // directly.
 
   [[nodiscard]] moho::CAniPoseBone* ResolveWatchBone(
     moho::CBuilderArmManipulator* const manipulator,
@@ -62,8 +57,8 @@ namespace
       return nullptr;
     }
 
-    // 0x00635FE9..0x00635FEE: watch bones live in the pose being built this
-    // frame (`[actor+0]`, CAniActor::mPose).
+    // Watch bones live in the pose being built this frame (`[actor+0]`,
+    // CAniActor::mPose).
     moho::CAniActor* const actor = manipulator->mOwnerActor;
     return moho::ResolvePoseBone(
       actor != nullptr ? actor->mPose.get() : nullptr, manipulator->mWatchBones[watchSlot].mBoneIndex
@@ -71,9 +66,8 @@ namespace
   }
 
   /**
-   * The step `UpdateTrackingAxis` turns one tracked angle by this tick, limited by the arc and the
-   * slew (0x00636345..0x006363DA). Its own function so that
-   * `CBuilderArmManipulator::IsPoseJobQuiet` predicts the heading step with the same arithmetic.
+   * The step `UpdateTrackingAxis` turns one tracked angle by this tick, limited by the arc and the slew. Its own
+   * function so that `CBuilderArmManipulator::IsPoseJobQuiet` predicts the heading step with the same arithmetic.
    */
   [[nodiscard]] float ComputeTrackingStep(
     const float desiredAngle,
@@ -84,12 +78,10 @@ namespace
   )
   {
     float step = 0.0f;
-    // 0x00636345..0x00636353: `comiss halfArc, 3.1405928; jb` -- an unordered
-    // (NaN) arc takes the clamped branch as well.
     if (!(angleHalfArc >= kClampAngleLimit)) {
       float constrained = moho::NormalizeAngleSignedRadians(desiredAngle - angleCenter);
-      // 0x00636393..0x006363A4: two independent clamps, `arc > x ? x : arc`
-      // then `-arc > x ? -arc : x`, so an unordered (NaN) angle takes `arc`.
+      // Two independent clamps, `arc > x ? x : arc` then `-arc > x ? -arc : x`,
+      // so an unordered (NaN) angle takes `arc`.
       if (!(angleHalfArc > constrained)) {
         constrained = angleHalfArc;
       }
@@ -101,8 +93,8 @@ namespace
       step = moho::NormalizeAngleSignedRadians(desiredAngle - currentAngle);
     }
 
-    // 0x006363B8..0x006363DA: `_copysign(slew, step)` is stored back over the
-    // same local, so the heading-motion test reads the slew-limited step.
+    // `_copysign(slew, step)` is stored back over the same local, so the
+    // heading-motion test reads the slew-limited step.
     if (std::fabs(step) > maxSlew) {
       step = std::copysign(maxSlew, step);
     }
@@ -113,16 +105,8 @@ namespace
 namespace moho
 {
   /**
-   * Address: 0x00637510 (FUN_00637510)
-   *
-   * IDA signature:
-   * void __usercall Moho::CBuilderArmManipulator::MemberDeserialize(
-   *     Moho::CBuilderArmManipulator *object@<eax>, gpg::ReadArchive *archive@<esi>);
-   *
-   * What it does:
-   * Deserializes one `CBuilderArmManipulator` lane by loading
-   * `IAniManipulator` base state, goal weak-pointer lane, and all builder-arm
-   * tracking parameters.
+   * Deserializes one `CBuilderArmManipulator` lane by loading `IAniManipulator` base state, goal weak-pointer lane, and
+   * all builder-arm tracking parameters.
    */
   void CBuilderArmManipulator::MemberDeserialize(
     gpg::ReadArchive* const archive
@@ -150,13 +134,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00637640 (FUN_00637640)
-   *
-   * IDA signature:
-   * void __usercall Moho::CBuilderArmManipulator::MemberSerialize(
-   *     Moho::CBuilderArmManipulator *object@<edi>, gpg::WriteArchive *archive@<esi>);
-   *
-   * What it does:
    * Serializes one `CBuilderArmManipulator` lane by saving IAniManipulator
    * base state, goal weak-pointer lane, and all builder-arm tracking fields.
    */
@@ -186,9 +163,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00635BB0 (FUN_00635BB0, ??0CBuilderArmManipulator@Moho@@QAE@@Z)
-   *
-   * What it does:
    * Initializes one builder-arm manipulator lane with default heading/pitch
    * tracking parameters and cleared weak-target state.
    */
@@ -210,20 +184,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00635CA0 (FUN_00635CA0, ??0CBuilderArmManipulator@Moho@@QAE@PAVUnit@1@PAVSim@1@IHH@Z)
-   *
-   * IDA signature:
-   * Moho::CBuilderArmManipulator *__fastcall Moho::CBuilderArmManipulator::CBuilderArmManipulator(
-   *     Moho::Unit *unit, Moho::Sim *sim, Moho::CBuilderArmManipulator *this,
-   *     unsigned int boneA, int boneB, int boneMuzzle);
-   *
-   * What it does:
-   * Builds one builder-arm aim manipulator bound to `{unit, sim}`: constructs the
-   * `IAniManipulator` base on the unit's actor, head-inserts the intrusive weak
-   * goal-unit link, seeds arc/tracking defaults, materializes the Lua script
-   * object, registers the two watched bones, records the reference (muzzle) bone,
-   * seeds the heading center from the watched bone's local orientation, and clears
-   * the unit builder's on-target latch.
+   * Builds one builder-arm aim manipulator bound to `{unit, sim}`: constructs the `IAniManipulator` base on the unit's
+   * actor, head-inserts the intrusive weak goal-unit link, seeds arc/tracking defaults.
    */
   CBuilderArmManipulator::CBuilderArmManipulator(
     Unit* const unit,
@@ -245,8 +207,8 @@ namespace moho
     , mPitchMaxSlew(0.06108652427792549f)
     , mOnTarget(false)
   {
-    // Materialize the Lua script object through the builder-arm metatable factory
-    // (FUN_006371B0).
+    // Materialize the Lua script object through the builder-arm metatable
+    // factory.
     {
       LuaPlus::LuaObject scriptContext3{};
       LuaPlus::LuaObject scriptContext2{};
@@ -283,9 +245,6 @@ namespace moho
       const std::size_t boneCount = static_cast<std::size_t>(skel->mBones.end() - bonesBegin);
       if (boneA < boneCount) {
         const moho::math::Quaternionf& ori = bonesBegin[boneA].mBoneTransform.orient_;
-        // atan2(m02, m22) - the same heading extraction the disassembly of
-        // CRotateManipulator::MoveManipulator (0x00643860) spells out at
-        // 0x006438CD..0x00643925.
         mHeadingCenter =
           fa::atan2(((ori.w * ori.y) + (ori.x * ori.z)) * 2.0f, 1.0f - (((ori.x * ori.x) + (ori.y * ori.y)) * 2.0f));
       }
@@ -298,35 +257,14 @@ namespace moho
   }
 
   /**
-   * Address: 0x00635FA0 (FUN_00635FA0, ??1CBuilderArmManipulator@Moho@@UAE@XZ)
-   * Address: 0x00635C50 (FUN_00635C50, vtable-slot-2 scalar deleting
-   * destructor: the full compiler-emitted picture -- sets this object's own
-   * vtable and the `CScriptObject` sub-object vtable, unlinks the weak
-   * goal-target node from its intrusive owner chain (decompiled as a
-   * pointer-chasing loop over a mis-typed "vtable" field -- it is really the
-   * weak-link's `next` pointer, the same shape as `RWeakPtr`-style unlink
-   * elsewhere in this codebase), tail-calls `IAniManipulator::~IAniManipulator`,
-   * then conditionally frees the object)
-   *
-   * What it does:
    * Runs weak-target lane teardown and forwards destruction into
    * `IAniManipulator`.
    */
   CBuilderArmManipulator::~CBuilderArmManipulator() = default;
 
   /**
-   * Address: 0x00636490 (FUN_00636490, Moho::CBuilderArmManipulator::SetAimingArc)
-   *
-   * What it does:
-   * Stores heading/pitch aim-center, half-arc, and max-slew lanes from
-   * radians-domain Lua callback payload.
-   *
-   * Both centres are `NormalizeAngleSignedRadians` (0x0062FB50) inlined
-   * (0x006364A5..0x006364DD, 0x00636516..0x0063654A: `_CIfmod` by 2*pi, then
-   * the +-2*pi fix-up), the same body as `CAimManipulator::SetFiringArc`. The
-   * sums, differences and halvings run on the x87 stack, so they go through
-   * `fa::HalfSumX87` / `HalfAbsDifferenceX87`, and the centre reaches
-   * `_CIfmod` unrounded (`NormalizeAngleSignedRadiansX87`).
+   * Stores heading/pitch aim-center, half-arc, and max-slew lanes from radians-domain Lua callback payload. Both
+   * centres are `NormalizeAngleSignedRadians` inlined (then the +-2*pi fix-up).
    */
   void CBuilderArmManipulator::SetAimingArc(
     const float minHeading,
@@ -347,9 +285,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006366F0 (FUN_006366F0, sub_6366F0)
-   *
-   * What it does:
    * Builds normalized direction from configured reference bone position to
    * builder aim target.
    */
@@ -358,11 +293,9 @@ namespace moho
     const moho::math::Vector3f& targetPoint
   ) const
   {
-    // 0x006366F0..0x006366F7 reads the reference bone from `[actor+8]`,
-    // CAniActor::mPriorPose -- last frame's pose, retired by UpdateManipulators
-    // before the manipulators run. Reading the fresh `mPose` aimed the arm
-    // from where the unit is this tick, one tick ahead of the engine, and
-    // shifted when a builder first reports on-target (replay 26935800 beat 516).
+    // Reading the fresh `mPose` aimed the arm from where the unit is this tick,
+    // one tick ahead of the engine, and shifted when a builder first reports
+    // on-target (replay 26935800 beat 516).
     const CAniPoseBone* const referenceBone =
       moho::ResolvePoseBone(mOwnerActor != nullptr ? mOwnerActor->mPriorPose.get() : nullptr, mReferenceBoneIdx);
     if (referenceBone == nullptr) {
@@ -377,9 +310,8 @@ namespace moho
     const float deltaY = targetPoint.y - compositeTransform.pos_.y;
     const float deltaZ = targetPoint.z - compositeTransform.pos_.z;
 
-    // 0x00636756..0x0063677C sums the squared lanes z, x, y.
     const float length = std::sqrt(((deltaZ * deltaZ) + (deltaX * deltaX)) + (deltaY * deltaY));
-    // 0x0063679D `fcomip; jbe`: only an ordered positive length normalizes.
+    // `fcomip; jbe`: only an ordered positive length normalizes.
     if (!(length > 0.0f)) {
       outDirection->x = 0.0f;
       outDirection->y = 0.0f;
@@ -395,20 +327,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00636220 (FUN_00636220, sub_636220)
-   *
-   * What it does:
-   * Updates one heading/pitch tracking lane against one watched bone and
-   * returns tracking-state bits (`outside-tolerance`, `heading-moving`).
-   *
-   * Same quaternion-convention mismatch as `CAimManipulator::CheckTracking`
-   * (identical structure): ground truth (`FUN_00636220.c`) conjugates
-   * `orient_` keeping `.x` fixed and negating `.y/.z/.w`, and rotates via
-   * `Moho::MultQuadVec`, not `moho::math::MultiplyQuaternionVector`. The local
-   * pitch-basis quaternion's raw stack-offset construction (`FUN_00636220.asm`
-   * -- Hex-Rays falls back to unnamed stack slots here) resolves to
-   * `.x = cos(halfCenter)`, `.y = sin(halfCenter)`, `.z = 0`, `.w = 0` once
-   * traced by physical offset from its `lea`-established base address.
+   * Updates one heading/pitch tracking lane against one watched bone and returns tracking-state bits
+   * (`outside-tolerance`, `heading-moving`).
    */
   std::uint8_t CBuilderArmManipulator::UpdateTrackingAxis(
     const moho::math::Vector3f& targetDirection,
@@ -430,9 +350,8 @@ namespace moho
   }
 
   /**
-   * 0x00636229..0x00636452 of `UpdateTrackingAxis` (0x00636220) without its store of the angle (+0x88 or +0x8C):
-   * the angle it stores and the bits it returns. Its own function (engine refactor) so that `EvaluatePoseStep`
-   * predicts the step with the same instructions.
+   * Its own function (engine refactor) so that `EvaluatePoseStep` predicts the step with the same
+   * instructions.
    */
   CBuilderArmManipulator::STrackAxisStep CBuilderArmManipulator::NextTrackingAxisStep(
     const moho::math::Vector3f& targetDirection,
@@ -444,14 +363,12 @@ namespace moho
   ) const
   {
     // No null test on `watchBone` here: both call sites in `TrackAimDirection`
-    // skip the call for a missing bone (0x00636022, 0x006360EB).
+    // skip the call for a missing bone.
     moho::math::Vector3f transformedTarget = targetDirection;
     if ((trackingModeFlags & kTrackingModeWorldSpace) == 0u) {
       const VTransform& compositeTransform = watchBone->GetCompositeTransform();
       // Scalar-first conjugate: keep `.w`, negate `.x/.y/.z`. Every conjugate
-      // decoded in this binary copies lane 0 verbatim and negates lanes 1-3 -
-      // see `VTransform::Inverse` (0x0046FBF0) and the raw-lane helpers at
-      // 0x0062FBA0 and 0x006377B0.
+      // decoded in this binary copies lane 0 verbatim and negates lanes 1-3.
       moho::math::Quaternionf inverseOrientation{};
       inverseOrientation.w = compositeTransform.orient_.w;
       inverseOrientation.x = -compositeTransform.orient_.x;
@@ -467,9 +384,7 @@ namespace moho
       desiredAngle = fa::atan2(transformedTarget.x, transformedTarget.z);
     } else {
       const float halfCenter = angleCenter * kHalfScale;
-      // `(cos, sin, 0, 0)` in memory - a scalar-first rotation about X, the
-      // same pitch basis `CAimManipulator::CheckTracking` builds at
-      // 0x00630ADC..0x00630AF0.
+      // `(cos, sin, 0, 0)` in memory - a scalar-first rotation about X.
       moho::math::Quaternionf pitchBasis{};
       pitchBasis.w = fa::cos(halfCenter);
       pitchBasis.x = fa::sin(halfCenter);
@@ -479,18 +394,17 @@ namespace moho
       moho::math::Vector3f pitchSpaceTarget{};
       MultQuadVec(&pitchSpaceTarget, &transformedTarget, &pitchBasis);
       currentAngleLane = &mPitch;
-      // 0x0063632E calls `Moho::COORDS_Pitch(moho::math::Vector3<float> const&)` (0x0050B710):
-      // `acos(y/|v|) - pi/2`, the negated elevation. The local `atan2(y, hypot(x, z))`
-      // that stood here returned the opposite sign, mirroring the build arm's pitch.
+      // The local `atan2(y, hypot(x, z))` that stood here returned the opposite sign,
+      // mirroring the build arm's pitch.
       desiredAngle = angleCenter - moho::COORDS_Pitch(pitchSpaceTarget);
     }
 
     const float currentAngle = *currentAngleLane;
     const float step = ComputeTrackingStep(desiredAngle, currentAngle, angleCenter, angleHalfArc, maxSlew);
 
-    // 0x006363E5..0x00636427: `NormalizeAngleSignedRadians` inlined on the x87
-    // sum. That sum keeps the extended exponent, so it differs from this float
-    // sum only when |step + current| > FLT_MAX.
+    // `NormalizeAngleSignedRadians` inlined on the x87 sum. That sum keeps the
+    // extended exponent, so it differs from this float sum only when |step +
+    // current| > FLT_MAX.
     const float nextAngle = NormalizeAngleSignedRadians(step + currentAngle);
 
     std::uint8_t trackingResult = 0u;
@@ -499,7 +413,7 @@ namespace moho
         trackingResult |= kTrackingResultHeadingMotion;
       }
 
-      // 0x00636446..0x00636452: an out-of-line call on `subss next, desired`.
+      // An out-of-line call on `subss next, desired`.
       const float onTargetDelta = NormalizeAngleSignedRadians(nextAngle - desiredAngle);
       if (std::fabs(onTargetDelta) > kHeadingOnTargetTolerance) {
         trackingResult |= kTrackingResultOutsideTolerance;
@@ -510,9 +424,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00635FE0 (FUN_00635FE0, sub_635FE0)
-   *
-   * What it does:
    * Runs heading/pitch track steps, rotates watched bones, triggers
    * builder-tracking script callbacks, and returns on-target state.
    */
@@ -574,7 +485,8 @@ namespace moho
 
     const bool isTracking = (trackingResult & kTrackingResultHeadingMotion) != 0u;
     if (isTracking != mTrackingScriptActive && POSE_InJob()) {
-      // Engine addition (sim_ParallelPose): IsPoseJobQuiet queued this update as one without a script call.
+      // Added in our engine implementation (sim_ParallelPose): IsPoseJobQuiet queued this update as one
+      // without a script call.
       gpg::Die("sim_ParallelPose: builder arm would call Lua inside a pose job");
     }
     if (isTracking) {
@@ -594,17 +506,14 @@ namespace moho
   }
 
   /**
-   * Address: 0x00636590 (FUN_00636590, Moho::CBuilderArmManipulator::MoveManipulator)
-   *
-   * What it does:
    * Advances builder-arm tracking from builder aim target, updates on-target
    * state in `IAiBuilder`, and toggles task-event signaled state.
    */
   bool CBuilderArmManipulator::ManipulatorUpdate()
   {
     Unit* const unit = mGoalUnit.GetObjectPtr();
-    // Engine addition (sim_ParallelPose): inside a queued pose job, the inputs copied at queue time;
-    // a queued builder arm has no aim target (IsPoseJobQuiet).
+    // Added in our engine implementation (sim_ParallelPose): inside a queued pose job, the inputs
+    // copied at queue time; a queued builder arm has no aim target (IsPoseJobQuiet).
     const SPoseJobInputs* const jobInputs = POSE_JobInputsFor(unit);
     if (unit == nullptr || unit->AiBuilder == nullptr || (jobInputs != nullptr ? jobInputs->mDead : unit->IsDead())) {
       return false;
@@ -612,8 +521,8 @@ namespace moho
 
     const moho::math::Vector3f aimTarget =
       jobInputs != nullptr ? moho::math::Vector3f::ZERO : unit->AiBuilder->BuilderGetAimTarget();
-    // 0x00636616..0x00636626: a 12-byte memcmp against `Vector3<float>::ZERO`
-    // (0x00F3D21C) -- `moho::math::Vector3f::operator==` -- so a `-0` lane counts as a target.
+    // A 12-byte memcmp against `Vector3<float>::ZERO` (0x00F3D21C) --
+    // `moho::math::Vector3f::operator==` -- so a `-0` lane counts as a target.
     if (!(aimTarget == moho::math::Vector3f::ZERO)) {
       moho::math::Vector3f direction{};
       (void)ComputeDirectionToReferenceBone(&direction, aimTarget);
@@ -635,16 +544,7 @@ namespace moho
     return true;
   }
 
-  /**
-   * Engine addition (sim_ParallelPose), not in the binary.
-   *
-   * Follows `ManipulatorUpdate`'s branches on the sim thread before the unit's pose update is
-   * queued. Quiet means the arm has no aim target (with one, the turn depends on this unit's pose)
-   * and `TrackAimDirection` will not call OnStartBuilderTracking or OnStopBuilderTracking. Without
-   * an aim target the arm turns toward the forward direction in world space with a quarter of its
-   * slew, where the heading step needs no pose: `ComputeTrackingStep`, as `UpdateTrackingAxis`
-   * computes it.
-   */
+  /** Follows `ManipulatorUpdate`'s branches on the sim thread before the unit's pose update is queued. */
   bool CBuilderArmManipulator::IsPoseJobQuiet(
     const Unit& owner
   ) const
@@ -672,20 +572,8 @@ namespace moho
   }
 
   /**
-   * Engine addition (sim_PoseSteadySkip), not in the binary.
-   *
-   * Follows `ManipulatorUpdate`'s branches (0x00636590) without writing anything. Without a unit, its builder,
-   * or with the unit dead, the update returns before any write (0x006365A6..0x006365ED). With an aim target
-   * (0x00636626) the turn depends on the prior pose's reference bone and on the target: `kPoseWriteUnknown`.
-   * Without one it runs `TrackAimDirection` (0x00635FE0) toward world forward with a quarter of the slew
-   * (0x00636628..0x0063664E): the heading step and then the pitch step (`UpdateTrackingAxis`, 0x00636220, which in
-   * world space reads no bone, 0x00636229..0x00636232), each storing its angle and turning its watch bone by it,
-   * and OnStart/OnStopBuilderTracking when the heading's motion bit differs from mTrackingScriptActive; then the
-   * builder's on-target flag is cleared (0x00636671) and mTriggered is cleared (0x00636673).
-   *
-   * `outSteady`: both angles would be stored as they are, the motion bit equals mTrackingScriptActive (no script
-   * call), and the on-target flag and mTriggered are already clear. The bone writes come from the angles, which
-   * only the update, the constructors, the loader and SetHeadingPitch (which forgets them) write.
+   * Follows `ManipulatorUpdate`'s branches without writing anything. Without a unit, its builder, or with the unit
+   * dead, the update returns before any write.
    */
   std::uint8_t CBuilderArmManipulator::EvaluatePoseStep(
     bool& outSteady
@@ -748,8 +636,8 @@ namespace moho
   }
 
   /**
-   * Engine addition (sim_PoseKindFast): the branches of `EvaluatePoseStep` that decide its result, without the
-   * tracking steps that only decide `outSteady`.
+   * Added in our engine implementation (sim_PoseKindFast): the branches of `EvaluatePoseStep` that decide its
+   * result, without the tracking steps that only decide `outSteady`.
    */
   std::uint8_t CBuilderArmManipulator::PoseWriteKind() const
   {
@@ -779,22 +667,11 @@ namespace moho
 
 namespace moho
 {
-  /**
-   * `gpg::SerSaveLoadHelper<CBuilderArmManipulator>`, vtable 0x00E217C4.
-   *
-   * Address: 0x00BD25B0 (FUN_00BD25B0 -- constructs the global and registers its destructor.)
-   * Address: 0x00BFAAC0 (FUN_00BFAAC0 -- the global's destructor.)
-   * Address: 0x00635B20 (FUN_00635B20 -- an unreferenced out-of-line copy of the constructor.)
-   * Address: 0x00636F80 (FUN_00636F80 -- `Init`.)
-   * Address: 0x00635AF0 (FUN_00635AF0 -- `Deserialize`, a forward to `MemberDeserialize`.)
-   * Address: 0x00635B00 (FUN_00635B00 -- `Serialize`, a forward to `MemberSerialize`.)
-   */
   struct CBuilderArmManipulatorSerializer : gpg::SerSaveLoadHelper<CBuilderArmManipulator>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010B24BC -- process-global `CBuilderArmManipulatorSerializer` singleton.
   moho::CBuilderArmManipulatorSerializer gCBuilderArmManipulatorSerializer;
 } // namespace

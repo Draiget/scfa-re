@@ -13,9 +13,6 @@ using namespace moho;
 
 namespace
 {
-  /**
-   * Address: 0x00C07990 (FUN_00C07990, atexit destructor of the CUIWorldViewTypeInfo object)
-   */
   [[nodiscard]] CUIWorldViewTypeInfo& AcquireCUIWorldViewTypeInfo()
   {
     static CUIWorldViewTypeInfo sInstance;
@@ -32,13 +29,8 @@ namespace
   CUIWorldViewTypeInfoBootstrap gCUIWorldViewTypeInfoBootstrap;
 
   /**
-   * Address: 0x00873950 (FUN_00873950, Moho::CUIWorldViewTypeInfo::AddBase_CMauiControl)
-   *
-   * What it does:
-   * Declares CMauiControl as CUIWorldView's reflected base at offset 0,
-   * resolving it through the cached `CMauiControl::sType` slot exactly as the
-   * binary does. The lineage is what lets `REF_UpcastPtr` walk a control
-   * reference down to this class.
+   * Declares CMauiControl as CUIWorldView's reflected base at offset 0. The lineage is what lets `REF_UpcastPtr` walk a
+   * control reference down to this class.
    */
   void AddCMauiControlBase(
     gpg::RType& typeInfo
@@ -49,12 +41,8 @@ namespace
 } // namespace
 
 /**
- * Address: 0x0086DCA0 (FUN_0086DCA0, sub_86DCA0)
- *
- * What it does:
- * Runs the `gpg::RType` base constructor over the static descriptor storage,
- * installs the `CUIWorldViewTypeInfo` vtable, and pre-registers the descriptor
- * against `CUIWorldView`'s RTTI type descriptor.
+ * Runs the `gpg::RType` base constructor over the static descriptor storage, installs the `CUIWorldViewTypeInfo`
+ * vtable, and pre-registers the descriptor against `CUIWorldView`'s RTTI type descriptor.
  */
 CUIWorldViewTypeInfo::CUIWorldViewTypeInfo()
   : gpg::RType()
@@ -62,26 +50,16 @@ CUIWorldViewTypeInfo::CUIWorldViewTypeInfo()
   gpg::PreRegisterRType(typeid(CUIWorldView), this);
 }
 
-/**
- * Address: 0x0086DD40 (FUN_0086DD40, Moho::CUIWorldViewTypeInfo::dtr)
- */
 CUIWorldViewTypeInfo::~CUIWorldViewTypeInfo() = default;
 
-/**
- * Address: 0x0086DD30 (FUN_0086DD30, Moho::CUIWorldViewTypeInfo::GetName)
- */
 const char* CUIWorldViewTypeInfo::GetName() const
 {
   return "CUIWorldView";
 }
 
 /**
- * Address: 0x0086DD00 (FUN_0086DD00, Moho::CUIWorldViewTypeInfo::Init)
- *
- * What it does:
- * Sets the reflected size to 0x2A8 - the size the binary hands to
- * `operator new` at the `CUIWorldView:__init` site - declares the CMauiControl
- * base, then runs the base initialiser and finishes the descriptor.
+ * Sets the reflected size to 0x2A8 - declares the CMauiControl base, then runs
+ * the base initialiser and finishes the descriptor.
  */
 void CUIWorldViewTypeInfo::Init()
 {
@@ -93,9 +71,6 @@ void CUIWorldViewTypeInfo::Init()
 }
 
 /**
- * Address: 0x00BE6920 (FUN_00BE6920, sub_BE6920)
- *
- * What it does:
  * Constructs the static `CUIWorldView` type-info object.
  */
 void moho::register_CUIWorldViewTypeInfoStartup()

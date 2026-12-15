@@ -7,14 +7,11 @@ namespace gpg::gal
 {
   namespace
   {
-    constexpr std::uint32_t kFloat16VertexStrideTableDefault[2] = {0x2CU, 0x44U}; // Address: 0x00F3275C
-    constexpr std::uint32_t kFloat16VertexStrideTableCompact[2] = {0x2CU, 0x08U}; // Address: 0x00F32764
+    constexpr std::uint32_t kFloat16VertexStrideTableDefault[2] = {0x2CU, 0x44U};
+    constexpr std::uint32_t kFloat16VertexStrideTableCompact[2] = {0x2CU, 0x08U};
   } // namespace
 
   /**
-   * Address: 0x00945080 (FUN_00945080)
-   *
-   * What it does:
    * Packs two input float lanes into two float16 lanes.
    */
   static void PackFloat2ToHalf2(
@@ -27,9 +24,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x009450E0 (FUN_009450E0)
-   *
-   * What it does:
    * Packs three input float lanes into three float16 lanes.
    */
   static void PackFloat3ToHalf3(
@@ -43,26 +37,16 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00945380 (FUN_00945380, ??0Float16HardwareVertexFormatterD3D9@gal@gpg@@QAE@@Z)
-   *
-   * What it does:
    * Initializes one D3D9 float16 hardware-vertex formatter wrapper.
    */
   Float16HardwareVertexFormatterD3D9::Float16HardwareVertexFormatterD3D9() = default;
 
   /**
-   * Address: 0x00945390 (FUN_00945390)
-   * Address: 0x00945620 (FUN_00945620, slot 0: the scalar deleting destructor)
-   *
-   * What it does:
    * Nothing of its own; reinstalls the base `MeshFormatter` vtable.
    */
   Float16HardwareVertexFormatterD3D9::~Float16HardwareVertexFormatterD3D9() = default;
 
   /**
-   * Address: 0x009453A0 (FUN_009453A0)
-   *
-   * What it does:
    * Needs both switches: instancing first, then float16.
    */
   bool Float16HardwareVertexFormatterD3D9::AllowMeshInstancing()
@@ -71,9 +55,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00945640 (FUN_00945640)
-   *
-   * What it does:
    * Creates vertex format 15 on the active device, or 16 (the one with the
    * second per-vertex position stream) when `layoutVariant` is set.
    */
@@ -85,9 +66,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x009453C0 (FUN_009453C0)
-   *
-   * What it does:
    * Returns float16 packed stride from runtime stride lookup tables.
    */
   std::uint32_t Float16HardwareVertexFormatterD3D9::GetVertexStride(
@@ -100,14 +78,8 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x009453F0 (FUN_009453F0)
-   *
-   * What it does:
-   * Packs one mesh vertex into vertex format 15/16 with half-precision
-   * scalars. Stream class 0 gets the geometry record; with `writeVariant`
-   * set, stream class 1 is format 16 second per-vertex position stream and
-   * gets `position1` as three halves; any other stream class gets the
-   * instance record.
+   * Packs one mesh vertex into vertex format 15/16 with half-precision scalars. Stream class 0 gets the geometry
+   * record; with `writeVariant` set.
    */
   void Float16HardwareVertexFormatterD3D9::WriteFormattedVertex(
     const std::int32_t streamClass,

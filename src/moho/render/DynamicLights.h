@@ -2,11 +2,12 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// FAF addition, not in the shipped binary.
+// Added in our engine implementation.
 //
-// Engine addition (`ren_DynamicLights`): light from explosions, muzzle flashes, engines, projectiles and beams on
-// the ground and the units around them. Forged Alliance's effects glow but light nothing; their particles carry no
-// light data, so the lights are gathered from what reaches the renderer each beat (CWorldParticles::AddParticles):
+// Added in our engine implementation (`ren_DynamicLights`): light from explosions, muzzle flashes, engines,
+// projectiles and beams on the ground and the units around them. Forged Alliance's effects glow but light nothing;
+// their particles carry no light data, so the lights are gathered from what reaches the renderer each beat
+// (CWorldParticles::AddParticles):
 //  - particles drawn additively, and the "TLight" particles the game's scripts create as lights;
 //  - the newest end of each additive trail (projectile glows, engine trails);
 //  (both in their ramp texture's colour, read once per texture)
@@ -124,8 +125,7 @@ namespace moho
 
   /**
    * Whether the player sees the place of a light (#514): a light out of sight must not glow in the fog or on the
-   * ground, as it would show a fight the fog of war hides. The rule of CWldTerrainRes's synced terrain: the focus
-   * army's vision or water vision, or an ally's; everything is seen without a focus army or with the fog of war off.
+   * ground, as it would show a fight the fog of war hides.
    */
   [[nodiscard]] bool LightPlaceVisible(const UserArmy* focusArmy, const float position[3]);
 } // namespace moho

@@ -7,15 +7,8 @@
 namespace moho
 {
   /**
-   * Recovered queue-status event domain consumed by command-dispatch listeners.
+   * queue-status event domain consumed by command-dispatch listeners.
    *
-   * Evidence:
-   * - IAiCommandDispatchImpl::OnEvent signature:
-   *   `void OnEvent(enum Moho::EUnitCommandQueueStatus)` (0x00599030).
-   * - TypeInfo lexical name:
-   *   `EUnitCommandQueueStatus` (FUN_006EDA50).
-   *
-   * Event values are recovered from queue mutator callsites:
    * - `0`: command inserted
    * - `1`: queue changed
    * - `2`: queue cleared

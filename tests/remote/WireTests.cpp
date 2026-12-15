@@ -1,10 +1,10 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// Engine addition, server mode: tests for the server-mode wire format (src/remote/wire):
-// bit stream, quantisation, content ordinals, the version handshake, and view frames.
-// The frame tests are the property WPR.38 asks for: decode(encode(f, b), b) == f over
-// random frame sequences and baselines, plus a decoder fed truncated, corrupted and hostile
-// input, which must refuse it without crashing or allocating without bound.
+// Added in our engine implementation, server mode: tests for the server-mode wire format
+// (src/remote/wire): bit stream, quantisation, content ordinals, the version handshake, and view
+// frames. The frame tests are the property WPR.38 asks for: decode(encode(f, b), b) == f over
+// random frame sequences and baselines, plus a decoder fed truncated, corrupted and hostile input,
+// which must refuse it without crashing or allocating without bound.
 //
 // Build: cmake --build --preset clang-x64-release-server --target scfa_remote_tests
 // Run:   build\clang-x64-release-server\tests\remote\scfa_remote_tests.exe   (exit code = failures)
@@ -3060,7 +3060,6 @@ namespace
 
   // Acknowledgements that arrive beats late, as over any real link: until the first one comes back the server sends
   // whole frames, then encodes against the oldest of them the client acknowledged. The client must still hold it.
-  // A whole frame whose id restarts (plan WP13.6: a player moved to another view) still replaces what was held.
   void TestFrameWindowLateAcks()
   {
     using scfa::remote::CClientFrameWindow;

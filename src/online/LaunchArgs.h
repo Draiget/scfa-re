@@ -2,10 +2,10 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// Engine addition (in-game launcher plan, WP4): a FAF match's switches, as the official client and the Rust client
-// put them on the game's command line, for moho::CFG_SetLaunchArgs. The rules are FAForeverRustClient's
-// (crates/faf-app/src/services/launcher.rs launch_arguments, infra/game.rs build_arguments), which mirror the Java
-// client's LaunchCommandBuilder and the Python client's handle_game_launch.
+// Added in our engine implementation (in-game launcher plan, WP4): a FAF match's switches, as the official client
+// and the Rust client put them on the game's command line, for moho::CFG_SetLaunchArgs. The rules are
+// FAForeverRustClient's (crates/faf-app/src/services/launcher.rs launch_arguments, infra/game.rs build_arguments),
+// which mirror the Java client's LaunchCommandBuilder and the Python client's handle_game_launch.
 
 #include <cstdint>
 #include <map>

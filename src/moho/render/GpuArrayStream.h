@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// Engine addition, not in the shipped binary.
+// Added in our engine implementation.
 //
 // A GPU structured buffer that mirrors one CPU array between frames. Each
 // `Update` compares the new contents with what the buffer already holds, in

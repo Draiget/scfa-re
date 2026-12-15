@@ -17,10 +17,7 @@ namespace gpg::gal
 {
   namespace
   {
-    // One of each formatter. The binary constructs them at startup in this
-    // order (dynamic initializers 0x00BE9B00, 0x00BE9B20, 0x00BE9B40,
-    // 0x00BE9B60) and destroys them at exit (0x00C09610..0x00C09640); they
-    // sit at 0x00F8E298, 0x00F8E294, 0x00F8E290 and 0x00F8E28C.
+    // One of each formatter.
 #if SCFA_PLATFORM_WINDOWS
     HardwareVertexFormatterD3D9 sHardwareVertexFormatterD3D9;
     Float16HardwareVertexFormatterD3D9 sFloat16HardwareVertexFormatterD3D9;
@@ -47,11 +44,8 @@ namespace gpg::gal
     MeshFormatter* sCurHardwareVertexFormatter = nullptr;
 
     /**
-     * The body both API branches of `GetHardwareVertexFormatter` share: keep
-     * the chosen formatter, or walk `candidates` storing each one as the
-     * current formatter until one allows instancing. When none does the
-     * walk ends on the table's null terminator, which is what is returned
-     * (and kept, so the next call walks again).
+     * The body both API branches of `GetHardwareVertexFormatter` share: keep the chosen formatter, or walk `candidates`
+     * storing each one as the current formatter until one allows instancing.
      */
     [[nodiscard]] MeshFormatter* ChooseHardwareVertexFormatter(
       MeshFormatter* const* candidates
@@ -72,9 +66,6 @@ namespace gpg::gal
   } // namespace
 
   /**
-   * Address: 0x008E7540 (FUN_008E7540)
-   *
-   * What it does:
    * Clears the chosen formatter.
    */
   void ResetHardwareVertexFormatter()
@@ -83,9 +74,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008E7550 (FUN_008E7550)
-   *
-   * What it does:
    * Switches on the active device's API before looking at the chosen
    * formatter, so an unknown API throws even after a formatter was chosen.
    */
@@ -97,10 +85,12 @@ namespace gpg::gal
       return ChooseHardwareVertexFormatter(sHardwareVertexFormattersD3D9);
 #endif
     case DeviceApi::Direct3D10:
-    // FAF addition: Direct3D 11 builds the same vertex formats 14/15 as
-    // D3D10 (the formatters only ask the active device for them).
+    // Added in our engine implementation: Direct3D 11 builds the same vertex
+    // formats 14/15 as D3D10 (the formatters only ask the active device for
+    // them).
     case DeviceApi::Direct3D11:
-    // FAF addition: Direct3D 12 and Vulkan too (the same D3D10-dialect formats).
+    // Added in our engine implementation: Direct3D 12 and Vulkan too (the same
+    // D3D10-dialect formats).
     case DeviceApi::Direct3D12:
     case DeviceApi::Vulkan:
       return ChooseHardwareVertexFormatter(sHardwareVertexFormattersD3D10);

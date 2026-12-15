@@ -164,9 +164,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x00582080 (FUN_00582080, gpg::RRef_int pack lane)
-   *
-   * What it does:
    * Builds one temporary `RRef_int` and copies its `(mObj,mType)` pair into
    * caller-owned output storage.
    */
@@ -183,9 +180,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x00582050 (FUN_00582050, gpg::RRef_bool pack lane)
-   *
-   * What it does:
    * Builds one temporary `RRef_bool` and copies its `(mObj,mType)` pair into
    * caller-owned output storage.
    */
@@ -202,9 +196,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x00402D30 (FUN_00402D30, sub_402D30)
-   *
-   * What it does:
    * Thin wrapper that materializes a temporary `RRef_uint` and copies lanes out.
    */
   gpg::RRef* AssignUIntRef(
@@ -220,9 +211,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x008E1B70 (FUN_008E1B70)
-   *
-   * What it does:
    * Thin wrapper that materializes a temporary `RRef_ulong` and copies lanes
    * into caller-provided output storage.
    */
@@ -239,9 +227,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x0084A140 (FUN_0084A140, sub_84A140)
-   *
-   * What it does:
    * Thin wrapper that materializes a temporary `RRef_ESTITargetType` and copies
    * lanes out.
    */
@@ -258,9 +243,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x00704040 (FUN_00704040, sub_704040)
-   *
-   * What it does:
    * Thin wrapper that materializes a temporary `RRef_ESquadClass` and copies
    * lanes out.
    */
@@ -277,9 +259,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x0078A9D0 (FUN_0078A9D0, sub_78A9D0)
-   *
-   * What it does:
    * Thin wrapper that materializes a temporary `RRef_EMauiScrollAxis` and
    * copies lanes out.
    */
@@ -296,9 +275,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x00795DD0 (FUN_00795DD0, sub_795DD0)
-   *
-   * What it does:
    * Thin wrapper that materializes a temporary `RRef_EMauiEventType` and
    * copies lanes out.
    */
@@ -315,9 +291,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x00830D40 (FUN_00830D40, sub_830D40)
-   *
-   * What it does:
    * Primary wrapper that materializes a temporary `RRef_EUnitCommandType` and
    * copies lanes out.
    */
@@ -334,9 +307,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x0084A170 (FUN_0084A170, sub_84A170)
-   *
-   * What it does:
    * Secondary wrapper that materializes a temporary `RRef_EUnitCommandType` and
    * copies lanes out.
    */
@@ -353,9 +323,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x006B0C20 (FUN_006B0C20)
-   *
-   * What it does:
    * Materializes one temporary `RRef_EUnitState` and copies `(mObj,mType)` into
    * caller-owned output storage.
    */
@@ -372,9 +339,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x008BEC10 (FUN_008BEC10)
-   *
-   * What it does:
    * Thin wrapper that materializes a temporary `RRef_EFireState` and copies
    * lanes out.
    */
@@ -391,10 +355,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x0084A380 (FUN_0084A380)
-   * Address: 0x008CD130 (FUN_008CD130)
-   *
-   * What it does:
    * Thin wrapper that materializes a temporary `RRef_ESpecialFileType` and
    * copies lanes out.
    */
@@ -411,9 +371,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x0085F840 (FUN_0085F840, sub_85F840)
-   *
-   * What it does:
    * Thin wrapper that materializes a temporary `RRef_EGenericIconType` and
    * copies lanes out.
    */
@@ -430,9 +387,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x0063A2B0 (FUN_0063A2B0, gpg::RRef_CFootPlantManipulator)
-   *
-   * What it does:
    * Builds a reflection reference for `moho::CFootPlantManipulator` using the
    * manipulator runtime type cache and base-offset normalization.
    */
@@ -452,9 +406,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x0063A230 (FUN_0063A230)
-   *
-   * What it does:
    * Wrapper lane that materializes one temporary `RRef_CFootPlantManipulator`
    * and copies object/type fields into the destination reference record.
    */
@@ -475,9 +426,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x00649C00 (FUN_00649C00, gpg::RRef_CStorageManipulator)
-   *
-   * What it does:
    * Builds a reflection reference for `moho::CStorageManipulator` using the
    * manipulator runtime type cache and base-offset normalization.
    */
@@ -497,9 +445,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x0064B530 (FUN_0064B530, gpg::RRef_CThrustManipulator)
-   *
-   * What it does:
    * Builds a reflection reference for `moho::CThrustManipulator` using the
    * manipulator runtime type cache and base-offset normalization.
    */
@@ -519,9 +464,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x005DF0C0 (FUN_005DF0C0)
-   *
-   * What it does:
    * Packs one `RRef_CAcquireTargetTask_P` result into caller-owned output
    * storage.
    */
@@ -542,9 +484,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x0066C480 (FUN_0066C480, gpg::RRef_CEffectManagerImpl)
-   *
-   * What it does:
    * Builds a reflection reference for `moho::CEffectManagerImpl` using named
    * declared type lookup, runtime RTTI cache, and base-offset normalization.
    */
@@ -564,9 +503,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x0066C2A0 (FUN_0066C2A0, gpg::RRef_CEffectManagerImpl pack lane)
-   *
-   * What it does:
    * Builds one temporary `RRef_CEffectManagerImpl` and copies its
    * `(mObj,mType)` pair into caller-owned output storage.
    */
@@ -583,9 +519,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x0066D0B0 (FUN_0066D0B0, gpg::RRef_IEffect pack lane)
-   *
-   * What it does:
    * Builds one temporary `RRef_IEffect` and copies its `(mObj,mType)` pair into
    * caller-owned output storage.
    */
@@ -602,9 +535,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x00658750 (FUN_00658750, gpg::RRef_CEfxBeam pack lane)
-   *
-   * What it does:
    * Builds one temporary `RRef_CEfxBeam` and copies its `(mObj,mType)` pair
    * into caller-owned output storage.
    */
@@ -621,9 +551,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x0065A7E0 (FUN_0065A7E0, gpg::RRef_CountedPtr_CParticleTexture pack lane)
-   *
-   * What it does:
    * Builds one temporary `RRef_CountedPtr_CParticleTexture` and copies its
    * `(mObj,mType)` pair into caller-owned output storage.
    */
@@ -640,9 +567,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x0065FA20 (FUN_0065FA20, gpg::RRef_SEfxCurve pack lane)
-   *
-   * What it does:
    * Builds one temporary `RRef_SEfxCurve` and copies its `(mObj,mType)` pair
    * into caller-owned output storage.
    */
@@ -659,9 +583,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x0065FF20 (FUN_0065FF20, gpg::RRef_CEfxEmitter)
-   *
-   * What it does:
    * Builds a reflection reference for `moho::CEfxEmitter` using named declared
    * type lookup, runtime RTTI cache, and base-offset normalization.
    */
@@ -676,10 +597,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x0065FB30 (FUN_0065FB30, gpg::RRef_CEfxEmitter pack lane)
-   * Address: 0x00608000 (FUN_00608000)
-   *
-   * What it does:
    * Builds one temporary `RRef_CEfxEmitter` and copies its `(mObj,mType)` pair
    * into caller-owned output storage.
    */
@@ -696,9 +613,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x00672560 (FUN_00672560, gpg::RRef_CEfxTrailEmitter)
-   *
-   * What it does:
    * Builds a reflection reference for `moho::CEfxTrailEmitter` using named
    * declared type lookup, runtime RTTI cache, and base-offset normalization.
    */
@@ -713,9 +627,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x00672510 (FUN_00672510, gpg::RRef_CEfxTrailEmitter pack lane)
-   *
-   * What it does:
    * Builds one temporary `RRef_CEfxTrailEmitter` and copies its `(mObj,mType)`
    * pair into caller-owned output storage.
    */
@@ -732,9 +643,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x0066D0E0 (FUN_0066D0E0, gpg::RRef_IEffect_P pack lane)
-   *
-   * What it does:
    * Builds one temporary `RRef_IEffect_P` and copies its `(mObj,mType)` pair
    * into caller-owned output storage.
    */
@@ -751,9 +659,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x006755A0 (FUN_006755A0, helper lane)
-   *
-   * What it does:
    * Materializes a temporary `RRef_CollisionBeamEntity` and copies the resulting
    * object/type lanes into the destination reference.
    */
@@ -774,9 +679,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x006FAE00 (FUN_006FAE00)
-   *
-   * What it does:
    * Packs one temporary `RRef_Prop` and copies `(mObj,mType)` into caller-owned
    * output storage.
    */
@@ -793,9 +695,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x0067F700 (FUN_0067F700, gpg::RRef_Entity_P pack lane)
-   *
-   * What it does:
    * Builds one temporary `RRef_Entity_P` and copies its `(mObj,mType)` pair
    * into caller-owned output storage.
    */
@@ -812,9 +711,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x006B1320 (FUN_006B1320)
-   *
-   * What it does:
    * Materializes one temporary `RRef_WeakPtr_Entity` and copies `(mObj,mType)`
    * into caller-owned output storage.
    */
@@ -831,9 +727,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x00688D30 (FUN_00688D30, sub_688D30)
-   *
-   * What it does:
    * Thin wrapper that materializes a temporary `RRef_EntityDB` and copies lanes
    * out.
    */
@@ -850,9 +743,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x00698D60 (FUN_00698D60, gpg::RRef_SPhysConstants pack lane A)
-   *
-   * What it does:
    * Builds one temporary `RRef_SPhysConstants` and copies its `(mObj,mType)`
    * pair into caller-owned output storage.
    */
@@ -869,9 +759,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x0069A0A0 (FUN_0069A0A0, gpg::RRef_SPhysConstants pack lane B)
-   *
-   * What it does:
    * Secondary pack lane that builds one temporary `RRef_SPhysConstants` and
    * copies its `(mObj,mType)` pair into caller-owned output storage.
    */
@@ -888,9 +775,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x00698850 (FUN_00698850, sub_698850)
-   *
-   * What it does:
    * Thin wrapper that materializes a temporary `RRef_SPhysBody` and copies lanes
    * out.
    */
@@ -907,9 +791,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x006B1040 (FUN_006B1040)
-   *
-   * What it does:
    * Materializes one temporary `RRef_Unit` and copies `(mObj,mType)` into
    * caller-owned output storage.
    */
@@ -926,9 +807,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x00541A90 (FUN_00541A90, gpg::RRef_IUnit pack lane)
-   *
-   * What it does:
    * Builds one temporary `RRef_IUnit` and copies its `(mObj,mType)` pair into
    * caller-owned output storage.
    */
@@ -945,9 +823,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x00571030 (FUN_00571030)
-   *
-   * What it does:
    * Builds one temporary `RRef_WeakPtr_IUnit` and copies its `(mObj,mType)`
    * pair into caller-owned output storage.
    */
@@ -964,9 +839,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x00768C70 (FUN_00768C70)
-   *
-   * What it does:
    * Builds one temporary `RRef_PathQueue` and copies its `(mObj,mType)` pair
    * into caller-owned output storage.
    */
@@ -987,9 +859,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x0050E270 (FUN_0050E270, gpg::RRef_RBlueprint pack lane)
-   *
-   * What it does:
    * Builds one temporary `RRef_RBlueprint` and copies its `(mObj,mType)` pair
    * into caller-provided storage.
    */
@@ -1006,9 +875,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x00537850 (FUN_00537850)
-   *
-   * What it does:
    * Thin adapter lane that forwards `{out,value}` into `RRef_RRuleGameRules`.
    */
   gpg::RRef* AssignRRuleGameRulesRef(
@@ -1021,9 +887,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x00533210 (FUN_00533210)
-   *
-   * What it does:
    * Materializes one temporary `RRef_SRuleFootprintsBlueprint` and copies
    * object/type lanes into `out`.
    */
@@ -1040,10 +903,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x00548950 (FUN_00548950, gpg::RRef_ResourceDeposit pack lane)
-   * Address: 0x005FD5D0 (FUN_005FD5D0)
-   *
-   * What it does:
    * Builds one temporary `RRef_ResourceDeposit` and copies its `(mObj,mType)`
    * pair into caller-provided storage.
    */
@@ -1060,9 +919,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x005110D0 (FUN_005110D0, gpg::RRef_REmitterBlueprint pack lane)
-   *
-   * What it does:
    * Builds one temporary `RRef_REmitterBlueprint` and copies its `(mObj,mType)`
    * pair into caller-provided storage.
    */
@@ -1079,9 +935,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x00511170 (FUN_00511170, gpg::RRef_RBeamBlueprint pack lane)
-   *
-   * What it does:
    * Builds one temporary `RRef_RBeamBlueprint` and copies its `(mObj,mType)`
    * pair into caller-provided storage.
    */
@@ -1098,9 +951,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x00511120 (FUN_00511120, gpg::RRef_RTrailBlueprint pack lane)
-   *
-   * What it does:
    * Builds one temporary `RRef_RTrailBlueprint` and copies its `(mObj,mType)`
    * pair into caller-provided storage.
    */
@@ -1117,10 +967,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x00536B70 (FUN_00536B70)
-   * Address: 0x005578F0 (FUN_005578F0)
-   *
-   * What it does:
    * Materializes one temporary `RRef_EntityCategory` and copies object/type
    * lanes into `out`.
    */
@@ -1137,9 +983,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x00723A10 (FUN_00723A10, sub_723A10)
-   *
-   * What it does:
    * Thin wrapper that materializes a temporary `RRef_COGrid` and copies lanes
    * out.
    */
@@ -1156,9 +999,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x007047B0 (FUN_007047B0)
-   *
-   * What it does:
    * Packs one temporary `RRef_CArmyImpl` and copies `(mObj,mType)` into
    * caller-owned output storage.
    */
@@ -1175,9 +1015,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x00751790 (FUN_00751790)
-   *
-   * What it does:
    * Packs one temporary `RRef_SimArmy_P` result into caller-owned output
    * storage by copying the `(mObj,mType)` lane pair.
    */
@@ -1194,9 +1031,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x00751E20 (FUN_00751E20)
-   *
-   * What it does:
    * Packs one temporary `RRef_SimArmy` result into caller-owned output storage
    * by copying the `(mObj,mType)` lane pair.
    */
@@ -1212,17 +1046,7 @@ namespace gpg
     return out;
   }
 
-  // NOTE: FUN_0074FF10 and FUN_0074FD80 are the RPointerType<moho::SimArmy>
-  // GetLexical / GetName vtable slots; recovered as methods of that
-  // specialization (see gpg::RPointerType<moho::SimArmy>::GetLexical / ::GetName
-  // above). The earlier free-helper transcriptions (BuildSimArmyPointerLexical /
-  // BuildSimArmyPointerTypeName) were the same two addresses and have been
-  // re-homed into the specialization (one-address-one-function).
-
   /**
-   * Address: 0x005446D0 (FUN_005446D0, gpg::RRef_LaunchInfoNew pack lane)
-   *
-   * What it does:
    * Builds one temporary `RRef_LaunchInfoNew` and copies its `(mObj,mType)`
    * pair into caller-owned output storage.
    */
@@ -1239,9 +1063,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x00544C80 (FUN_00544C80, gpg::RRef_ArmyLaunchInfo)
-   *
-   * What it does:
    * Builds a reflection reference for `moho::ArmyLaunchInfo` via declared type
    * name lookup.
    */
@@ -1256,9 +1077,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x005444E0 (FUN_005444E0, gpg::RRef_ArmyLaunchInfo pack lane)
-   *
-   * What it does:
    * Builds one temporary `RRef_ArmyLaunchInfo` and copies its `(mObj,mType)`
    * pair into caller-owned output storage.
    */
@@ -1275,9 +1093,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x00548BD0 (FUN_00548BD0, gpg::RRef_CSimResources pack lane)
-   *
-   * What it does:
    * Builds one temporary `RRef_CSimResources` and copies its `(mObj,mType)`
    * pair into caller-provided storage.
    */
@@ -1294,9 +1109,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x005818C0 (FUN_005818C0, gpg::RRef_CAiBrain pack lane)
-   *
-   * What it does:
    * Builds one temporary `RRef_CAiBrain` and copies its `(mObj,mType)` pair
    * into caller-owned output storage.
    */
@@ -1313,9 +1125,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x00572930 (FUN_00572930, gpg::RRef_SAssignedLocInfo)
-   *
-   * What it does:
    * Builds a reflection reference for `moho::SAssignedLocInfo` via declared type
    * name lookup.
    */
@@ -1330,9 +1139,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x00571090 (FUN_00571090)
-   *
-   * What it does:
    * Builds one temporary `RRef_SAssignedLocInfo` and copies its `(mObj,mType)`
    * pair into caller-owned output storage.
    */
@@ -1349,9 +1155,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x006288A0 (FUN_006288A0, gpg::RRef_SPickUpInfo)
-   *
-   * What it does:
    * Builds a reflection reference for `moho::SPickUpInfo` via declared type
    * name lookup.
    */
@@ -1364,9 +1167,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x006E3DB0 (FUN_006E3DB0)
-   *
-   * What it does:
    * Packs one temporary `RRef_CUnitCommand` result into caller-owned output
    * storage.
    */
@@ -1383,9 +1183,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x006E3DE0 (FUN_006E3DE0)
-   *
-   * What it does:
    * Packs one temporary `RRef_CUnitCommand_P` result into caller-owned output
    * storage.
    */
@@ -1402,9 +1199,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x006EB770 (FUN_006EB770)
-   *
-   * What it does:
    * Packs one `RRef_WeakPtr_CUnitCommand` result into caller-owned output
    * storage.
    */
@@ -1425,9 +1219,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x006F8D30 (FUN_006F8D30)
-   *
-   * What it does:
    * Packs one temporary `RRef_CUnitCommandQueue` and copies `(mObj,mType)` into
    * caller-owned output storage.
    */
@@ -1444,9 +1235,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x005DF5E0 (FUN_005DF5E0)
-   *
-   * What it does:
    * Packs one `RRef_UnitWeapon` result into caller-owned output storage.
    */
   gpg::RRef* PackRRef_UnitWeapon(
@@ -1466,9 +1254,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x0055F020 (FUN_0055F020, gpg::RRef_UnitWeaponInfo)
-   *
-   * What it does:
    * Builds a reflection reference for `moho::UnitWeaponInfo` via declared type
    * name lookup.
    */
@@ -1483,9 +1268,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x005DF090 (FUN_005DF090)
-   *
-   * What it does:
    * Packs one `RRef_UnitWeapon_P` result into caller-owned output storage.
    */
   gpg::RRef* PackRRef_UnitWeapon_P(
@@ -1505,9 +1287,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x00404180 (FUN_00404180, sub_404180)
-   *
-   * What it does:
    * Thin wrapper that materializes a temporary `RRef_IdPool` and copies lanes out.
    */
   gpg::RRef* AssignIdPoolRef(
@@ -1523,9 +1302,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x00572790 (FUN_00572790, gpg::RRef_SOffsetInfo)
-   *
-   * What it does:
    * Builds a reflection reference for `moho::SOffsetInfo` via declared type
    * name lookup.
    */
@@ -1538,9 +1314,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x00571060 (FUN_00571060)
-   *
-   * What it does:
    * Builds one temporary `RRef_SOffsetInfo` and copies its `(mObj,mType)`
    * pair into caller-owned output storage.
    */
@@ -1557,9 +1330,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x00763C20 (FUN_00763C20, sub_763C20)
-   *
-   * What it does:
    * Thin wrapper that materializes a temporary `RRef_HPathCell` and copies
    * lanes out.
    */
@@ -1576,9 +1346,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x00712AF0 (FUN_00712AF0, sub_712AF0)
-   *
-   * What it does:
    * Thin wrapper that materializes a temporary `RRef_CArmyStatItem_P` and
    * copies lanes out.
    */
@@ -1595,9 +1362,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x006B3CD0 (FUN_006B3CD0)
-   *
-   * What it does:
    * Materializes one temporary `RRef_CEconomyEvent_P` and copies `(mObj,mType)`
    * into caller-owned output storage.
    */
@@ -1614,9 +1378,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x006B3CA0 (FUN_006B3CA0, sub_6B3CA0)
-   *
-   * What it does:
    * Thin wrapper that materializes a temporary `RRef_CEconomyEvent` and copies
    * lanes out.
    */
@@ -1633,9 +1394,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x0077DAF0 (FUN_0077DAF0)
-   *
-   * What it does:
    * Packs one `RRef_CDecalBuffer` result into caller-owned output storage.
    */
   gpg::RRef* PackRRef_CDecalBuffer(
@@ -1655,9 +1413,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x0077F400 (FUN_0077F400)
-   *
-   * What it does:
    * Packs one `RRef_CDecalHandle_P` result into caller-owned output storage.
    */
   gpg::RRef* PackRRef_CDecalHandle_P(
@@ -1676,16 +1431,7 @@ namespace gpg
     return out;
   }
 
-  // FUN_0077EC40 (GetLexical) and FUN_0077EAB0 (GetName) are the corresponding
-  // vtable slots of RPointerType<moho::CDecalHandle>, recovered as methods of
-  // that specialization (one-address-one-function). The earlier free-helper
-  // transcriptions (BuildCDecalHandlePointerLexical / BuildCDecalHandlePointerTypeName)
-  // were the same two addresses and have been re-homed into the specialization.
-
   /**
-   * Address: 0x0077DB30 (FUN_0077DB30)
-   *
-   * What it does:
    * Packs one `RRef_CDecalHandle` result into caller-owned output storage.
    */
   gpg::RRef* PackRRef_CDecalHandle(
@@ -1704,16 +1450,7 @@ namespace gpg
     return out;
   }
 
-  // FUN_0077EDF0 is the SubscriptIndex vtable slot of
-  // RPointerType<moho::CDecalHandle>, recovered as a method of that
-  // specialization (one-address-one-function). The earlier free-helper
-  // transcription (RRef_CDecalHandleArraySlot) was the same address and has been
-  // re-homed into the specialization.
-
   /**
-   * Address: 0x005DEB80 (FUN_005DEB80)
-   *
-   * What it does:
    * Packs one `RRef_CAiAttackerImpl` result into caller-owned output storage.
    */
   gpg::RRef* PackRRef_CAiAttackerImpl(
@@ -1733,9 +1470,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x005EC3B0 (FUN_005EC3B0, gpg::RRef_CAiTransportImpl pack lane)
-   *
-   * What it does:
    * Builds one temporary `RRef_CAiTransportImpl` and copies its `(mObj,mType)`
    * pair into caller-owned output storage.
    */
@@ -1752,9 +1486,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x005D4680 (FUN_005D4680)
-   *
-   * What it does:
    * Packs one `RRef_CAiSteeringImpl` result into caller-owned output storage.
    */
   gpg::RRef* PackRRef_CAiSteeringImpl(
@@ -1774,9 +1505,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x005D08A0 (FUN_005D08A0)
-   *
-   * What it does:
    * Packs one `RRef_CAiSiloBuildImpl` result into caller-owned output storage.
    */
   gpg::RRef* PackRRef_CAiSiloBuildImpl(
@@ -1796,9 +1524,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x005EC420 (FUN_005EC420, gpg::RRef_SAiReservedTransportBone pack lane)
-   *
-   * What it does:
    * Builds one temporary `RRef_SAiReservedTransportBone` and copies its
    * `(mObj,mType)` pair into caller-owned output storage.
    */
@@ -1815,9 +1540,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x005EC450 (FUN_005EC450, gpg::RRef_SAttachPoint pack lane)
-   *
-   * What it does:
    * Builds one temporary `RRef_SAttachPoint` and copies its `(mObj,mType)` pair
    * into caller-owned output storage.
    */
@@ -1834,9 +1556,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x00581D60 (FUN_00581D60, gpg::RRef_SPointVector pack lane)
-   *
-   * What it does:
    * Builds one temporary `RRef_SPointVector` and copies its `(mObj,mType)` pair
    * into caller-owned output storage.
    */
@@ -1853,9 +1572,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x00751E60 (FUN_00751E60)
-   *
-   * What it does:
    * Packs one temporary `RRef_Shield` result into caller-owned output storage
    * by copying the `(mObj,mType)` lane pair.
    */
@@ -1872,9 +1588,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x00751F90 (FUN_00751F90)
-   *
-   * What it does:
    * Packs one temporary `RRef_Shield_P` result into caller-owned output
    * storage by copying the `(mObj,mType)` lane pair.
    */
@@ -1890,16 +1603,7 @@ namespace gpg
     return out;
   }
 
-  // FUN_00750320 (GetLexical) and FUN_00750190 (GetName) are the corresponding
-  // vtable slots of RPointerType<moho::Shield>, recovered as methods of that
-  // specialization (one-address-one-function). The earlier free-helper
-  // transcriptions (BuildShieldPointerLexical / BuildShieldPointerTypeName) were
-  // the same two addresses and have been re-homed into the specialization.
-
   /**
-   * Address: 0x0067FB70 (FUN_0067FB70, sub_67FB70)
-   *
-   * What it does:
    * Thin wrapper that materializes a temporary `RRef_PositionHistory` and
    * copies lanes out.
    */
@@ -1916,9 +1620,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x00651170 (FUN_00651170, gpg::RRef_RDebugNavPath pack lane)
-   *
-   * What it does:
    * Builds one temporary `RRef_RDebugNavPath` and copies its `(mObj,mType)`
    * pair into caller-owned output storage.
    */
@@ -1935,10 +1636,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x006511A0 (FUN_006511A0, gpg::RRef_RDebugNavWaypoints pack lane)
-   * Address: 0x005F4A00 (FUN_005F4A00)
-   *
-   * What it does:
    * Builds one temporary `RRef_RDebugNavWaypoints` and copies its `(mObj,mType)`
    * pair into caller-owned output storage.
    */
@@ -1955,9 +1652,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x006511D0 (FUN_006511D0, gpg::RRef_RDebugNavSteering pack lane)
-   *
-   * What it does:
    * Builds one temporary `RRef_RDebugNavSteering` and copies its `(mObj,mType)`
    * pair into caller-owned output storage.
    */
@@ -1974,9 +1668,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x00653A50 (FUN_00653A50, gpg::RRef_RDebugWeapons pack lane)
-   *
-   * What it does:
    * Builds one temporary `RRef_RDebugWeapons` and copies its `(mObj,mType)`
    * pair into caller-owned output storage.
    */
@@ -1993,9 +1684,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x0076EA10 (FUN_0076EA10, sub_76EA10)
-   *
-   * What it does:
    * Thin wrapper that materializes a temporary `RRef_CIntel` and copies lanes
    * out.
    */
@@ -2012,9 +1700,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x0076FCE0 (FUN_0076FCE0, sub_76FCE0)
-   *
-   * What it does:
    * Thin wrapper that materializes a temporary `RRef_CIntelPosHandle` and
    * copies lanes out.
    */
@@ -2031,9 +1716,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x006BAC70 (FUN_006BAC70)
-   *
-   * What it does:
    * Materializes one temporary `RRef_CUnitMotion` and copies `(mObj,mType)` into
    * caller-owned output storage.
    */
@@ -2050,9 +1732,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x0040F590 (FUN_0040F590, sub_40F590)
-   *
-   * What it does:
    * Thin wrapper that materializes a temporary `RRef_CRandomStream` and copies lanes out.
    */
   gpg::RRef* AssignCRandomStreamRef(
@@ -2068,9 +1747,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x0072AC80 (FUN_0072AC80, sub_72AC80)
-   *
-   * What it does:
    * Thin wrapper that materializes a temporary `RRef_CPlatoon` and copies lanes
    * out.
    */
@@ -2087,9 +1763,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x00920500 (FUN_00920500, sub_920500)
-   *
-   * What it does:
    * Thin wrapper that materializes a temporary `RRef_Table` and copies lanes
    * out.
    */

@@ -8,12 +8,8 @@
 namespace gpg::gal
 {
   /**
-   * Engine addition (issue #317): D3DXFloat32To16Array's float -> float16 conversion, without D3DX.
-   *
-   * d3dx9_43's rule, matched on all 2^32 inputs on x64 and x86 (tmp/claude/half/half_model2.cpp,
-   * 2026-11-06): the result is rounded to nearest, and a remainder exactly halfway, or below it by up to
-   * 2^(shift - 14) in the subnormal range, rounds down. Values past the float16 range, infinities and NaNs
-   * give +/-infinity; values below half the smallest subnormal give +/-0.
+   * Added in our engine implementation (issue #317): D3DXFloat32To16Array's float -> float16 conversion, without D3DX.
+   * d3dx9_43's rule.
    */
   [[nodiscard]] inline std::uint16_t FloatToHalf(
     const float value

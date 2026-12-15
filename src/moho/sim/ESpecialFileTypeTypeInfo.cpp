@@ -13,9 +13,6 @@ namespace
 {
   bool gESpecialFileTypeTypeInfoPreregistered = false;
 
-  /**
-   * Address: 0x00C08940 (FUN_00C08940, atexit destructor of the ESpecialFileTypeTypeInfo object)
-   */
   [[nodiscard]] moho::ESpecialFileTypeTypeInfo* AcquireESpecialFileTypeTypeInfo()
   {
     static moho::ESpecialFileTypeTypeInfo sInstance;
@@ -25,22 +22,13 @@ namespace
 
 namespace moho
 {
-  /**
-   * Address: 0x008CA250 (FUN_008CA250, Moho::ESpecialFileTypeTypeInfo::dtr)
-   */
   ESpecialFileTypeTypeInfo::~ESpecialFileTypeTypeInfo() = default;
 
-  /**
-   * Address: 0x008CA240 (FUN_008CA240, Moho::ESpecialFileTypeTypeInfo::GetName)
-   */
   const char* ESpecialFileTypeTypeInfo::GetName() const
   {
     return "ESpecialFileType";
   }
 
-  /**
-   * Address: 0x008CA220 (FUN_008CA220, Moho::ESpecialFileTypeTypeInfo::Init)
-   */
   void ESpecialFileTypeTypeInfo::Init()
   {
     size_ = sizeof(ESpecialFileType);
@@ -49,9 +37,6 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x008CA280 (FUN_008CA280, Moho::ESpecialFileTypeTypeInfo::AddEnums)
-   */
   void ESpecialFileTypeTypeInfo::AddEnums(
     gpg::REnumType* const typeInfo
   )
@@ -62,9 +47,6 @@ namespace moho
     typeInfo->AddEnum(typeInfo->StripPrefix("SFT_CampaignSave"), std::to_underlying(CampaignSave));
   }
 
-  /**
-   * Address: 0x008CA1C0 (FUN_008CA1C0, preregister_ESpecialFileTypeTypeInfo)
-   */
   gpg::REnumType* preregister_ESpecialFileTypeTypeInfo()
   {
     auto* const typeInfo = AcquireESpecialFileTypeTypeInfo();
@@ -75,9 +57,6 @@ namespace moho
     return typeInfo;
   }
 
-  /**
-   * Address: 0x00BE8C00 (FUN_00BE8C00, register_ESpecialFileTypeTypeInfo)
-   */
   void register_ESpecialFileTypeTypeInfo()
   {
     (void)preregister_ESpecialFileTypeTypeInfo();

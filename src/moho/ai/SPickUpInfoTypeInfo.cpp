@@ -14,9 +14,6 @@
 // objects query SPickUpInfo RTTI during static initialization.
 namespace
 {
-  /**
-   * Address: 0x00BFA4C0 (FUN_00BFA4C0, atexit destructor of the moho::SPickUpInfoTypeInfo object)
-   */
   [[nodiscard]] moho::SPickUpInfoTypeInfo* AcquireSPickUpInfoTypeInfo()
   {
     static moho::SPickUpInfoTypeInfo sInstance;
@@ -28,9 +25,6 @@ namespace
 namespace moho
 {
   /**
-   * Address: 0x006246D0 (FUN_006246D0, construct-and-preregister worker)
-   *
-   * What it does:
    * Preregisters `SPickUpInfo` RTTI so lookup resolves to this type helper.
    */
   SPickUpInfoTypeInfo::SPickUpInfoTypeInfo()
@@ -39,15 +33,9 @@ namespace moho
     gpg::PreRegisterRType(typeid(SPickUpInfo), this);
   }
 
-  /**
-   * Address: 0x00624760 (FUN_00624760, scalar deleting thunk)
-   */
   SPickUpInfoTypeInfo::~SPickUpInfoTypeInfo() = default;
 
   /**
-   * Address: 0x00624750 (FUN_00624750)
-   *
-   * What it does:
    * Returns the reflection type name literal for SPickUpInfo.
    */
   const char* SPickUpInfoTypeInfo::GetName() const
@@ -56,9 +44,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00624730 (FUN_00624730)
-   *
-   * What it does:
    * Writes `size_` for SPickUpInfo, then performs base-init/finalization.
    */
   void SPickUpInfoTypeInfo::Init()
@@ -69,9 +54,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00BD1C30 (FUN_00BD1C30, register_SPickUpInfoTypeInfo)
-   *
-   * What it does:
    * Registers the `SPickUpInfo` type-info object and installs process-exit cleanup.
    */
   void register_SPickUpInfoTypeInfo()

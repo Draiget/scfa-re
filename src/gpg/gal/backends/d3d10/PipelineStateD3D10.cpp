@@ -17,13 +17,8 @@ namespace gpg::gal
   } // namespace
 
   /**
-   * Address: 0x00902CA0 (FUN_00902CA0)
-   *
-   * ID3D10Device *
-   *
-   * What it does:
-   * Initializes one pipeline-state bundle from a native D3D10 device and
-   * builds both recovered startup state packs.
+   * Initializes one pipeline-state bundle from a native D3D10 device and builds
+   * both startup state packs.
    */
   PipelineStateD3D10::PipelineStateD3D10(
     ID3D10Device* const device
@@ -72,14 +67,8 @@ namespace gpg::gal
   } // namespace
 
   /**
-   * Address: 0x009024F0 (FUN_009024F0)
-   *
-   * What it does:
-   * Creates the pack `SetDeviceState` binds at start-up: solid, no culling,
-   * counter-clockwise front faces, no depth clipping; depth writes with an
-   * ALWAYS test; opaque blending; and a linear-min/mag, point-mip wrapping
-   * sampler (MaxAnisotropy 1, ALWAYS comparison, black border, full LOD
-   * range).
+   * Creates the pack `SetDeviceState` binds at start-up: solid, no culling, counter-clockwise front faces, no depth
+   * clipping; depth writes with an ALWAYS test; opaque blending; and a linear-min/mag.
    */
   void PipelineStateD3D10::CreateState1()
   {
@@ -130,12 +119,8 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00902940 (FUN_00902940)
-   *
-   * What it does:
-   * Creates the pack every effect technique begins with (`BeginTechnique`):
-   * solid, back faces culled with clockwise fronts, no depth clipping; depth
-   * writes with a LESS_EQUAL test; opaque blending.
+   * Creates the pack every effect technique begins with (`BeginTechnique`): solid, back faces culled with clockwise
+   * fronts, no depth clipping; depth writes with a LESS_EQUAL test; opaque blending.
    */
   void PipelineStateD3D10::CreateState2()
   {
@@ -170,11 +155,7 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00902250 (FUN_00902250)
-   *
-   * What it does:
-   * Applies the primary recovered pipeline-state pack onto the native
-   * D3D10 device.
+   * Applies the primary pipeline-state pack onto the native D3D10 device.
    */
   void PipelineStateD3D10::SetDeviceState()
   {
@@ -189,12 +170,8 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x009022E0 (FUN_009022E0)
-   *
-   * What it does:
-   * Unbinds all 128 pixel-shader resource slots, one call per slot. Formerly
-   * the free `ClearAllTextureShaderResourceSlots`, which returned the last
-   * call's value - `PSSetShaderResources` returns nothing.
+   * Unbinds all 128 pixel-shader resource slots, one call per slot. Formerly the free
+   * `ClearAllTextureShaderResourceSlots`, which returned the last call's value.
    */
   void PipelineStateD3D10::ClearTextures()
   {
@@ -205,9 +182,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00902320 (FUN_00902320)
-   *
-   * What it does:
    * Binds the secondary state pack. Formerly the free
    * `ApplyTechniqueStateBindings` over three hand-indexed vtable calls.
    */
@@ -219,20 +193,13 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00902360 (FUN_00902360)
-   *
-   * What it does:
    * Nothing. Formerly `nullsub_3640`.
    */
   void PipelineStateD3D10::EndTechnique() {}
 
   /**
-   * Address: 0x009023F0 (FUN_009023F0)
-   * Address: 0x009024D0 (FUN_009024D0, slot 0: the scalar deleting destructor)
-   *
-   * What it does:
    * Releases the device and both state packs, then the `PipelineState` base
-   * destructor runs (inlined, 0x009024B0).
+   * destructor runs (inlined).
    */
   PipelineStateD3D10::~PipelineStateD3D10()
   {

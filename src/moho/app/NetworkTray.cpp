@@ -248,10 +248,8 @@ namespace moho
       return ok;
     }
 
-    // Explorer with the log file selected (without /log, the game's own folder). The
-    // shell can refuse: a game run as another user than the desktop's gets "access
-    // denied". Then the path goes on the clipboard instead. Returns what happened,
-    // for the panel and the log.
+    // Explorer with the log file selected (without /log, the game's own folder). The shell can refuse: a game run as
+    // another user than the desktop's gets "access denied". Then the path goes on the clipboard instead.
     std::string OpenLogFolder(
       const HWND owner
     )

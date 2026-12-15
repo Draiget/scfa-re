@@ -62,10 +62,6 @@ namespace
   }
 
   /**
-   * Address: 0x004C99D0 (FUN_004C99D0, CLuaTask startup type-info pre-registration)
-   * Address: 0x00BF0A60 (FUN_00BF0A60, atexit destructor of the CLuaTaskTypeInfo object)
-   *
-   * What it does:
    * Materializes the startup `CLuaTaskTypeInfo` object and pre-registers the
    * type descriptor for `typeid(CLuaTask)`.
    */
@@ -76,17 +72,10 @@ namespace
     return &sInstance;
   }
 
-  // Address 0x004CBD10 (the duplicate "ThunkAlias" one-line forward to
-  // DeserializeCLuaTaskThunk formerly modeled here) is dead: zero data_refs
-  // and zero call_edges in the callgraph index, and no source-level caller
-  // anywhere in src/**. DeserializeCLuaTaskThunk above already covers
-  // this address's behavior and is the one genuinely wired into
-  // CLuaTaskSerializer::Deserialize.
+  // DeserializeCLuaTaskThunk above already covers this address's behavior and
+  // is the one genuinely wired into CLuaTaskSerializer::Deserialize.
 
   /**
-   * Address: 0x004CC6A0 (FUN_004CC6A0)
-   *
-   * What it does:
    * Saves one owned `LuaState*` tracked-pointer lane.
    */
   gpg::WriteArchive* WriteOwnedLuaStatePointer(
@@ -100,9 +89,6 @@ namespace
   }
 
   /**
-   * Address: 0x004C96A0 (FUN_004C96A0, ForkThread argument push helper)
-   *
-   * What it does:
    * Pushes one Lua argument object onto a spawned thread-state stack and
    * increments the pending resume-argument counter for that task.
    */
@@ -117,9 +103,8 @@ namespace
 
 #if defined(TRACY_ENABLE)
   /**
-   * Engine addition, profile builds only: "lua thread <source>:<line>" for the outermost Lua
-   * function of a suspended thread (the function ForkThread started), or "lua thread (start)"
-   * before its first resume. Reads the thread's frames only (lua_getstack / lua_getinfo "S").
+   * Added in our engine implementation, profile builds only: "lua thread <source>:<line>" for the outermost Lua
+   * function of a suspended thread (the function ForkThread started), or "lua thread (start)" before its first resume.
    */
   void DescribeLuaThreadForProfile(
     lua_State* const thread,
@@ -157,12 +142,6 @@ namespace
 } // namespace
 
 /**
- * Address: 0x004D33A0 (FUN_004D33A0,
- * ?SCR_Traceback@Moho@@YA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@PAVLuaState@LuaPlus@@VStrArg@gpg@@@Z)
- *
- * LuaPlus::LuaState *, gpg::StrArg
- *
- * What it does:
  * Pushes lua traceback text for the provided message and returns it as string.
  */
 fa::string moho::SCR_Traceback(
@@ -181,9 +160,6 @@ fa::string moho::SCR_Traceback(
   return out;
 }
 
-/**
- * Address: 0x004C9910 (FUN_004C9910)
- */
 CLuaTask::CLuaTask()
   : CTask(nullptr, false)
   , mLuaState(nullptr)
@@ -192,12 +168,8 @@ CLuaTask::CLuaTask()
 {}
 
 /**
- * Address: 0x004C9570 (FUN_004C9570, ??0CLuaTask@Moho@@QAE@@Z)
- *
- * What it does:
- * Pushes this task on the provided thread stack, adopts one pending LuaState
- * pointer from `newState`, resets resume-argument state, and binds
- * `state->m_luaTask` back to this task.
+ * Pushes this task on the provided thread stack, adopts one pending LuaState pointer from `newState`, resets
+ * resume-argument state, and binds `state->m_luaTask` back to this task.
  */
 CLuaTask::CLuaTask(
   CTaskThread* const thread,
@@ -219,9 +191,6 @@ CLuaTask::CLuaTask(
 }
 
 /**
- * Address: 0x004C9610 (FUN_004C9610, non-deleting body)
- *
- * What it does:
  * Handles running-execute guard race, releases owned LuaState when safe, then
  * tears down base task state.
  */
@@ -273,22 +242,8 @@ CLuaTask::~CLuaTask()
 }
 
 /**
- * Address: 0x004C9700 (FUN_004C9700, ?Execute@CLuaTask@Moho@@UAEHXZ)
- *
- * What it does:
- * Resumes the coroutine once and turns what it yielded into a task result:
- * the tick count to sleep, or -1 when the thread finished or failed.
- *
- * The only EH region (FuncInfo 0x00EE7748, state 0) is the `lua_resume` call;
- * its `catch (...)` at 0x004C98DC frees the state if a callee destroyed this
- * task, clears the destroyed-flag pointer otherwise, and rethrows. Everything
- * after the resume runs outside it. A script error comes back from
- * `lua_resume` as a status with the error value on the coroutine stack, and
- * both warnings read it as `LuaStackObject(state, -1).GetString()` (inlined at
- * 0x004C9762 / 0x004C97C2): an error value that is not a string (`error()`,
- * `error({...})`) raises a type error from here, which escapes to
- * `CTaskThread`'s dispatcher and aborts the whole thread there, exactly as
- * the binary does.
+ * Resumes the coroutine once and turns what it yielded into a task result: the tick count to sleep, or -1 when the
+ * thread finished or failed.
  */
 int CLuaTask::Execute()
 {
@@ -323,7 +278,9 @@ int CLuaTask::Execute()
     if (resumeResult != 0) {
       gpg::Warnf("Error running lua script from destroyed thread: %s", LuaPlus::LuaStackObject(state, -1).GetString());
       if (IsSimThread()) {
-        gpg::diag::NoteSimLuaError(LuaPlus::LuaStackObject(state, -1).GetString()); // engine addition (default off)
+        gpg::diag::NoteSimLuaError(
+          LuaPlus::LuaStackObject(state, -1).GetString()
+        ); // Added in our engine implementation (default off)
       }
     }
 
@@ -336,7 +293,9 @@ int CLuaTask::Execute()
   if (resumeResult != 0) {
     gpg::Warnf("Error running lua script: %s", LuaPlus::LuaStackObject(state, -1).GetString());
     if (IsSimThread()) {
-      gpg::diag::NoteSimLuaError(LuaPlus::LuaStackObject(state, -1).GetString()); // engine addition (default off)
+      gpg::diag::NoteSimLuaError(
+        LuaPlus::LuaStackObject(state, -1).GetString()
+      ); // Added in our engine implementation (default off)
     }
     return -1;
   }
@@ -364,9 +323,6 @@ int CLuaTask::Execute()
 }
 
 /**
- * Address: 0x004CA910 (FUN_004CA910, cfunc_WaitForL)
- *
- * What it does:
  * Validates one event argument, pushes a wait-task shim above the current
  * Lua task in the owner-thread stack, then yields with one numeric return.
  */
@@ -399,9 +355,6 @@ int moho::cfunc_WaitForL(
 }
 
 /**
- * Address: 0x004CA890 (FUN_004CA890, cfunc_WaitFor)
- *
- * What it does:
  * Unwraps Lua binding callback context and forwards to `cfunc_WaitForL`.
  */
 int moho::cfunc_WaitFor(
@@ -412,9 +365,6 @@ int moho::cfunc_WaitFor(
 }
 
 /**
- * Address: 0x004CA8B0 (FUN_004CA8B0, func_WaitFor_LuaFuncDef)
- *
- * What it does:
  * Publishes the global core-lane Lua binder definition for `WaitFor`.
  */
 moho::CScrLuaInitForm* moho::func_WaitFor_LuaFuncDef()
@@ -426,9 +376,6 @@ moho::CScrLuaInitForm* moho::func_WaitFor_LuaFuncDef()
 }
 
 /**
- * Address: 0x00BC6320 (FUN_00BC6320, register_WaitFor_LuaFuncDef)
- *
- * What it does:
  * Startup thunk that forwards registration to `func_WaitFor_LuaFuncDef`.
  */
 moho::CScrLuaInitForm* moho::register_WaitFor_LuaFuncDef()
@@ -437,13 +384,8 @@ moho::CScrLuaInitForm* moho::register_WaitFor_LuaFuncDef()
 }
 
 /**
- * Address: 0x004C9D80 (FUN_004C9D80, cfunc_ForkThreadL)
- *
- * What it does:
- * Validates a function argument, creates one coroutine LuaState + CLuaTask
- * pair bound to the caller's task stage, copies call arguments onto the new
- * coroutine stack, pushes the new thread object to the caller, and mirrors
- * active hook settings.
+ * Validates a function argument, creates one coroutine LuaState + CLuaTask pair bound to the caller's task stage,
+ * copies call arguments onto the new coroutine stack, pushes the new thread object to the caller.
  */
 int moho::cfunc_ForkThreadL(
   LuaPlus::LuaState* const curState
@@ -453,9 +395,6 @@ int moho::cfunc_ForkThreadL(
     LuaPlus::LuaState::Error(curState, "ForkThread: missing FUNCTION argument");
   }
 
-  // FAF hot-patch (FA-Binary-Patches ForkThreadFix): 0x004C9DE1 calls 0x0128B021, which
-  // tests `Type() == LUA_TFUNCTION` instead of LuaObject::IsFunction, so a C function is
-  // refused as well (the stock test also accepted LUA_CFUNCTION).
   const LuaPlus::LuaObject functionObject(LuaPlus::LuaStackObject(curState, 1));
   if (functionObject.Type() != LUA_TFUNCTION) {
     LuaPlus::LuaState::Error(curState, "ForkThread: first argument isn't a function");
@@ -511,9 +450,6 @@ int moho::cfunc_ForkThreadL(
 }
 
 /**
- * Address: 0x004C9D00 (FUN_004C9D00, cfunc_ForkThread)
- *
- * What it does:
  * Unwraps binding context and forwards to `cfunc_ForkThreadL`.
  */
 int moho::cfunc_ForkThread(
@@ -524,9 +460,6 @@ int moho::cfunc_ForkThread(
 }
 
 /**
- * Address: 0x004C9D20 (FUN_004C9D20, func_ForkThread_LuaFuncDef)
- *
- * What it does:
  * Publishes the global core-lane Lua binder definition for `ForkThread`.
  */
 moho::CScrLuaInitForm* moho::func_ForkThread_LuaFuncDef()
@@ -538,9 +471,6 @@ moho::CScrLuaInitForm* moho::func_ForkThread_LuaFuncDef()
 }
 
 /**
- * Address: 0x00BC6200 (FUN_00BC6200, register_ForkThread_LuaFuncDef)
- *
- * What it does:
  * Startup thunk that forwards registration to `func_ForkThread_LuaFuncDef`.
  */
 moho::CScrLuaInitForm* moho::register_ForkThread_LuaFuncDef()
@@ -549,9 +479,6 @@ moho::CScrLuaInitForm* moho::register_ForkThread_LuaFuncDef()
 }
 
 /**
- * Address: 0x004CA060 (FUN_004CA060, cfunc_KillThreadL)
- *
- * What it does:
  * Validates one thread argument and destroys a ForkThread-created task thread.
  */
 int moho::cfunc_KillThreadL(
@@ -585,9 +512,6 @@ int moho::cfunc_KillThreadL(
 }
 
 /**
- * Address: 0x004C9FE0 (FUN_004C9FE0, cfunc_KillThread)
- *
- * What it does:
  * Unwraps Lua binding callback context and forwards to `cfunc_KillThreadL`.
  */
 int moho::cfunc_KillThread(
@@ -598,9 +522,6 @@ int moho::cfunc_KillThread(
 }
 
 /**
- * Address: 0x004CA000 (FUN_004CA000, func_KillThread_LuaFuncDef)
- *
- * What it does:
  * Publishes the global core-lane Lua binder definition for `KillThread`.
  */
 moho::CScrLuaInitForm* moho::func_KillThread_LuaFuncDef()
@@ -612,9 +533,6 @@ moho::CScrLuaInitForm* moho::func_KillThread_LuaFuncDef()
 }
 
 /**
- * Address: 0x00BC6210 (FUN_00BC6210, register_KillThread_LuaFuncDef)
- *
- * What it does:
  * Startup thunk that forwards registration to `func_KillThread_LuaFuncDef`.
  */
 moho::CScrLuaInitForm* moho::register_KillThread_LuaFuncDef()
@@ -623,9 +541,6 @@ moho::CScrLuaInitForm* moho::register_KillThread_LuaFuncDef()
 }
 
 /**
- * Address: 0x004CAAF0 (FUN_004CAAF0, cfunc_SuspendCurrentThreadL)
- *
- * What it does:
  * Validates zero args and suspends the current ForkThread-created task.
  */
 int moho::cfunc_SuspendCurrentThreadL(
@@ -649,9 +564,6 @@ int moho::cfunc_SuspendCurrentThreadL(
 }
 
 /**
- * Address: 0x004CAA70 (FUN_004CAA70, cfunc_SuspendCurrentThread)
- *
- * What it does:
  * Unwraps binding context and forwards to `cfunc_SuspendCurrentThreadL`.
  */
 int moho::cfunc_SuspendCurrentThread(
@@ -662,9 +574,6 @@ int moho::cfunc_SuspendCurrentThread(
 }
 
 /**
- * Address: 0x004CAA90 (FUN_004CAA90, func_SuspendCurrentThread_LuaFuncDef)
- *
- * What it does:
  * Publishes the global core-lane Lua binder definition for
  * `SuspendCurrentThread`.
  */
@@ -682,9 +591,6 @@ moho::CScrLuaInitForm* moho::func_SuspendCurrentThread_LuaFuncDef()
 }
 
 /**
- * Address: 0x00BC6330 (FUN_00BC6330, register_SuspendCurrentThread_LuaFuncDef)
- *
- * What it does:
  * Startup thunk that forwards registration to
  * `func_SuspendCurrentThread_LuaFuncDef`.
  */
@@ -694,12 +600,8 @@ moho::CScrLuaInitForm* moho::register_SuspendCurrentThread_LuaFuncDef()
 }
 
 /**
- * Address: 0x004CAC10 (FUN_004CAC10, cfunc_ResumeThreadL)
- *
- * What it does:
- * Validates one coroutine thread argument, warns on stale-killed thread
- * handles, and resumes a ForkThread-created task thread by clearing pending
- * frames and unstaging the owner thread.
+ * Validates one coroutine thread argument, warns on stale-killed thread handles, and resumes a ForkThread-created task
+ * thread by clearing pending frames and unstaging the owner thread.
  */
 int moho::cfunc_ResumeThreadL(
   LuaPlus::LuaState* const state
@@ -714,8 +616,7 @@ int moho::cfunc_ResumeThreadL(
   }
 
   LuaPlus::LuaState* const threadState = rawThreadState ? rawThreadState->stateUserData : nullptr;
-  // Engine addition: the binary's coroutines have no wrapper, and ours (BindCoroutineState) must
-  // answer the same. Only a coroutine's wrapper has an unbound thread object.
+  // Only a coroutine's wrapper has an unbound thread object.
   const bool isCoroutine =
     threadState && threadState->m_rootState != threadState && threadState->m_threadObj.m_state == nullptr;
   if (!threadState || isCoroutine) {
@@ -742,9 +643,6 @@ int moho::cfunc_ResumeThreadL(
 }
 
 /**
- * Address: 0x004CAB90 (FUN_004CAB90, cfunc_ResumeThread)
- *
- * What it does:
  * Unwraps binding context and forwards to `cfunc_ResumeThreadL`.
  */
 int moho::cfunc_ResumeThread(
@@ -755,9 +653,6 @@ int moho::cfunc_ResumeThread(
 }
 
 /**
- * Address: 0x004CABB0 (FUN_004CABB0, func_ResumeThread_LuaFuncDef)
- *
- * What it does:
  * Publishes the global core-lane Lua binder definition for `ResumeThread`.
  */
 moho::CScrLuaInitForm* moho::func_ResumeThread_LuaFuncDef()
@@ -769,9 +664,6 @@ moho::CScrLuaInitForm* moho::func_ResumeThread_LuaFuncDef()
 }
 
 /**
- * Address: 0x00BC6340 (FUN_00BC6340, register_ResumeThread_LuaFuncDef)
- *
- * What it does:
  * Startup thunk that forwards registration to `func_ResumeThread_LuaFuncDef`.
  */
 moho::CScrLuaInitForm* moho::register_ResumeThread_LuaFuncDef()
@@ -780,9 +672,6 @@ moho::CScrLuaInitForm* moho::register_ResumeThread_LuaFuncDef()
 }
 
 /**
- * Address: 0x004CADE0 (FUN_004CADE0, cfunc_CurrentThreadL)
- *
- * What it does:
  * Pushes a Lua thread-handle object for the currently running task thread.
  */
 int moho::cfunc_CurrentThreadL(
@@ -796,9 +685,6 @@ int moho::cfunc_CurrentThreadL(
 }
 
 /**
- * Address: 0x004CAD60 (FUN_004CAD60, cfunc_CurrentThread)
- *
- * What it does:
  * Unwraps binding context and forwards to `cfunc_CurrentThreadL`.
  */
 int moho::cfunc_CurrentThread(
@@ -809,9 +695,6 @@ int moho::cfunc_CurrentThread(
 }
 
 /**
- * Address: 0x004CAD80 (FUN_004CAD80, func_CurrentThread_LuaFuncDef)
- *
- * What it does:
  * Publishes the global core-lane Lua binder definition for `CurrentThread`.
  */
 moho::CScrLuaInitForm* moho::func_CurrentThread_LuaFuncDef()
@@ -823,9 +706,6 @@ moho::CScrLuaInitForm* moho::func_CurrentThread_LuaFuncDef()
 }
 
 /**
- * Address: 0x00BC6350 (FUN_00BC6350, register_CurrentThread_LuaFuncDef)
- *
- * What it does:
  * Startup thunk that forwards registration to `func_CurrentThread_LuaFuncDef`.
  */
 moho::CScrLuaInitForm* moho::register_CurrentThread_LuaFuncDef()
@@ -836,8 +716,7 @@ moho::CScrLuaInitForm* moho::register_CurrentThread_LuaFuncDef()
 namespace
 {
   /**
-   * Runs this file's registration thunks at static-init time, which is where
-   * the binary drives them from (the CRT initialiser array).
+   * Runs this file's registration thunks at static-init time.
    *
    * They were defined and never called, so the binders never joined their
    * init-form set and these globals did not exist in any Lua state. The
@@ -863,9 +742,6 @@ namespace
   const LuaTaskLuaFunctionBootstrap gLuaTaskLuaFunctionBootstrap{};
 } // namespace
 
-/**
- * Address: 0x004CC2B0 (FUN_004CC2B0, Moho::CLuaTask::MemberDeserialize)
- */
 void CLuaTask::MemberDeserialize(
   gpg::ReadArchive* const archive
 )
@@ -880,9 +756,6 @@ void CLuaTask::MemberDeserialize(
   }
 }
 
-/**
- * Address: 0x004CC320 (FUN_004CC320, Moho::CLuaTask::MemberSerialize)
- */
 void CLuaTask::MemberSerialize(
   gpg::WriteArchive* const archive
 )
@@ -898,9 +771,6 @@ void CLuaTask::MemberSerialize(
 }
 
 /**
- * Address: 0x00BC6160 (FUN_00BC6160, CLuaTask startup type-info registration)
- *
- * What it does:
  * Pre-registers `CLuaTask` reflected type descriptor.
  */
 void moho::register_CLuaTaskTypeInfo()
@@ -908,23 +778,14 @@ void moho::register_CLuaTaskTypeInfo()
   (void)PreRegisterCLuaTaskTypeInfo();
 }
 
-/**
- * Address: 0x004C9A60 (FUN_004C9A60, scalar deleting destructor thunk)
- */
 CLuaTaskTypeInfo::~CLuaTaskTypeInfo() = default;
 
-/**
- * Address: 0x004C9A50 (FUN_004C9A50, ?GetName@CLuaTaskTypeInfo@Moho@@UBEPBDXZ)
- */
 const char* CLuaTaskTypeInfo::GetName() const
 {
   return "CLuaTask";
 }
 
 /**
- * Address: 0x004CB680 (FUN_004CB680, Moho::CLuaTaskTypeInfo::AddBase_CTask)
- *
- * What it does:
  * Registers `CTask` as this type's reflected base at offset 0 - CLuaTask
  * derives from it singly, so the sub-object starts where the object does.
  */
@@ -937,9 +798,6 @@ void CLuaTaskTypeInfo::AddBase_CTask(
   gpg::AddReflectedBaseType(typeInfo, taskType);
 }
 
-/**
- * Address: 0x004C9A30 (FUN_004C9A30, ?Init@CLuaTaskTypeInfo@Moho@@UAEXXZ)
- */
 void CLuaTaskTypeInfo::Init()
 {
   size_ = sizeof(CLuaTask);
@@ -962,9 +820,6 @@ GPG_PREREGISTER_INIT(
 
 namespace moho
 {
-  /**
-   * Address: 0x004C9BB0 (FUN_004C9BB0)
-   */
   void CLuaTask::MemberConstruct(
     gpg::ReadArchive&,
     const int,
@@ -975,42 +830,22 @@ namespace moho
     result.SetUnowned(gpg::MakeRRef(new CLuaTask()), 0u);
   }
 
-  /**
-   * `gpg::SerConstructHelper<CLuaTask>`, vtable 0x00E09998.
-   *
-   * Address: 0x00BC6180 (FUN_00BC6180 -- constructs the global and registers its destructor.)
-   * Address: 0x00BF0AC0 (FUN_00BF0AC0 -- the global's destructor.)
-   * Address: 0x004CAF60 (FUN_004CAF60 -- `Init`.)
-   * Address: 0x004C9BA0 (FUN_004C9BA0 -- `Construct`, a forward to `MemberConstruct`.)
-   * Address: 0x004CB6E0 (FUN_004CB6E0 -- `Delete`.)
-   */
   struct CLuaTaskConstruct : gpg::SerConstructHelper<CLuaTask>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010A8D18 -- process-global `CLuaTaskConstruct` singleton.
   moho::CLuaTaskConstruct gCLuaTaskConstruct;
 } // namespace
 
 namespace moho
 {
-  /**
-   * `gpg::SerSaveLoadHelper<CLuaTask>`, vtable 0x00E099A8.
-   *
-   * Address: 0x00BC61C0 (FUN_00BC61C0 -- constructs the global and registers its destructor.)
-   * Address: 0x00BF0AF0 (FUN_00BF0AF0 -- the global's destructor.)
-   * Address: 0x004CAFE0 (FUN_004CAFE0 -- `Init`.)
-   * Address: 0x004C9C40 (FUN_004C9C40 -- `Deserialize`, a forward to `MemberDeserialize`.)
-   * Address: 0x004C9C50 (FUN_004C9C50 -- `Serialize`, a forward to `MemberSerialize`.)
-   */
   struct CLuaTaskSerializer : gpg::SerSaveLoadHelper<CLuaTask>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010A8D58 -- process-global `CLuaTaskSerializer` singleton.
   moho::CLuaTaskSerializer gCLuaTaskSerializer;
 } // namespace

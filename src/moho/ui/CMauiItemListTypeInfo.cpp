@@ -13,9 +13,6 @@ using namespace moho;
 
 namespace
 {
-  /**
-   * Address: 0x00C02FD0 (FUN_00C02FD0, atexit destructor of the CMauiItemListTypeInfo object)
-   */
   [[nodiscard]] CMauiItemListTypeInfo& AcquireCMauiItemListTypeInfo()
   {
     static CMauiItemListTypeInfo sInstance;
@@ -32,15 +29,8 @@ namespace
   CMauiItemListTypeInfoBootstrap gCMauiItemListTypeInfoBootstrap;
 
   /**
-   * Address: 0x0079C940 (FUN_0079C940, Moho::CMauiItemListTypeInfo::AddBase_CMauiControl)
-   *
-   * What it does:
-   * Declares CMauiControl as CMauiItemList's reflected base, at offset 0, resolving it
-   * through the cached `CMauiControl::sType` slot exactly as the binary does.
-   *
-   * Without the base edge the reflection graph has CMauiItemList standing alone, so
-   * `RType::IsDerivedFrom` cannot walk from it to CScriptObject and every
-   * reflected reference built from a CMauiItemList fails its upcast.
+   * Declares CMauiControl as CMauiItemList's reflected base, at offset 0. Without the base edge the reflection graph
+   * has CMauiItemList standing alone.
    */
   void AddCMauiControlBase(
     gpg::RType& typeInfo
@@ -50,38 +40,22 @@ namespace
   }
 } // namespace
 
-/**
- * Address: 0x007991F0 (FUN_007991F0, Moho::CMauiItemListTypeInfo::CMauiItemListTypeInfo)
- */
 CMauiItemListTypeInfo::CMauiItemListTypeInfo()
   : gpg::RType()
 {
   gpg::PreRegisterRType(typeid(CMauiItemList), this);
 }
 
-/**
- * Address: 0x00799290 (FUN_00799290, Moho::CMauiItemListTypeInfo::dtr)
- */
 CMauiItemListTypeInfo::~CMauiItemListTypeInfo() = default;
 
-/**
- * Address: 0x00799280 (FUN_00799280, Moho::CMauiItemListTypeInfo::GetName)
- */
 const char* CMauiItemListTypeInfo::GetName() const
 {
   return "CMauiItemList";
 }
 
 /**
- * Address: 0x00799250 (FUN_00799250, Moho::CMauiItemListTypeInfo::Init)
- *
- * IDA signature:
- * int __thiscall Moho::CMauiItemListTypeInfo::Init(gpg::RType *this);
- *
- * What it does:
- * Sets the reflected size to 344 (0x158 - the size the binary hands to
- * `operator new` at the matching construction site), declares the CMauiControl
- * base, then runs the base initialiser and finishes the descriptor.
+ * Sets the reflected size to 344 (0x158), declares the CMauiControl base, then
+ * runs the base initialiser and finishes the descriptor.
  */
 void CMauiItemListTypeInfo::Init()
 {
@@ -93,9 +67,6 @@ void CMauiItemListTypeInfo::Init()
 }
 
 /**
- * Address: 0x00BDE910 (FUN_00BDE910, register_CMauiItemListTypeInfoStartup)
- *
- * What it does:
  * Constructs the `CMauiItemList` type-info object.
  */
 void moho::register_CMauiItemListTypeInfoStartup()

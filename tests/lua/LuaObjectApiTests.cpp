@@ -286,9 +286,6 @@ namespace
     Conversions
   )
   {
-    // ToNumber / ToInteger of a numeric string are not asserted: retail (0x009073B0, 0x00907380)
-    // checks luaV_tonumber's answer but then reads the object's own payload (`fld [esi+10h]`,
-    // `cvttss2si [esi+10h]`), the string pointer's bits, not the parsed number.
     LuaObject numericString = Run("return ' 12.5 '");
     EXPECT_TRUE(numericString.IsConvertibleToNumber());
     EXPECT_TRUE(numericString.IsConvertibleToInteger());
@@ -352,7 +349,7 @@ namespace
     EXPECT_TRUE(Contains(Str("local ok, e = pcall(probe_boolean, 1) return e"), "get as boolean"));
     EXPECT_TRUE(Contains(Str("local ok, e = pcall(probe_function, {}) return e"), "call"));
     EXPECT_FALSE(Bool("return pcall(probe_function, 3)"));
-    EXPECT_EQ(Num("return 1"), 1.0); // the state recovered
+    EXPECT_EQ(Num("return 1"), 1.0);
   }
 
   TEST_F(

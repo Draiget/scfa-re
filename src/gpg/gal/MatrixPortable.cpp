@@ -67,7 +67,6 @@ namespace
 
 namespace gpg::gal::Math
 {
-  // Address: 0x00940690 (FUN_00940690, ?mul@Math@gal@gpg@@YAPBUMatrix@23@PAU423@PBU423@1@Z)
   Matrix* mul(
     Matrix* const outMatrix,
     const Matrix* const lhs,
@@ -88,7 +87,6 @@ namespace gpg::gal::Math
     return outMatrix;
   }
 
-  // Address: 0x009406B0 (FUN_009406B0, ?invert@Math@gal@gpg@@YAPBUMatrix@23@PAU423@PBU423@@Z)
   Matrix* invert(
     Matrix* const outMatrix,
     const Matrix* const sourceMatrix
@@ -146,7 +144,6 @@ namespace gpg::gal::Math
     return outMatrix;
   }
 
-  // Address: 0x00940770 (FUN_00940770, sub_940770)
   Matrix* translation(
     Matrix* const outMatrix,
     const float x,
@@ -161,7 +158,6 @@ namespace gpg::gal::Math
     return outMatrix;
   }
 
-  // Address: 0x009407A0 (FUN_009407A0, sub_9407A0)
   Matrix* scaling(
     Matrix* const outMatrix,
     const float x,
@@ -176,7 +172,6 @@ namespace gpg::gal::Math
     return outMatrix;
   }
 
-  // Address: 0x009406D0 (FUN_009406D0, ?rotationAxisX@Math@gal@gpg@@YAPBUMatrix@23@PAU423@M@Z)
   Matrix* rotationAxisX(
     Matrix* const outMatrix,
     const float angle
@@ -192,7 +187,6 @@ namespace gpg::gal::Math
     return outMatrix;
   }
 
-  // Address: 0x009406F0 (FUN_009406F0, ?rotationAxisY@Math@gal@gpg@@YAPBUMatrix@23@PAU423@M@Z)
   Matrix* rotationAxisY(
     Matrix* const outMatrix,
     const float angle
@@ -208,7 +202,6 @@ namespace gpg::gal::Math
     return outMatrix;
   }
 
-  // Address: 0x00940710 (FUN_00940710, ?rotationAxisZ@Math@gal@gpg@@YAPBUMatrix@23@PAU423@M@Z)
   Matrix* rotationAxisZ(
     Matrix* const outMatrix,
     const float angle
@@ -224,7 +217,6 @@ namespace gpg::gal::Math
     return outMatrix;
   }
 
-  // Address: 0x00940730 (FUN_00940730, ?rotationAxis@Math@gal@gpg@@YAPBUMatrix@23@PAU423@PBUVector3@23@M@Z)
   Matrix* rotationAxis(
     Matrix* const outMatrix,
     const moho::math::Vector3f* const axis,
@@ -257,7 +249,6 @@ namespace gpg::gal::Math
     return outMatrix;
   }
 
-  // Address: 0x00940750 (FUN_00940750, ?rotationQuaternion@Math@gal@gpg@@YAPBUMatrix@23@PAU423@PBUQuaternion@23@@Z)
   Matrix* rotationQuaternion(
     Matrix* const outMatrix,
     const moho::math::Quaternionf* const rotation

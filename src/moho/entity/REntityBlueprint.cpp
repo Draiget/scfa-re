@@ -15,7 +15,8 @@
 
 namespace moho
 {
-  // Engine addition (dedicated-server plan WPL.4), declared in CD3DBatchTexture.h.
+  // Added in our engine implementation (dedicated-server plan WPL.4), declared in
+  // CD3DBatchTexture.h.
   BatchTextureFromFileHook sBatchTextureFromFile = nullptr;
 
   gpg::RType* REntityBlueprint::sType = nullptr;
@@ -25,10 +26,6 @@ namespace moho
   {}
 
   /**
-   * Address: 0x00511C30 (FUN_00511C30)
-   * Mangled: ??0REntityBlueprint@Moho@@QAE@@Z
-   *
-   * What it does:
    * Runs base blueprint construction and seeds entity-blueprint physical,
    * footprint, life-bar, selection, and strategic-icon defaults.
    */
@@ -82,26 +79,16 @@ namespace moho
   {}
 
   /**
-   * Address: 0x00511E80 (FUN_00511E80)
-   * Address: 0x00511E60 (FUN_00511E60, vtable-slot-2 scalar deleting
-   * destructor: tail-calls `Moho::REntityBlueprint::~REntityBlueprint(this)`
-   * then conditionally frees the object -- ordinary C++ `delete` semantics,
-   * not modeled as a separate function here)
-   * Mangled: ??1REntityBlueprint@Moho@@QAE@@Z
-   *
-   * What it does:
    * Releases strategic-icon weak-pointer lanes, destroys derived entity
    * string/vector fields, then tears down base blueprint ownership lanes.
    */
   REntityBlueprint::~REntityBlueprint()
   {
-    // 0x0051203A calls Moho::RBlueprint::~RBlueprint(): the base destructor,
-    // which the compiler emits after this body.
   }
 
   namespace
   {
-    // 0x005120A5..0x005120BC: the inlined float ceil; the low byte is stored.
+    // The inlined float ceil; the low byte is stored.
     [[nodiscard]] std::uint8_t RoundExtentUpToCellCount(
       const float extent
     ) noexcept
@@ -113,29 +100,17 @@ namespace moho
     constexpr const char* kStrategicIconDirectory = "/textures/ui/common/game/strategicicons/";
 
     /**
-     * Address: 0x00511B80 (FUN_00511B80, func_LoadStratIcon)
-     *
-     * IDA signature:
-     * boost::shared_ptr_CD3DBatchTexture *__usercall func_LoadStratIcon@<eax>(
-     *     std::string *path@<edi>, boost::shared_ptr_CD3DBatchTexture *out, std::string *label);
-     *
-     * What it does:
-     * Loads one strategic-icon texture and names the variant in the failure
-     * log. `label` is the quoted variant word the caller passes -- `'rest'`,
-     * `'selected'`, `'over'`, `'selected over'` -- so a missing icon reports
-     * which of the four it was.
-     *
-     * The binary returns the out-parameter it was handed; the shared_ptr comes
-     * back by value here, which is the same net result now that
-     * `CD3DBatchTexture::FromFile` returns one directly.
+     * Loads one strategic-icon texture and names the variant in the failure log. `label` is the quoted variant word the
+     * caller passes -- `'rest'`, `'selected'`, `'over'`, `'selected over'`.
      */
     [[nodiscard]] std::shared_ptr<moho::CD3DBatchTexture> LoadStrategicIconTexture(
       const fa::string& iconPath,
       const fa::string& variantLabel
     )
     {
-      // Engine addition (plan WPL.4): the texture is the client's
-      // (CD3DBatchTexture.h sBatchTextureFromFile); without a client there is none.
+      // Added in our engine implementation (plan WPL.4): the texture is the
+      // client's (CD3DBatchTexture.h sBatchTextureFromFile); without a client there
+      // is none.
       if (moho::sBatchTextureFromFile == nullptr) {
         return {};
       }
@@ -149,9 +124,6 @@ namespace moho
   } // namespace
 
   /**
-   * Address: 0x00512060 (FUN_00512060)
-   *
-   * What it does:
    * Initializes default footprint extents and inertia tensor values for
    * entity blueprints before derived blueprint init code runs.
    */
@@ -181,16 +153,12 @@ namespace moho
       mInertiaTensorZ = (sizeX2 + sizeY2) * kOneTwelfth;
     }
 
-    // 0x00512230..0x00512717. Both guards are the binary's: the name has to be
-    // non-empty, and an absolute name is left alone entirely -- there is no
-    // else branch, so a blueprint naming an absolute icon path simply gets no
-    // icons from here.
     if (mStrategicIconName.empty() || FILE_IsAbsolute(mStrategicIconName.c_str())) {
       return;
     }
 
-    // Engine addition (wld_EarlyCommandLineSession): an early load's rules can get here while the app is
-    // still creating its graphics device, which the icon textures below need.
+    // Added in our engine implementation (wld_EarlyCommandLineSession): an early load's rules can get
+    // here while the app is still creating its graphics device, which the icon textures below need.
     WLD_WaitForDeviceUse();
 
     const fa::string iconBasePath = fa::string(kStrategicIconDirectory) + mStrategicIconName;
@@ -203,9 +171,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00511B60 (FUN_00511B60)
-   *
-   * What it does:
    * Base entity-blueprint mobility query. Returns false for the base type.
    */
   bool REntityBlueprint::IsMobile() const
@@ -214,9 +179,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00511B70 (FUN_00511B70)
-   *
-   * What it does:
    * Base entity-blueprint unit cast hook. Returns nullptr for the base type;
    * `RUnitBlueprint` overrides it to return itself.
    */

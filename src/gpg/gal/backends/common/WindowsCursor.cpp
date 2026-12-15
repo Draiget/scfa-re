@@ -1,6 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// FAF addition, not in the shipped binary: see WindowsCursor.h.
+// Added in our engine implementation: see WindowsCursor.h.
 
 #include "WindowsCursor.h"
 
@@ -25,8 +25,7 @@ namespace gpg::gal
 
     /**
      * A 32x32 colour cursor from the cursor texture, as the D3D10 backend's
-     * `BuildCursorIcon` (0x008F8130) builds it: rows bottom-up, in the DIB's
-     * B,G,R,A order.
+     * `BuildCursorIcon` builds it: rows bottom-up, in the DIB's B,G,R,A order.
      */
     HICON BuildCursorIcon(
       const int hotspotX,

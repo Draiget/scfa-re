@@ -33,41 +33,23 @@ namespace moho
   {
   public:
     /**
-     * Address: 0x0050A3A0 (FUN_0050A3A0, Moho::EIntelTypeInfo::EIntelTypeInfo)
-     *
-     * What it does:
      * Preregisters the enum type descriptor for `EIntel` with the reflection registry.
      */
     EIntelTypeInfo();
 
-    /**
-     * Address: 0x0050A430 (FUN_0050A430, Moho::EIntelTypeInfo::dtr)
-     */
     ~EIntelTypeInfo() override;
 
-    /**
-     * Address: 0x0050A420 (FUN_0050A420, Moho::EIntelTypeInfo::GetName)
-     */
     [[nodiscard]] const char* GetName() const override;
 
-    /**
-     * Address: 0x0050A400 (FUN_0050A400, Moho::EIntelTypeInfo::Init)
-     */
     void Init() override;
 
   private:
-    /**
-     * Address: 0x0050A460 (FUN_0050A460, Moho::EIntelTypeInfo::AddEnums)
-     */
     void AddEnums();
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(EIntelTypeInfo) == 0x78, "EIntelTypeInfo size must be 0x78");
 
   /**
-   * Address: 0x00BC7B90 (FUN_00BC7B90, register_EIntelTypeInfo)
-   *
-   * What it does:
    * Runs `EIntel` typeinfo preregistration.
    */
   void register_EIntelTypeInfo();

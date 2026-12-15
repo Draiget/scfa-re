@@ -2,11 +2,11 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// Engine addition (in-game launcher, WP5): pictures the UI draws for itself at runtime, so no image files have to be
-// shipped: icons from SVG drawings (the launcher's set is Lucide's, as the FAF Rust client uses), rounded boxes and
-// their corners, and any image file the engine fetched (map previews). Each is kept in memory as PNG bytes under a
-// path starting with kMemoryPrefix; a Bitmap takes that path like any texture file (CD3DBatchTexture::FromFile looks
-// here before the file system).
+// Added in our engine implementation (in-game launcher, WP5): pictures the UI draws for itself at runtime, so no
+// image files have to be shipped: icons from SVG drawings (the launcher's set is Lucide's, as the FAF Rust client
+// uses), rounded boxes and their corners, and any image file the engine fetched (map previews). Each is kept in
+// memory as PNG bytes under a path starting with kMemoryPrefix; a Bitmap takes that path like any texture file
+// (CD3DBatchTexture::FromFile looks here before the file system).
 
 #include <cstdint>
 #include <expected>
@@ -41,9 +41,7 @@ namespace moho::uiart
 
   /**
    * An icon from SVG elements drawn on a square grid of `viewBox` units (Lucide's is 24), stroked `strokeWidth` grid
-   * units wide with round ends and joins, `size` pixels square, in one colour. Elements: path (M L H V C S Q T A Z,
-   * absolute and relative), circle, ellipse, rect (with rx/ry), line, polyline, polygon. A `fill` other than "none"
-   * fills the shape as well. Unknown elements and attributes are skipped.
+   * units wide with round ends and joins, `size` pixels square, in one colour.
    */
   [[nodiscard]] std::expected<Image, std::string>
   DrawIcon(std::string_view elements, int size, Rgba color, float strokeWidth = 2.0f, float viewBox = 24.0f);

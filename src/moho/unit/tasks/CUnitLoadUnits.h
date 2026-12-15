@@ -28,38 +28,24 @@ namespace moho
     static gpg::RType* sType;
 
     /**
-     * Address: 0x00624AC0 (FUN_00624AC0, Moho::CUnitLoadUnits::CUnitLoadUnits)
-     *
-     * What it does:
      * Initializes one detached load-units task lane with empty pickup queue,
      * empty requested-unit set, and cleared runtime flags.
      */
     CUnitLoadUnits();
 
     /**
-     * Address: 0x00624B70 (FUN_00624B70, Moho::CUnitLoadUnits::CUnitLoadUnits)
-     *
-     * What it does:
-     * Initializes one parent-linked load-units task, copies requested units,
-     * binds transport mode flags, links unit-set ownership in EntityDB, and
-     * starts transport-loading script/state.
+     * Initializes one parent-linked load-units task, copies requested units, binds transport mode flags, links unit-set
+     * ownership in EntityDB, and starts transport-loading script/state.
      */
     CUnitLoadUnits(CCommandTask* parentTask, const EntitySetTemplate<Unit>& requestedUnits);
 
     /**
-     * Address: 0x00624CC0 (FUN_00624CC0, Moho::CUnitLoadUnits::~CUnitLoadUnits)
-     *
-     * What it does:
-     * Stops transport-loading task state, clears waiting-formation lanes,
-     * aborts pending pickup units on failure paths, and finalizes dispatch
-     * result/status.
+     * Stops transport-loading task state, clears waiting-formation lanes, aborts pending pickup units on failure paths,
+     * and finalizes dispatch result/status.
      */
     ~CUnitLoadUnits() override;
 
     /**
-     * Address: 0x006250B0 (FUN_006250B0, Moho::CUnitLoadUnits::operator new)
-     *
-     * What it does:
      * Allocates one load-units task and forwards constructor arguments into
      * in-place construction.
      */
@@ -67,38 +53,24 @@ namespace moho
     Create(CCommandTask* parentTask, const EntitySetTemplate<Unit>* requestedUnits);
 
     /**
-     * Address: 0x00625110 (FUN_00625110, Moho::CUnitLoadUnits::DoTask)
-     *
-     * What it does:
-     * Rebuilds pickup candidates, selects loadable units by transport slot
-     * availability, computes pickup center, and submits pickup orders into
-     * transport AI.
+     * Rebuilds pickup candidates, selects loadable units by transport slot availability, computes pickup center, and
+     * submits pickup orders into transport AI.
      */
     void DoTask();
 
     /**
-     * Address: 0x00625950 (FUN_00625950, Moho::CUnitLoadUnits::TaskTick)
-     *
-     * What it does:
-     * Executes the transport-loading task state machine across prepare/wait/
-     * start/process/complete phases, including teleporter checks and retry
-     * transitions.
+     * Executes the transport-loading task state machine across prepare/wait/ start/process/complete phases, including
+     * teleporter checks and retry transitions.
      */
     int Execute() override;
 
     /**
-     * Address: 0x00629070 (FUN_00629070)
-     *
-     * What it does:
      * Loads base task state, pickup queue lanes, requested-unit set, pickup
      * center, counters, and transport mode flags from archive storage.
      */
     void MemberDeserialize(gpg::ReadArchive* archive);
 
     /**
-     * Address: 0x006291B0 (FUN_006291B0)
-     *
-     * What it does:
      * Saves base task state, pickup queue lanes, requested-unit set, pickup
      * center, counters, and transport mode flags into archive storage.
      */

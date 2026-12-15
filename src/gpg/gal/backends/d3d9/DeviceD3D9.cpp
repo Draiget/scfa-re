@@ -23,7 +23,6 @@ namespace gpg::gal
     constexpr std::uint32_t kAtiDeviceRadeonX1650 = 10754U;
     // ATI's instancing switch: a surface format check for FOURCC 'INST'.
     constexpr D3DFORMAT kInstancingFourCC = static_cast<D3DFORMAT>(MAKEFOURCC('I', 'N', 'S', 'T'));
-    // Address: 0x00D421CC - indexed by `DrawContext::TOPOLOGY` with no
     // bounds check (zero is rejected before the lookup).
     constexpr D3DPRIMITIVETYPE kTopologyPrimitiveTypes[6] = {
       D3DPT_POINTLIST,
@@ -65,8 +64,7 @@ namespace gpg::gal
     std::uint32_t FormatToD3DFormat(std::uint32_t formatToken);
     std::uint32_t FormatGalToD3D(std::uint32_t mohoFormat);
 
-    // Address: 0x00D421E4 - the gal image file format, as the D3DX one. Both
-    // save paths index it directly (0x008EC78E, 0x008ECAAF).
+    // save paths index it directly.
     constexpr D3DXIMAGE_FILEFORMAT kD3DXImageFileFormats[5] = {
       D3DXIFF_BMP,
       D3DXIFF_JPG,
@@ -137,9 +135,6 @@ namespace gpg::gal
     }
 
     /**
-     * Address: 0x008F1480 (FUN_008F1480, func_CheckAdapters)
-     *
-     * What it does:
      * Validates setup adapter selection against the requested device-context
      * head configuration.
      */
@@ -170,9 +165,6 @@ namespace gpg::gal
     }
 
     /**
-     * Address: 0x008F1CB0 (FUN_008F1CB0, func_CollectAllAdapters)
-     *
-     * What it does:
      * Enumerates all Direct3D adapters, captures identity/mode lists, and
      * appends them to the backend adapter storage.
      */
@@ -240,17 +232,8 @@ namespace gpg::gal
     }
 
     /**
-     * Address: 0x008F1600 (FUN_008F1600, gpg::gal::DeviceD3D9::CheckHardwareBasedInstancing)
-     *
-     * IDA signature:
-     * void __thiscall CheckHardwareBasedInstancing(gpg::gal::DeviceD3D9 *this, D3DCAPS9 *caps);
-     *
-     * What it does:
-     * Dispatches the virtual Func1() pre-hook, then probes D3D9 hardware
-     * instancing support: for pre-SM3.0 devices it checks the INST FourCC
-     * surface format and the POINTSIZE render-state trick, with an ATI/Intel
-     * deviceId fallback whitelist (X800/X850/X1650). Clears mHWBasedInstancing
-     * when unsupported.
+     * Dispatches the virtual Func1() pre-hook, then probes D3D9 hardware instancing support: for pre-SM3.0 devices it
+     * checks the INST FourCC surface format and the POINTSIZE render-state trick.
      */
     void CheckHardwareInstancingSupport(
       DeviceD3D9& device,
@@ -303,7 +286,6 @@ namespace gpg::gal
       std::uint32_t mohoFormat = 0U;
     };
 
-    // Address: 0x00D47FF0 (DAT_00D47FF0)
     constexpr D3D9FormatToMohoPair kD3D9FormatToMohoPairs[60] = {
       {0x00000000U, 0x00000014U}, {0x00000014U, 0x00000001U}, {0x00000015U, 0x00000002U}, {0x00000016U, 0x00000003U},
       {0x00000017U, 0x00000004U}, {0x00000018U, 0x00000014U}, {0x00000019U, 0x00000014U}, {0x0000001AU, 0x00000014U},
@@ -322,8 +304,6 @@ namespace gpg::gal
       {0x00000072U, 0x00000010U}, {0x00000073U, 0x00000011U}, {0x00000074U, 0x00000012U}, {0x00000075U, 0x00000014U},
     };
 
-    // Address: 0x00D42E84 (`gpg::gal::sGalFormatToD3D`)
-    // Address: 0x00D47C8C (`dword_D47C8C`) -- identical cube-target format map.
     constexpr std::uint32_t kGalFormatToD3D[9] = {
       0x00000000U,
       0x00000023U,
@@ -336,7 +316,6 @@ namespace gpg::gal
       0x00000000U,
     };
 
-    // Address: 0x00D42194 (`gpg::gal::D3DFormats`)
     constexpr std::uint32_t kDepthStencilFormatToD3D[8] = {
       0x00000000U,
       0x00000047U,
@@ -349,11 +328,8 @@ namespace gpg::gal
     };
 
     /**
-     * Address: 0x008F52F0 (FUN_008F52F0)
-     *
      * int
      *
-     * What it does:
      * Maps gal texture-format token to D3D9 format via `sGalFormatToD3D`.
      */
     std::uint32_t GetD3DFormat(
@@ -366,11 +342,8 @@ namespace gpg::gal
     }
 
     /**
-     * Address: 0x008E7F50 (FUN_008E7F50)
-     *
      * int
      *
-     * What it does:
      * Maps depth-stencil format token to D3D9 depth format via `D3DFormats`.
      */
     std::uint32_t FormatToD3DFormat(
@@ -384,9 +357,6 @@ namespace gpg::gal
     }
 
     /**
-     * Address: 0x0094A0D0 (FUN_0094A0D0)
-     *
-     * What it does:
      * Converts a D3D9 format token to the legacy Moho format enum via the
      * static pair table at `DAT_00D47FF0`.
      */
@@ -404,9 +374,6 @@ namespace gpg::gal
     }
 
     /**
-     * Address: 0x0094A100 (FUN_0094A100)
-     *
-     * What it does:
      * Converts a legacy Moho format token back to its paired D3D9 format value.
      */
     std::uint32_t FormatGalToD3D(
@@ -449,10 +416,8 @@ namespace gpg::gal
     }
 
     /**
-     * The context's macros as the NUL-terminated `D3DXMACRO` array D3DX
-     * takes, or null when there are none. `CreateEffectFromSourceBuffer`
-     * (0x008F0A81) allocates it with `new[]` and never frees it; the
-     * array points into the context's strings.
+     * The context's macros as the NUL-terminated `D3DXMACRO` array D3DX takes, or null when there are none.
+     * `CreateEffectFromSourceBuffer` allocates it with `new[]` and never frees it.
      */
     [[nodiscard]] D3DXMACRO* BuildD3DXMacroDefines(
       const fa::vector<EffectMacro>& macros
@@ -477,8 +442,7 @@ namespace gpg::gal
     }
 
     /**
-     * FAF addition, not in the shipped binary: whether `macros` defines
-     * `name`.
+     * Added in our engine implementation: whether `macros` defines `name`.
      */
     [[nodiscard]] bool DefinesMacro(
       const fa::vector<EffectMacro>& macros,
@@ -494,9 +458,6 @@ namespace gpg::gal
     }
 
     /**
-     * Address: 0x008F04A0 (FUN_008F04A0)
-     *
-     * What it does:
      * Writes one raw byte lane into a target output stream and applies
      * `badbit` when sentry/buffer writes fail.
      */
@@ -525,12 +486,8 @@ namespace gpg::gal
     }
 
     /**
-     * Address: 0x008E8F70 (FUN_008E8F70)
-     *
-     * What it does:
-     * Returns the current input-stream position using
-     * `streambuf::pubseekoff(0, cur, in)` when stream state is valid, or
-     * `-1` when fail/bad flags are set.
+     * Returns the current input-stream position using `streambuf::pubseekoff(0, cur, in)` when stream state is valid,
+     * or `-1` when fail/bad flags are set.
      */
     std::streampos QueryCurrentInputPosition(
       std::istream& inputStream
@@ -550,21 +507,12 @@ namespace gpg::gal
   } // namespace
 
   /**
-   * Address: 0x008EFD50 (FUN_008EFD50)
-   *
-   * What it does:
-   * Builds an empty device: every member has its initializer, so the body
-   * is empty (the stores at 0x008EFD84..0x008EFDB5 are those
-   * initializers, `DeviceContext(DeviceApi::Unset)` included). `Device::Create` then
+   * Builds an empty device: every member has its initializer. `Device::Create` then
    * runs `Setup`.
    */
   DeviceD3D9::DeviceD3D9() = default;
 
   /**
-   * Address: 0x008F3270 (FUN_008F3270)
-   * Address: 0x008F37F0 (FUN_008F37F0, slot 0: the scalar deleting destructor)
-   *
-   * What it does:
    * Runs `Shutdown`, then the member destructors (pipeline state, device
    * context, adapter vector) and the `Device` base destructor.
    */
@@ -574,9 +522,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008E81D0 (FUN_008E81D0)
-   *
-   * What it does:
    * Returns the global D3D9 log-storage lane used by this backend.
    */
   void* DeviceD3D9::GetLog()
@@ -585,9 +530,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008E81E0 (FUN_008E81E0)
-   *
-   * What it does:
    * Runs the `Func1` pre-hook and returns the embedded device context.
    */
   DeviceContext* DeviceD3D9::GetDeviceContext()
@@ -597,9 +539,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008E81F0 (FUN_008E81F0)
-   *
-   * What it does:
    * Returns the retained current thread-id lane at `this+0x24`.
    */
   int DeviceD3D9::GetCurThreadId()
@@ -607,24 +546,11 @@ namespace gpg::gal
     return mCurThreadId;
   }
 
-  /**
-   * Address: 0x008E8200 (FUN_008E8200)
-   *
-   * What it does:
-   * Preserves the binary no-op virtual pre-hook slot.
-   */
   void DeviceD3D9::Func1() const {}
 
   /**
-   * Address: 0x008F0170 (FUN_008F0170)
-   *
-   * What it does:
-   * Replaces `outModes` with the display modes of adapter `adapterIndex` as
-   * `{width, height, refresh}` triples - the options screen's resolution list
-   * (`SetupPrimaryAdapterSettings` asks for adapter 0 at 0x008D22F7, the
-   * secondary for adapter 1 at 0x008D2807). An index past the adapter list
-   * leaves it empty. The recovered body pushed 16-byte `AdapterModeD3D9`s into
-   * a vector the caller walks at a 12-byte stride.
+   * Replaces `outModes` with the display modes of adapter `adapterIndex` as `{width, height, refresh}` triples - the
+   * options screen's resolution list. An index past the adapter list leaves it empty.
    */
   void DeviceD3D9::GetModesForAdapter(
     fa::vector<HeadAdapterMode>& outModes,
@@ -643,9 +569,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008E9B00 (FUN_008E9B00)
-   *
-   * What it does:
    * Runs the `Func1` pre-hook and returns a new reference to the device's
    * pipeline state.
    */
@@ -656,12 +579,8 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008F09A0 (FUN_008F09A0)
-   *
-   * What it does:
-   * Compiles one effect from source-memory + macro lanes, builds a D3D9
-   * effect object, installs the active pipeline state-manager, and emits
-   * the compiled bytecode to cache-path when the file can be opened.
+   * Compiles one effect from source-memory + macro lanes, builds a D3D9 effect object, installs the active pipeline
+   * state-manager, and emits the compiled bytecode to cache-path when the file can be opened.
    */
   std::shared_ptr<Effect> DeviceD3D9::CreateEffectFromSourceBuffer(
     const EffectContext& context
@@ -761,9 +680,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008F0F90 (FUN_008F0F90)
-   *
-   * What it does:
    * Loads one cached compiled-effect payload from `cachePath`, creates the
    * native D3D9 effect, and installs the active pipeline state-manager.
    */
@@ -789,11 +705,9 @@ namespace gpg::gal
       compiledCache.seekg(0, std::ios::beg);
 
       compiledBytes = new char[compiledSize];
-      // Address: 0x008F0230 (FUN_008F0230) -- std::basic_istream<char>::read(),
       // a genuine CRT/STL <istream> body (sentry guard, virtual
       // streambuf::_Sgetn_s dispatch, std::ios_base::clear on short read,
-      // std::_Mutex::_Unlock) with zero engine-specific behavior. Not a
-      // recovery target; this call is its real, already-wired invocation.
+      // std::_Mutex::_Unlock) with zero engine-specific behavior.
       compiledCache.read(compiledBytes, static_cast<std::streamsize>(compiledSize));
 
       HRESULT result = D3DXCreateEffect(
@@ -805,9 +719,7 @@ namespace gpg::gal
         ThrowGalError("DeviceD3D9.cpp", 1640, message.c_str());
       }
       SafeRelease(errors);
-      // The binary leaves the pointer dangling here, so a failing
-      // SetStateManager below deletes the bytes a second time in the
-      // handler. Clearing it keeps that path defined.
+      // Clearing it keeps that path defined.
       delete[] compiledBytes;
       compiledBytes = nullptr;
 
@@ -826,13 +738,8 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008F13D0 (FUN_008F13D0)
-   * Slot: 9
-   *
-   * What it does:
-   * Runs the `Func1` pre-hook, then builds the effect from the compiled
-   * cache when the context asks for it and from source otherwise. Both
-   * builders construct straight into this call's return slot.
+   * Runs the `Func1` pre-hook, then builds the effect from the compiled cache when the context asks for it and from
+   * source otherwise. Both builders construct straight into this call's return slot.
    */
   std::shared_ptr<Effect> DeviceD3D9::CreateEffect(
     const EffectContext& context
@@ -847,23 +754,15 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008F3320 (FUN_008F3320)
-   *
-   * What it does:
-   * Brings the device up for `context`: shuts down whatever was there,
-   * creates Direct3D and the device (falling back for three old ATI parts),
-   * enumerates adapters, builds the capabilities, the heads, the pipeline
-   * state and the frame event query. `Device::Create` calls it right after
-   * constructing the device (0x008E6CD8).
+   * Brings the device up for `context`: shuts down whatever was there, creates
+   * Direct3D and the device (falling back for three old ATI parts), enumerates
+   * adapters, builds the capabilities, the heads, the pipeline state and the
+   * frame event query. `Device::Create` calls it right after constructing the
+   * device.
    */
   /**
-   * Address: 0x008F2F70 (FUN_008F2F70)
-   *
-   * What it does:
-   * Releases everything `Setup` built: the head output contexts, the
-   * pipeline state, the frame query, the device and Direct3D, and puts the
-   * device context back to an empty one. The destructor and `Setup` both
-   * start with it.
+   * Releases everything `Setup` built: the head output contexts, the pipeline state, the frame query, the device and
+   * Direct3D, and puts the device context back to an empty one. The destructor and `Setup` both start with it.
    */
   void DeviceD3D9::Shutdown()
   {
@@ -890,15 +789,15 @@ namespace gpg::gal
       ThrowGalError("DeviceD3D9.cpp", 122, "invalid device context specified");
     }
 
-    // Freed on both ways out; a failure also takes down whatever was
-    // brought up (the catch at 0x008F37CC).
+    // Freed on both ways out; a failure also takes down whatever was brought
+    // up.
     D3DPRESENT_PARAMETERS* const presentParameters = new D3DPRESENT_PARAMETERS[static_cast<std::size_t>(headCount)];
     try {
       mCurThreadId = static_cast<int>(::GetCurrentThreadId());
 
-      // Engine change (issue #317): d3dx9_43.dll is delay-loaded (src/CMakeLists.txt), and this
-      // renderer is the only caller. Without it the renderer can't start: say so here rather
-      // than fail on the first D3DX call.
+      // Changed in our engine implementation (issue #317): d3dx9_43.dll is delay-loaded
+      // (src/CMakeLists.txt), and this renderer is the only caller. Without it the renderer
+      // can't start: say so here rather than fail on the first D3DX call.
       if (::LoadLibraryW(L"d3dx9_43.dll") == nullptr) {
         AppendD3D9SetupLogMessage("d3dx9_43.dll is missing (DirectX End-User Runtime)");
         ThrowGalError("DeviceD3D9.cpp", 131, "d3dx9_43.dll is missing (DirectX End-User Runtime)");
@@ -987,13 +886,8 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008E9B40 (FUN_008E9B40)
-   *
-   * boost::weak_ptr<void> *,boost::shared_ptr<void>
-   *
-   * What it does:
-   * Dispatches `Func1`, clears caller weak-handle output, and consumes one
-   * temporary shared-handle argument by value.
+   * boost::weak_ptr<void> *,boost::shared_ptr<void> Dispatches `Func1`, clears caller weak-handle output, and consumes
+   * one temporary shared-handle argument by value.
    */
   std::weak_ptr<void>* DeviceD3D9::Func7(
     std::weak_ptr<void>* const outWeakHandle,
@@ -1007,9 +901,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008E8210 (FUN_008E8210)
-   *
-   * What it does:
    * Resets for the context the device already has, through slot 26.
    */
   void DeviceD3D9::Reset()
@@ -1017,20 +908,11 @@ namespace gpg::gal
     Reset(&mDeviceContext);
   }
 
-  /**
-   * Address: 0x008E8220 (FUN_008E8220)
-   *
-   * What it does:
-   * Preserves the binary no-op cursor-init slot body.
-   */
   void DeviceD3D9::InitCursor() {}
 
   /**
-   * Address: 0x008E8230 (FUN_008E8230)
-   *
    * bool
    *
-   * What it does:
    * Dispatches `Func1` pre-hook then forwards to native D3D9 `ShowCursor`.
    */
   int DeviceD3D9::ShowCursor(
@@ -1042,9 +924,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008E82B0 (FUN_008E82B0)
-   *
-   * What it does:
    * Builds one present-parameter block for the requested head index.
    */
   D3DPRESENT_PARAMETERS* DeviceD3D9::GetHeadParameters(
@@ -1079,9 +958,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008E8F00 (FUN_008E8F00)
-   *
-   * What it does:
    * Builds present-parameter blocks for all heads in one device-context payload.
    */
   void DeviceD3D9::GetDeviceParameters(
@@ -1098,9 +974,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008EEB80 (FUN_008EEB80)
-   *
-   * What it does:
    * Rebuilds per-head output/depth wrappers after one native device reset.
    */
   void DeviceD3D9::CreateHeads()
@@ -1154,9 +1027,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008F2080 (FUN_008F2080)
-   *
-   * What it does:
    * Copies device-context capabilities, probes format/multisample support, and
    * updates shader/capability profile fields.
    */
@@ -1325,14 +1195,8 @@ namespace gpg::gal
   }
 
   /**
-   * FAF addition, not in the shipped binary.
-   *
-   * What it does:
-   * Asks the adapter whether a vertex shader can sample `textureFormat`. A
-   * vertex texture read needs a 3.0 vertex shader, which Direct3D 9 pairs
-   * only with a 3.0 pixel shader, so both versions are checked. Software
-   * vertex processing is refused outright rather than trusting the
-   * adapter's hardware answer for it.
+   * Asks the adapter whether a vertex shader can sample `textureFormat`. A vertex texture read needs a 3.0 vertex
+   * shader, which Direct3D 9 pairs only with a 3.0 pixel shader, so both versions are checked.
    */
   bool DeviceD3D9::SupportsVertexTextureFormat(
     const std::uint32_t textureFormat
@@ -1459,9 +1323,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008F3070 (FUN_008F3070)
-   *
-   * What it does:
    * Resets the native D3D9 device using caller context payload, then rebuilds
    * capabilities, head resources, pipeline state, and frame event-query state.
    */
@@ -1480,9 +1341,8 @@ namespace gpg::gal
 
     SafeRelease(mFrameEventQuery);
 
-    // Allocated with new[] (0x008F3130) and, unlike Setup's, never freed
-    // in the binary; FAF frees it, so that every vsync or resolution
-    // change does not leak the array.
+    // Allocated with new[] and, unlike Setup's; FAF frees it, so that every
+    // vsync or resolution change does not leak the array.
     const std::unique_ptr<D3DPRESENT_PARAMETERS[]> parameterStorage(
       new D3DPRESENT_PARAMETERS[static_cast<std::size_t>(context->GetHeadCount())]
     );
@@ -1491,10 +1351,9 @@ namespace gpg::gal
 
     const HRESULT resetResult = mDevice->Reset(parameters);
     if (resetResult < 0) {
-      // The device stays in its lost state (D3DERR_DEVICELOST when
-      // another application holds the display, D3DERR_INVALIDCALL when a
-      // default-pool resource is still alive); say which, then throw as
-      // the binary does (CD3DDevice::InitContext catches it).
+      // The device stays in its lost state (D3DERR_DEVICELOST when another
+      // application holds the display, D3DERR_INVALIDCALL when a default-pool
+      // resource is still alive); say which.
       gpg::Warnf("D3D9: IDirect3DDevice9::Reset failed (HRESULT 0x%08lX)", static_cast<unsigned long>(resetResult));
       ThrowGalErrorFromHresult("DeviceD3D9.cpp", 866, resetResult);
     }
@@ -1510,14 +1369,6 @@ namespace gpg::gal
     static_cast<void>(mDevice->CreateQuery(D3DQUERYTYPE_EVENT, &mFrameEventQuery));
   }
 
-  /**
-   * Address: 0x008EAB20 (FUN_008EAB20)
-   *
-   * What it does:
-   * Validates one head index against the device context's head count and
-   * returns that head's output context from the array at `this+0x7C`
-   * (`shl eax,5` - `sizeof(OutputContext)` is 0x20).
-   */
   OutputContext* DeviceD3D9::GetHeadOutputContext(
     const unsigned int headIndex
   )
@@ -1531,9 +1382,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008EABF0 (FUN_008EABF0)
-   *
-   * What it does:
    * The const overload of `GetHeadOutputContext`; same body.
    */
   const OutputContext* DeviceD3D9::GetHeadOutputContext(
@@ -1549,12 +1397,8 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008EACC0 (FUN_008EACC0)
-   *
-   * What it does:
-   * Creates one D3D9 texture - empty at the context's size and format, or
-   * decoded from in-memory file data as a 2D, cube or volume texture - and
-   * wraps it in a `TextureD3D9` whose context records what was built.
+   * Creates one D3D9 texture - empty at the context's size and format, or decoded from in-memory file data as a 2D,
+   * cube or volume texture - and wraps it in a `TextureD3D9` whose context records what was built.
    */
   std::shared_ptr<Texture> DeviceD3D9::CreateTexture(
     const TextureContext* const context
@@ -1694,11 +1538,10 @@ namespace gpg::gal
       } else if (imageInfo.ResourceType == D3DRTYPE_TEXTURE) {
         const unsigned int width = (context->width_ != 0U) ? context->width_ : D3DX_DEFAULT;
         const unsigned int height = (context->height_ != 0U) ? context->height_ : D3DX_DEFAULT;
-        // 0x008EB42A..0x008EB455, read off the pushes (IDA applies the sixteen-parameter
-        // volume prototype here too, shifting every label from `format` on by one slot):
-        // Filter = D3DX_DEFAULT, MipFilter = D3DX_SKIP_DDS_MIP_LEVELS(skip) | D3DX_FILTER_BOX.
-        // Passing the skip mask as Filter and 0 as MipFilter leaves every mip below
-        // level 0 unfilled, which renders as opaque black at any minification.
+        // , read off the pushes (shifting every label from `format` on by one slot): Filter =
+        // D3DX_DEFAULT, MipFilter = D3DX_SKIP_DDS_MIP_LEVELS(skip) | D3DX_FILTER_BOX. Passing
+        // the skip mask as Filter and 0 as MipFilter leaves every mip below level 0 unfilled,
+        // which renders as opaque black at any minification.
         const unsigned int mipFilter = ((context->reserved0x44_ & 0x1FU) << 26U) | 5U;
 
         IDirect3DTexture9* texture;
@@ -1746,12 +1589,8 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008EB610 (FUN_008EB610)
-   *
-   * What it does:
-   * Creates one single-level `D3DUSAGE_RENDERTARGET` texture of the
-   * context's size and format in the default pool and hands it to a new
-   * `RenderTargetD3D9`, which takes its level-0 surface.
+   * Creates one single-level `D3DUSAGE_RENDERTARGET` texture of the context's size and format in the default pool and
+   * hands it to a new `RenderTargetD3D9`, which takes its level-0 surface.
    */
   std::shared_ptr<RenderTarget> DeviceD3D9::CreateRenderTarget(
     const RenderTargetContext* const context
@@ -1778,9 +1617,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008EB780 (FUN_008EB780)
-   *
-   * What it does:
    * Creates one single-level render-target cube texture and hands it to a
    * new `CubeRenderTargetD3D9`, which takes the six face surfaces.
    */
@@ -1808,9 +1644,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008EB8E0 (FUN_008EB8E0)
-   *
-   * What it does:
    * Creates one non-multisampled depth/stencil surface of the context's size
    * and format and wraps it in a `DepthStencilTargetD3D9`.
    */
@@ -1839,12 +1672,8 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008EBA50 (FUN_008EBA50)
-   *
-   * What it does:
-   * Creates the D3D9 vertex declaration for gal vertex format `formatCode`
-   * and wraps it in a `VertexFormatD3D9`. An unknown code throws from the
-   * element-table lookup.
+   * Creates the D3D9 vertex declaration for gal vertex format `formatCode` and wraps it in a `VertexFormatD3D9`. An
+   * unknown code throws from the element-table lookup.
    */
   std::shared_ptr<VertexFormat> DeviceD3D9::CreateVertexFormat(
     const std::uint32_t formatCode
@@ -1863,12 +1692,8 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008EBBB0 (FUN_008EBBB0)
-   *
-   * What it does:
-   * Creates one D3D9 vertex buffer of `vertexCount * stride` bytes (dynamic
-   * buffers in the default pool, the rest managed) and wraps it in a
-   * `VertexBufferD3D9`.
+   * Creates one D3D9 vertex buffer of `vertexCount * stride` bytes (dynamic buffers in the default pool, the rest
+   * managed) and wraps it in a `VertexBufferD3D9`.
    */
   std::shared_ptr<VertexBuffer> DeviceD3D9::CreateVertexBuffer(
     const VertexBufferContext* const context
@@ -1891,9 +1716,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008EBD30 (FUN_008EBD30)
-   *
-   * What it does:
    * Creates one D3D9 index buffer of 16- or 32-bit indices (format 0 throws
    * "undefined index buffer format") and wraps it in an `IndexBufferD3D9`.
    */
@@ -1924,12 +1746,8 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008EC440 (FUN_008EC440)
-   *
-   * What it does:
-   * Reads one colour target back into a system-memory texture: resolves the
-   * destination's level-0 surface and dispatches native
-   * `GetRenderTargetData` from the target's surface into it.
+   * Reads one colour target back into a system-memory texture: resolves the destination's level-0 surface and
+   * dispatches native `GetRenderTargetData` from the target's surface into it.
    */
   void DeviceD3D9::GetRenderTargetData(
     const std::shared_ptr<RenderTarget>& source,
@@ -1963,9 +1781,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008EC250 (FUN_008EC250)
-   *
-   * What it does:
    * Blits a rectangle of one colour target's surface into another through
    * native `IDirect3DDevice9::StretchRect` with linear filtering.
    */
@@ -1999,12 +1814,8 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008EBF70 (FUN_008EBF70)
-   *
-   * What it does:
-   * Resolves both textures' level-0 surfaces and copies the source region
-   * into the destination region with `D3DXLoadSurfaceFromSurface`; null
-   * rects mean the whole surface.
+   * Resolves both textures' level-0 surfaces and copies the source region into the destination region with
+   * `D3DXLoadSurfaceFromSurface`; null rects mean the whole surface.
    */
   void DeviceD3D9::UpdateSurface(
     const std::shared_ptr<Texture>& source,
@@ -2046,18 +1857,8 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008ECB50 (FUN_008ECB50)
-   *
-   * What it does:
-   * Writes one cube render target's texture to `filePath` as DDS.
-   *
-   * The target is a cube render target, not a texture: the texture comes
-   * from `CubeRenderTargetD3D9::GetTexture` (0x00941270,
-   * `mov eax,[ecx+0x10]`), and the failure text is "unable to get concrete
-   * cube texture". This body used to type the argument as a `TextureD3D9`
-   * and read that same +0x10 through a `GetLocation` accessor, which on a
-   * texture is the middle of the location string - so D3DX would have been
-   * handed string bytes as its texture.
+   * Writes one cube render target's texture to `filePath` as DDS. The target is a cube render target, not a texture:
+   * the texture comes from `CubeRenderTargetD3D9::GetTexture`.
    */
   void DeviceD3D9::SaveCubeRenderTarget(
     const std::shared_ptr<CubeRenderTarget>& cubeTarget,
@@ -2085,9 +1886,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008EC970 (FUN_008EC970)
-   *
-   * What it does:
    * Writes one colour target's surface to `filePath` in image format
    * `fileFormat`.
    */
@@ -2106,7 +1904,7 @@ namespace gpg::gal
       ThrowGalError("DeviceD3D9.cpp", 715, "Missing file");
     }
 
-    // One `GetSurface` call (0x008ECA21); the result feeds the save.
+    // One `GetSurface` call; the result feeds the save.
     IDirect3DSurface9* const surface = static_cast<RenderTargetD3D9*>(renderTarget.get())->GetSurface();
     if (surface == nullptr) {
       ThrowGalError("DeviceD3D9.cpp", 720, "Unable to get back buffer surface");
@@ -2120,12 +1918,8 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008EC6A0 (FUN_008EC6A0)
-   *
-   * What it does:
-   * Encodes one texture's level-0 surface in image format `fileFormat`:
-   * into `outBuffer` through a D3DX buffer when it is non-null, otherwise
-   * to `filePath`.
+   * Encodes one texture's level-0 surface in image format `fileFormat`: into `outBuffer` through a D3DX buffer when it
+   * is non-null, otherwise to `filePath`.
    */
   void DeviceD3D9::SaveTexture(
     const std::shared_ptr<Texture>& texture,
@@ -2148,14 +1942,11 @@ namespace gpg::gal
     if (outBuffer != nullptr) {
       ID3DXBuffer* fileBuffer;
       if (FAILED(D3DXCreateBuffer(0U, &fileBuffer))) {
-        // The binary's check macro evaluates its expression a second
-        // time to name the failure (0x008EC7B1).
         ThrowGalErrorFromHresult("DeviceD3D9.cpp", 690, D3DXCreateBuffer(0U, &fileBuffer));
       }
 
       // Replaces the buffer made above without releasing it, and copies
-      // whatever the buffer holds even when the encode failed - both as
-      // the binary does.
+      // whatever the buffer holds even when the encode failed.
       saveResult = D3DXSaveSurfaceToFileInMemory(&fileBuffer, format, sourceSurface, nullptr, nullptr);
       if (outBuffer->Size() != fileBuffer->GetBufferSize()) {
         *outBuffer = gpg::AllocMemBuffer(fileBuffer->GetBufferSize());
@@ -2176,13 +1967,8 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008ECD20 (FUN_008ECD20)
-   *
-   * void const *,std::uint32_t,gpg::MemBuffer<char> *,std::uint32_t *,int *
-   *
-   * What it does:
-   * Decodes texture payload bytes from memory, normalizes to DXT5 blocks when
-   * needed, then exports packed blocks and decoded width/height lanes.
+   * void const *,std::uint32_t,gpg::MemBuffer<char> *,std::uint32_t *,int * Decodes texture payload bytes from memory,
+   * normalizes to DXT5 blocks when needed, then exports packed blocks and decoded width/height lanes.
    */
   void DeviceD3D9::GetTexture2D(
     const void* const sourceData,
@@ -2198,13 +1984,10 @@ namespace gpg::gal
       return;
     }
 
-    // The argument list below is read straight off the call at 0x008ECD87.
-    // Take the pushes, not the decompiler's labels: IDA resolves the callee
-    // to the 2D D3DXCreateTextureFromFileInMemoryEx (d3dx9_35.dll ordinal
-    // 0x62) but then applies the sixteen-parameter *volume* prototype to
-    // it, so it invents a `depth` argument and every label from `format`
-    // onwards is shifted one place left. The repeat at 0x008ECDB7 settles
-    // it: it pushes exactly fifteen arguments.
+    // The argument list below is read straight off the call. Take the pushes,
+    // so it invents a `depth` argument and every label from `format` onwards is
+    // shifted one place left. The repeat settles it: it pushes exactly fifteen
+    // arguments.
     //
     // Getting the shift wrong is not a subtle fidelity issue - it hands
     // D3DX a Format of 2, which is not a D3DFORMAT at all, so the call
@@ -2243,9 +2026,8 @@ namespace gpg::gal
       return surface->GetDesc(&sourceDesc);
     });
 
-    // The size is the file's (D3DXIMAGE_INFO at [esp+0xA8], 0x008ECF58),
-    // not the surface's ([esp+0xC4], only read for Format). D3DX pads a
-    // DXT surface to a multiple of 4, so the surface of the 792x21 lobby
+    // The size is the file's, not the surface's (only read for Format). D3DX
+    // pads a DXT surface to a multiple of 4, so the surface of the 792x21 lobby
     // slot is 792x24, and every bitmap built from it came out 3 px too tall.
     *outWidth = sourceImageInfo.Width;
     *outHeight = static_cast<int>(sourceImageInfo.Height);
@@ -2324,9 +2106,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008ED360 (FUN_008ED360)
-   *
-   * What it does:
    * Probes cooperative-level state and maps D3D lost/reset status into
    * backend result tokens.
    */
@@ -2354,14 +2133,8 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008ED450 (FUN_008ED450)
-   *
-   * What it does:
-   * Begins the native scene, then issues the frame event query
-   * (`D3DISSUE_END`, the only flag an event query takes: `push 1` at
-   * 0x008ED527). The recovered body issued `D3DISSUE_BEGIN`, which D3D9
-   * rejects for event queries, and skipped the call when the query was
-   * null; the binary does neither.
+   * Begins the native scene, then issues the frame event query (`D3DISSUE_END`). The body issued `D3DISSUE_BEGIN`,
+   * which D3D9 rejects for event queries, and skipped the call when the query was null.
    */
   void DeviceD3D9::BeginScene()
   {
@@ -2375,9 +2148,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008ED550 (FUN_008ED550)
-   *
-   * What it does:
    * Ends one native D3D9 scene and throws on failure.
    */
   void DeviceD3D9::EndScene()
@@ -2390,9 +2160,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008ED640 (FUN_008ED640)
-   *
-   * What it does:
    * Drains the frame-event query to completion then presents one native frame.
    */
   void DeviceD3D9::Present()
@@ -2408,11 +2175,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008ED750 (FUN_008ED750)
-   *
-   * CursorContext const *
-   *
-   * What it does:
    * Resolves one cursor texture level-0 surface and binds hotspot/surface cursor state.
    */
   void DeviceD3D9::SetCursor(
@@ -2438,11 +2200,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008ED910 (FUN_008ED910)
-   *
-   * void const *
-   *
-   * What it does:
    * Binds one viewport payload on the native D3D9 device.
    */
   void DeviceD3D9::SetViewport(
@@ -2457,11 +2214,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008EDA00 (FUN_008EDA00)
-   *
-   * void *
-   *
-   * What it does:
    * Reads one native viewport payload into caller-provided storage.
    */
   void DeviceD3D9::GetViewport(
@@ -2476,11 +2228,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008EDAF0 (FUN_008EDAF0)
-   *
-   * OutputContext const *
-   *
-   * What it does:
    * Applies render-target/depth-stencil bindings from one output-context payload.
    */
   void DeviceD3D9::ClearTarget(
@@ -2489,8 +2236,8 @@ namespace gpg::gal
   {
     Func1();
 
-    // The current target is only compared against, so its reference is
-    // dropped at once (0x008EDB37) and the pointer kept as a value.
+    // The current target is only compared against, so its reference is dropped
+    // at once and the pointer kept as a value.
     IDirect3DSurface9* currentRenderTarget = nullptr;
     mDevice->GetRenderTarget(0U, &currentRenderTarget);
     if (currentRenderTarget != nullptr) {
@@ -2545,11 +2292,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008EDE30 (FUN_008EDE30)
-   *
-   * bool,bool,bool,std::uint32_t,float,int
-   *
-   * What it does:
    * Builds native clear mask bits from caller booleans and dispatches one D3D clear.
    */
   void DeviceD3D9::Clear(
@@ -2584,12 +2326,8 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008EDF70 (FUN_008EDF70)
-   *
-   * What it does:
-   * Binds `vertexFormat`'s declaration on the device. The declaration comes
-   * through `VertexFormatD3D9::GetDeclaration` (0x008EDFAC), which throws
-   * "invalid vertex format" when it is unset.
+   * Binds `vertexFormat`'s declaration on the device. The declaration comes through `VertexFormatD3D9::GetDeclaration`,
+   * which throws "invalid vertex format" when it is unset.
    */
   void DeviceD3D9::SetVertexDeclaration(
     const std::shared_ptr<VertexFormat> vertexFormat
@@ -2601,20 +2339,12 @@ namespace gpg::gal
     if (result < 0) {
       ThrowGalErrorFromHresult("DeviceD3D9.cpp", 1082, result);
     }
-    RecordStateChange(); // FAF instrumentation (gpg/gal/DrawStatistics.h); not in the binary.
+    RecordStateChange(); // FAF instrumentation (gpg/gal/DrawStatistics.h).
   }
 
   /**
-   * Address: 0x008EE0B0 (FUN_008EE0B0)
-   *
-   * What it does:
-   * Binds `vertexBuffer` on stream `streamSlot`, starting `startVertex`
-   * vertices in, then sets the stream frequency from the buffer's type:
-   * type 2 (geometry) repeats every `streamFrequencyToken` instances,
-   * type 3 (per-instance) advances once per instance. The stride comes from
-   * the buffer's context (virtual `GetContext`, 0x008EE0EF) and the native
-   * buffer through `VertexBufferD3D9::GetD3D` (0x008EE10E), which throws
-   * when it is unset.
+   * Binds `vertexBuffer` on stream `streamSlot`, starting `startVertex` vertices in, then sets the stream frequency
+   * from the buffer's type: type 2 (geometry) repeats every `streamFrequencyToken` instances.
    */
   void DeviceD3D9::SetVertexBuffer(
     const std::uint32_t streamSlot,
@@ -2646,16 +2376,12 @@ namespace gpg::gal
     if (setFrequencyResult < 0) {
       ThrowGalErrorFromHresult("DeviceD3D9.cpp", 1102, setFrequencyResult);
     }
-    RecordStateChange(); // FAF instrumentation (gpg/gal/DrawStatistics.h); not in the binary.
+    RecordStateChange(); // FAF instrumentation (gpg/gal/DrawStatistics.h).
   }
 
   /**
-   * Address: 0x008EE2E0 (FUN_008EE2E0)
-   *
-   * What it does:
-   * Binds `indexBuffer` as the device's index source. The native buffer
-   * comes through `IndexBufferD3D9::GetBuffer` (0x008EE31C), which throws
-   * "invalid index buffer" when it is unset.
+   * Binds `indexBuffer` as the device's index source. The native buffer comes through `IndexBufferD3D9::GetBuffer`,
+   * which throws "invalid index buffer" when it is unset.
    */
   void DeviceD3D9::SetBufferIndices(
     const std::shared_ptr<IndexBuffer> indexBuffer
@@ -2667,15 +2393,10 @@ namespace gpg::gal
     if (result < 0) {
       ThrowGalErrorFromHresult("DeviceD3D9.cpp", 1112, result);
     }
-    RecordStateChange(); // FAF instrumentation (gpg/gal/DrawStatistics.h); not in the binary.
+    RecordStateChange(); // FAF instrumentation (gpg/gal/DrawStatistics.h).
   }
 
   /**
-   * Address: 0x008EE420 (FUN_008EE420)
-   *
-   * bool,void const *,float,float,int
-   *
-   * What it does:
    * Validates retained pipeline state then forwards one fog-state payload.
    */
   void DeviceD3D9::SetFogState(
@@ -2697,12 +2418,9 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008EE510 (FUN_008EE510)
-   *
    * bool
    *
-   * What it does:
-   * Validates retained pipeline state and applies recovered wireframe fill mode.
+   * Validates retained pipeline state and applies wireframe fill mode.
    */
   void DeviceD3D9::SetWireframeState(
     const bool enabled
@@ -2719,12 +2437,9 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008EE5E0 (FUN_008EE5E0)
-   *
    * bool,bool
    *
-   * What it does:
-   * Validates retained pipeline state and applies recovered color-write mask.
+   * Validates retained pipeline state and applies color-write mask.
    */
   void DeviceD3D9::SetColorWriteState(
     const bool writeColor,
@@ -2742,9 +2457,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008EE6B0 (FUN_008EE6B0)
-   *
-   * What it does:
    * Validates the topology and issues one non-indexed draw, converting the
    * context's vertex count into a primitive count.
    */
@@ -2765,14 +2477,11 @@ namespace gpg::gal
       ThrowGalErrorFromHresult("DeviceD3D9.cpp", 1152, result);
     }
 
-    // FAF instrumentation (see gpg/gal/DrawStatistics.h); not in the binary.
+    // FAF instrumentation (see gpg/gal/DrawStatistics.h).
     RecordDraw(primitiveCount, context->vertexCount_);
   }
 
   /**
-   * Address: 0x008EE850 (FUN_008EE850)
-   *
-   * What it does:
    * Validates the topology and issues one indexed draw, converting the
    * context's index count into a primitive count.
    */
@@ -2800,14 +2509,11 @@ namespace gpg::gal
       ThrowGalErrorFromHresult("DeviceD3D9.cpp", 1162, result);
     }
 
-    // FAF instrumentation (see gpg/gal/DrawStatistics.h); not in the binary.
+    // FAF instrumentation (see gpg/gal/DrawStatistics.h).
     RecordDraw(primitiveCount, context->vertexCount_);
   }
 
   /**
-   * Address: 0x008EEA00 (FUN_008EEA00)
-   *
-   * What it does:
    * Validates retained pipeline state then forwards begin-technique state setup.
    */
   void DeviceD3D9::BeginTechnique()
@@ -2823,9 +2529,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008EEAC0 (FUN_008EEAC0)
-   *
-   * What it does:
    * Validates retained pipeline state then forwards end-technique cleanup.
    */
   void DeviceD3D9::EndTechnique()
@@ -2841,9 +2544,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008E8EE0 (FUN_008E8EE0)
-   *
-   * What it does:
    * Dispatches `Func1` pre-hook then clears bound textures through pipeline-state helper.
    */
   void DeviceD3D9::ClearTextures()

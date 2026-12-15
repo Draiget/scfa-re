@@ -14,9 +14,6 @@ namespace
   constexpr const char* kCursorShowHelpText = "Cursor:Show()";
 
   /**
-   * Address: 0x0078C9E0 (FUN_0078C9E0)
-   *
-   * What it does:
    * Stores active cursor hotspot `(x,y)` lanes.
    */
   CMauiCursor* SetCursorHotspotXY(
@@ -31,9 +28,6 @@ namespace
   }
 
   /**
-   * Address: 0x0078C9F0 (FUN_0078C9F0)
-   *
-   * What it does:
    * Stores default cursor hotspot `(x,y)` lanes.
    */
   CMauiCursor* SetCursorDefaultHotspotXY(
@@ -47,8 +41,8 @@ namespace
     return cursor;
   }
 
-  // The engine stats UIWorldViewUpdateCursorEngineStats (0x0086F090) publishes, each bound on first use
-  // (`sEngineStat_Camera_Cursor_Position` and the rest in the binary).
+  // The engine stats UIWorldViewUpdateCursorEngineStats publishes, each bound
+  // on first use.
   moho::StatItem* gCameraCursorPositionStat = nullptr;
   moho::StatItem* gCameraCursorElevationStat = nullptr;
   moho::StatItem* gCameraCursorOCellStat = nullptr;
@@ -91,7 +85,7 @@ namespace
     item->StorePrimaryBits(std::bit_cast<std::int32_t>(value));
   }
 
-  // The terrain's height at the cursor's X and Z, under any water (0x0086F143..0x0086F16C).
+  // The terrain's height at the cursor's X and Z, under any water.
   [[nodiscard]] float SampleCursorTerrainElevation(
     const moho::CUIWorldView& worldView,
     const moho::math::Vector3f& cursorWorldPosition
@@ -101,9 +95,7 @@ namespace
     return map->mHeightField->GetElevation(cursorWorldPosition.x, cursorWorldPosition.z);
   }
 
-  // The camera's LOD metric at the cursor, and its focus distance. The binary reads the camera's offset
-  // twice (vtable +0x48, at 0x0086F30E and 0x0086F328) around the target zoom (+0x4C), so the distance
-  // comes out as the target zoom's magnitude.
+  // The camera's LOD metric at the cursor, and its focus distance.
   void StoreCursorLodAndFocusStats(
     moho::CameraImpl& camera,
     const moho::math::Vector3f& cursorWorldPosition,
@@ -168,9 +160,6 @@ namespace
 gpg::RType* moho::CMauiCursor::sType = nullptr;
 
 /**
- * Address: 0x0078CB50 (FUN_0078CB50, Moho::CMauiCursor::CMauiCursor)
- *
- * What it does:
  * Initializes cursor texture/hotspot runtime lanes and binds one Lua object
  * back-reference.
  */
@@ -193,9 +182,6 @@ moho::CMauiCursor::CMauiCursor(
 }
 
 /**
- * Address: 0x0078C9A0 (FUN_0078C9A0, Moho::CMauiCursor::GetClass)
- *
- * What it does:
  * Returns the cached reflection descriptor for `CMauiCursor`, resolved via
  * RTTI on first use.
  */
@@ -208,9 +194,6 @@ gpg::RType* moho::CMauiCursor::GetClass() const
 }
 
 /**
- * Address: 0x0078C9C0 (FUN_0078C9C0, Moho::CMauiCursor::GetDerivedObjectRef)
- *
- * What it does:
  * Packs `{this, GetClass()}` as a reflection reference handle.
  */
 gpg::RRef moho::CMauiCursor::GetDerivedObjectRef()
@@ -219,9 +202,6 @@ gpg::RRef moho::CMauiCursor::GetDerivedObjectRef()
 }
 
 /**
- * Address: 0x0078CFD0 (FUN_0078CFD0, cfunc__c_CreateCursor)
- *
- * What it does:
  * Unwraps raw Lua callback context (`lua_State::stateUserData`) and forwards
  * the call to `cfunc__c_CreateCursorL`.
  */
@@ -233,12 +213,8 @@ int moho::cfunc__c_CreateCursor(
 }
 
 /**
- * Address: 0x0078CFF0 (FUN_0078CFF0, func__c_CreateCursor_LuaFuncDef)
- *
- * What it does:
- * Publishes global Lua binder metadata for `_c_CreateCursor(luaobj,spec)` into
- * the user-side `CScrLuaInitFormSet` so the Lua runtime can dispatch to
- * `cfunc__c_CreateCursor` at script-load time.
+ * Publishes global Lua binder metadata for `_c_CreateCursor(luaobj,spec)` into the user-side `CScrLuaInitFormSet` so
+ * the Lua runtime can dispatch to `cfunc__c_CreateCursor` at script-load time.
  */
 moho::CScrLuaInitForm* moho::func__c_CreateCursor_LuaFuncDef()
 {
@@ -254,15 +230,8 @@ moho::CScrLuaInitForm* moho::func__c_CreateCursor_LuaFuncDef()
 }
 
 /**
- * Address: 0x0078D050 (FUN_0078D050, cfunc__c_CreateCursorL)
- *
- * IDA signature:
- * int __usercall cfunc__c_CreateCursorL@<eax>(LuaPlus::LuaState *a1@<esi>);
- *
- * What it does:
- * Validates the `(luaobj, spec)` argument shape (warns when the argument
- * count differs from 2), allocates one `CMauiCursor` bound to the first Lua
- * argument, and pushes the cursor's stored Lua object back onto the stack.
+ * Validates the `(luaobj, spec)` argument shape (warns when the argument count differs from 2), allocates one
+ * `CMauiCursor` bound to the first Lua argument, and pushes the cursor's stored Lua object back onto the stack.
  */
 int moho::cfunc__c_CreateCursorL(
   LuaPlus::LuaState* const state
@@ -273,7 +242,6 @@ int moho::cfunc__c_CreateCursorL(
   CMauiCursor* cursor = nullptr;
   {
     LuaPlus::LuaObject luaObjectArgument(LuaPlus::LuaStackObject(state, 1));
-    // Binary: `operator new(0x58)`.
     cursor = AllocateZeroedUiObject<CMauiCursor>(0x58u);
     new (cursor) CMauiCursor(&luaObjectArgument);
   }
@@ -284,9 +252,6 @@ int moho::cfunc__c_CreateCursorL(
 }
 
 /**
- * Address: 0x0078CCA0 (FUN_0078CCA0, Moho::CMauiCursor::SetTexture)
- *
- * What it does:
  * Loads one cursor texture resource and applies it to the active cursor
  * texture lane.
  */
@@ -304,9 +269,6 @@ void moho::CMauiCursor::SetTexture(
 }
 
 /**
- * Address: 0x0078CD80 (FUN_0078CD80, Moho::CMauiCursor::SetDefaultTexture)
- *
- * What it does:
  * Loads one default cursor texture and updates default/active texture lanes.
  * If active texture still equals the old default, it is replaced as well.
  */
@@ -330,9 +292,6 @@ void moho::CMauiCursor::SetDefaultTexture(
 }
 
 /**
- * Address: 0x0078CEA0 (FUN_0078CEA0, Moho::CMauiCursor::ResetToDefault)
- *
- * What it does:
  * Restores active cursor texture/hotspot lanes from default cursor state.
  */
 void moho::CMauiCursor::ResetToDefault()
@@ -346,9 +305,6 @@ void moho::CMauiCursor::ResetToDefault()
 }
 
 /**
- * Address: 0x0078D390 (FUN_0078D390, cfunc_CMauiCursorSetDefaultTexture)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to
  * `cfunc_CMauiCursorSetDefaultTextureL`.
  */
@@ -360,9 +316,6 @@ int moho::cfunc_CMauiCursorSetDefaultTexture(
 }
 
 /**
- * Address: 0x0078D3B0 (FUN_0078D3B0, func_CMauiCursorSetDefaultTexture_LuaFuncDef)
- *
- * What it does:
  * Publishes the `CMauiCursor:SetDefaultTexture(...)` Lua binder.
  */
 moho::CScrLuaInitForm* moho::func_CMauiCursorSetDefaultTexture_LuaFuncDef()
@@ -379,9 +332,6 @@ moho::CScrLuaInitForm* moho::func_CMauiCursorSetDefaultTexture_LuaFuncDef()
 }
 
 /**
- * Address: 0x0078D410 (FUN_0078D410, cfunc_CMauiCursorSetDefaultTextureL)
- *
- * What it does:
  * Reads one cursor object plus texture/hotspot Lua args and updates cursor
  * default texture/hotspot lanes.
  */
@@ -419,9 +369,6 @@ int moho::cfunc_CMauiCursorSetDefaultTextureL(
 }
 
 /**
- * Address: 0x0078D130 (FUN_0078D130, cfunc_CMauiCursorSetNewTexture)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to
  * `cfunc_CMauiCursorSetNewTextureL`.
  */
@@ -433,9 +380,6 @@ int moho::cfunc_CMauiCursorSetNewTexture(
 }
 
 /**
- * Address: 0x0078D150 (FUN_0078D150, func_CMauiCursorSetNewTexture_LuaFuncDef)
- *
- * What it does:
  * Publishes the `CMauiCursor:SetNewTexture(...)` Lua binder.
  */
 moho::CScrLuaInitForm* moho::func_CMauiCursorSetNewTexture_LuaFuncDef()
@@ -452,9 +396,6 @@ moho::CScrLuaInitForm* moho::func_CMauiCursorSetNewTexture_LuaFuncDef()
 }
 
 /**
- * Address: 0x0078D1B0 (FUN_0078D1B0, cfunc_CMauiCursorSetNewTextureL)
- *
- * What it does:
  * Reads one cursor plus texture/hotspot Lua args and updates active cursor
  * texture/hotspot lanes.
  */
@@ -492,9 +433,6 @@ int moho::cfunc_CMauiCursorSetNewTextureL(
 }
 
 /**
- * Address: 0x0078D5A0 (FUN_0078D5A0, cfunc_CMauiCursorResetToDefault)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to
  * `cfunc_CMauiCursorResetToDefaultL`.
  */
@@ -506,9 +444,6 @@ int moho::cfunc_CMauiCursorResetToDefault(
 }
 
 /**
- * Address: 0x0078D5C0 (FUN_0078D5C0, func_CMauiCursorResetToDefault_LuaFuncDef)
- *
- * What it does:
  * Publishes the `CMauiCursor:ResetToDefault()` Lua binder.
  */
 moho::CScrLuaInitForm* moho::func_CMauiCursorResetToDefault_LuaFuncDef()
@@ -525,9 +460,6 @@ moho::CScrLuaInitForm* moho::func_CMauiCursorResetToDefault_LuaFuncDef()
 }
 
 /**
- * Address: 0x0078D620 (FUN_0078D620, cfunc_CMauiCursorResetToDefaultL)
- *
- * What it does:
  * Resolves one cursor object and restores active texture/hotspot lanes from
  * default cursor state.
  */
@@ -544,9 +476,6 @@ int moho::cfunc_CMauiCursorResetToDefaultL(
 }
 
 /**
- * Address: 0x0078D6C0 (FUN_0078D6C0, cfunc_CMauiCursorHide)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to `cfunc_CMauiCursorHideL`.
  */
 int moho::cfunc_CMauiCursorHide(
@@ -557,9 +486,6 @@ int moho::cfunc_CMauiCursorHide(
 }
 
 /**
- * Address: 0x0078D6E0 (FUN_0078D6E0, func_CMauiCursorHide_LuaFuncDef)
- *
- * What it does:
  * Publishes the `CMauiCursor:Hide()` Lua binder.
  */
 moho::CScrLuaInitForm* moho::func_CMauiCursorHide_LuaFuncDef()
@@ -576,9 +502,6 @@ moho::CScrLuaInitForm* moho::func_CMauiCursorHide_LuaFuncDef()
 }
 
 /**
- * Address: 0x0078D740 (FUN_0078D740, cfunc_CMauiCursorHideL)
- *
- * What it does:
  * Resolves one cursor object and marks it hidden in runtime cursor state
  * lanes.
  */
@@ -595,9 +518,6 @@ int moho::cfunc_CMauiCursorHideL(
 }
 
 /**
- * Address: 0x0078D7F0 (FUN_0078D7F0, cfunc_CMauiCursorShow)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to `cfunc_CMauiCursorShowL`.
  */
 int moho::cfunc_CMauiCursorShow(
@@ -608,9 +528,6 @@ int moho::cfunc_CMauiCursorShow(
 }
 
 /**
- * Address: 0x0078D810 (FUN_0078D810, func_CMauiCursorShow_LuaFuncDef)
- *
- * What it does:
  * Publishes the `CMauiCursor:Show()` Lua binder.
  */
 moho::CScrLuaInitForm* moho::func_CMauiCursorShow_LuaFuncDef()
@@ -627,9 +544,6 @@ moho::CScrLuaInitForm* moho::func_CMauiCursorShow_LuaFuncDef()
 }
 
 /**
- * Address: 0x0078D870 (FUN_0078D870, cfunc_CMauiCursorShowL)
- *
- * What it does:
  * Resolves one cursor object and marks it visible in runtime cursor state
  * lanes.
  */
@@ -646,12 +560,8 @@ int moho::cfunc_CMauiCursorShowL(
 }
 
 /**
- * Address: 0x0086F1C0..0x0086F1FD (inside FUN_0086F090)
- *
- * What it does:
- * The cell under the cursor: `x - 0.5` and `z - 0.5` rounded by the binary's `fistp` (0x0086F1E0, 0x0086F1F6),
- * each narrowed to 16 bits by `movsx`. A NaN (the cursor over the sky) or a value outside the int range gives
- * the integer indefinite 0x80000000, whose low 16 bits are 0.
+ * A NaN (the cursor over the sky) or a value outside the int range gives the integer indefinite 0x80000000,
+ * whose low 16 bits are 0.
  */
 moho::CursorCell moho::CursorOccupancyCell(
   const float x,
@@ -665,17 +575,8 @@ moho::CursorCell moho::CursorOccupancyCell(
 }
 
 /**
- * Address: 0x0086F090 (FUN_0086F090)
- *
- * What it does:
- * Publishes the cursor's engine stats for the world view's camera. For `WorldCamera`: the cursor's world
- * position, the terrain elevation under it, its occupancy cell, the camera's LOD metric there, and the
- * camera's focus distance (`Camera_Cursor_Position`, `Camera_Cursor_Elevation`, `Camera_Cursor_OCell`,
- * `Camera_Cursor_LODMetric`, `Camera_FocusDistance`). For `MiniMap`: the LOD metric and focus distance
- * (`Minimap_Cursor_LODMetric`, `Minimap_FocusDistance`). Lua reads them from `__EngineStats` (Camera >
- * Cursor > Elevation for the terrain height under the cursor, as FA's cursor depth display does).
- * `CUIWorldView::UpdateSelection` calls it with the cursor it resolved (0x008702B0), whether or not the
- * cursor hit anything.
+ * Publishes the cursor's engine stats for the world view's camera. For `WorldCamera`: the cursor's world position, the
+ * terrain elevation under it, its occupancy cell, the camera's LOD metric there.
  */
 void moho::UIWorldViewUpdateCursorEngineStats(
   CUIWorldView* const worldView,
@@ -722,9 +623,6 @@ void moho::UIWorldViewUpdateCursorEngineStats(
 }
 
 /**
- * Address: 0x0078CEF0 (FUN_0078CEF0, sub_78CEF0)
- *
- * What it does:
  * Commits pending cursor texture/visibility state to the active D3D device.
  */
 void moho::MAUI_UpdateCursor(

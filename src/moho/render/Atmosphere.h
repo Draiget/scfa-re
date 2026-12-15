@@ -2,13 +2,13 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// FAF addition, not in the shipped binary.
+// Added in our engine implementation.
 //
-// Engine addition (`ren_Atmosphere`): height fog lit by the sun, with shafts of light and shadow where hills block
-// it (AtmosphereShader.h). The fog lies over the low ground (its density falls off with height above the map's
-// low ground or its water), takes the map's sun and ambient colours, and never takes more than
-// `ren_AtmosphereMax` of a pixel's colour, so units stay visible. Off by default. Direct3D 12 and Vulkan only (it
-// reads the bound depth target, as ren_Ao does). The sun-height bake runs once per map and sun direction; each
+// Added in our engine implementation (`ren_Atmosphere`): height fog lit by the sun, with shafts of light and
+// shadow where hills block it (AtmosphereShader.h). The fog lies over the low ground (its density falls off with
+// height above the map's low ground or its water), takes the map's sun and ambient colours, and never takes more
+// than `ren_AtmosphereMax` of a pixel's colour, so units stay visible. Off by default. Direct3D 12 and Vulkan only
+// (it reads the bound depth target, as ren_Ao does). The sun-height bake runs once per map and sun direction; each
 // frame costs one half-resolution compute pass and one full-screen composite.
 
 #include <cstddef>

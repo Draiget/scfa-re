@@ -1,12 +1,10 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 // WriteArchive / ReadArchive (binary and text), the object and pointer framing in ArchiveSerialization.cpp,
-// and the ArchiveToken enum type. The expected bytes are built here from the format the recovered bodies
-// document: each scalar at its width, little-endian (BinaryWriteArchive 0x009057C0-0x00905A80); a string as a
-// 32-bit length and its bytes without a terminator (0x00905AC0); a token as one of `} N 0 * {` (0x00905B60);
-// an object as `{`, its type handle (-1, name, version the first time, the handle's index after), its payload
-// and `}` (WriteArchive::Write 0x00953CA0, WriteRefCounts 0x00953200); a pointer as `0`, `* index` or
-// `N handle payload }` (WriteRawPointer 0x00953320).
+// and the ArchiveToken enum type. The expected bytes are built here from the format the bodies document: each
+// scalar at its width, little-endian; a string as a 32-bit length and its bytes without a terminator; a token
+// as one of `} N 0 * {`; an object as `{`, its type handle (-1, name, version the first time, the handle's
+// index after), its payload and `}`; a pointer as `0`, `* index` or `N handle payload }`.
 
 #include <utility>
 #include <cstdint>
@@ -1104,7 +1102,6 @@ namespace
     EXPECT_EQ(shared.mInfo.sharedPtr.get(), holder.get());
     EXPECT_FALSE(shared.mLoadMembers);
 
-    // A second state change trips the binary's assertion (serialization.cpp line 196).
     EXPECT_NONFATAL_FAILURE(owned.SetOwned(ref, 0u), "mInfo.mState == RESERVED");
   }
 

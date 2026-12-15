@@ -1,6 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// Engine addition: the map's water queries with water bodies (.plans/water-levels/PLAN.md).
+// Added in our engine implementation: the map's water queries with water bodies
+// (.plans/water-levels/PLAN.md).
 #include "moho/sim/STIMap.h"
 #include "moho/sim/WaterBodies.h"
 
@@ -301,8 +302,7 @@ namespace
 
   /**
    * 257 x 257 vertices (a power of two of cells, as the height field's tiers need): ground at 60, a flat channel bed at
-   * 20 over z in [94, 106] (the river's width), the sea at
-   * 10. The ford: the bed raised to 0.04 under the river's surface over x in [90, 100] (the upstream side of the fall).
+   * 20 over z in [94, 106] (the river's width), the sea at 10.
    */
   std::unique_ptr<STIMap> MakeRiverMap(
     const bool withFall,

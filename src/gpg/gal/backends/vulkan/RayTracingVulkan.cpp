@@ -1,12 +1,13 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// FAF addition, not in the shipped binary.
+// Added in our engine implementation.
 //
-// Engine addition (ren_RayTracedShadows, RayTracing.h): the Vulkan side of the ray-traced scene. Needs
-// VK_KHR_acceleration_structure, VK_KHR_ray_query (with VK_KHR_deferred_host_operations, which the first
-// requires) and buffer device addresses. Bottom-level structures live in a few large device buffers; their
-// build inputs and the top-level instance list come from host-visible buffers reused once the GPU is past
-// them. The scene is descriptor set 2 of the effect pipeline layouts (ModernHlsl's [[vk::binding(0, 2)]]).
+// Added in our engine implementation (ren_RayTracedShadows, RayTracing.h): the Vulkan side of the
+// ray-traced scene. Needs VK_KHR_acceleration_structure, VK_KHR_ray_query (with
+// VK_KHR_deferred_host_operations, which the first requires) and buffer device addresses. Bottom-level
+// structures live in a few large device buffers; their build inputs and the top-level instance list come
+// from host-visible buffers reused once the GPU is past them. The scene is descriptor set 2 of the effect
+// pipeline layouts (ModernHlsl's [[vk::binding(0, 2)]]).
 
 #include "DeviceVulkan.h"
 
@@ -429,7 +430,8 @@ namespace gpg::gal
     VkAccelerationStructureGeometryKHR geometry{};
     geometry.sType = VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_GEOMETRY_KHR;
     geometry.geometryType = VK_GEOMETRY_TYPE_TRIANGLES_KHR;
-    // Engine addition (ren_RayAlphaShadows): a piece with texture coordinates is cut out by its texture's alpha.
+    // Added in our engine implementation (ren_RayAlphaShadows): a piece with texture coordinates is cut out by
+    // its texture's alpha.
     const bool alphaTested = desc.uvs != nullptr && desc.uvStride >= 8U;
     geometry.flags = alphaTested ? 0U : VK_GEOMETRY_OPAQUE_BIT_KHR;
     geometry.geometry.triangles.sType = VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_GEOMETRY_TRIANGLES_DATA_KHR;

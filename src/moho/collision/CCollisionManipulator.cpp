@@ -45,26 +45,13 @@ namespace
   constexpr const char* kCollisionManipulatorWatchBoneHelpText =
     "CollisionDetector:WatchBone(bone) -- add the given bone to those watched by this manipulator";
   constexpr std::uint32_t kWatchBoneActiveMask = 0x8000u;
-  // The notified bits live in the binding's high flag word: 0x00637D8D /
-  // 0x00637F0C read `word [binding+6]` bits 0/1, and DisableCollisionCallbacks
-  // (0x006384A0) clears `word [binding+6]` bit 0.
   constexpr std::uint32_t kAnimCollisionNotifiedMask = 0x00010000u;
   constexpr std::uint32_t kTerrainCollisionNotifiedMask = 0x00020000u;
-  // 0x00637EFD: `comiss [0xE4F714] (0.1f), localBone.y`.
   constexpr float kAnimCollisionLocalHeight = 0.1f;
   constexpr int kCollisionManipulatorPrecedence = 99;
 
-  // Address: 0x00BD2720 (dynamic initializer for the global
-  // `CCollisionManipulatorSerializer` singleton, __xc_a-reachable) -- MSVC's
-  // own compiler-generated dynamic initializer for this global runs the real
-  // `gpg::SerSaveLoadHelper<CCollisionManipulator>` ctor (calls
-  // `gpg::SerHelperBase::SerHelperBase`, binds `mLoadCallback`/`mSaveCallback`
-  // to the template's `Deserialize`/`Serialize`, installs the vtable) and
-  // registers the real mangled destructor
-  // (`??1CCollisionManipulatorSerializer@Moho@@QAE@@Z`, 0x00BFAB70) via
-  // `atexit`. Dead zero-xref duplicate ctor with no atexit registration of
-  // its own: 0x00637A80. See the Doxygen comment on the declaration
-  // (CCollisionManipulator.h) for the full per-instantiation address list.
+  // See the Doxygen comment on the declaration (CCollisionManipulator.h) for
+  // the full per-instantiation address list.
   moho::CCollisionManipulatorSerializer gCCollisionManipulatorSerializer;
 
   [[nodiscard]] moho::CScrLuaInitFormSet& SimLuaInitSet()
@@ -77,9 +64,6 @@ namespace
     return fallbackSet;
   }
 
-  /**
-   * Address: 0x00BFAB10 (FUN_00BFAB10, atexit destructor of the moho::CCollisionManipulatorTypeInfo object)
-   */
   [[nodiscard]] moho::CCollisionManipulatorTypeInfo& AcquireCCollisionManipulatorTypeInfo()
   {
     static moho::CCollisionManipulatorTypeInfo sInstance;
@@ -173,9 +157,8 @@ namespace
   }
 
   /**
-   * Fires one collision callback on the owner unit as
-   * `(self, boneName, x, y, z)` through `RunScript_StrNum3` (0x00638970), the
-   * call all three sites in `ManipulatorUpdate` make on `ownerUnit + 8`.
+   * Fires one collision callback on the owner unit as `(self, boneName, x, y, z)` through `RunScript_StrNum3`, the call
+   * all three sites in `ManipulatorUpdate` make on `ownerUnit + 8`.
    */
   void DispatchOwnerScriptCallback(
     moho::Unit* const ownerUnit,
@@ -200,17 +183,11 @@ namespace
     return sim->mMapData->GetSurface(pos);
   }
 
-  /**
-   * Alias of FUN_00638770 (non-canonical helper lane).
-   */
   [[nodiscard]] gpg::RRef CreateCollisionManipulatorRefOwned()
   {
     return gpg::MakeTypedRef(new moho::CCollisionManipulator(), CachedCCollisionManipulatorType());
   }
 
-  /**
-   * Address: 0x00638810 (LAB_00638810, CCollisionManipulatorTypeInfo::deleteFunc_)
-   */
   void DeleteCollisionManipulatorOwned(
     void* object
   )
@@ -218,9 +195,6 @@ namespace
     delete static_cast<moho::CCollisionManipulator*>(object);
   }
 
-  /**
-   * Alias of FUN_00638830 (non-canonical helper lane).
-   */
   [[nodiscard]] gpg::RRef ConstructCollisionManipulatorRefInPlace(
     void* objectStorage
   )
@@ -232,9 +206,6 @@ namespace
     return gpg::MakeTypedRef(object, CachedCCollisionManipulatorType());
   }
 
-  /**
-   * Address: 0x006388C0 (LAB_006388C0, CCollisionManipulatorTypeInfo::dtrFunc_)
-   */
   void DestroyCollisionManipulatorInPlace(
     void* object
   )
@@ -251,9 +222,6 @@ namespace moho
   gpg::RType* CCollisionManipulator::sType = nullptr;
 
   /**
-   * Address: 0x00638950 (FUN_00638950, func_CreateCollisionManipulatorObject)
-   *
-   * What it does:
    * Returns cached `CCollisionManipulator` metatable object from Lua
    * object-factory storage.
    */
@@ -265,19 +233,12 @@ namespace moho
     return SCR_WriteMetatable<CCollisionManipulator>(object, state);
   }
 
-  /**
-   * Address: 0x00638770 (FUN_00638770, CCollisionManipulatorTypeInfo::newRefFunc_)
-   * Address: 0x00638830 (FUN_00638830, CCollisionManipulatorTypeInfo::ctorRefFunc_)
-   */
   CCollisionManipulator::CCollisionManipulator()
     : mOwnerUnit(nullptr)
     , mCollisionCallbacksEnabled(false)
     , mTerrainCollisionCheckEnabled(false)
   {}
 
-  /**
-   * Address: 0x00637B70 (FUN_00637B70)
-   */
   CCollisionManipulator::CCollisionManipulator(
     Unit* const ownerUnit,
     Sim* const sim
@@ -297,21 +258,11 @@ namespace moho
     }
   }
 
-  /**
-   * Address: 0x00637B40 (FUN_00637B40, scalar deleting body)
-   * Address: 0x00639030 (FUN_00639030, deleting thunk from CScriptObject view)
-   */
   CCollisionManipulator::~CCollisionManipulator() = default;
 
   /**
-   * Address: 0x00638F00 (FUN_00638F00, gpg::SerSaveLoadHelper<Moho::CCollisionManipulator>::Deserialize thunk target)
-   *
-   * What it does:
-   * Loads `IAniManipulator` base state, then the owner-unit pointer and the
-   * two collision mode booleans. The binary always builds a fresh, zeroed
-   * owner `RRef` for these reads (confirmed via raw asm: `a6 = 0; a3.mObj =
-   * 0;` before every `Read`), matching every sibling manipulator serializer
-   * in this family rather than propagating any caller-supplied owner.
+   * Loads `IAniManipulator` base state, then the owner-unit pointer and the two
+   * collision mode booleans.
    */
   void CCollisionManipulator::MemberDeserialize(
     gpg::ReadArchive* const archive
@@ -325,12 +276,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00638F90 (FUN_00638F90, gpg::SerSaveLoadHelper<Moho::CCollisionManipulator>::Serialize thunk target)
-   *
-   * What it does:
-   * Saves `IAniManipulator` base state, then the owner-unit pointer and the
-   * two collision mode booleans, mirroring `MemberDeserialize` -- fresh
-   * zeroed owner `RRef`, not the caller's.
+   * Saves `IAniManipulator` base state, then the owner-unit pointer and the two collision mode booleans, mirroring
+   * `MemberDeserialize` -- fresh zeroed owner `RRef`, not the caller's.
    */
   void CCollisionManipulator::MemberSerialize(
     gpg::WriteArchive* const archive
@@ -343,25 +290,16 @@ namespace moho
     archive->WriteBool(mTerrainCollisionCheckEnabled);
   }
 
-  /**
-   * Address: 0x00637860 (FUN_00637860, ?GetClass@CCollisionManipulator@Moho@@UBEPAVRType@gpg@@XZ)
-   */
   gpg::RType* CCollisionManipulator::GetClass() const
   {
     return CachedCCollisionManipulatorType();
   }
 
-  /**
-   * Address: 0x00637880 (FUN_00637880, ?GetDerivedObjectRef@CCollisionManipulator@Moho@@UAE?AVRRef@gpg@@XZ)
-   */
   gpg::RRef CCollisionManipulator::GetDerivedObjectRef()
   {
     return gpg::MakeTypedRef(this, CachedCCollisionManipulatorType());
   }
 
-  /**
-   * Address: 0x00638020 (FUN_00638020, CreateCollisionDetector Lua path)
-   */
   CCollisionManipulator* CCollisionManipulator::CreateCollisionDetector(
     Unit* const ownerUnit
   )
@@ -376,9 +314,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00637FA0 (FUN_00637FA0, cfunc_CreateCollisionDetector)
-   *
-   * What it does:
    * Reads one unit argument, allocates a collision manipulator, and pushes its
    * Lua userdata back to the stack.
    */
@@ -405,9 +340,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00637FC0 (FUN_00637FC0, func_CreateCollisionDetector_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the global `CreateCollisionDetector(unit)` Lua binder.
    */
   CScrLuaInitForm* func_CreateCollisionDetector_LuaFuncDef()
@@ -423,9 +355,6 @@ namespace moho
     return &binder;
   }
 
-  /**
-   * Address: 0x00638190 (FUN_00638190, Lua wrapper path)
-   */
   void CCollisionManipulator::SetTerrainCollisionCheckEnabled(
     const bool enabled
   ) noexcept
@@ -434,9 +363,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00638110 (FUN_00638110, cfunc_CCollisionManipulatorEnableTerrainCheck)
-   *
-   * What it does:
    * Reads `(manipulator, enabled)` and toggles terrain collision checks.
    */
   int cfunc_CCollisionManipulatorEnableTerrainCheck(
@@ -459,9 +385,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00638130 (FUN_00638130, func_CCollisionManipulatorEnableTerrainCheck_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the `CCollisionManipulator:EnableTerrainCheck(bool)` Lua binder.
    */
   CScrLuaInitForm* func_CCollisionManipulatorEnableTerrainCheck_LuaFuncDef()
@@ -478,9 +401,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00638250 (FUN_00638250, cfunc_CCollisionManipulatorEnable)
-   *
-   * What it does:
    * Reads one manipulator argument and enables collision callback checks.
    */
   int cfunc_CCollisionManipulatorEnable(
@@ -501,9 +421,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00638270 (FUN_00638270, func_CCollisionManipulatorEnable_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the `CCollisionManipulator:Enable()` Lua binder.
    */
   CScrLuaInitForm* func_CCollisionManipulatorEnable_LuaFuncDef()
@@ -520,9 +437,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00638380 (FUN_00638380, cfunc_CCollisionManipulatorDisable)
-   *
-   * What it does:
    * Reads one manipulator argument and disables collision callback checks.
    */
   int cfunc_CCollisionManipulatorDisable(
@@ -543,9 +457,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006383A0 (FUN_006383A0, func_CCollisionManipulatorDisable_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the `CCollisionManipulator:Disable()` Lua binder.
    */
   CScrLuaInitForm* func_CCollisionManipulatorDisable_LuaFuncDef()
@@ -562,9 +473,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006384C0 (FUN_006384C0, cfunc_CCollisionManipulatorWatchBone)
-   *
-   * What it does:
    * Reads `(manipulator, bone)` and adds the resolved bone to the watch list.
    */
   int cfunc_CCollisionManipulatorWatchBone(
@@ -593,9 +501,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006384E0 (FUN_006384E0, func_CCollisionManipulatorWatchBone_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the `CCollisionManipulator:WatchBone(bone)` Lua binder.
    */
   CScrLuaInitForm* func_CCollisionManipulatorWatchBone_LuaFuncDef()
@@ -611,17 +516,11 @@ namespace moho
     return &binder;
   }
 
-  /**
-   * Address: 0x006382D0 (FUN_006382D0, Lua wrapper path)
-   */
   void CCollisionManipulator::EnableCollisionCallbacks() noexcept
   {
     mCollisionCallbacksEnabled = true;
   }
 
-  /**
-   * Address: 0x00638400 (FUN_00638400, Lua wrapper path)
-   */
   void CCollisionManipulator::DisableCollisionCallbacks() noexcept
   {
     mCollisionCallbacksEnabled = false;
@@ -630,9 +529,6 @@ namespace moho
     }
   }
 
-  /**
-   * Address: 0x00638540 (FUN_00638540, Lua wrapper path)
-   */
   int CCollisionManipulator::WatchBone(
     const int boneIndex
   )
@@ -646,9 +542,7 @@ namespace moho
   namespace
   {
     /**
-     * 0x00637D17..0x00637D8B of `ManipulatorUpdate`: a watch bone at `bonePos` is below the surface (the larger
-     * of terrain and water at its x/z). Its own function (engine refactor) so that `EvaluatePoseStep` tests the
-     * same instructions.
+     * Its own function (engine refactor) so that `EvaluatePoseStep` tests the same instructions.
      */
     [[nodiscard]] bool IsBelowTerrainSurface(
       const Sim* const sim,
@@ -660,9 +554,7 @@ namespace moho
     }
 
     /**
-     * 0x00637E6A..0x00637EF8 of `ManipulatorUpdate`: `bonePos` in the owner's local frame, `(bone - unitPos)`
-     * rotated by the conjugate of the unit orientation (`-0.0f - lane` at 0xE4F748) through `MultQuadVec`
-     * (0x00452D40). Its own function (engine refactor), shared with `EvaluatePoseStep`.
+     * Its own function (engine refactor), shared with `EvaluatePoseStep`.
      */
     [[nodiscard]] moho::math::Vector3f OwnerLocalBonePosition(
       Unit* const ownerUnit,
@@ -683,13 +575,8 @@ namespace moho
   } // namespace
 
   /**
-   * Engine addition (sim_PoseSteadySkip), not in the binary. The update (0x00637C90) writes no bone; it reads
-   * each active watch bone's composite position and changes that bone's notified flag, with a script call, when the
-   * bone crosses the surface (terrain check, 0x00637D17..0x00637E5C) or the 0.1 line in the owner's frame
-   * (0x00637E6A..0x00637F7A). When the actor's step is otherwise steady, the bones reach this manipulator as they
-   * did in its last update, so each is where that update saw it (`mSteadyBonePos`). Steady when, from those
-   * positions, the surface and the owner's transform as they are now, no flag would change (so no script runs).
-   * With callbacks off or no owner the update returns before reading anything.
+   * The update writes no bone; it reads each active watch bone's composite position and changes that bone's notified
+   * flag, with a script call, when the bone crosses the surface (terrain check) or the 0.1 line in the owner's frame.
    */
   std::uint8_t CCollisionManipulator::EvaluatePoseStep(
     bool& outSteady
@@ -736,39 +623,30 @@ namespace moho
   }
 
   /**
-   * Address: 0x00637C90 (FUN_00637C90)
-   *
-   * What it does:
-   * For each active watched pose bone, either tracks the bone's world
-   * position against the terrain/water surface (`OnAnimTerrainCollision` /
-   * `OnNotAnimTerrainCollision`) or, without the terrain check, fires
-   * `OnAnimCollision` once the bone drops below 0.1 in the unit's local
-   * frame. Every callback receives `(boneName, x, y, z)`.
+   * For each active watched pose bone, either tracks the bone's world position against the terrain/water surface
+   * (`OnAnimTerrainCollision` / `OnNotAnimTerrainCollision`) or, without the terrain check.
    */
   bool CCollisionManipulator::ManipulatorUpdate()
   {
 #if SCFA_ARCH_64BIT
-    mSteadyValid = false; // engine addition (sim_PoseSteadySkip)
+    mSteadyValid = false; // Added in our engine implementation (sim_PoseSteadySkip)
 #endif
     if (!mCollisionCallbacksEnabled || !mOwnerUnit) {
       return false;
     }
 
-    // 0x00637CB0..0x00637D08: watched bones are read from the owner actor's
-    // pose (`mOwnerActor->mPose->mBones[idx]`, stride 0x4C), and the bone name
-    // for every callback comes from the actor's skeleton (0x005E3CF0 ->
-    // `CAniSkel::GetBone` 0x00549E20 -> `mBoneName`).
+    // Watched bones are read from the owner actor's pose
+    // (`mOwnerActor->mPose->mBones[idx]`, stride 0x4C), and the bone name for
+    // every callback comes from the actor's skeleton.
     CAniPose* const pose = mOwnerActor->mPose.get();
     const auto lookupBoneName = [this](const int boneIndex) -> const char* {
       const std::shared_ptr<const CAniSkel> skeleton = mOwnerActor->GetSkeleton();
       return skeleton->GetBone(static_cast<std::uint32_t>(boneIndex))->mBoneName;
     };
 
-    // The flags are written straight back to the binding at the same points as
-    // the binary, since a callback may itself touch the watch-bone flags.
 #if SCFA_ARCH_64BIT
-    // Engine addition (sim_PoseSteadySkip): the positions tested, by watch slot (a counter, not the cursor's
-    // offset: a script may grow the watch list), and whether a script ran.
+    // Added in our engine implementation (sim_PoseSteadySkip): the positions tested, by watch slot (a
+    // counter, not the cursor's offset: a script may grow the watch list), and whether a script ran.
     const auto watchCount = static_cast<std::uint32_t>(mWatchBones.end() - mWatchBones.begin());
     std::uint32_t steadySlot = 0u;
     std::uint32_t steadyMask = 0u;
@@ -782,8 +660,6 @@ namespace moho
         continue;
       }
 
-      // The binary turns an out-of-range index into a null pose bone and then
-      // dereferences it; skip it instead.
       const int boneIndex = watchBone->mBoneIndex;
       if (static_cast<std::uint32_t>(boneIndex) >= pose->mBones.size()) {
         continue;
@@ -798,8 +674,8 @@ namespace moho
 #endif
 
       if (mTerrainCollisionCheckEnabled) {
-        // 0x00637D17..0x00637D8D: world bone position against max(terrain,
-        // water) at its x/z; `below` is `surface > bone.y`.
+        // World bone position against max(terrain, water) at its x/z; `below`
+        // is `surface > bone.y`.
         const bool below = IsBelowTerrainSurface(mOwnerSim, bonePos);
 
         const std::uint32_t flags = static_cast<std::uint32_t>(watchBone->mFlags);
@@ -807,14 +683,14 @@ namespace moho
           if (below) {
             continue;
           }
-          // 0x00637DA2..0x00637DF4: clear first, then fire with the world position.
+          // Clear first, then fire with the world position.
           watchBone->mFlags = static_cast<int>(flags & ~kTerrainCollisionNotifiedMask);
 #if SCFA_ARCH_64BIT
           steadyRecordable = false;
 #endif
           DispatchOwnerScriptCallback(mOwnerUnit, "OnNotAnimTerrainCollision", lookupBoneName(boneIndex), bonePos);
         } else if (below) {
-          // 0x00637E0A..0x00637E5C: set first, then fire with the world position.
+          // Set first, then fire with the world position.
           watchBone->mFlags = static_cast<int>(flags | kTerrainCollisionNotifiedMask);
 #if SCFA_ARCH_64BIT
           steadyRecordable = false;
@@ -824,7 +700,7 @@ namespace moho
         continue;
       }
 
-      // 0x00637E6A..0x00637EF8: bone position in the unit's local frame.
+      // Bone position in the unit's local frame.
       const moho::math::Vector3f localPos = OwnerLocalBonePosition(mOwnerUnit, bonePos);
 
       if (kAnimCollisionLocalHeight > localPos.y) {
@@ -832,13 +708,12 @@ namespace moho
 #if SCFA_ARCH_64BIT
           steadyRecordable = false;
 #endif
-          // 0x00637F16..0x00637F64: fire with the local position, then set the bit.
+          // Fire with the local position, then set the bit.
           DispatchOwnerScriptCallback(mOwnerUnit, "OnAnimCollision", lookupBoneName(boneIndex), localPos);
           watchBone->mFlags =
             static_cast<int>(static_cast<std::uint32_t>(watchBone->mFlags) | kAnimCollisionNotifiedMask);
         }
       } else {
-        // 0x00637F6F..0x00637F7A
         watchBone->mFlags =
           static_cast<int>(static_cast<std::uint32_t>(watchBone->mFlags) & ~kAnimCollisionNotifiedMask);
       }
@@ -850,12 +725,10 @@ namespace moho
     mSteadyValid = steadyRecordable;
 #endif
 
-    // The binary leaves no meaningful return value; the caller discards it.
     return false;
   }
 
   /**
-   * What it does:
    * Stores one factory-table slot index used by CScrLuaObjectFactory::Get.
    */
   CScrLuaMetatableFactory<CCollisionManipulator>& CScrLuaMetatableFactory<CCollisionManipulator>::Instance()
@@ -865,7 +738,6 @@ namespace moho
   }
 
   /**
-   * What it does:
    * Stores one factory-table slot index used by CScrLuaObjectFactory::Get.
    */
   CScrLuaMetatableFactory<CCollisionManipulator>::CScrLuaMetatableFactory(
@@ -874,9 +746,6 @@ namespace moho
     : CScrLuaObjectFactory(factoryObjectIndex)
   {}
 
-  /**
-   * Address: 0x00638640 (FUN_00638640)
-   */
   LuaPlus::LuaObject CScrLuaMetatableFactory<CCollisionManipulator>::Create(
     LuaPlus::LuaState* const state
   )
@@ -886,17 +755,11 @@ namespace moho
 
   CCollisionManipulatorTypeInfo::~CCollisionManipulatorTypeInfo() = default;
 
-  /**
-   * Address: 0x00637990 (FUN_00637990, ?GetName@CCollisionManipulatorTypeInfo@Moho@@UBEPBDXZ)
-   */
   const char* CCollisionManipulatorTypeInfo::GetName() const
   {
     return "CCollisionManipulator";
   }
 
-  /**
-   * Address: 0x00637950 (FUN_00637950, ?Init@CCollisionManipulatorTypeInfo@Moho@@UAEXXZ)
-   */
   void CCollisionManipulatorTypeInfo::Init()
   {
     size_ = sizeof(CCollisionManipulator);
@@ -913,9 +776,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006378F0 (FUN_006378F0, preregister_CCollisionManipulatorTypeInfo)
-   *
-   * What it does:
    * Constructs/preregisters startup RTTI metadata for `CCollisionManipulator`.
    */
   gpg::RType* preregister_CCollisionManipulatorTypeInfo()
@@ -926,14 +786,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00BD2720 (FUN_00BD2720, register_CCollisionManipulatorSerializer)
-   *
-   * What it does:
-   * Forces this translation unit's global `CCollisionManipulatorSerializer`
-   * instance to link into the reflection bootstrap sequence. See the
-   * Doxygen comment on the declaration (CCollisionManipulator.h) and on
-   * `gCCollisionManipulatorSerializer` above for why this function's body
-   * has no field-setting logic of its own.
+   * Forces this translation unit's global `CCollisionManipulatorSerializer` instance to link into the reflection
+   * bootstrap sequence.
    */
   void register_CCollisionManipulatorSerializer()
   {
@@ -941,9 +795,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00BD2700 (FUN_00BD2700, register_CCollisionManipulatorTypeInfo)
-   *
-   * What it does:
    * Preregisters `CCollisionManipulator` RTTI and installs process-exit cleanup.
    */
   void register_CCollisionManipulatorTypeInfo()
@@ -983,14 +834,8 @@ namespace
   /**
    * Drives this file's Lua binder definitions.
    *
-   * Each `func_*_LuaFuncDef` builds a function-local `CScrLuaBinder` and
-   * links it into its init-form set. In the shipped binary they are reached
-   * through compiler-generated dynamic initializers that the CRT's static-init
-   * array runs before `main`; nothing here reproduces that array, so a
-   * definition no source line names is never run - the binder is never
-   * constructed, the form never joins its set, and the Lua global or method it
-   * publishes is simply absent, with no diagnostic beyond FAF's own "access to
-   * nonexistent global variable".
+   * Each `func_*_LuaFuncDef` builds a function-local `CScrLuaBinder` and links
+   * it into its init-form set.
    *
    * This object is that call, and the source-level invocation that keeps these
    * definitions off the linker's dead-strip list.

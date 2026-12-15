@@ -32,31 +32,19 @@ namespace
 
 namespace moho
 {
-  /**
-   * Address: 0x00546EF0 (FUN_00546EF0, Moho::ISimResourcesTypeInfo::ISimResourcesTypeInfo)
-   */
   ISimResourcesTypeInfo::ISimResourcesTypeInfo()
     : gpg::RType()
   {
     gpg::PreRegisterRType(typeid(ISimResources), this);
   }
 
-  /**
-   * Address: 0x00546F80 (FUN_00546F80, Moho::ISimResourcesTypeInfo::dtr)
-   */
   ISimResourcesTypeInfo::~ISimResourcesTypeInfo() = default;
 
-  /**
-   * Address: 0x00546F70 (FUN_00546F70, Moho::ISimResourcesTypeInfo::GetName)
-   */
   const char* ISimResourcesTypeInfo::GetName() const
   {
     return "ISimResources";
   }
 
-  /**
-   * Address: 0x00546F50 (FUN_00546F50, Moho::ISimResourcesTypeInfo::Init)
-   */
   void ISimResourcesTypeInfo::Init()
   {
     SCFA_LAYOUT_ASSERT(sizeof(moho::ISimResources) == 0x04, "moho::ISimResources is 0x04 bytes on x86");
@@ -66,9 +54,6 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x005488F0 (FUN_005488F0, Moho::ISimResourcesTypeInfo::AddBase_IResources)
-   */
   void ISimResourcesTypeInfo::AddBase_IResources(
     gpg::RType* const typeInfo
   )
@@ -76,9 +61,6 @@ namespace moho
     moho::resource_reflection::AddBase(typeInfo, moho::resource_reflection::ResolveIResourcesType());
   }
 
-  /**
-   * Address: 0x00BC97D0 (FUN_00BC97D0, register_ISimResourcesTypeInfo)
-   */
   void register_ISimResourcesTypeInfo()
   {
     (void)AcquireISimResourcesTypeInfo();

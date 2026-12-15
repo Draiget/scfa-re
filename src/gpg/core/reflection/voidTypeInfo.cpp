@@ -9,9 +9,6 @@ using TypeInfo = voidTypeInfo;
 
 namespace
 {
-  /**
-   * Address: 0x00C08FB0 (FUN_00C08FB0, atexit destructor of the voidTypeInfo object)
-   */
   [[nodiscard]] TypeInfo& Acquire()
   {
     static TypeInfo sInstance;
@@ -28,7 +25,6 @@ namespace
   Bootstrap gBootstrap;
 } // namespace
 
-/** Address: 0x008DF9E0 */
 voidTypeInfo::voidTypeInfo()
   : gpg::RType()
 {
@@ -37,13 +33,11 @@ voidTypeInfo::voidTypeInfo()
 
 voidTypeInfo::~voidTypeInfo() = default;
 
-/** Address: 0x008DFA60 */
 const char* voidTypeInfo::GetName() const
 {
   return "void";
 }
 
-/** Address: 0x008DFA50 */
 void voidTypeInfo::Init()
 {
   size_ = 0;
@@ -51,7 +45,6 @@ void voidTypeInfo::Init()
   Finish();
 }
 
-/** Address: 0x00BE97E0 */
 void register_voidTypeInfoStartup()
 {
   (void)Acquire();

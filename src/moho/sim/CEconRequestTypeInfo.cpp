@@ -13,9 +13,6 @@ using namespace moho;
 
 namespace
 {
-  /**
-   * Address: 0x00C02370 (FUN_00C02370, atexit destructor of the CEconRequestTypeInfo object)
-   */
   [[nodiscard]] CEconRequestTypeInfo& AcquireCEconRequestTypeInfo()
   {
     static CEconRequestTypeInfo sInstance;
@@ -32,31 +29,19 @@ namespace
   CEconRequestTypeInfoBootstrap gCEconRequestTypeInfoBootstrap;
 } // namespace
 
-/**
- * Address: 0x007737B0 (FUN_007737B0, Moho::CEconRequestTypeInfo::CEconRequestTypeInfo)
- */
 CEconRequestTypeInfo::CEconRequestTypeInfo()
   : gpg::RType()
 {
   gpg::PreRegisterRType(typeid(CEconRequest), this);
 }
 
-/**
- * Address: 0x00773840 (FUN_00773840)
- */
 CEconRequestTypeInfo::~CEconRequestTypeInfo() = default;
 
-/**
- * Address: 0x00773830 (FUN_00773830)
- */
 const char* CEconRequestTypeInfo::GetName() const
 {
   return "CEconRequest";
 }
 
-/**
- * Address: 0x00773810 (FUN_00773810)
- */
 void CEconRequestTypeInfo::Init()
 {
   SCFA_LAYOUT_ASSERT(sizeof(moho::CEconRequest) == 0x18, "moho::CEconRequest is 0x18 bytes on x86");
@@ -65,9 +50,6 @@ void CEconRequestTypeInfo::Init()
   Finish();
 }
 
-/**
- * Address: 0x00BDD1F0 (FUN_00BDD1F0)
- */
 void moho::register_CEconRequestTypeInfoStartup()
 {
   (void)AcquireCEconRequestTypeInfo();

@@ -7,8 +7,8 @@
 
 #include "legacy/containers/String.h"
 // `GetMaxRadius` below reads `RUnitBlueprintWeapon::MaxRadius` and has to stay
-// inline -- the binary kept no out-of-line copy of it -- so the full blueprint
-// definition is needed here, not a forward declaration.
+// inline -- so the full blueprint definition is needed here, not a forward
+// declaration.
 #include "moho/resource/blueprints/RUnitBlueprint.h"
 
 namespace gpg
@@ -19,26 +19,16 @@ namespace gpg
 namespace moho
 {
   /**
-   * Recovered `CWeaponAttributes` layout.
-   *
-   * Evidence:
-   * - 0x006D3230 ctor initializes the full lane set.
-   * - 0x006DF0C0 / 0x006DF180 serialize the pointer + float/string lanes.
+   * `CWeaponAttributes` layout.
    */
   struct CWeaponAttributes
   {
     /**
-     * Address: 0x006DF180 (FUN_006DF180)
-     *
-     * What it does:
      * Saves this object's members.
      */
     void MemberSerialize(gpg::WriteArchive* archive);
 
     /**
-     * Address: 0x006DF0C0 (FUN_006DF0C0)
-     *
-     * What it does:
      * Loads this object's members.
      */
     void MemberDeserialize(gpg::ReadArchive* archive);
@@ -47,14 +37,6 @@ namespace moho
     /**
      * Negative means "not overridden": the getter falls back to the
      * blueprint's own value.
-     *
-     * Address: 0x0062FD40 (FUN_0062FD40 -- `movss xmm0, [eax+4]` / `comiss`
-     *   against zero / on negative `mov eax, [eax]` and `movss xmm0,
-     *   [eax+0x78]`, which is `RUnitBlueprintWeapon::FiringTolerance`. Zero
-     *   callers, unreachable; formerly `ReadOverrideOrFallbackScalar` over a
-     *   `RuntimeOverrideFloatLaneView` / `RuntimeFallbackFloatVTableView` pair
-     *   in moho/animation/IAniManipulator.cpp, which mis-named the blueprint
-     *   pointer a vtable (RULE ONE), removed 2026-09-22.)
      */
     float mFiringTolerance; // +0x04
     float mRateOfFire;      // +0x08
@@ -70,49 +52,25 @@ namespace moho
     float mUnknown_0048;    // +0x48
 
     /**
-     * Address: 0x006D3230 (FUN_006D3230, ??0CWeaponAttributes@Moho@@QAE@@Z)
-     *
-     * What it does:
      * Initializes the weapon attribute lanes and derives radius squares when
      * a blueprint pointer is supplied.
      */
     explicit CWeaponAttributes(RUnitBlueprintWeapon* blueprint);
 
     /**
-     * Address: 0x006D3340 (FUN_006D3340, Moho::CWeaponAttributes::SetType)
-     *
-     * What it does:
      * Replaces the stored type string with the provided value.
      */
     void SetType(fa::string type);
 
     /**
-     * Address: 0x006D3430 (FUN_006D3430, Moho::CWeaponAttributes::GetName)
-     *
-     * What it does:
      * Returns the explicit local type string when present; otherwise returns
      * the backing blueprint damage-type string.
      */
     [[nodiscard]] fa::string GetName() const;
 
     /**
-     * Inline-only member -- the linker kept no out-of-line copy because every
-     * call site expanded it. Three independent expansions carry the same three
-     * instructions, `movss xmm, [this+0x10]` / `comiss` against zero /
-     * `mov reg, [this+0x00]; movss xmm, [reg+0x5C]`:
-     *
-     * - `CAiAttackerImpl::GetMaxWeaponRange` (0x005D6E80) at 0x005D6EE3 and
-     *   again at 0x005D6EFD -- once per loop iteration, twice per weapon;
-     * - `CAiAttackerImpl::TrackToTarget` (0x005D8000) at 0x005D80E9 and
-     *   0x005D8100;
-     * - `RDebugWeapons::OnTick` (0x00652E00) at 0x00652F63.
-     *
-     * What it does:
-     * Returns the effective maximum weapon radius: the local override when one
-     * has been set, otherwise the backing blueprint's. Unlike the other
-     * override getters in this class it does *not* guard `mBlueprint` -- none
-     * of the three expansions tests it, so the fallback path dereferences it
-     * unconditionally.
+     * Three independent expansions carry the same three instructions - `CAiAttackerImpl::GetMaxWeaponRange` and again
+     * -- once per loop iteration, twice per weapon; - `RDebugWeapons::OnTick`.
      */
     [[nodiscard]] float GetMaxRadius() const noexcept
     {
@@ -120,9 +78,6 @@ namespace moho
     }
 
     /**
-     * Address: 0x006D3490 (FUN_006D3490)
-     *
-     * What it does:
      * Returns effective damage (`local` override or blueprint default).
      */
     [[nodiscard]] float GetDamage() const;

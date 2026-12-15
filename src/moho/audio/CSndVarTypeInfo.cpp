@@ -13,9 +13,6 @@ namespace
 {
   using TypeInfo = moho::CSndVarTypeInfo;
 
-  /**
-   * Address: 0x00BF0EA0 (FUN_00BF0EA0, atexit destructor of the TypeInfo object)
-   */
   [[nodiscard]] TypeInfo& GetCSndVarTypeInfo() noexcept
   {
     static TypeInfo sInstance;
@@ -25,31 +22,19 @@ namespace
 
 namespace moho
 {
-  /**
-   * Address: 0x004E0170 (FUN_004E0170, Moho::CSndVarTypeInfo::CSndVarTypeInfo)
-   */
   CSndVarTypeInfo::CSndVarTypeInfo()
     : gpg::RType()
   {
     gpg::PreRegisterRType(typeid(CSndVar), this);
   }
 
-  /**
-   * Address: 0x004E0200 (FUN_004E0200, Moho::CSndVarTypeInfo::dtr)
-   */
   CSndVarTypeInfo::~CSndVarTypeInfo() = default;
 
-  /**
-   * Address: 0x004E01F0 (FUN_004E01F0, Moho::CSndVarTypeInfo::GetName)
-   */
   const char* CSndVarTypeInfo::GetName() const
   {
     return "CSndVar";
   }
 
-  /**
-   * Address: 0x004E01D0 (FUN_004E01D0, Moho::CSndVarTypeInfo::Init)
-   */
   void CSndVarTypeInfo::Init()
   {
     size_ = sizeof(CSndVar);
@@ -57,9 +42,6 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x00BC6910 (FUN_00BC6910, register_CSndVarTypeInfo)
-   */
   void register_CSndVarTypeInfo()
   {
     (void)GetCSndVarTypeInfo();

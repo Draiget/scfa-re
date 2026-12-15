@@ -1,11 +1,9 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 // The end of a UDP connector (moho/net/CNetUDPConnector.cpp). Destroy hands it to its own thread, which says goodbye
-// on every connection; the thread then lets go of the connector's last owner, which deletes it, as the binary's
-// does (Entry; FAF hot-patch: 0x00489F90 jumps to 0x0128C620 in .exxt, which releases the owner at 0x0128C88C), and
-// the destructor closes its socket and its event. Real connectors in this process, on 127.0.0.1; a port that can be
-// bound again shows a connector that is gone, and a connector made on it then is what the next lobby on that port
-// makes.
+// on every connection; the thread then lets go of the connector's last owner, which deletes it, and the destructor
+// closes its socket and its event. Real connectors in this process, on 127.0.0.1; a port that can be bound again
+// shows a connector that is gone, and a connector made on it then is what the next lobby on that port makes.
 
 #include "NetTestSupport.h"
 

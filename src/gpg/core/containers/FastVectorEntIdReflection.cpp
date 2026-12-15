@@ -13,9 +13,7 @@
 
 namespace
 {
-  // Inlined block from FUN_00553630 (also FUN_005535B0/00552E70).
-  // Resolve the binary's distinct Moho::EntId descriptor, not the recovered
-  // integer storage alias. Its serializer is bound to EntIdValue's RTTI key.
+  // Its serializer is bound to EntIdValue's RTTI key.
   [[nodiscard]] gpg::RType* CachedEntIdType()
   {
     static gpg::RType* cached = nullptr;
@@ -27,16 +25,8 @@ namespace
   }
 
   /**
-   * Address: 0x005535B0 (FUN_005535B0, gpg::RFastVectorType_EntId::SerLoad)
-   *
-   * What it does:
-   * Reads serialized lane count for one reflected `fastvector<Moho::EntId>`,
-   * resizes storage with invalid-id sentinel fill (`0xF0000000`), then
-   * deserializes each lane through `ReadArchive::Read`. The resize call
-   * (`sub_553480`) is the exact same compiled body as
-   * `gpg::FastVectorUIntResize` -- EntId storage is a flat dword array, so
-   * the linker folds both `T` instantiations of the resize-fill routine
-   * together.
+   * Reads serialized lane count for one reflected `fastvector<moho::EntId>`, resizes storage with invalid-id sentinel
+   * fill (`0xF0000000`), then deserializes each lane through `ReadArchive::Read`.
    */
   void LoadFastVectorEntId(
     gpg::ReadArchive* archive,
@@ -67,10 +57,7 @@ namespace
   }
 
   /**
-   * Address: 0x00553630 (FUN_00553630, gpg::RFastVectorType_EntId::SerSave)
-   *
-   * What it does:
-   * Writes one reflected `fastvector<Moho::EntId>` payload as archive count
+   * Writes one reflected `fastvector<moho::EntId>` payload as archive count
    * plus per-lane reflected `EntId` serialization.
    */
   void SaveFastVectorEntId(
@@ -98,9 +85,6 @@ namespace
     }
   }
 
-  /**
-   * Address: 0x00BF4B70 (FUN_00BF4B70, atexit destructor of the RFastVectorType<Moho::EntId> object)
-   */
   [[nodiscard]] gpg::RFastVectorType<moho::EntId>* AcquireFastVectorEntIdType()
   {
     static gpg::RFastVectorType<moho::EntId> sInstance;
@@ -119,23 +103,13 @@ namespace
 } // namespace
 
 /**
- * Address: 0x00BC9D40 (FUN_00BC9D40, register_RFastVectorType_EntId)
- *
- * What it does:
- * Constructs the `fastvector<Moho::EntId>` reflection descriptor. Reached
- * from the CRT static-initializer table (`__xc_a`) in the binary; recovered
- * here as the constructor of the file-local
- * `FastVectorEntIdReflectionBootstrap` global, matching
- * `register_RFastVectorType_uint`'s own bootstrap pattern.
+ * Constructs the `fastvector<moho::EntId>` reflection descriptor.
  */
 void gpg::register_RFastVectorType_EntId()
 {
   (void)AcquireFastVectorEntIdType();
 }
 
-/**
- * Address: 0x00553F50 (FUN_00553F50, gpg::RFastVectorType_EntId::RFastVectorType_EntId)
- */
 gpg::RFastVectorType<moho::EntId>::RFastVectorType()
   : gpg::RType()
   , gpg::RIndexed()
@@ -143,16 +117,9 @@ gpg::RFastVectorType<moho::EntId>::RFastVectorType()
   gpg::PreRegisterRType(typeid(gpg::fastvector<moho::EntId>), this);
 }
 
-/**
- * Address: 0x005540F0 (FUN_005540F0, gpg::RFastVectorType_EntId::dtr)
- */
 gpg::RFastVectorType<moho::EntId>::~RFastVectorType() = default;
 
 /**
- * Address: 0x00552E70 (FUN_00552E70, gpg::RFastVectorType_EntId::GetName)
- * Address: 0x00BF4AE0 (FUN_00BF4AE0, atexit destructor of GetName's cached name)
- *
- * What it does:
  * Builds `fastvector<EntId>` once and returns it.
  */
 const char* gpg::RFastVectorType<moho::EntId>::GetName() const
@@ -161,9 +128,6 @@ const char* gpg::RFastVectorType<moho::EntId>::GetName() const
   return sName.c_str();
 }
 
-/**
- * Address: 0x00552F30 (FUN_00552F30, gpg::RFastVectorType_EntId::GetLexical)
- */
 fa::string gpg::RFastVectorType<moho::EntId>::GetLexical(
   const gpg::RRef& ref
 ) const
@@ -172,17 +136,11 @@ fa::string gpg::RFastVectorType<moho::EntId>::GetLexical(
   return gpg::STR_Printf("%s, size=%d", base.c_str(), static_cast<int>(GetCount(ref.mObj)));
 }
 
-/**
- * Address: 0x00552FC0 (FUN_00552FC0, gpg::RFastVectorType_EntId::IsIndexed)
- */
 const gpg::RIndexed* gpg::RFastVectorType<moho::EntId>::IsIndexed() const
 {
   return this;
 }
 
-/**
- * Address: 0x00552F10 (FUN_00552F10, gpg::RFastVectorType_EntId::Init)
- */
 void gpg::RFastVectorType<moho::EntId>::Init()
 {
   SCFA_LAYOUT_ASSERT(
@@ -196,12 +154,7 @@ void gpg::RFastVectorType<moho::EntId>::Init()
 }
 
 /**
- * Address: 0x00553010 (FUN_00553010, gpg::RFastVectorType_EntId::SubscriptIndex)
- *
- * What it does:
- * Builds one reflected element reference for `fastvector<Moho::EntId>[ind]`.
- * The retail body performs no bounds/null check before indexing (unlike the
- * `unsigned int` sibling), so this is left unconditional to match.
+ * Builds one reflected element reference for `fastvector<moho::EntId>[ind]`.
  */
 gpg::RRef gpg::RFastVectorType<moho::EntId>::SubscriptIndex(
   void* obj,
@@ -214,9 +167,6 @@ gpg::RRef gpg::RFastVectorType<moho::EntId>::SubscriptIndex(
   return out;
 }
 
-/**
- * Address: 0x00552FD0 (FUN_00552FD0, gpg::RFastVectorType_EntId::GetCount)
- */
 size_t gpg::RFastVectorType<moho::EntId>::GetCount(
   void* obj
 ) const
@@ -225,9 +175,6 @@ size_t gpg::RFastVectorType<moho::EntId>::GetCount(
   return elements.Size();
 }
 
-/**
- * Address: 0x00552FE0 (FUN_00552FE0, gpg::RFastVectorType_EntId::SetCount)
- */
 void gpg::RFastVectorType<moho::EntId>::SetCount(
   void* obj,
   const int count

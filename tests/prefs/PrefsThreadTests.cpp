@@ -1,6 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// Engine addition (#247): the user preferences from several threads at once.
+// Added in our engine implementation (#247): the user preferences from several threads at once.
 //
 // The preferences live in a Lua state of their own (CUserPrefs), and the game uses them from two
 // threads: the main thread's UI Lua, and the scenario loader thread, whose SessionInit.lua runs

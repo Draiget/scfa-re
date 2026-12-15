@@ -21,21 +21,18 @@ namespace moho
 {
   /**
    * Hash key used by the sound-parameter cache lane.
-   *
-   * Binary shape recovered from `FUN_004DEBB0`, `FUN_004DF790`,
-   * `FUN_004DEFD0`, and `FUN_004DF010`.
    */
   struct SParamKey
   {
     /**
-     * What it does:
-     * Saves this object's members. Inlined into `gpg::SerSaveLoadHelper<SParamKey>::Serialize` 0x004DF010.
+     * Saves this object's members. Inlined into
+     * `gpg::SerSaveLoadHelper<SParamKey>::Serialize`.
      */
     void MemberSerialize(gpg::WriteArchive* archive);
 
     /**
-     * What it does:
-     * Loads this object's members. Inlined into `gpg::SerSaveLoadHelper<SParamKey>::Deserialize` 0x004DEFD0.
+     * Loads this object's members. Inlined into
+     * `gpg::SerSaveLoadHelper<SParamKey>::Deserialize`.
      */
     void MemberDeserialize(gpg::ReadArchive* archive);
 

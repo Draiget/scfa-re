@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// FAF addition, not in the shipped binary: the Direct3D 11 counterpart of
+// Added in our engine implementation: the Direct3D 11 counterpart of
 // TextureD3D10.
 
 #include <cstdint>

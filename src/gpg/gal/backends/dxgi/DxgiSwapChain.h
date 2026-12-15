@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// FAF addition, not in the shipped binary.
+// Added in our engine implementation.
 //
 // One window's swap chain, shared between the modern gal backends. The device
 // argument is what DXGI wants for the API: the ID3D11Device for Direct3D 11,
@@ -50,9 +50,8 @@ namespace gpg::gal::dxgi
   };
 
   /**
-   * The swap chain one head asks for. `Head::mWindowed` is a full-screen flag
-   * (the D3D10 backend writes DXGI's Windowed as its negation); a size of 0
-   * stands for the window's client area.
+   * The swap chain one head asks for. `Head::mWindowed` is a full-screen flag (the D3D10 backend writes DXGI's Windowed
+   * as its negation); a size of 0 stands for the window's client area.
    */
   [[nodiscard]] SwapChainDesc DescribeHeadChain(const Head& head, std::uint32_t bufferCount, bool allowFlipModel);
 
@@ -75,30 +74,20 @@ namespace gpg::gal::dxgi
     ~SwapChain();
 
     /**
-     * Creates the swap chain, trying FLIP_DISCARD, then FLIP_SEQUENTIAL, then
-     * the legacy DISCARD model, and returns the last HRESULT. A windowed flip
-     * swap chain gets the tearing flag when the factory supports it, so a
-     * present without vsync is not held to the compositor's refresh.
+     * Creates the swap chain, trying FLIP_DISCARD, then FLIP_SEQUENTIAL, then the legacy DISCARD model, and returns the
+     * last HRESULT.
      */
     HRESULT Create(const Factory& factory, IUnknown* device, const SwapChainDesc& desc);
 
     /**
-     * Presents; `vsync` waits for one vertical blank. An occluded window
-     * (success code), a mode change in progress and a tearing flag the
-     * chain refuses are handled here; what is left (a lost device, a chain
-     * that keeps refusing) is for the caller, see `PresentStatus`.
+     * Presents; `vsync` waits for one vertical blank. An occluded window (success code), a mode change in progress and
+     * a tearing flag the chain refuses are handled here.
      */
     PresentResult Present(bool vsync);
 
     /**
-     * Brings the chain to `wanted` the way `PlanReset` says: nothing when
-     * only the vsync changed, ResizeBuffers for a windowed size change,
-     * a new chain for a window-mode change. A failed resize is retried once
-     * after `flushGpu` (the caller drains the GPU), then the chain is
-     * recreated; a failed full-screen chain falls back to a windowed one, and
-     * as the last resort the old chain is built again. Every reference to a
-     * back buffer must be released before the call. Returns the failing
-     * HRESULT only when no chain could be made.
+     * Brings the chain to `wanted` the way `PlanReset` says: nothing when only the vsync changed, ResizeBuffers for a
+     * windowed size change, a new chain for a window-mode change.
      */
     HRESULT Reconfigure(
       const Factory& factory,

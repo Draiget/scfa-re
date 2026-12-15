@@ -13,9 +13,6 @@ using namespace moho;
 
 namespace
 {
-  /**
-   * Address: 0x00BF6EE0 (FUN_00BF6EE0, atexit destructor of the CAiNavigatorAirTypeInfo object)
-   */
   [[nodiscard]] CAiNavigatorAirTypeInfo* AcquireCAiNavigatorAirTypeInfo()
   {
     static CAiNavigatorAirTypeInfo sInstance;
@@ -23,9 +20,6 @@ namespace
   }
 
   /**
-   * Address: 0x005A7E70 (FUN_005A7E70)
-   *
-   * What it does:
    * Adds the reflected `CAiNavigatorImpl` base entry to the air navigator RTTI
    * node.
    */
@@ -39,9 +33,6 @@ namespace
 } // namespace
 
 /**
- * Address: 0x005A5460 (FUN_005A5460, ctor)
- *
- * What it does:
  * Preregisters `CAiNavigatorAir` RTTI so lookup resolves to this type helper.
  */
 CAiNavigatorAirTypeInfo::CAiNavigatorAirTypeInfo()
@@ -49,22 +40,13 @@ CAiNavigatorAirTypeInfo::CAiNavigatorAirTypeInfo()
   gpg::PreRegisterRType(typeid(CAiNavigatorAir), this);
 }
 
-/**
- * Address: 0x005A54F0 (FUN_005A54F0, scalar deleting thunk)
- */
 CAiNavigatorAirTypeInfo::~CAiNavigatorAirTypeInfo() = default;
 
-/**
- * Address: 0x005A54E0 (FUN_005A54E0, ?GetName@CAiNavigatorAirTypeInfo@Moho@@UBEPBDXZ)
- */
 const char* CAiNavigatorAirTypeInfo::GetName() const
 {
   return "CAiNavigatorAir";
 }
 
-/**
- * Address: 0x005A54C0 (FUN_005A54C0, ?Init@CAiNavigatorAirTypeInfo@Moho@@UAEXXZ)
- */
 void CAiNavigatorAirTypeInfo::Init()
 {
   size_ = sizeof(CAiNavigatorAir);
@@ -76,9 +58,6 @@ void CAiNavigatorAirTypeInfo::Init()
 }
 
 /**
- * Address: 0x00BCC820 (FUN_00BCC820)
- *
- * What it does:
  * Constructs startup-owned `CAiNavigatorAirTypeInfo` storage and installs
  * process-exit cleanup.
  */

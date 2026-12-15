@@ -15,20 +15,12 @@
 namespace moho
 {
   /**
-   * Typed submit buffer owner used by sim/effect particle emission paths.
-   *
-   * Layout:
-   *   +0x00: particle lane
-   *   +0x10: trail lane
-   *   +0x20: beam lane
-   *   +0x30: dynamic light lane (FAF addition, not in the shipped binary)
+   * Layout: +0x00: particle lane +0x10: trail lane +0x20: beam lane +0x30:
+   * dynamic light lane (added in our engine implementation)
    */
   struct SParticleBuffer
   {
     /**
-     * Address: 0x00746890 (FUN_00746890, ??0SParticleBuffer@Moho@@QAE@XZ)
-     *
-     * What it does:
      * Initializes the three submit lanes to empty legacy-vector state.
      */
     SParticleBuffer();
@@ -36,7 +28,7 @@ namespace moho
     fa::vector<SWorldParticle> mParticles; // +0x00
     fa::vector<SWorldTrail> mTrails;       // +0x10
     fa::vector<SWorldBeam> mBeams;         // +0x20
-    fa::vector<SWorldLight> mLights;       // +0x30, FAF addition: Lua lights of this tick (visual only)
+    fa::vector<SWorldLight> mLights; // +0x30, added in our engine implementation: Lua lights of this tick (visual only)
   };
 
   SCFA_LAYOUT_ASSERT(offsetof(SParticleBuffer, mParticles) == 0x00, "SParticleBuffer::mParticles offset must be 0x00");

@@ -26,10 +26,6 @@ namespace gpg::gal
     }
 
     /**
-     * Address: 0x0094AA90 (FUN_0094AA90)
-     * Mangled: ??1TextureD3D9@gal@gpg@@QAE@XZ
-     *
-     * What it does:
      * Routes texture-destruction body behavior through the reset helper path.
      */
     void DestroyTextureD3D9Body(
@@ -41,17 +37,11 @@ namespace gpg::gal
   } // namespace
 
   /**
-   * Address: 0x0094A030 (FUN_0094A030)
-   *
-   * What it does:
    * Initializes vtable/context/resource state for a new D3D9 texture wrapper.
    */
   TextureD3D9::TextureD3D9() = default;
 
   /**
-   * Address: 0x0094AB80 (FUN_0094AB80, gpg::gal::TextureD3D9::TextureD3D9)
-   *
-   * What it does:
    * Initializes one texture wrapper and binds caller context plus one native
    * texture payload.
    */
@@ -68,21 +58,12 @@ namespace gpg::gal
     SetTexture(context, texture);
   }
 
-  /**
-   * Address: 0x0094AB60 (FUN_0094AB60)
-   *
-   * What it does:
-   * Owns the deleting-destructor path and delegates to `FUN_0094AA90` body semantics.
-   */
   TextureD3D9::~TextureD3D9()
   {
     DestroyTextureD3D9Body(this);
   }
 
   /**
-   * Address: 0x0094A080 (FUN_0094A080)
-   *
-   * What it does:
    * Returns the embedded texture-context state block at `this+0x04`.
    */
   TextureContext* TextureD3D9::GetContext()
@@ -91,9 +72,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x0094A0A0 (FUN_0094A0A0)
-   *
-   * What it does:
    * Returns the texture as a 2D texture when the context type is 2D (`1`).
    */
   IDirect3DTexture9* TextureD3D9::GetTexture1() const
@@ -106,9 +84,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x0094A0B0 (FUN_0094A0B0)
-   *
-   * What it does:
    * Returns the texture as a cube texture when the context type is cube (`2`).
    */
   IDirect3DCubeTexture9* TextureD3D9::GetTexture2() const
@@ -121,9 +96,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x0094A0C0 (FUN_0094A0C0)
-   *
-   * What it does:
    * Returns the texture as a volume texture when the context type is volume (`3`).
    */
   IDirect3DVolumeTexture9* TextureD3D9::GetTexture3() const
@@ -136,9 +108,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x0094AAF0 (FUN_0094AAF0)
-   *
-   * What it does:
    * Resets prior texture state, copies caller context metadata, assigns a
    * new native texture handle, and clears copied source-data lanes.
    */
@@ -154,12 +123,8 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x0094A150 (FUN_0094A150)
-   *
-   * What it does:
-   * Locks one level of the 2D texture and returns the mapping. The caller's
-   * rect is always copied; an empty one (`left == right`, the
-   * `sub/neg/sbb/and` at 0x0094A341) locks the whole level.
+   * Locks one level of the 2D texture and returns the mapping. The caller's rect is always copied; an empty one
+   * (`left == right`) locks the whole level.
    */
   TextureLockRect TextureD3D9::Lock(
     const int level,
@@ -207,9 +172,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x0094A410 (FUN_0094A410)
-   *
-   * What it does:
    * Unlocks the active texture level and clears lock-tracking state.
    */
   int TextureD3D9::Unlock(
@@ -239,11 +201,8 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x0094A090 (FUN_0094A090)
-   *
-   * What it does:
-   * Releases one mapping by unlocking its level - a virtual call to slot 3
-   * (`mov eax,[ecx]; call [eax+0xC]`), `ret 0x10` for the by-value rect.
+   * Releases one mapping by unlocking its level - a virtual call to slot 3,
+   * `ret 0x10` for the by-value rect.
    */
   int TextureD3D9::Unlock(
     const TextureLockRect lock
@@ -253,9 +212,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x0094A630 (FUN_0094A630)
-   *
-   * What it does:
    * Serializes level-0 texture surface bytes into the caller-provided memory buffer.
    */
   void TextureD3D9::SaveToBuffer(
@@ -299,9 +255,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x0094A980 (FUN_0094A980)
-   *
-   * What it does:
    * Resets texture resources and reinitializes context state.
    */
   void TextureD3D9::Reset()

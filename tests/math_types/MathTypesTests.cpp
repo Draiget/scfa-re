@@ -1,18 +1,13 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-//
 // Golden tests of the engine's geometry types (src/moho/math: vectors,
 // quaternions, boxes, spheres, circles, planes, lines, segments, the scalar
 // helpers and the geometry queries).
 //
-// The engine used Wild Magic 3.8's types until December 2026. Every case below
-// ran on fixed edge inputs (+-0, denormals, the zero tolerance and its
-// neighbours, infinities, NaNs, exact halves) and on seeded random inputs, and
-// tests/math_types/golden.txt holds Wild Magic's results as bit patterns,
-// written by this file built against Wild Magic on Windows x64 just before the
-// switch. The engine's own types must give the same bits: the simulation hashes
-// positions and orientations into every beat's checksum, so one moved bit is a
-// desync.
+// Every case below ran on fixed edge inputs (+-0, denormals, the zero tolerance and
+// its neighbours, infinities, NaNs, exact halves) and on seeded random inputs. The
+// engine's own types must give the same bits: the simulation hashes positions and
+// orientations into every beat's checksum, so one moved bit is a desync.
 //
 // Cases named `libm.*` go through the C library's transcendental functions
 // (sin, cos, acos, atan2), whose last bit differs between C libraries: they are
@@ -63,8 +58,7 @@
 #include "moho/math/Vector2.h"
 #include "moho/math/Vector3.h"
 
-// The cases are written against these names; the golden file was produced with
-// the same cases built against Wild Magic's types of the same names.
+// The cases are written against these names.
 namespace mt = moho::math;
 namespace scalar
 {
@@ -270,10 +264,8 @@ namespace
       return Range(-lo, lo);
     }
 
-    // Each component is drawn into a named local, last component first: the order clang-cl
-    // evaluated `V3(F(), F(), F())` in when the golden file was written. Call arguments have
-    // no set order in C++ (clang on Linux goes left to right), so no input draw may sit in
-    // the argument list of a call with another.
+    // Each component is drawn into a named local, last component first: the order clang-cl evaluated
+    // `V3(F(), F(), F())` in when the golden file was written.
     V2 Vec2()
     {
       const float y = F();
@@ -1083,13 +1075,8 @@ namespace
   }
 
   /**
-   * Which NaN comes out of an operation that meets two different NaNs - two NaN
-   * inputs, or a NaN input and the default NaN an invalid operation (inf - inf,
-   * 0 * inf) makes - is not set by the code: x86 returns one operand's NaN and the
-   * compiler may swap the operands of + and *, and ARM makes another default NaN
-   * (7FC00000, x86 FFC00000). So a NaN output matches any NaN when the case has a
-   * NaN input (x86) or on another CPU; every other bit pattern must match exactly,
-   * and NaN must stay NaN.
+   * Which NaN comes out of an operation that meets two different NaNs - two NaN inputs, or a NaN input and the default
+   * NaN an invalid operation (inf - inf, 0 * inf) makes.
    */
   bool MatchesUpToNaNs(
     const std::string& golden,
@@ -1119,13 +1106,8 @@ namespace
   }
 
   /**
-   * The vector types compute lane-wise operations with SIMD at run time and
-   * with plain scalar code in constant evaluation. Both must agree with the
-   * scalar reference bit for bit: checked on every input the golden cases draw.
-   * The one exception is the arithmetic lanes (add, sub, mul, scale) where two
-   * NaNs meet: the compiler may swap the operands of the reference's + and *
-   * (the AddressSanitizer build does), so which NaN comes out follows the same
-   * rule as MatchesUpToNaNs.
+   * The vector types compute lane-wise operations with SIMD at run time and with plain scalar code in constant
+   * evaluation. Both must agree with the scalar reference bit for bit: checked on every input the golden cases draw.
    */
   int CheckSimdAgainstScalar()
   {

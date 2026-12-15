@@ -1,6 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// FAF addition, not in the shipped binary: see EffectText.h.
+// Added in our engine implementation: see EffectText.h.
 
 #include "EffectText.h"
 

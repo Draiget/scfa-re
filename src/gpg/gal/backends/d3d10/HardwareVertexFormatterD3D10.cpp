@@ -17,26 +17,16 @@ namespace gpg::gal
   } // namespace
 
   /**
-   * Address: 0x0094D4F0 (FUN_0094D4F0, ??0HardwareVertexFormatterD3D10@gal@gpg@@QAE@@Z)
-   *
-   * What it does:
    * Initializes one D3D10 hardware-vertex formatter wrapper.
    */
   HardwareVertexFormatterD3D10::HardwareVertexFormatterD3D10() = default;
 
   /**
-   * Address: 0x0094D500 (FUN_0094D500)
-   * Address: 0x0094D8F0 (FUN_0094D8F0, slot 0: the scalar deleting destructor)
-   *
-   * What it does:
    * Nothing of its own; reinstalls the base `MeshFormatter` vtable.
    */
   HardwareVertexFormatterD3D10::~HardwareVertexFormatterD3D10() = default;
 
   /**
-   * Address: 0x0094D510 (FUN_0094D510)
-   *
-   * What it does:
    * Returns the active device context's hardware-instancing flag. Unlike the
    * D3D9 formatters it ignores the `mesh_Rebatch` switches.
    */
@@ -46,9 +36,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x0094D960 (FUN_0094D960)
-   *
-   * What it does:
    * Creates vertex format 14 on the active device (slot 14, `[vtbl+0x38]`).
    */
   std::shared_ptr<VertexFormat> HardwareVertexFormatterD3D10::CreateVertexFormat(
@@ -60,9 +47,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x0094D530 (FUN_0094D530)
-   *
-   * What it does:
    * Returns packed hardware-vertex stride for the requested stream class.
    */
   std::uint32_t HardwareVertexFormatterD3D10::GetVertexStride(
@@ -75,9 +59,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x0094D550 (FUN_0094D550)
-   *
-   * What it does:
    * Packs one mesh vertex into vertex format 14: the geometry record for
    * stream class 0 (position with w = 1), the instance record otherwise.
    */

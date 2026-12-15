@@ -22,16 +22,14 @@ namespace moho
   /**
    * Address owner: Entity::mAttachInfo at +0x18C
    *
-   * What it does:
    * Stores current parent-attach linkage and local attach transform.
    *
-   * Notes from 0x00679680:
    * - first 8 bytes are `WeakPtr<Entity>` intrusive link state.
    * - owner slot stores encoded pointer to owner's weak-link head slot.
    * - second dword links this node into owner weak-chain.
    *
-   * +0x10 is one `VTransform`: the serializer (0x0067ED40 / 0x0067EDD0) moves it
-   * through `VTransform`'s RType, and 0x005E3B50 copies it from a `VTransform`.
+   * +0x10 is one `VTransform`: the serializer moves it through `VTransform`'s
+   * RType.
    */
   struct SEntAttachInfo
   {
@@ -44,10 +42,8 @@ namespace moho
     VTransform mRelativeTransform; // +0x10
 
     /**
-     * What it does:
      * Detached: no target, both bones -1, identity relative transform. Inlined
-     * wherever an attach info is embedded (Entity ctors 0x006779E0/0x00678160,
-     * CEffectImpl ctors 0x00659090/0x00659190, CEfxBeam ctor 0x006547C0).
+     * wherever an attach info is embedded.
      */
     SEntAttachInfo() noexcept
       : mParentBoneIndex(-1)
@@ -55,15 +51,8 @@ namespace moho
     {}
 
     /**
-     * Address: 0x005E3B50 (FUN_005E3B50)
-     *
-     * What it does:
-     * Links to `parent`'s weak chain (`parent ? parent + 4 : 0`, push-front),
-     * stores both bone indices and copies `relativeTransform`. This in EAX,
-     * parent in EDX, transform in ECX, the two bones on the stack, `ret 8`.
-     * Callers: `CAiTransportImpl::TransportAddToStorage` (0x005E7C72),
-     * `cfunc_EntityAttachToL` (0x0068BF44), `cfunc_EntityAttachBoneToL`
-     * (0x0068C1E6), each with a default-constructed (identity) transform.
+     * Links to `parent`'s weak chain (`parent ? parent + 4 : 0`, push-front), stores both bone indices and copies
+     * `relativeTransform`.
      */
     SEntAttachInfo(
       Entity* parent,
@@ -92,17 +81,11 @@ namespace moho
     [[nodiscard]] Entity* GetAttachTargetEntity() const noexcept;
 
     /**
-     * Address: 0x0067ED40 (FUN_0067ED40, Moho::SEntAttachInfo::MemberDeserialize)
-     *
-     * What it does:
      * Deserializes weak-parent linkage, bone indices, and relative attach transform payload.
      */
     void MemberDeserialize(gpg::ReadArchive* archive);
 
     /**
-     * Address: 0x0067EDD0 (FUN_0067EDD0, Moho::SEntAttachInfo::MemberSerialize)
-     *
-     * What it does:
      * Serializes weak-parent linkage, bone indices, and relative attach transform payload.
      */
     void MemberSerialize(gpg::WriteArchive* archive) const;

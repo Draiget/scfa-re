@@ -1,7 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// Engine addition (dedicated-server plan WPL.4, WPR.11, WPL.18): prints what the
-// engine's static initialisers registered, in registration order:
+// Added in our engine implementation (dedicated-server plan WPL.4, WPR.11, WPL.18):
+// prints what the engine's static initialisers registered, in registration order:
 //
 //   - every Lua init-form set and its forms (name and group), in the order
 //     RunInits adds them to a Lua state (so the order of the Lua tables they fill);

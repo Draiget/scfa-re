@@ -2,12 +2,12 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// Engine addition (issue #480): the ground each building takes, as FAF's build mode shows it, for Griff's draft
-// (docs/TOUCH_CONTROLS.md, "The draft"). While FAF's build mode is armed, the map's view draws the skirt of each
-// building the selection's orders will build, of each structure in view, brighter beside a building placed that gains
-// adjacency from it, and of each building placed (CUIWorldView.cpp DrawCommandGraph). The draft ends FAF's build mode,
-// as a finger's tap makes a plan there, not an order, so the map's view draws the same for the draft's plans
-// (CUIWorldView.cpp), the line a finger draws and the plan it aims, which Griff gives (src/moho/ui/Griff.cpp).
+// Added in our engine implementation (issue #480): the ground each building takes, as FAF's build mode shows it, for
+// Griff's draft (docs/TOUCH_CONTROLS.md, "The draft"). While FAF's build mode is armed, the map's view draws the skirt
+// of each building the selection's orders will build, of each structure in view, brighter beside a building placed
+// that gains adjacency from it, and of each building placed (CUIWorldView.cpp DrawCommandGraph). The draft ends FAF's
+// build mode, as a finger's tap makes a plan there, not an order, so the map's view draws the same for the draft's
+// plans (CUIWorldView.cpp), the line a finger draws and the plan it aims, which Griff gives (src/moho/ui/Griff.cpp).
 
 #include <cstdint>
 #include <vector>
@@ -47,11 +47,7 @@ namespace moho::griff::skirts
   };
 
   /// The colour of a structure's skirt beside the draft's buildings, by the rule FAF's build mode colours it with
-  /// beside its build drag's meshes (DrawBuildDragAdjacencyHighlights): bright where it lights a building, the first in
-  /// a free place's colour that `gains` adjacency from it, which takes the bright colour; else a free place's. A
-  /// building that is lit or on taken ground is passed over unasked, so a structure lights one building at most, and a
-  /// building is lit by the first structure beside it of the camera's list alone. Only the skirts show it: FAF's ghost
-  /// keeps its colour, as a plan's does (docs/TOUCH_CONTROLS.md, "The draft").
+  /// beside its build drag's meshes (DrawBuildDragAdjacencyHighlights): bright where it lights a building.
   template <typename Gains>
   [[nodiscard]] std::uint32_t Light(
     std::vector<Building>& buildings,

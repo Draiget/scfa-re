@@ -27,9 +27,6 @@ namespace
     "ShareTextures(bitmap) - allows two bitmaps to use the same textures";
 
   /**
-   * Address: 0x00782F80 (FUN_00782F80)
-   *
-   * What it does:
    * Appends one texture batch entry to the bitmap's legacy vector lane.
    */
   void AppendBitmapTextureBatch(
@@ -44,9 +41,6 @@ namespace
 gpg::RType* moho::CMauiBitmap::sType = nullptr;
 
 /**
- * Address: 0x00780ED0 (FUN_00780ED0, cfunc_CMauiBitmapSetNewTexture)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to
  * `cfunc_CMauiBitmapSetNewTextureL`.
  */
@@ -58,9 +52,6 @@ int moho::cfunc_CMauiBitmapSetNewTexture(
 }
 
 /**
- * Address: 0x00780EF0 (FUN_00780EF0, func_CMauiBitmapSetNewTexture_LuaFuncDef)
- *
- * What it does:
  * Publishes the `CMauiBitmap:SetNewTexture(...)` Lua binder.
  */
 moho::CScrLuaInitForm* moho::func_CMauiBitmapSetNewTexture_LuaFuncDef()
@@ -77,9 +68,6 @@ moho::CScrLuaInitForm* moho::func_CMauiBitmapSetNewTexture_LuaFuncDef()
 }
 
 /**
- * Address: 0x00780F50 (FUN_00780F50, cfunc_CMauiBitmapSetNewTextureL)
- *
- * What it does:
  * Rebuilds one bitmap texture-batch sequence from one filename or filename
  * table and reapplies default forward frame pattern.
  */
@@ -154,9 +142,6 @@ int moho::cfunc_CMauiBitmapSetNewTextureL(
 }
 
 /**
- * Address: 0x00781440 (FUN_00781440, cfunc_CMauiBitmapInternalSetSolidColor)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to
  * `cfunc_CMauiBitmapInternalSetSolidColorL`.
  */
@@ -168,9 +153,6 @@ int moho::cfunc_CMauiBitmapInternalSetSolidColor(
 }
 
 /**
- * Address: 0x00781460 (FUN_00781460, func_CMauiBitmapInternalSetSolidColor_LuaFuncDef)
- *
- * What it does:
  * Publishes the `CMauiBitmap:InternalSetSolidColor(...)` Lua binder.
  */
 moho::CScrLuaInitForm* moho::func_CMauiBitmapInternalSetSolidColor_LuaFuncDef()
@@ -187,9 +169,6 @@ moho::CScrLuaInitForm* moho::func_CMauiBitmapInternalSetSolidColor_LuaFuncDef()
 }
 
 /**
- * Address: 0x007814C0 (FUN_007814C0, cfunc_CMauiBitmapInternalSetSolidColorL)
- *
- * What it does:
  * Resolves one bitmap plus one color argument, rebuilds one solid-color
  * texture frame, and refreshes debug name text.
  */
@@ -227,9 +206,6 @@ int moho::cfunc_CMauiBitmapInternalSetSolidColorL(
 }
 
 /**
- * Address: 0x00781690 (FUN_00781690, cfunc_CMauiBitmapSetUV)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to `cfunc_CMauiBitmapSetUVL`.
  */
 int moho::cfunc_CMauiBitmapSetUV(
@@ -240,9 +216,6 @@ int moho::cfunc_CMauiBitmapSetUV(
 }
 
 /**
- * Address: 0x007816B0 (FUN_007816B0, func_CMauiBitmapSetUV_LuaFuncDef)
- *
- * What it does:
  * Publishes the `CMauiBitmap:SetUV(...)` Lua binder.
  */
 moho::CScrLuaInitForm* moho::func_CMauiBitmapSetUV_LuaFuncDef()
@@ -259,9 +232,6 @@ moho::CScrLuaInitForm* moho::func_CMauiBitmapSetUV_LuaFuncDef()
 }
 
 /**
- * Address: 0x0077FE80 (FUN_0077FE80)
- *
- * What it does:
  * Clamps one bitmap UV quad `(u0,v0,u1,v1)` to `[0,1]` and writes the
  * runtime UV lanes.
  */
@@ -291,9 +261,6 @@ static moho::CMauiBitmap* func_SetBitmapUvClamped(
 }
 
 /**
- * Address: 0x00781710 (FUN_00781710, cfunc_CMauiBitmapSetUVL)
- *
- * What it does:
  * Reads one bitmap plus `(u0,v0,u1,v1)` lanes, clamps each to `[0,1]`, and
  * updates UV runtime lanes.
  */
@@ -337,9 +304,6 @@ int moho::cfunc_CMauiBitmapSetUVL(
 }
 
 /**
- * Address: 0x00781950 (FUN_00781950, cfunc_CMauiBitmapUseAlphaHitTest)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to
  * `cfunc_CMauiBitmapUseAlphaHitTestL`.
  */
@@ -351,9 +315,6 @@ int moho::cfunc_CMauiBitmapUseAlphaHitTest(
 }
 
 /**
- * Address: 0x00781970 (FUN_00781970, func_CMauiBitmapUseAlphaHitTest_LuaFuncDef)
- *
- * What it does:
  * Publishes the `CMauiBitmap:UseAlphaHitTest(...)` Lua binder.
  */
 moho::CScrLuaInitForm* moho::func_CMauiBitmapUseAlphaHitTest_LuaFuncDef()
@@ -370,9 +331,6 @@ moho::CScrLuaInitForm* moho::func_CMauiBitmapUseAlphaHitTest_LuaFuncDef()
 }
 
 /**
- * Address: 0x007819D0 (FUN_007819D0, cfunc_CMauiBitmapUseAlphaHitTestL)
- *
- * What it does:
  * Reads one `CMauiBitmap` plus one boolean lane and updates alpha-hit-test
  * state.
  */
@@ -393,9 +351,6 @@ int moho::cfunc_CMauiBitmapUseAlphaHitTestL(
 }
 
 /**
- * Address: 0x00781AA0 (FUN_00781AA0, cfunc_CMauiBitmapSetTiled)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to `cfunc_CMauiBitmapSetTiledL`.
  */
 int moho::cfunc_CMauiBitmapSetTiled(
@@ -406,9 +361,6 @@ int moho::cfunc_CMauiBitmapSetTiled(
 }
 
 /**
- * Address: 0x00781AC0 (FUN_00781AC0, func_CMauiBitmapSetTiled_LuaFuncDef)
- *
- * What it does:
  * Publishes the `CMauiBitmap:SetTiled(...)` Lua binder.
  */
 moho::CScrLuaInitForm* moho::func_CMauiBitmapSetTiled_LuaFuncDef()
@@ -425,9 +377,6 @@ moho::CScrLuaInitForm* moho::func_CMauiBitmapSetTiled_LuaFuncDef()
 }
 
 /**
- * Address: 0x00781B20 (FUN_00781B20, cfunc_CMauiBitmapSetTiledL)
- *
- * What it does:
  * Reads one `CMauiBitmap` plus one boolean lane and updates tiled-render
  * state.
  */
@@ -448,9 +397,6 @@ int moho::cfunc_CMauiBitmapSetTiledL(
 }
 
 /**
- * Address: 0x00781BF0 (FUN_00781BF0, cfunc_CMauiBitmapLoop)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to `cfunc_CMauiBitmapLoopL`.
  */
 int moho::cfunc_CMauiBitmapLoop(
@@ -461,9 +407,6 @@ int moho::cfunc_CMauiBitmapLoop(
 }
 
 /**
- * Address: 0x00781C10 (FUN_00781C10, func_CMauiBitmapLoop_LuaFuncDef)
- *
- * What it does:
  * Publishes the `CMauiBitmap:Loop(...)` Lua binder.
  */
 moho::CScrLuaInitForm* moho::func_CMauiBitmapLoop_LuaFuncDef()
@@ -480,9 +423,6 @@ moho::CScrLuaInitForm* moho::func_CMauiBitmapLoop_LuaFuncDef()
 }
 
 /**
- * Address: 0x00781C70 (FUN_00781C70, cfunc_CMauiBitmapLoopL)
- *
- * What it does:
  * Reads one `CMauiBitmap` plus one boolean lane and updates looping state.
  */
 int moho::cfunc_CMauiBitmapLoopL(
@@ -502,9 +442,6 @@ int moho::cfunc_CMauiBitmapLoopL(
 }
 
 /**
- * Address: 0x00781D40 (FUN_00781D40, cfunc_CMauiBitmapPlay)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to `cfunc_CMauiBitmapPlayL`.
  */
 int moho::cfunc_CMauiBitmapPlay(
@@ -515,9 +452,6 @@ int moho::cfunc_CMauiBitmapPlay(
 }
 
 /**
- * Address: 0x00781D60 (FUN_00781D60, func_CMauiBitmapPlay_LuaFuncDef)
- *
- * What it does:
  * Publishes the `CMauiBitmap:Play()` Lua binder.
  */
 moho::CScrLuaInitForm* moho::func_CMauiBitmapPlay_LuaFuncDef()
@@ -534,9 +468,6 @@ moho::CScrLuaInitForm* moho::func_CMauiBitmapPlay_LuaFuncDef()
 }
 
 /**
- * Address: 0x00781DC0 (FUN_00781DC0, cfunc_CMauiBitmapPlayL)
- *
- * What it does:
  * Starts animated playback when this bitmap has more than one texture batch.
  */
 int moho::cfunc_CMauiBitmapPlayL(
@@ -555,9 +486,6 @@ int moho::cfunc_CMauiBitmapPlayL(
 }
 
 /**
- * Address: 0x00781EA0 (FUN_00781EA0, cfunc_CMauiBitmapStop)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to `cfunc_CMauiBitmapStopL`.
  */
 int moho::cfunc_CMauiBitmapStop(
@@ -568,9 +496,6 @@ int moho::cfunc_CMauiBitmapStop(
 }
 
 /**
- * Address: 0x00781EC0 (FUN_00781EC0, func_CMauiBitmapStop_LuaFuncDef)
- *
- * What it does:
  * Publishes the `CMauiBitmap:Stop()` Lua binder.
  */
 moho::CScrLuaInitForm* moho::func_CMauiBitmapStop_LuaFuncDef()
@@ -587,9 +512,6 @@ moho::CScrLuaInitForm* moho::func_CMauiBitmapStop_LuaFuncDef()
 }
 
 /**
- * Address: 0x00781F20 (FUN_00781F20, cfunc_CMauiBitmapStopL)
- *
- * What it does:
  * Stops animated playback and dispatches `OnAnimationStopped` when this
  * bitmap has active multi-frame texture state.
  */
@@ -609,9 +531,6 @@ int moho::cfunc_CMauiBitmapStopL(
 }
 
 /**
- * Address: 0x00782000 (FUN_00782000, cfunc_CMauiBitmapSetFrame)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to
  * `cfunc_CMauiBitmapSetFrameL`.
  */
@@ -623,9 +542,6 @@ int moho::cfunc_CMauiBitmapSetFrame(
 }
 
 /**
- * Address: 0x00782020 (FUN_00782020, func_CMauiBitmapSetFrame_LuaFuncDef)
- *
- * What it does:
  * Publishes the `CMauiBitmap:SetFrame(...)` Lua binder.
  */
 moho::CScrLuaInitForm* moho::func_CMauiBitmapSetFrame_LuaFuncDef()
@@ -642,9 +558,6 @@ moho::CScrLuaInitForm* moho::func_CMauiBitmapSetFrame_LuaFuncDef()
 }
 
 /**
- * Address: 0x00782080 (FUN_00782080, cfunc_CMauiBitmapSetFrameL)
- *
- * What it does:
  * Reads one `CMauiBitmap` plus frame index and applies clamped frame
  * selection.
  */
@@ -670,9 +583,6 @@ int moho::cfunc_CMauiBitmapSetFrameL(
 }
 
 /**
- * Address: 0x00782180 (FUN_00782180, cfunc_CMauiBitmapGetFrame)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to `cfunc_CMauiBitmapGetFrameL`.
  */
 int moho::cfunc_CMauiBitmapGetFrame(
@@ -683,9 +593,6 @@ int moho::cfunc_CMauiBitmapGetFrame(
 }
 
 /**
- * Address: 0x007821A0 (FUN_007821A0, func_CMauiBitmapGetFrame_LuaFuncDef)
- *
- * What it does:
  * Publishes the `CMauiBitmap:GetFrame()` Lua binder.
  */
 moho::CScrLuaInitForm* moho::func_CMauiBitmapGetFrame_LuaFuncDef()
@@ -702,9 +609,6 @@ moho::CScrLuaInitForm* moho::func_CMauiBitmapGetFrame_LuaFuncDef()
 }
 
 /**
- * Address: 0x00782200 (FUN_00782200, cfunc_CMauiBitmapGetFrameL)
- *
- * What it does:
  * Reads one `CMauiBitmap` and pushes current frame index lane.
  */
 int moho::cfunc_CMauiBitmapGetFrameL(
@@ -723,9 +627,6 @@ int moho::cfunc_CMauiBitmapGetFrameL(
 }
 
 /**
- * Address: 0x00782420 (FUN_00782420, cfunc_CMauiBitmapSetFrameRate)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to
  * `cfunc_CMauiBitmapSetFrameRateL`.
  */
@@ -737,9 +638,6 @@ int moho::cfunc_CMauiBitmapSetFrameRate(
 }
 
 /**
- * Address: 0x00782440 (FUN_00782440, func_CMauiBitmapSetFrameRate_LuaFuncDef)
- *
- * What it does:
  * Publishes the `CMauiBitmap:SetFrameRate(...)` Lua binder.
  */
 moho::CScrLuaInitForm* moho::func_CMauiBitmapSetFrameRate_LuaFuncDef()
@@ -756,9 +654,6 @@ moho::CScrLuaInitForm* moho::func_CMauiBitmapSetFrameRate_LuaFuncDef()
 }
 
 /**
- * Address: 0x00780250 (FUN_00780250)
- *
- * What it does:
  * Updates one bitmap frame-duration lane from `frameRate` as `1.0f / fps`.
  */
 static moho::CMauiBitmap* func_SetBitmapFrameRate(
@@ -771,9 +666,6 @@ static moho::CMauiBitmap* func_SetBitmapFrameRate(
 }
 
 /**
- * Address: 0x007824A0 (FUN_007824A0, cfunc_CMauiBitmapSetFrameRateL)
- *
- * What it does:
  * Reads one `CMauiBitmap` plus numeric frame-rate and updates its
  * frame-duration lane (`1.0 / fps`).
  */
@@ -799,9 +691,6 @@ int moho::cfunc_CMauiBitmapSetFrameRateL(
 }
 
 /**
- * Address: 0x007825A0 (FUN_007825A0, cfunc_CMauiBitmapSetForwardPattern)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to
  * `cfunc_CMauiBitmapSetForwardPatternL`.
  */
@@ -813,9 +702,6 @@ int moho::cfunc_CMauiBitmapSetForwardPattern(
 }
 
 /**
- * Address: 0x007825C0 (FUN_007825C0, func_CMauiBitmapSetForwardPattern_LuaFuncDef)
- *
- * What it does:
  * Publishes the `CMauiBitmap:SetForwardPattern()` Lua binder.
  */
 moho::CScrLuaInitForm* moho::func_CMauiBitmapSetForwardPattern_LuaFuncDef()
@@ -832,9 +718,6 @@ moho::CScrLuaInitForm* moho::func_CMauiBitmapSetForwardPattern_LuaFuncDef()
 }
 
 /**
- * Address: 0x00782620 (FUN_00782620, cfunc_CMauiBitmapSetForwardPatternL)
- *
- * What it does:
  * Resolves one bitmap and rebuilds its forward frame pattern.
  */
 int moho::cfunc_CMauiBitmapSetForwardPatternL(
@@ -852,9 +735,6 @@ int moho::cfunc_CMauiBitmapSetForwardPatternL(
 }
 
 /**
- * Address: 0x007826E0 (FUN_007826E0, cfunc_CMauiBitmapSetBackwardPattern)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to
  * `cfunc_CMauiBitmapSetBackwardPatternL`.
  */
@@ -866,9 +746,6 @@ int moho::cfunc_CMauiBitmapSetBackwardPattern(
 }
 
 /**
- * Address: 0x00782700 (FUN_00782700, func_CMauiBitmapSetBackwardPattern_LuaFuncDef)
- *
- * What it does:
  * Publishes the `CMauiBitmap:SetBackwardPattern()` Lua binder.
  */
 moho::CScrLuaInitForm* moho::func_CMauiBitmapSetBackwardPattern_LuaFuncDef()
@@ -885,9 +762,6 @@ moho::CScrLuaInitForm* moho::func_CMauiBitmapSetBackwardPattern_LuaFuncDef()
 }
 
 /**
- * Address: 0x00782760 (FUN_00782760, cfunc_CMauiBitmapSetBackwardPatternL)
- *
- * What it does:
  * Resolves one bitmap and rebuilds its backward frame pattern.
  */
 int moho::cfunc_CMauiBitmapSetBackwardPatternL(
@@ -905,9 +779,6 @@ int moho::cfunc_CMauiBitmapSetBackwardPatternL(
 }
 
 /**
- * Address: 0x00782820 (FUN_00782820, cfunc_CMauiBitmapSetPingPongPattern)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to
  * `cfunc_CMauiBitmapSetPingPongPatternL`.
  */
@@ -919,9 +790,6 @@ int moho::cfunc_CMauiBitmapSetPingPongPattern(
 }
 
 /**
- * Address: 0x00782840 (FUN_00782840, func_CMauiBitmapSetPingPongPattern_LuaFuncDef)
- *
- * What it does:
  * Publishes the `CMauiBitmap:SetPingPongPattern()` Lua binder.
  */
 moho::CScrLuaInitForm* moho::func_CMauiBitmapSetPingPongPattern_LuaFuncDef()
@@ -938,9 +806,6 @@ moho::CScrLuaInitForm* moho::func_CMauiBitmapSetPingPongPattern_LuaFuncDef()
 }
 
 /**
- * Address: 0x007828A0 (FUN_007828A0, cfunc_CMauiBitmapSetPingPongPatternL)
- *
- * What it does:
  * Resolves one bitmap and rebuilds its ping-pong frame pattern.
  */
 int moho::cfunc_CMauiBitmapSetPingPongPatternL(
@@ -958,9 +823,6 @@ int moho::cfunc_CMauiBitmapSetPingPongPatternL(
 }
 
 /**
- * Address: 0x00782960 (FUN_00782960, cfunc_CMauiBitmapSetLoopPingPongPattern)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to
  * `cfunc_CMauiBitmapSetLoopPingPongPatternL`.
  */
@@ -972,9 +834,6 @@ int moho::cfunc_CMauiBitmapSetLoopPingPongPattern(
 }
 
 /**
- * Address: 0x00782980 (FUN_00782980, func_CMauiBitmapSetLoopPingPongPattern_LuaFuncDef)
- *
- * What it does:
  * Publishes the `CMauiBitmap:SetLoopPingPongPattern()` Lua binder.
  */
 moho::CScrLuaInitForm* moho::func_CMauiBitmapSetLoopPingPongPattern_LuaFuncDef()
@@ -991,9 +850,6 @@ moho::CScrLuaInitForm* moho::func_CMauiBitmapSetLoopPingPongPattern_LuaFuncDef()
 }
 
 /**
- * Address: 0x007829E0 (FUN_007829E0, cfunc_CMauiBitmapSetLoopPingPongPatternL)
- *
- * What it does:
  * Resolves one bitmap and rebuilds its loop ping-pong frame pattern.
  */
 int moho::cfunc_CMauiBitmapSetLoopPingPongPatternL(
@@ -1011,9 +867,6 @@ int moho::cfunc_CMauiBitmapSetLoopPingPongPatternL(
 }
 
 /**
- * Address: 0x00782AA0 (FUN_00782AA0, cfunc_CMauiBitmapSetFramePattern)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to
  * `cfunc_CMauiBitmapSetFramePatternL`.
  */
@@ -1025,9 +878,6 @@ int moho::cfunc_CMauiBitmapSetFramePattern(
 }
 
 /**
- * Address: 0x00782AC0 (FUN_00782AC0, func_CMauiBitmapSetFramePattern_LuaFuncDef)
- *
- * What it does:
  * Publishes the `CMauiBitmap:SetFramePattern(...)` Lua binder.
  */
 moho::CScrLuaInitForm* moho::func_CMauiBitmapSetFramePattern_LuaFuncDef()
@@ -1044,9 +894,6 @@ moho::CScrLuaInitForm* moho::func_CMauiBitmapSetFramePattern_LuaFuncDef()
 }
 
 /**
- * Address: 0x00782B20 (FUN_00782B20, cfunc_CMauiBitmapSetFramePatternL)
- *
- * What it does:
  * Resolves one bitmap plus frame-index table and rebuilds frame-pattern lanes.
  */
 int moho::cfunc_CMauiBitmapSetFramePatternL(
@@ -1082,9 +929,6 @@ int moho::cfunc_CMauiBitmapSetFramePatternL(
 }
 
 /**
- * Address: 0x00782CE0 (FUN_00782CE0, cfunc_CMauiBitmapShareTextures)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to
  * `cfunc_CMauiBitmapShareTexturesL`.
  */
@@ -1096,9 +940,6 @@ int moho::cfunc_CMauiBitmapShareTextures(
 }
 
 /**
- * Address: 0x00782D00 (FUN_00782D00, func_CMauiBitmapShareTextures_LuaFuncDef)
- *
- * What it does:
  * Publishes the `CMauiBitmap:ShareTextures(...)` Lua binder.
  */
 moho::CScrLuaInitForm* moho::func_CMauiBitmapShareTextures_LuaFuncDef()
@@ -1115,9 +956,6 @@ moho::CScrLuaInitForm* moho::func_CMauiBitmapShareTextures_LuaFuncDef()
 }
 
 /**
- * Address: 0x00782D60 (FUN_00782D60, cfunc_CMauiBitmapShareTexturesL)
- *
- * What it does:
  * Reads two `CMauiBitmap` controls and shares texture-batch lanes from source
  * into destination bitmap runtime state.
  */
@@ -1138,10 +976,8 @@ int moho::cfunc_CMauiBitmapShareTexturesL(
   return 1;
 }
 
-// --- FAF community binary-patch addition: Bitmap:SetColorMask. No `Address:`
-// block -- this method never existed in the original 2007 binary; it ships only
-// via FA-Binary-Patches (section/MauiBitmap.cpp, `UIRegFuncT<0x00E37C14,
-// 0x00F8D7DC>` on class "CMauiBitmap").
+// --- FAF community binary-patch addition: Bitmap:SetColorMask.
+// block; it ships only via FA-Binary-Patches (section/MauiBitmap.cpp).
 
 int moho::cfunc_CMauiBitmapSetColorMask(
   lua_State* const luaContext
@@ -1175,8 +1011,8 @@ int moho::cfunc_CMauiBitmapSetColorMaskL(
     return 0;
   }
 
-  // The patch hands `lua_tostring` straight to TryConvertToColor (0x004B2B90); a value
-  // that is not a string reports as an unknown colour here instead of reading null.
+  // The patch hands `lua_tostring` straight to TryConvertToColor; a value that is
+  // not a string reports as an unknown colour here instead of reading null.
   const char* const colorText = lua_tostring(state->m_state, 2);
   std::uint32_t color = 0u;
   if (colorText == nullptr || !SCR_ParseColor(colorText, &color)) {
@@ -1189,9 +1025,6 @@ int moho::cfunc_CMauiBitmapSetColorMaskL(
 }
 
 /**
- * Address: 0x00780D20 (FUN_00780D20, cfunc_InternalCreateBitmap)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to
  * `cfunc_InternalCreateBitmapL`.
  */
@@ -1203,9 +1036,6 @@ int moho::cfunc_InternalCreateBitmap(
 }
 
 /**
- * Address: 0x00780D40 (FUN_00780D40, func_InternalCreateBitmap_LuaFuncDef)
- *
- * What it does:
  * Publishes the global `InternalCreateBitmap(...)` Lua binder.
  */
 moho::CScrLuaInitForm* moho::func_InternalCreateBitmap_LuaFuncDef()
@@ -1222,9 +1052,6 @@ moho::CScrLuaInitForm* moho::func_InternalCreateBitmap_LuaFuncDef()
 }
 
 /**
- * Address: 0x00780DA0 (FUN_00780DA0, cfunc_InternalCreateBitmapL)
- *
- * What it does:
  * Reads `(luaobj,parent)`, constructs one `CMauiBitmap`, dispatches `OnInit`,
  * and pushes the created control object.
  */
@@ -1238,7 +1065,6 @@ int moho::cfunc_InternalCreateBitmapL(
   CMauiControl* const parentControl = SCR_FromLua_CMauiControl(parentObject, state);
 
   LuaPlus::LuaObject luaObject(LuaPlus::LuaStackObject(state, 1));
-  // Binary: `operator new(0x18C)`. See cfunc_InternalCreateFrameL for why the
   // real object size has to be spelled out here.
   auto* const bitmap = AllocateZeroedUiObject<CMauiBitmap>(0x18Cu);
   new (bitmap) CMauiBitmap(&luaObject, parentControl);
@@ -1257,9 +1083,6 @@ namespace
   }
 
   /**
-   * Address: 0x0077F7F0 (FUN_0077F7F0)
-   *
-   * What it does:
    * Stores one alpha-hit-test boolean lane into one bitmap runtime view.
    */
   moho::CMauiBitmap* SetBitmapAlphaHitTestEnabled(
@@ -1272,9 +1095,6 @@ namespace
   }
 
   /**
-   * Address: 0x0077F7E0 (FUN_0077F7E0)
-   *
-   * What it does:
    * Stores one tiled-render boolean lane into one bitmap runtime view.
    */
   moho::CMauiBitmap* SetBitmapTiledEnabled(
@@ -1287,9 +1107,6 @@ namespace
   }
 
   /**
-   * Address: 0x00780100 (FUN_00780100)
-   *
-   * What it does:
    * Stores one loop-enabled boolean lane into one bitmap runtime view.
    */
   moho::CMauiBitmap* SetBitmapLoopEnabled(
@@ -1302,9 +1119,6 @@ namespace
   }
 
   /**
-   * Address: 0x00780220 (FUN_00780220)
-   *
-   * What it does:
    * Reads one current-frame index lane from one bitmap runtime view.
    */
   std::int32_t ReadBitmapCurrentFrame(
@@ -1315,9 +1129,6 @@ namespace
   }
 
   /**
-   * Address: 0x00780090 (FUN_00780090)
-   *
-   * What it does:
    * Enables bitmap animation/frame updates when there are at least two queued
    * textures; returns remaining texture-slot count.
    */
@@ -1341,9 +1152,6 @@ namespace
 } // namespace
 
 /**
- * Address: 0x0077F950 (FUN_0077F950, Moho::CMauiBitmap::CMauiBitmap)
- *
- * What it does:
  * Constructs one bitmap control from Lua object + parent, initializes texture
  * sequence/state lanes, and binds bitmap width/height lazy-vars into Lua.
  */
@@ -1374,14 +1182,8 @@ moho::CMauiBitmap::CMauiBitmap(
 }
 
 /**
- * Address: 0x0077FBF0 (FUN_0077FBF0, Moho::CMauiBitmap::~CMauiBitmap body)
- * Deleting thunk: 0x0077FAA0 (FUN_0077FAA0, Moho::CMauiBitmap::dtr)
- *
- * What it does:
- * Deletes the hit mask (0x0077FC1A..0x0077FC36). The rest is member
- * destruction - the frame pattern (0x0077FC3C), both lazy vars
- * (0x0077FC6C/0x0077FC7C) and the texture batches (0x0077FC85) - before
- * `~CMauiControl`.
+ * Deletes the hit mask. The rest is member destruction - the frame pattern,
+ * both lazy vars and the texture batches - before `~CMauiControl`.
  */
 moho::CMauiBitmap::~CMauiBitmap()
 {
@@ -1390,9 +1192,6 @@ moho::CMauiBitmap::~CMauiBitmap()
 }
 
 /**
- * Address: 0x0077FF70 (FUN_0077FF70, Moho::CMauiBitmap::HitTest)
- *
- * What it does:
  * Applies base bounds hit-testing first, then uses packed hit-mask lanes when
  * present; otherwise optionally checks texture alpha at the local pixel.
  */
@@ -1437,16 +1236,8 @@ bool moho::CMauiBitmap::HitTest(
 }
 
 /**
- * Address: 0x00780850 (FUN_00780850, Moho::CMauiBitmap::Draw)
- *
- * IDA signature:
- * void __thiscall Moho::CMauiBitmap::Draw(CMauiBitmap* this, CD3DPrimBatcher* primBatcher);
- *
- * What it does:
- * Renders the current animation frame's texture batch over the control bounds,
- * as a tiled quad when tiling is enabled or a UV-clipped quad otherwise. No-op
- * when no frames/textures are bound. Occupies the CMauiControl::DoRender vtable
- * slot; drawMask is unused.
+ * Renders the current animation frame's texture batch over the control bounds, as a tiled quad when tiling is enabled
+ * or a UV-clipped quad otherwise. No-op when no frames/textures are bound.
  */
 void moho::CMauiBitmap::DoRender(
   CD3DPrimBatcher* const primBatcher,
@@ -1498,9 +1289,6 @@ void moho::CMauiBitmap::DoRender(
 }
 
 /**
- * Address: 0x0077FCF0 (FUN_0077FCF0, Moho::CMauiBitmap::ShareTextures)
- *
- * What it does:
  * Copies texture-batch lanes from `sourceBitmap` into this bitmap and refreshes
  * bitmap width/height lazy-vars from frame `0`.
  */
@@ -1517,9 +1305,6 @@ void moho::CMauiBitmap::ShareTextures(
 }
 
 /**
- * Address: 0x0077FD90 (FUN_0077FD90, Moho::CMauiBitmap::SetTexture)
- *
- * What it does:
  * Appends one texture lane to this bitmap texture-batch list and updates width
  * and height lazy-vars for single-frame paths.
  */
@@ -1547,9 +1332,6 @@ void moho::CMauiBitmap::SetTexture(
 }
 
 /**
- * Address: 0x007802D0 (FUN_007802D0, Moho::CMauiBitmap::SetFramePattern)
- *
- * What it does:
  * Rebuilds frame-pattern lanes from caller-provided frame indices, warning on
  * negative or out-of-range values.
  */
@@ -1592,9 +1374,6 @@ void moho::CMauiBitmap::SetFramePattern(
 }
 
 /**
- * Address: 0x00780420 (FUN_00780420, Moho::CMauiBitmap::SetForwardPattern)
- *
- * What it does:
  * Rebuilds frame-pattern lanes to play texture batches forward.
  */
 void moho::CMauiBitmap::SetForwardPattern()
@@ -1608,9 +1387,6 @@ void moho::CMauiBitmap::SetForwardPattern()
 }
 
 /**
- * Address: 0x007804E0 (FUN_007804E0, Moho::CMauiBitmap::SetBackwardPattern)
- *
- * What it does:
  * Rebuilds frame-pattern lanes to play texture batches backward.
  */
 void moho::CMauiBitmap::SetBackwardPattern()
@@ -1624,9 +1400,6 @@ void moho::CMauiBitmap::SetBackwardPattern()
 }
 
 /**
- * Address: 0x007805B0 (FUN_007805B0, Moho::CMauiBitmap::SetPingPongPattern)
- *
- * What it does:
  * Rebuilds one ping-pong frame sequence that returns to frame `0`.
  */
 void moho::CMauiBitmap::SetPingPongPattern()
@@ -1652,9 +1425,6 @@ void moho::CMauiBitmap::SetPingPongPattern()
 }
 
 /**
- * Address: 0x00780700 (FUN_00780700, Moho::CMauiBitmap::SetLoopPingPongPattern)
- *
- * What it does:
  * Rebuilds one loop-friendly ping-pong sequence that excludes endpoint
  * duplicates.
  */
@@ -1677,9 +1447,6 @@ void moho::CMauiBitmap::SetLoopPingPongPattern()
 }
 
 /**
- * Address: 0x007800C0 (FUN_007800C0)
- *
- * What it does:
  * Stops animated playback and dispatches `OnAnimationStopped` when active
  * multi-frame texture state is present.
  */
@@ -1701,9 +1468,6 @@ void moho::CMauiBitmap::StopAnimationPlayback()
 }
 
 /**
- * Address: 0x00780110 (FUN_00780110, Moho::CMauiBitmap::SetFrame)
- *
- * What it does:
  * Clamps requested frame index to available frame range and stores it.
  */
 std::int32_t moho::CMauiBitmap::SetFrame(
@@ -1732,12 +1496,8 @@ std::int32_t moho::CMauiBitmap::SetFrame(
 }
 
 /**
- * Address: 0x00780270 (FUN_00780270, Moho::CMauiBitmap::Frame)
- *
- * What it does:
- * Dispatches the bitmap `OnFrame` script callback, advances the frame timer
- * when playback is active, and wraps back to frame-end handling once the
- * current frame duration is exceeded.
+ * Dispatches the bitmap `OnFrame` script callback, advances the frame timer when playback is active, and wraps back to
+ * frame-end handling once the current frame duration is exceeded.
  */
 void moho::CMauiBitmap::Frame(
   const float deltaSeconds
@@ -1760,9 +1520,6 @@ void moho::CMauiBitmap::Frame(
 }
 
 /**
- * Address: 0x00780160 (FUN_00780160, Moho::CMauiBitmap::OnPatternEnd)
- *
- * What it does:
  * Advances frame-pattern playback, handles loop/end behavior, and emits
  * `OnAnimationFinished`/`OnAnimationFrame` callbacks.
  */
@@ -1805,13 +1562,8 @@ void moho::CMauiBitmap::OnPatternEnd()
 }
 
 /**
- * Address: 0x0077FAD0 (FUN_0077FAD0, Moho::CMauiBitmap::Dump)
- *
- * What it does:
- * Logs base CMauiControl state, then logs CMauiBitmap-specific texture batch
- * count, current bitmap width/height (from script lazy vars), UV rectangle,
- * alpha hit-test flag, animation frame count, frame rate, playback state,
- * and current frame index.
+ * Logs base CMauiControl state, then logs CMauiBitmap-specific texture batch count, current bitmap width/height (from
+ * script lazy vars), UV rectangle, alpha hit-test flag, animation frame count, frame rate, playback state.
  */
 void moho::CMauiBitmap::Dump()
 {
@@ -1820,7 +1572,6 @@ void moho::CMauiBitmap::Dump()
 
   const int textureCount = static_cast<int>(mTextureBatches.size());
 
-  // The binary fetches height first then width on the FPU stack � preserve order.
   const float bitmapHeight = CScriptLazyVar_float::GetValue(&mBitmapHeightLV);
   const float bitmapWidth = CScriptLazyVar_float::GetValue(&mBitmapWidthLV);
   gpg::Logf("Num Textures = %d Width = %.3f Height = %.3f", textureCount, bitmapWidth, bitmapHeight);
@@ -1841,9 +1592,6 @@ void moho::CMauiBitmap::Dump()
 }
 
 /**
- * Address: 0x0077F7A0 (FUN_0077F7A0, Moho::CMauiBitmap::GetClass)
- *
- * What it does:
  * Returns the cached reflection descriptor for `CMauiBitmap`, resolved via
  * RTTI on first use.
  */
@@ -1856,9 +1604,6 @@ gpg::RType* moho::CMauiBitmap::GetClass() const
 }
 
 /**
- * Address: 0x0077F7C0 (FUN_0077F7C0, Moho::CMauiBitmap::GetDerivedObjectRef)
- *
- * What it does:
  * Packs `{this, GetClass()}` as a reflection reference handle.
  */
 gpg::RRef moho::CMauiBitmap::GetDerivedObjectRef()

@@ -14,9 +14,6 @@
 // objects query PathTables RTTI during static initialization.
 namespace
 {
-  /**
-   * Address: 0x00C01C20 (FUN_00C01C20, atexit destructor of the moho::PathTablesTypeInfo object)
-   */
   [[nodiscard]] moho::PathTablesTypeInfo* AcquirePathTablesTypeInfo()
   {
     static moho::PathTablesTypeInfo sInstance;
@@ -28,9 +25,6 @@ namespace
 namespace moho
 {
   /**
-   * Address: 0x0076BDB0 (FUN_0076BDB0, construct-and-preregister worker)
-   *
-   * What it does:
    * Preregisters `PathTables` RTTI so lookup resolves to this type helper.
    */
   PathTablesTypeInfo::PathTablesTypeInfo()
@@ -39,15 +33,9 @@ namespace moho
     gpg::PreRegisterRType(typeid(PathTables), this);
   }
 
-  /**
-   * Address: 0x0076BE40 (FUN_0076BE40, scalar deleting thunk)
-   */
   PathTablesTypeInfo::~PathTablesTypeInfo() = default;
 
   /**
-   * Address: 0x0076BE30 (FUN_0076BE30)
-   *
-   * What it does:
    * Returns the reflection type name literal for PathTables.
    */
   const char* PathTablesTypeInfo::GetName() const
@@ -56,9 +44,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0076BE10 (FUN_0076BE10)
-   *
-   * What it does:
    * Writes `size_` for PathTables, then performs base-init/finalization.
    */
   void PathTablesTypeInfo::Init()
@@ -69,9 +54,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00BDCA50 (FUN_00BDCA50, register_PathTablesTypeInfo)
-   *
-   * What it does:
    * Registers the `PathTables` type-info object and installs process-exit cleanup.
    */
   void register_PathTablesTypeInfo()

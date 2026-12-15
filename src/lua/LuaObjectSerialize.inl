@@ -3,9 +3,6 @@
 // Part of LuaObject.cpp, included there: LuaState setup and object serialization.
 
 /**
- * Address: 0x0090AAD0 (FUN_0090AAD0, LuaPlus::LuaState::Init)
- *
- * What it does:
  * Initializes selected standard libraries and script helper globals, then
  * always registers `LOG` and `_ALERT` on the global table.
  */
@@ -21,15 +18,13 @@ void LuaState::Init(
     // Ours, not the prebuilt lib's - same reason as LuaOpenIo below. The
     // vendored ltablib was compiled with stock tag numbering, where
     // LUA_TFUNCTION is 6; in this fork 6 is the C-function tag, so its
-    // table.sort turned away every Lua comparator with "cfunction
-    // expected, got function". FAF hot-patch: this call (0x0090AB1F) goes
-    // to 0x0128C1DE in .exxt, which also registers table.getsize/empty/
-    // unpack/clone - see LuaOpenTable.
+    // table.sort turned away every Lua comparator with "cfunction expected, got
+    // function". FAF hot-patch: this call goes to 0x0128C1DE in .exxt, which
+    // also registers table.getsize/empty/ unpack/clone - see LuaOpenTable.
     LuaOpenTable(state);
     if (initStandardLibrary == LIB_OSIO) {
-      // Ours, not the prebuilt lib's. The vendored liolib walks a
-      // lua_State this tree builds and asserts in its debug
-      // lua_newuserdata; this one is the binary's own 0x00917BC0.
+      // Ours, not the prebuilt lib's. The vendored liolib walks a lua_State
+      // this tree builds and asserts in its debug lua_newuserdata.
       LuaOpenIo(state);
     }
     luaopen_serialize(state);
@@ -45,9 +40,10 @@ void LuaState::Init(
 
     ScriptFunctionsRegister(this);
     if (initStandardLibrary != LIB_OSIO) {
-      // Engine addition: game states read files through the mounted file
-      // system only (luaB_loadfile_mounted). The start-up state, which runs
-      // the user's own init file with real paths, keeps the stock ones.
+      // Added in our engine implementation: game states read files through the
+      // mounted file system only (luaB_loadfile_mounted). The start-up state,
+      // which runs the user's own init file with real paths, keeps the stock
+      // ones.
       LuaObject globals = GetGlobals();
       globals.Register("loadfile", luaB_loadfile_mounted, 0);
       globals.Register("dofile", luaB_dofile_mounted, 0);
@@ -63,9 +59,6 @@ void LuaState::Init(
 }
 
 /**
- * Address: 0x0090A520 (FUN_0090A520, LuaPlus::LuaState::LuaState)
- *
- * What it does:
  * Creates one coroutine thread state under the provided root wrapper, captures
  * the pushed thread object into `m_threadObj`, then binds `stateUserData`.
  */
@@ -96,9 +89,6 @@ LuaState::LuaState(
 }
 
 /**
- * Address: 0x0090A5D0 (FUN_0090A5D0)
- *
- * What it does:
  * Zeroes every binding and default-constructs `m_threadObj`; the argument
  * only selects this overload.
  */
@@ -115,9 +105,6 @@ LuaState::LuaState(
 {}
 
 /**
- * Address: 0x0090A600 (FUN_0090A600, LuaPlus::LuaState::~LuaState)
- *
- * What it does:
  * Clears root-owned live objects, detaches Lua state userdata, closes owned
  * C-state when required, then lets member destructors run.
  */
@@ -134,13 +121,7 @@ LuaState::~LuaState()
 
   if (m_state != nullptr) {
     // `l_G->lstate` names the currently-executing thread, and it is the lane
-    // every `LuaObject::GetActiveState()` resolves through
-    // (0x009072B0: `m_state->m_state->l_G->lstate->stateUserData`). The
-    // binary dereferences that result with no null check at all -- see
-    // `CScriptObject::FindScript`, which calls `GetActiveState` at
-    // 0x004C74DF and reads straight through the returned pointer at
-    // 0x004C74E6 -- so the thread `lstate` names must always still own a
-    // live wrapper.
+    // every `LuaObject::GetActiveState()` resolves through.
     //
     // Clearing `stateUserData` below while `lstate` still names this thread
     // breaks exactly that, and it does so silently: `GetActiveState()` then
@@ -153,10 +134,6 @@ LuaState::~LuaState()
     // answered false, `IAiCommandDispatchImpl::DispatchTask` built no task
     // for `UNITCOMMAND_BuildMobile`, and `TaskTick` retired the command --
     // every structure queued on a commander during its warp-in vanished.
-    //
-    // Dropping back to the main thread restores the binary's invariant at
-    // the point the wrapper dies, which is where the window opens; the same
-    // correction in `luaE_freethread` only closes it again much later.
     global_State* const globalState = m_state->l_G;
     if (globalState != nullptr && globalState->lstate == m_state) {
       globalState->lstate = globalState->mainthread;
@@ -170,9 +147,6 @@ LuaState::~LuaState()
 }
 
 /**
- * Address: 0x0090A7D0 (FUN_0090A7D0, LuaPlus::LuaState::SetState)
- *
- * What it does:
  * Binds this wrapper to an existing C `lua_State`, sets root thread/sentinel
  * ownership for main-thread lanes, and updates `stateUserData`.
  */
@@ -213,9 +187,6 @@ void LuaState::SetState(
 }
 
 /**
- * Address: 0x00921480 (FUN_00921480, func_SerializeNameLuaObject)
- *
- * What it does:
  * Resolves optional object-name indirection from global table
  * `"__serialize_name_for_object"` and returns a TString pointer when present.
  */
@@ -254,9 +225,6 @@ void LuaState::SetState(
 }
 
 /**
- * Address: 0x009216D0 (FUN_009216D0, TObject::MemberSerialize)
- *
- * What it does:
  * Serializes one tagged Lua value lane with optional named-object indirection
  * and type-specific payload dispatch.
  */
@@ -268,7 +236,8 @@ void TObject::MemberSerialize(
 {
   Ensure(archive != nullptr, "archive");
 
-  // Engine addition (issue #577): a C closure that stands for another value is written as that value.
+  // Added in our engine implementation (issue #577): a C closure that stands for another value is
+  // written as that value.
   if (tt == LUA_CFUNCTION && gLuaSaveCClosureAs != nullptr) {
     TObject other{};
     if (gLuaSaveCClosureAs(static_cast<const CClosure*>(value.p), other)) {
@@ -322,9 +291,6 @@ void TObject::MemberSerialize(
 }
 
 /**
- * Address: 0x009226F0 (FUN_009226F0, TObject::MemberDeserialize)
- *
- * What it does:
  * Deserializes one tagged Lua value lane with named-object lookup support and
  * type-specific payload dispatch.
  */
@@ -427,9 +393,6 @@ void TObject::MemberDeserialize(
 }
 
 /**
- * Address: 0x00920DA0 (FUN_00920DA0, LClosure::MemberSerialize)
- *
- * What it does:
  * Serializes one closure's proto pointer, global-object lane, and upvalue
  * pointer array lanes.
  */
@@ -451,9 +414,6 @@ void LClosure::MemberSerialize(
 }
 
 /**
- * Address: 0x00920E40 (FUN_00920E40, Proto::MemberSerialize)
- *
- * What it does:
  * Serializes proto scalar metadata, constants/code/nested-proto lanes, and
  * debug name/source pointer lanes.
  */
@@ -505,9 +465,6 @@ void Proto::MemberSerialize(
 }
 
 /**
- * Address: 0x00922B20 (FUN_00922B20, Proto::MemberDeserialize)
- *
- * What it does:
  * Deserializes proto scalar metadata, constants/code/nested-proto lanes, and
  * debug name/source pointer lanes, then validates bytecode consistency.
  */
@@ -574,9 +531,6 @@ void Proto::MemberDeserialize(
 }
 
 /**
- * Address: 0x00920530 (FUN_00920530, Table::MemberSerialize)
- *
- * What it does:
  * Serializes table metatable pointer lane, dense array payload lanes, and
  * non-empty hash key/value lanes.
  */
@@ -592,11 +546,11 @@ void Table::MemberSerialize(
 
   const int hashNodeCount = 1 << lsizenode;
 
-  // Engine addition (replay keyframes): which slot a colliding key got depends on what was
-  // inserted before it, and `next` walks the slots, so a table rebuilt by insertion can iterate in
-  // another order; freed slots still count as taken until a rehash, so it also rehashes at another
-  // time. A keyframe keeps the slots. A key hashed by address has no fixed slot in any other process,
-  // so such a table is rebuilt by insertion, and lockstep cannot depend on its order anyway.
+  // Added in our engine implementation (replay keyframes): which slot a colliding key got depends on
+  // what was inserted before it, and `next` walks the slots, so a table rebuilt by insertion can
+  // iterate in another order; freed slots still count as taken until a rehash, so it also rehashes at
+  // another time. A keyframe keeps the slots. A key hashed by address has no fixed slot in any other
+  // process, so such a table is rebuilt by insertion, and lockstep cannot depend on its order anyway.
   if (moho::gSimExactArchive.load(std::memory_order_relaxed)) {
     bool hashedByAddress = false;
     for (int hashIndex = 0; hashIndex < hashNodeCount; ++hashIndex) {
@@ -680,9 +634,6 @@ void Table::MemberSerialize(
 }
 
 /**
- * Address: 0x00922950 (FUN_00922950, Table::MemberDeserialize)
- *
- * What it does:
  * Deserializes table metatable pointer lane, dense-array element lanes, and
  * hashed key/value lanes under owner GC traversal lock.
  */
@@ -717,11 +668,14 @@ void Table::MemberDeserialize(
   Table* loadedMetatable = metatable;
   (void)archive->ReadPointer(&loadedMetatable, &ownerRef);
   metatable = loadedMetatable;
-  LuaTableWritten(this); // engine addition (lua_GcCleanLists): the exact restore below bypasses luaH_set
+  LuaTableWritten(
+    this
+  ); // Added in our engine implementation (lua_GcCleanLists): the exact restore below bypasses luaH_set
 
   gpg::RType* const tObjectType = CachedType<TObject>(gLuaTObjectType);
 
-  // Engine addition (replay keyframes): the slots as they were, see MemberSerialize.
+  // Added in our engine implementation (replay keyframes): the slots as they were,
+  // see MemberSerialize.
   if (moho::gSimExactArchive.load(std::memory_order_relaxed)) {
     bool hashedByAddress = false;
     archive->ReadBool(&hashedByAddress);
@@ -779,12 +733,8 @@ void Table::MemberDeserialize(
 }
 
 /**
- * Address: 0x009207E0 (FUN_009207E0, Udata::MemberSerialize)
- *
- * What it does:
- * Uses the owner Lua-thread lane as serialization context, writes userdata
- * metatable pointer as unowned tracked reference, then serializes userdata
- * payload through the stored runtime `RType`.
+ * Uses the owner Lua-thread lane as serialization context, writes userdata metatable pointer as unowned tracked
+ * reference, then serializes userdata payload through the stored runtime `RType`.
  */
 void Udata::MemberSerialize(
   gpg::WriteArchive* const archive,
@@ -822,9 +772,6 @@ void Udata::MemberSerialize(
 }
 
 /**
- * Address: 0x00923170 (FUN_00923170, Udata::MemberDeserialize)
- *
- * What it does:
  * Deserializes userdata metatable pointer lane and typed payload bytes using
  * one owning Lua thread traversal lock lane from `ownerRef`.
  */
@@ -863,9 +810,6 @@ void Udata::MemberDeserialize(
 }
 
 /**
- * Address: 0x00922AB0 (FUN_00922AB0, LClosure::MemberDeserialize)
- *
- * What it does:
  * Deserializes prototype/global-object/upvalue pointer lanes for one Lua
  * closure object.
  */
@@ -889,11 +833,8 @@ void LClosure::MemberDeserialize(
 namespace
 {
   /**
-   * Address: 0x00915E20 (FUN_00915E20)
-   *
-   * What it does:
    * Unlinks one `UpVal` from the global state's `rootgc` chain (`[L+0x10]+0xC`) and clears its
-   * `next` link. A corrupt archive can name one that is not there, which the binary does not test.
+   * `next` link. A corrupt archive can name one that is not there.
    */
   void UnlinkUpvalueFromRootList(
     lua_State* const state,
@@ -909,14 +850,11 @@ namespace
     }
     *link = upvalue->gch.next;
     upvalue->gch.next = nullptr;
-    sweep_shadow::RootListChanged(); // engine addition: lua_GcSweepSkipLive's copy no longer matches
+    sweep_shadow::RootListChanged(); // Added in our engine implementation: lua_GcSweepSkipLive's copy no longer matches
   }
 } // namespace
 
 /**
- * Address: 0x00922DD0 (FUN_00922DD0, lua_State::MemberDeserialize)
- *
- * What it does:
  * Restores one Lua thread stack/callframe/global/upvalue lane set from a
  * serialized archive payload.
  */
@@ -1021,8 +959,6 @@ void lua_State::MemberDeserialize(
       throw gpg::SerializationError("Consistency check failed: u->v == &u->value");
     }
 
-    // 0x0092303B: `call 0x915E20` moves it off the global list luaF_newupval put it on, so that its
-    // next link can chain this thread's open upvalues.
     auto* const upvalueObject = valtogco(upvalue);
     UnlinkUpvalueFromRootList(this, upvalueObject);
 
@@ -1036,9 +972,6 @@ void lua_State::MemberDeserialize(
 }
 
 /**
- * Address: 0x00921050 (FUN_00921050, lua_State::MemberSerialize)
- *
- * What it does:
  * Serializes raw lua_State stack/callframe/global/upvalue lanes for archive
  * persistence.
  */

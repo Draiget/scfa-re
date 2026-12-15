@@ -12,7 +12,7 @@
 #include "moho/command/SSTICommandIssueData.h"
 #include "moho/command/SSTITarget.h"
 
-// Engine addition, server mode: see InboundIds.h.
+// Added in our engine implementation, server mode: see InboundIds.h.
 
 namespace scfa::remote
 {

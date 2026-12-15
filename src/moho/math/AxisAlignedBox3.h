@@ -2,9 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// Axis-aligned 3D box: two corners, Min then Max (24 bytes, the 2007 engine's
-// layout). The tests compute what Wild Magic 3.8's AxisAlignedBox3 computed
-// (tests/math_types); the three-axis ones run as SIMD compares and selects.
+// Axis-aligned 3D box: two corners, Min then Max (24 bytes).
 
 #include <type_traits>
 

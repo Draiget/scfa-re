@@ -16,9 +16,6 @@ namespace
 {
 
   /**
-   * Address: 0x007714E0 (FUN_007714E0, write manager pointer helper)
-   *
-   * What it does:
    * Emits one unowned tracked pointer lane for `IEffectManager*`.
    */
   gpg::WriteArchive* SerializeIEffectManagerPointer(
@@ -37,9 +34,6 @@ namespace
 namespace moho
 {
   /**
-   * Address: 0x007713E0 (FUN_007713E0, deserialize body)
-   *
-   * What it does:
    * Loads `CScriptObject` base payload, then reads one unowned
    * `IEffectManager*` pointer lane and one trailing integer lane.
    */
@@ -58,9 +52,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00771450 (FUN_00771450, serialize body)
-   *
-   * What it does:
    * Saves `CScriptObject` base payload, then writes one unowned
    * `IEffectManager*` pointer lane and one trailing integer lane.
    */
@@ -80,21 +71,11 @@ namespace moho
 
 namespace moho
 {
-  /**
-   * `gpg::SerSaveLoadHelper<IEffect>`, vtable 0x00E36BC4.
-   *
-   * Address: 0x00BDCF00 (FUN_00BDCF00 -- constructs the global and registers its destructor.)
-   * Address: 0x00C020E0 (FUN_00C020E0 -- the global's destructor.)
-   * Address: 0x007712D0 (FUN_007712D0 -- `Init`.)
-   * Address: 0x007711E0 (FUN_007711E0 -- `Deserialize`, a forward to `MemberDeserialize`.)
-   * Address: 0x007711F0 (FUN_007711F0 -- `Serialize`, a forward to `MemberSerialize`.)
-   */
   struct IEffectSerializer : gpg::SerSaveLoadHelper<IEffect>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010BB514 -- process-global `IEffectSerializer` singleton.
   moho::IEffectSerializer gIEffectSerializer;
 } // namespace

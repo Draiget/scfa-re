@@ -26,12 +26,13 @@ namespace scfa::editor
 {
   namespace
   {
-    // CWldMap.cpp's kWorldMapFileMagic and kWorldMapFileVersion: "Map" + 0x1A, version 2 (0x008911C6).
+    // CWldMap.cpp's kWorldMapFileMagic and kWorldMapFileVersion: "Map" + 0x1A,
+    // version 2.
     constexpr std::uint32_t kMapMagic = 0x1A70614DU;
     constexpr std::uint32_t kMapVersion = 2U;
     constexpr std::size_t kPropFloats = 15;
 
-    /** The real path a game path resolves to, as MapLoad finds it (0x00890DA0), or the path itself. */
+    /** The real path a game path resolves to, as MapLoad finds it, or the path itself. */
     [[nodiscard]] std::string Resolved(
       const std::string& path
     )
@@ -244,8 +245,8 @@ namespace scfa::editor
         writer.Write(bytes.data(), bytes.size());
       }
 
-      // The props, in CWldProps::Save's layout (0x00891D50): count, then each path with its NUL and 15
-      // floats. An unchanged prop gets its stored record back, so saving leaves it bit for bit as it was.
+      // The props, in CWldProps::Save's layout: count, then each path with its NUL and 15 floats. An
+      // unchanged prop gets its stored record back, so saving leaves it bit for bit as it was.
       const auto& entries = map.mProps->mEntries;
       writer.Write(static_cast<std::int32_t>(entries.size()));
       for (std::size_t i = 0; i < entries.size(); ++i) {

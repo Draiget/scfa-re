@@ -37,9 +37,8 @@ namespace
   constexpr std::int32_t kLogWindowDefaultWidth = 640;
   constexpr std::int32_t kLogWindowDefaultHeight = 480;
 
-  // The colour each category's lines are written in (TextAttr colours in the binary); the
-  // replayed context lines use the Info colour. Info was black on the rich edit's white; the
-  // window is dark now, so Info is light grey.
+  // The colour each category's lines are written in; the replayed context lines use the Info colour. Info was black on
+  // the rich edit's white; the window is dark now, so Info is light grey.
   [[nodiscard]] ImVec4 TextColourForCategory(
     const std::uint32_t category
   )
@@ -65,17 +64,11 @@ namespace
 } // namespace
 
 /**
- * Address: 0x004F73B0 (FUN_004F73B0)
- *
- * What it does:
  * Constructs one wide stream/buffer helper used by log-window text formatting.
  */
 moho::WWinLogTextBuilder::WWinLogTextBuilder() = default;
 
 /**
- * Address: 0x004F74D0 (FUN_004F74D0)
- *
- * What it does:
  * Finalizes stream state and returns the accumulated wide text.
  */
 const std::wstring& moho::WWinLogTextBuilder::Finalize() const noexcept
@@ -92,9 +85,6 @@ void moho::WWinLogTextBuilder::Clear() noexcept
 }
 
 /**
- * Address: 0x004F98F0 (FUN_004F98F0)
- *
- * What it does:
  * Emits one code-point with optional field-width padding and clears transient
  * width state.
  */
@@ -107,9 +97,6 @@ void moho::WWinLogTextBuilder::WriteCodePoint(
 }
 
 /**
- * Address: 0x004F9B80 (FUN_004F9B80)
- *
- * What it does:
  * Emits one wide string with optional field-width padding and clears transient
  * width state.
  */
@@ -132,9 +119,6 @@ void moho::WWinLogTextBuilder::WriteWideText(
 }
 
 /**
- * Address: 0x004FA000 (FUN_004FA000)
- *
- * What it does:
  * Emits one UTF-8 fragment by widening it then appending with width behavior.
  */
 void moho::WWinLogTextBuilder::WriteUtf8Text(
@@ -145,9 +129,6 @@ void moho::WWinLogTextBuilder::WriteUtf8Text(
 }
 
 /**
- * Address: 0x004FA2C0 (FUN_004FA2C0)
- *
- * What it does:
  * Emits one decoded wide code-point.
  */
 void moho::WWinLogTextBuilder::WriteDecodedCodePoint(
@@ -158,9 +139,6 @@ void moho::WWinLogTextBuilder::WriteDecodedCodePoint(
 }
 
 /**
- * Address: 0x004F5AB0 (FUN_004F5AB0)
- *
- * What it does:
  * Emits one run of space code-points.
  */
 void moho::WWinLogTextBuilder::WriteSpaces(
@@ -193,9 +171,6 @@ const wchar_t* moho::CWinLogLine::SeverityPrefix() const noexcept
 }
 
 /**
- * Address: 0x004F38F0 (FUN_004F38F0, ??0CWinLogTarget@Moho@@QAE@@Z)
- *
- * What it does:
  * Initializes the global log-target owner and auto-registers it with gpg logging.
  */
 moho::CWinLogTarget::CWinLogTarget()
@@ -203,18 +178,11 @@ moho::CWinLogTarget::CWinLogTarget()
 {}
 
 /**
- * Address: 0x004F39B0 (FUN_004F39B0)
- * Mangled deleting-dtor thunk: 0x004F3990 (FUN_004F3990)
- *
- * What it does:
  * Releases pending/committed vectors and tears down base log-target registration.
  */
 moho::CWinLogTarget::~CWinLogTarget() = default;
 
 /**
- * Address: 0x004F6F40 (FUN_004F6F40)
- *
- * What it does:
  * Appends one line record to the pending queue.
  */
 void moho::CWinLogTarget::AppendPendingLine(
@@ -225,9 +193,6 @@ void moho::CWinLogTarget::AppendPendingLine(
 }
 
 /**
- * Address: 0x004F6F10 (FUN_004F6F10)
- *
- * What it does:
  * Returns committed line count.
  */
 std::size_t moho::CWinLogTarget::CommittedLineCount() const
@@ -241,9 +206,6 @@ const fa::vector<moho::CWinLogLine>& moho::CWinLogTarget::CommittedLines() const
 }
 
 /**
- * Address: 0x004F6FD0 (FUN_004F6FD0)
- *
- * What it does:
  * Replaces committed-line storage with a copy of `nextCommittedLines`.
  */
 void moho::CWinLogTarget::ReplaceCommittedLines(
@@ -274,9 +236,6 @@ void moho::CWinLogTarget::ResetCommittedLinesFromReplayBuffer(
 }
 
 /**
- * Address: 0x004F6A50 (FUN_004F6A50)
- *
- * What it does:
  * Merges pending lines into committed history and enforces the 10,000 line
  * cap.
  */
@@ -298,11 +257,8 @@ void moho::CWinLogTarget::MergePendingLines()
 }
 
 /**
- * Address: 0x004F6860 (FUN_004F6860)
- *
  * gpg::LogSeverity level, fa::string const &, fa::vector<fa::string> const &, int
  *
- * What it does:
  * Queues replay/context lines plus the current line into the pending log queue.
  */
 void moho::CWinLogTarget::OnMessage(
@@ -339,21 +295,16 @@ void moho::CWinLogTarget::OnMessage(
   messageLine.text = message;
   AppendPendingLine(messageLine);
 
-  // Any thread may log, so the window is told rather than called: the binary posted a
-  // CLogAdditionEvent while it still held the lock (0x004F6A06 .. 0x004F6A2D), and the GUI thread
-  // ran OnTargetPendingLinesChanged for it. The window merges on the main thread every frame.
+  // Any thread may log, and the GUI thread ran OnTargetPendingLinesChanged for it. The window
+  // merges on the main thread every frame.
   if (dialog != nullptr) {
     dialog->NotePendingLines();
   }
 }
 
 /**
- * Address: 0x004F4270 (FUN_004F4270)
- *
- * What it does:
- * Creates the "Moho Log" window. The check boxes and the filter start from the preferences, the
- * window from its saved geometry (Windows.Log.*), and the output is filled from the target's
- * committed lines.
+ * Creates the "Moho Log" window. The check boxes and the filter start from the preferences, the window from its saved
+ * geometry (Windows.Log.*), and the output is filled from the target's committed lines.
  */
 moho::WWinLogWindow::WWinLogWindow()
   : platform::tools::ToolWindow("Moho Log", kLogWindowDefaultWidth, kLogWindowDefaultHeight)
@@ -377,10 +328,10 @@ moho::WWinLogWindow::WWinLogWindow()
   // log window draws nothing (SDL's software renderer drew the whole window every game frame).
   SetIdleRefreshMs(0u);
 
-  // wxDialog's constructor (0x004F3F8A) got no parent, so the 2.4.2 window library's dialog
-  // creation made the app's top window (the main frame) its owner: the log window stayed above
-  // the game and had no taskbar or Alt+Tab entry. Hovering the game still focuses it
-  // (WRenViewport::OnMouseEnter), which activates the frame but no longer lifts it over the log.
+  // wxDialog's constructor got no parent, so the 2.4.2 window library's dialog creation made the
+  // app's top window (the main frame) its owner: the log window stayed above the game and had no
+  // taskbar or Alt+Tab entry. Hovering the game still focuses it (WRenViewport::OnMouseEnter),
+  // which activates the frame but no longer lifts it over the log.
   if (sMainWindow != nullptr) {
     SetOwner(sMainWindow->GetPlatformWindow());
   }
@@ -392,9 +343,6 @@ moho::WWinLogWindow::WWinLogWindow()
 }
 
 /**
- * Address: 0x004F5380 (FUN_004F5380)
- *
- * What it does:
  * Detaches from the log target.
  */
 moho::WWinLogWindow::~WWinLogWindow()
@@ -403,9 +351,6 @@ moho::WWinLogWindow::~WWinLogWindow()
 }
 
 /**
- * Address: 0x004F6760 (FUN_004F6760)
- *
- * What it does:
  * Clears `mOwnerTarget->dialog` under the target lock.
  */
 void moho::WWinLogWindow::DetachFromTarget()
@@ -417,9 +362,6 @@ void moho::WWinLogWindow::DetachFromTarget()
 }
 
 /**
- * Address: 0x004F5590 (FUN_004F5590)
- *
- * What it does:
  * Stores each category check box and the filter text in the preferences, after the visible
  * lines were rebuilt from them.
  */
@@ -433,9 +375,6 @@ void moho::WWinLogWindow::SaveControls()
 }
 
 /**
- * Address: 0x004F6640 (FUN_004F6640, OnSize) and 0x004F6520 (FUN_004F6520, OnMove)
- *
- * What it does:
  * Stores the window's position in `Windows.Log.x` / `Windows.Log.y` and its size in
  * `Windows.Log.width` / `Windows.Log.height` when they change.
  */
@@ -464,9 +403,6 @@ void moho::WWinLogWindow::SaveGeometry()
 }
 
 /**
- * Address: 0x004F5440 (FUN_004F5440)
- *
- * What it does:
  * Clears the output and resets the target's committed lines to the buffered replay context.
  */
 void moho::WWinLogWindow::Clear()
@@ -566,12 +502,8 @@ std::wstring moho::WWinLogWindow::BuildFormattedCommittedLineText(
 }
 
 /**
- * Address: 0x004F5840 (FUN_004F5840)
- *
- * What it does:
- * Reads the category mask and the lower-cased filter back from the controls,
- * then refills the output from every committed line with the control hidden
- * (if it was shown), and scrolls it to the end.
+ * Reads the category mask and the lower-cased filter back from the controls, then refills the output from every
+ * committed line with the control hidden (if it was shown), and scrolls it to the end.
  */
 void moho::WWinLogWindow::RebuildVisibleLinesFromControls()
 {
@@ -595,14 +527,10 @@ void moho::WWinLogWindow::RebuildVisibleLinesFromControls()
     AppendCommittedLine(committedLines[index]);
   }
 
-  // The binary scrolled the output to its end (SB_THUMBTRACK, 0x004F5A4F .. 0x004F5A79).
   mScrollToEnd = true;
 }
 
 /**
- * Address: 0x004F5AE0 (FUN_004F5AE0)
- *
- * What it does:
  * Applies one committed line against category/filter visibility and appends
  * replay/text output with preserved indentation behavior.
  */
@@ -645,20 +573,7 @@ void moho::WWinLogWindow::AppendCommittedLine(
   }
 }
 
-/**
- * Address: 0x004F6470 (FUN_004F6470)
- *
- * What it does:
- * Merges pending lines into committed history, then appends just the lines the
- * merge added to the visible output.
- *
- * The count is sampled before the merge (`0x004F647C..0x004F64A4`) and the
- * loop at `0x004F64C0` walks `[previousCount, CommittedLineCount())` one entry
- * at a time through `AppendCommittedLine` (0x004F5AE0), re-reading the count
- * each iteration. It does NOT rebuild the whole visible list: doing that
- * cleared the output control and replayed every committed line on every single
- * log message, which is quadratic once the 10,000-line cap is reached.
- */
+/** Merges pending lines into committed history, then appends just the lines the merge added to the visible output. */
 void moho::WWinLogWindow::OnTargetPendingLinesChanged()
 {
   CWinLogTarget* const target = mOwnerTarget;

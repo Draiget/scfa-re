@@ -11,9 +11,6 @@
 namespace moho
 {
   /**
-   * Address: 0x006531D0 (FUN_006531D0 callsite payload in Moho::RDebugWeapons::OnTick)
-   *
-   * What it does:
    * Carries one world-space text label entry submitted to `CDebugCanvas`.
    */
   struct SDebugWorldText

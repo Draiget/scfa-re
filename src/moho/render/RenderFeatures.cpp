@@ -246,12 +246,7 @@ namespace moho::render
     }
 
     // GetRenderFeatures([profileOptions]) -> { api = "d3d12", rayTracing = true, gpu = { ... }, startingPreset,
-    // features = { { key, title, tip, console, default, restart, states = { { text, key }, ... }, presets }, ... } }
-    // Only the features the active API supports, each with the states and the default of that API; the unsupported
-    // ones are listed in `unsupported` with the reason, so that the Options screen can say why a setting is missing.
-    // The defaults are the engine's decision for this graphics card (issue #553): the starting preset's levels. A
-    // feature the visual presets set carries the key each preset gives it (`presets`), and the preset entry itself
-    // (`visualPreset`) has as its default the preset `profileOptions` (the profile's options table, raw) matches.
+    // features = { { key, title, tip, console, default, restart, states = { { text, key }, ... }, presets }.
     int cfunc_GetRenderFeaturesL(
       LuaPlus::LuaState* const state
     )

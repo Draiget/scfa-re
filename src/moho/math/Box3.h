@@ -3,9 +3,7 @@
 #pragma once
 
 // Oriented 3D box: centre, three orthonormal axes, three non-negative extents
-// (60 bytes, the 2007 engine's layout). Vertices and bounds compute what Wild
-// Magic 3.8's Box3 and the engine's helpers computed (tests/math_types), as
-// SIMD lanes.
+// (60 bytes).
 
 #include <cmath>
 #include <type_traits>
@@ -64,9 +62,7 @@ namespace moho::math
     {}
 
     /**
-     * The eight corners in Wild Magic's order: signs of (e0, e1, e2) are
-     * (-,-,-), (+,-,-), (+,+,-), (-,+,-), then the same four with +e2. Each is
-     * ((Center -+ e0) -+ e1) -+ e2 with ei = Extent[i] * Axis[i].
+     * Each is ((Center -+ e0) -+ e1) -+ e2 with ei = Extent[i] * Axis[i].
      */
     void ComputeVertices(
       Vector3<Real> vertex[8]

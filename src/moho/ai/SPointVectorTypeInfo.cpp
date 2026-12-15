@@ -20,18 +20,12 @@ namespace
   using SPointVectorVector = fa::vector<moho::SPointVector>;
   using SPointVectorVectorType = gpg::RVectorType<moho::SPointVector>;
 
-  /**
-   * Address: 0x00BF2260 (FUN_00BF2260, atexit destructor of the SPointVectorTypeInfo object)
-   */
   [[nodiscard]] SPointVectorTypeInfo& AcquireSPointVectorTypeInfo()
   {
     static SPointVectorTypeInfo sInstance;
     return sInstance;
   }
 
-  /**
-   * Address: 0x00BF63E0 (FUN_00BF63E0, atexit destructor of the RVectorType<SPointVector> object)
-   */
   [[nodiscard]] SPointVectorVectorType& AcquireSPointVectorVectorType()
   {
     static SPointVectorVectorType sInstance;
@@ -82,9 +76,6 @@ namespace
 gpg::RType* moho::SPointVector::sType = nullptr;
 
 /**
- * Address: 0x0050C220 (FUN_0050C220, Moho::SPointVectorTypeInfo::SPointVectorTypeInfo)
- *
- * What it does:
  * Preregisters the `SPointVector` RTTI descriptor during startup.
  */
 SPointVectorTypeInfo::SPointVectorTypeInfo()
@@ -94,17 +85,11 @@ SPointVectorTypeInfo::SPointVectorTypeInfo()
 }
 
 /**
- * Address: 0x0050C2B0 (FUN_0050C2B0, Moho::SPointVectorTypeInfo::dtr)
- *
- * What it does:
  * Releases the `SPointVector` reflection descriptor lanes.
  */
 SPointVectorTypeInfo::~SPointVectorTypeInfo() = default;
 
 /**
- * Address: 0x0050C2A0 (FUN_0050C2A0, Moho::SPointVectorTypeInfo::GetName)
- *
- * What it does:
  * Returns the reflected type label for `SPointVector`.
  */
 const char* SPointVectorTypeInfo::GetName() const
@@ -113,9 +98,6 @@ const char* SPointVectorTypeInfo::GetName() const
 }
 
 /**
- * Address: 0x0050C280 (FUN_0050C280, Moho::SPointVectorTypeInfo::Init)
- *
- * What it does:
  * Sets reflected width and finalizes the `SPointVector` type metadata.
  */
 void SPointVectorTypeInfo::Init()
@@ -126,9 +108,6 @@ void SPointVectorTypeInfo::Init()
 }
 
 /**
- * Address: 0x0050CF10 (FUN_0050CF10, Moho::SPointVector::MemberDeserialize)
- *
- * What it does:
  * Reads both `Vector3<float>` lanes for `SPointVector` from the archive.
  */
 void SPointVector::MemberDeserialize(
@@ -145,9 +124,6 @@ void SPointVector::MemberDeserialize(
 }
 
 /**
- * Address: 0x0050CF90 (FUN_0050CF90, Moho::SPointVector::MemberSerialize)
- *
- * What it does:
  * Writes both `Vector3<float>` lanes for `SPointVector` into the archive.
  */
 void SPointVector::MemberSerialize(
@@ -164,10 +140,6 @@ void SPointVector::MemberSerialize(
 }
 
 /**
- * Address: 0x0057DF60 (FUN_0057DF60, gpg::RVectorType_SPointVector::GetName)
- * Address: 0x00BF6350 (FUN_00BF6350, atexit destructor of GetName's cached name)
- *
- * What it does:
  * Builds the reflected type label `vector<SPointVector>` once and returns it.
  */
 const char* gpg::RVectorType<moho::SPointVector>::GetName() const
@@ -177,9 +149,6 @@ const char* gpg::RVectorType<moho::SPointVector>::GetName() const
 }
 
 /**
- * Address: 0x0057E020 (FUN_0057E020, gpg::RVectorType_SPointVector::GetLexical)
- *
- * What it does:
  * Returns one base lexical string plus `size=<count>` for reflected
  * `vector<SPointVector>` payloads.
  */
@@ -192,9 +161,6 @@ fa::string gpg::RVectorType<moho::SPointVector>::GetLexical(
 }
 
 /**
- * Address: 0x0057E0B0 (FUN_0057E0B0, gpg::RVectorType_SPointVector::IsIndexed)
- *
- * What it does:
  * Exposes the `RIndexed` subobject for `vector<SPointVector>`.
  */
 const gpg::RIndexed* gpg::RVectorType<moho::SPointVector>::IsIndexed() const
@@ -203,9 +169,6 @@ const gpg::RIndexed* gpg::RVectorType<moho::SPointVector>::IsIndexed() const
 }
 
 /**
- * Address: 0x0057E000 (FUN_0057E000, gpg::RVectorType_SPointVector::Init)
- *
- * What it does:
  * Initializes reflected size/version lanes and vector serializer callbacks.
  */
 void gpg::RVectorType<moho::SPointVector>::Init()
@@ -217,9 +180,6 @@ void gpg::RVectorType<moho::SPointVector>::Init()
 }
 
 /**
- * Address: 0x0057F2D0 (FUN_0057F2D0, gpg::RVectorType_SPointVector::SerLoad)
- *
- * What it does:
  * Loads one `vector<SPointVector>` payload from archive and replaces
  * destination storage in one assignment.
  */
@@ -259,9 +219,6 @@ void gpg::RVectorType<moho::SPointVector>::SerLoad(
 }
 
 /**
- * Address: 0x0057F400 (FUN_0057F400, gpg::RVectorType_SPointVector::SerSave)
- *
- * What it does:
  * Saves one `vector<SPointVector>` payload to archive element-by-element.
  */
 void gpg::RVectorType<moho::SPointVector>::SerSave(
@@ -297,9 +254,6 @@ void gpg::RVectorType<moho::SPointVector>::SerSave(
 }
 
 /**
- * Address: 0x0057E160 (FUN_0057E160, gpg::RVectorType_SPointVector::SubscriptIndex)
- *
- * What it does:
  * Builds one reflected element reference at index `ind`.
  */
 gpg::RRef gpg::RVectorType<moho::SPointVector>::SubscriptIndex(
@@ -323,9 +277,6 @@ gpg::RRef gpg::RVectorType<moho::SPointVector>::SubscriptIndex(
 }
 
 /**
- * Address: 0x0057E0C0 (FUN_0057E0C0, gpg::RVectorType_SPointVector::GetCount)
- *
- * What it does:
  * Returns element count for one reflected `vector<SPointVector>` payload.
  */
 size_t gpg::RVectorType<moho::SPointVector>::GetCount(
@@ -337,12 +288,6 @@ size_t gpg::RVectorType<moho::SPointVector>::GetCount(
 }
 
 /**
- * Address: 0x0057E0F0 (FUN_0057E0F0, gpg::RVectorType_SPointVector::SetCount)
- * Address: 0x00580080 (FUN_00580080, the `resize(n, value)` body this
- * call emits — grows with the zero point/vector payload, shrinks through
- * the erase lane)
- *
- * What it does:
  * Resizes one reflected `vector<SPointVector>` payload using zero
  * `SPointVector` fill on growth lanes.
  */
@@ -362,9 +307,6 @@ void gpg::RVectorType<moho::SPointVector>::SetCount(
 }
 
 /**
- * Address: 0x00BC7DE0 (FUN_00BC7DE0, register_SPointVectorTypeInfo)
- *
- * What it does:
  * Constructs the startup-owned `SPointVectorTypeInfo` descriptor.
  */
 void moho::register_SPointVectorTypeInfo()
@@ -373,9 +315,6 @@ void moho::register_SPointVectorTypeInfo()
 }
 
 /**
- * Address: 0x005825A0 (FUN_005825A0, register_SPointVectorVectorType)
- *
- * What it does:
  * Constructs/preregisters RTTI for `fa::vector<moho::SPointVector>`.
  */
 gpg::RType* moho::register_SPointVectorVectorType()
@@ -386,9 +325,6 @@ gpg::RType* moho::register_SPointVectorVectorType()
 }
 
 /**
- * Address: 0x00BCB470 (FUN_00BCB470, register_SPointVectorVectorTypeStartup)
- *
- * What it does:
  * Registers `vector<SPointVector>` reflection.
  */
 void moho::register_SPointVectorVectorTypeStartup()
@@ -435,22 +371,11 @@ GPG_PREREGISTER_INIT(
 
 namespace moho
 {
-  /**
-   * `gpg::SerSaveLoadHelper<SPointVector>`, vtable 0x00E0DDEC.
-   *
-   * Address: 0x00BC7E00 (FUN_00BC7E00 -- constructs the global and registers its destructor.)
-   * Address: 0x00BF22C0 (FUN_00BF22C0 -- the global's destructor.)
-   * Address: 0x0050C380 (FUN_0050C380 -- an unreferenced out-of-line copy of the constructor.)
-   * Address: 0x0050C910 (FUN_0050C910 -- `Init`.)
-   * Address: 0x0050C360 (FUN_0050C360 -- `Deserialize`, a forward to `MemberDeserialize`.)
-   * Address: 0x0050C370 (FUN_0050C370 -- `Serialize`, a forward to `MemberSerialize`.)
-   */
   struct SPointVectorSerializer : gpg::SerSaveLoadHelper<SPointVector>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010AA230 -- process-global `SPointVectorSerializer` singleton.
   moho::SPointVectorSerializer gSPointVectorSerializer;
 } // namespace

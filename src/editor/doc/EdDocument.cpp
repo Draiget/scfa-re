@@ -1054,8 +1054,9 @@ namespace scfa::editor
       system->Save(writer);
     }
     pipe.VirtFlush();
-    // Drained in chunks: GetLength (0x009566C0) counts the first block only from where a read left it, so before any
-    // read it comes up short on a stream of several blocks.
+    // Drained in chunks: GetLength counts the first block only from where a
+    // read left it, so before any read it comes up short on a stream of several
+    // blocks.
     std::string bytes;
     char chunk[65536];
     for (;;) {
@@ -1283,7 +1284,7 @@ namespace scfa::editor
       out[2] = v.z;
     };
     three(dome.mDomeOrigin, sky.position);
-    // SkyDome::Load's order (0x00815FA0), FAFME's names.
+    // SkyDome::Load's order, FAFME's names.
     sky.horizonHeight = dome.mDomeShapeParams.x;
     sky.scale = dome.mDomeShapeParams.y;
     sky.subtractHeight = dome.mDomeShapeParams.z;
@@ -1663,7 +1664,7 @@ namespace scfa::editor
     if (moho::CWaterShaderProperties* const shader = terrain->GetWaterShaderProperties(); shader != nullptr) {
       std::memcpy(&shader->mNumericState, &water.shader, sizeof(water.shader));
       // The textures: new names, and the loaded ones dropped; the water's draw loads each again the next time it binds
-      // it (GetCubeMap 0x0089FC40, GetWaterRamp 0x0089FD70, GetNormalMap 0x0089FB00 load a slot that is empty).
+      // it.
       fa::string* const paths[6] = {
         &shader->mWaterCubemap,
         &shader->mWaterRamp,

@@ -24,43 +24,28 @@ namespace
   constexpr std::uint32_t kSndVarHashSalt = 0x7BEF2693u;
 
   /**
-   * The two globals below are the `CSndVar` half of the sound subsystem's
-   * seven-global run at 0x010A9288..0x010A92D7. The whole run shares one
-   * constructor group (0x004DFC80) and one destructor group (0x004DF0E0),
-   * driven by the `??__E` initializer at 0x00BC68A0 -- so in the shipped build
-   * all seven lived in one translation unit, and CSndParams.cpp carries the
-   * full account of that run and of the node layouts.
-   *
-   * The lock that guards both of these in the binary is the single
-   * `boost::mutex` at 0x010A92D0, defined in CSndParams.cpp as
-   * `gSharedAmbientLoopMutex`; `gSndVarRegistryMutex` below has no counterpart
-   * there.
+   * The whole run shares one constructor group and one destructor group, and
+   * CSndParams.cpp carries the full account of that run and of the node
+   * layouts.
    */
 
   std::recursive_mutex gSndVarRegistryMutex;
 
   /**
-   * Address: 0x010A92B8 (`fa::list<CSndVar*>`; `_Myhead` 0x010A92BC,
-   *   `_Mysize` 0x010A92C0). Node `_Buynode` 0x004E2610 over
-   *   `allocator<_Node>::allocate` 0x004E4FF0 (0x0C bytes: `_Next` +0x00,
-   *   `_Prev` +0x04, the `CSndVar*` at +0x08), self-linked by the constructor
-   *   group at 0x004DFD44. Reached by `RegisterSndVarInstance` (0x004DF990),
-   *   `UnregisterSndVarInstance` (0x004DFA20) and `LookupSndVarNameById`
-   *   (0x004DFAE0).
+   * `allocator<_Node>::allocate` (0x0C bytes: `_Next` +0x00, `_Prev` +0x04, the
+   * `CSndVar*` at +0x08), self-linked by the constructor group. Reached by
+   * `RegisterSndVarInstance`, `UnregisterSndVarInstance` and
+   * `LookupSndVarNameById`.
    */
   fa::list<moho::CSndVar*> gSndVarRegistry;
 
   /**
-   * Address: 0x010A9294 (`fa::multimap<std::uint32_t, CSndVar*>`; `_Myhead`
-   *   0x010A9298, `_Mysize` 0x010A929C). Node `_Buynode` 0x004E3FD0 over
-   *   `allocator<_Node>::allocate` 0x004E51F0 (0x18 bytes), initialised by the
-   *   constructor group at 0x004DFCD2. `SND_FindOrCreateVariable` (0x004DF390)
-   *   is its only reader, and reaches it by the container's base address
-   *   rather than by `_Myhead` -- which is why a search for 0x010A9298 alone
-   *   finds nothing but the constructor and destructor groups.
+   * `allocator<_Node>::allocate` (0x18 bytes), initialised by the constructor
+   * group. `SND_FindOrCreateVariable` is its only reader, and reaches it by the
+   * container's base address rather than by `_Myhead`.
    *
-   * A multimap, and the shipped insert (0x004E2110) is the proof: it descends
-   * `key < node->key ? left : right` and links, then returns `{node, true}` --
+   * A multimap, and the shipped insert is the proof: it descends
+   * `key < node->key ? left: right` and links, then returns `{node, true}` --
    * that is `_Tree::insert`'s `if (_Multi)` branch, which never probes for an
    * equivalent key. Key at node+0x0C, the variable pointer at node+0x10.
    */
@@ -104,16 +89,8 @@ namespace
   }
 
   /**
-   * Address: 0x004DF990 (FUN_004DF990, func_RegisterCSndVar)
-   *
-   * What it does:
-   * Registers one `CSndVar` instance in the process-global variable-name lane.
-   * `push_back` on the `fa::list<CSndVar*>` registry instantiates the
-   * generic `list<T>::insert` node-buy/`_Incsize` pair (see
-   * `Address: 0x004E3490` cited on `fa::list<T>::insert` in
-   * legacy/containers/Vector.h) -- the same emission shape as the sibling
-   * `fa::list<CSndParams*>` registry's `FUN_004E32D0`/`FUN_004E3310` pair
-   * used by `func_RegisterCSndParams` (CSndParams.cpp).
+   * Registers one `CSndVar` instance in the process-global variable-name lane. `push_back` on the `fa::list<CSndVar*>`
+   * registry instantiates the generic `list<T>::insert` node-buy/`_Incsize` pair.
    */
   void RegisterSndVarInstance(
     moho::CSndVar* const value
@@ -124,9 +101,6 @@ namespace
   }
 
   /**
-   * Address: 0x004DFA20 (FUN_004DFA20)
-   *
-   * What it does:
    * Removes one `CSndVar` instance from the process-global variable-name lane.
    */
   void UnregisterSndVarInstance(
@@ -145,9 +119,6 @@ namespace
   }
 
   /**
-   * Address: 0x004DFAE0 (FUN_004DFAE0)
-   *
-   * What it does:
    * Returns the registered variable name for one resolved variable id, or an
    * empty string when no matching descriptor is present.
    */
@@ -170,11 +141,6 @@ namespace
 namespace moho
 {
   /**
-   * Address: 0x004DF390 (FUN_004DF390, func_NewCSndVar)
-   *
-   * fa::string const&
-   *
-   * What it does:
    * Returns one interned `CSndVar` for the supplied variable name.
    */
   CSndVar* SND_FindOrCreateVariable(
@@ -198,9 +164,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x004E02B0 (FUN_004E02B0)
-   *
-   * What it does:
    * Initializes one unresolved sound-variable descriptor and registers it in
    * the global variable-name lane.
    */
@@ -217,9 +180,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x004E0330 (FUN_004E0330)
-   *
-   * What it does:
    * Unregisters one descriptor and tears down owned name storage.
    */
   CSndVar::~CSndVar()
@@ -232,11 +192,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x004E0150 (FUN_004E0150, ?SND_GetVariableName@Moho@@...)
-   *
    * int variableId
    *
-   * What it does:
    * Returns the registered name for one global sound variable id.
    */
   fa::string SND_GetVariableName(
@@ -272,35 +229,16 @@ namespace moho
     result.SetOwned(1u);
   }
 
-  /**
-   * `gpg::SerSaveConstructHelper<CSndVar>`, vtable 0x00E0BA38.
-   *
-   * Address: 0x00BC6930 (FUN_00BC6930 -- constructs the global and registers its destructor.)
-   * Address: 0x00BF0F00 (FUN_00BF0F00 -- the global's destructor.)
-   * Address: 0x004E1CB0 (FUN_004E1CB0 -- `Init`.)
-   * Address: 0x004E0430 (FUN_004E0430 -- `SaveConstructArgs`, a forward to `MemberSaveConstructArgs`.)
-   */
   struct CSndVarSaveConstruct : gpg::SerSaveConstructHelper<CSndVar>
   {};
 
-  /**
-   * `gpg::SerConstructHelper<CSndVar>`, vtable 0x00E0BA48.
-   *
-   * Address: 0x00BC6960 (FUN_00BC6960 -- constructs the global and registers its destructor.)
-   * Address: 0x00BF0F30 (FUN_00BF0F30 -- the global's destructor.)
-   * Address: 0x004E1D30 (FUN_004E1D30 -- `Init`.)
-   * Address: 0x004E0560 (FUN_004E0560 -- `Construct`, `MemberConstruct` inlined.)
-   * Address: 0x004E4BD0 (FUN_004E4BD0 -- `Delete`.)
-   */
   struct CSndVarConstruct : gpg::SerConstructHelper<CSndVar>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010A9378 -- process-global `CSndVarSaveConstruct` singleton.
   moho::CSndVarSaveConstruct gCSndVarSaveConstruct;
 
-  // Address: 0x010A94CC -- process-global `CSndVarConstruct` singleton.
   moho::CSndVarConstruct gCSndVarConstruct;
 } // namespace

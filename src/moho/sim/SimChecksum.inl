@@ -3,16 +3,14 @@
 // Part of Sim.cpp, included there: Sim accessors, checksums and resume.
 
 /**
- * Address: 0x00746820 (FUN_00746820, ?GetParticleBuffer@Sim@Moho@@QAEPAUSParticleBuffer@2@XZ)
- *
- * What it does:
  * Returns the shared particle buffer, allocating and binding it lazily on
  * first use.
  */
 SParticleBuffer* Sim::GetParticleBuffer()
 {
-  // Engine addition (sim_ParallelEffects): an effect tick on a sim worker appends to its chunk's
-  // buffer, which CEffectManagerImpl::TickParallel then commits here in list order.
+  // Added in our engine implementation (sim_ParallelEffects): an effect tick on a sim worker
+  // appends to its chunk's buffer, which CEffectManagerImpl::TickParallel then commits here in
+  // list order.
   if (SParticleBuffer* const chunkBuffer = EffectTickChunkParticleBuffer(); chunkBuffer != nullptr) {
     return chunkBuffer;
   }
@@ -25,9 +23,6 @@ SParticleBuffer* Sim::GetParticleBuffer()
 }
 
 /**
- * Address: 0x0062CBD0 (FUN_0062CBD0, ?CenterOfMap@Sim@Moho@@QBE?AV?$Vector3@M@Wm3@@XZ)
- *
- * What it does:
  * Computes the center of the current map in terrain grid coordinates from
  * the backing heightfield dimensions and returns a zero-elevation vector.
  */
@@ -48,9 +43,6 @@ LuaPlus::LuaState* Sim::GetLuaState() const noexcept
 }
 
 /**
- * Address: 0x00747180 (FUN_00747180, Moho::Sim::CheatsEnabled)
- *
- * What it does:
  * Logs the attempt, tracks its command source, hashes the enabled flag,
  * and returns whether the current simulation permits cheats.
  */
@@ -65,7 +57,6 @@ bool Sim::CheatsEnabled()
   }
 
   if (IsSimDebugCheatsEnabled()) {
-    // 0x00747230/0x0074723D refer to the same array after stack-argument pushes.
     std::uintptr_t frames[16]{};
     fa::string callstackText{};
     const int frameCount = GetCallStackFrames(frames);
@@ -86,9 +77,6 @@ bool Sim::CheatsEnabled()
 }
 
 /**
- * Address: 0x00747320 (FUN_00747320, ?OkayToMessWith@Sim@Moho@@QAE_NPAVSimArmy@2@@Z)
- *
- * What it does:
  * Validates whether current command source may issue actions on one army, with
  * cheat fallback when source authorization fails.
  */
@@ -114,9 +102,6 @@ bool Sim::OkayToMessWith(
 }
 
 /**
- * Address: 0x00747360 (FUN_00747360, ?OkayToMessWith@Sim@Moho@@QAE_NPAVEntity@2@@Z)
- *
- * What it does:
  * Resolves entity owner army and delegates permission checks to army-level policy.
  */
 bool Sim::OkayToMessWith(
@@ -127,9 +112,6 @@ bool Sim::OkayToMessWith(
 }
 
 /**
- * Address: 0x007473B0 (FUN_007473B0, ?OkayToMessWith@Sim@Moho@@QAE_NPAVCUnitCommand@2@@Z)
- *
- * What it does:
  * Checks each command unit-set entry against command-source permissions and
  * requires cheats for unusable or unauthorized entries.
  */
@@ -169,9 +151,6 @@ bool Sim::OkayToMessWith(
 }
 
 /**
- * Address: 0x00743120 (FUN_00743120, Moho::SDesyncInfo::SDesyncInfo)
- *
- * What it does:
  * Initializes one desync entry from beat/army metadata and both checksum
  * digest payloads.
  */
@@ -188,9 +167,6 @@ SDesyncInfo::SDesyncInfo(
 {}
 
 /**
- * Address: 0x007487C0 (FUN_007487C0, ?VerifyChecksum@Sim@Moho@@UAEXABVMD5Digest@gpg@@H@Z)
- *
- * What it does:
  * Validates one remote beat checksum against the local rolling hash ring,
  * records a desync entry on mismatch, and clears the cached desync log list.
  */
@@ -221,8 +197,8 @@ void Sim::VerifyChecksum(
 
   gpg::MD5Digest* expected = &mSimHashes[beat & 0x7F];
 
-  // Engine addition (issue #216): every compared report, matching or not, so a dump shows who
-  // agrees with whom.
+  // Added in our engine implementation (issue #216): every compared report, matching or not,
+  // so a dump shows who agrees with whom.
   if (CDesyncRecorder* const recorder = CDesyncRecorder::For(this)) {
     recorder->NoteChecksum(*this, beat, mCurCommandSource, checksum, *expected);
   }
@@ -249,9 +225,6 @@ void Sim::VerifyChecksum(
   mDesyncLogLines.clear();
 }
 
-/**
- * Address: 0x00748960 (FUN_00748960, ?RequestPause@Sim@Moho@@UAEXXZ)
- */
 void Sim::RequestPause()
 {
   if (mPausedByCommandSource != -1) {
@@ -268,12 +241,6 @@ void Sim::RequestPause()
   // pause. A negative budget means unlimited, and pauses without spending
   // anything -- which is what every local player has, since SessionStartup
   // seeds `mTimeouts = -1`.
-  //
-  //   0x00748985  test edx, edx
-  //   0x00748987  jz   locret_74899A       ; == 0, refuse
-  //   0x00748989  jle  short loc_74898E    ; <  0, skip the decrement
-  //   0x0074898B  add  dword ptr [eax], -1 ; >  0, spend one
-  //   0x0074898E  mov  [ecx+8E0h], eax     ; both surviving paths pause
   int& timeouts = mCommandSources[mCurCommandSource].mTimeouts;
   if (timeouts == 0) {
     return;
@@ -285,9 +252,6 @@ void Sim::RequestPause()
   mPausedByCommandSource = mCurCommandSource;
 }
 
-/**
- * Address: 0x007489A0 (FUN_007489A0, ?Resume@Sim@Moho@@UAEXXZ)
- */
 void Sim::Resume()
 {
   if (mCurCommandSource != kInvalidCommandSource) {
@@ -295,9 +259,6 @@ void Sim::Resume()
   }
 }
 
-/**
- * Address: 0x007489C0 (FUN_007489C0, ?SingleStep@Sim@Moho@@UAEXXZ)
- */
 void Sim::SingleStep()
 {
   if (mPausedByCommandSource != -1 && mCurCommandSource != kInvalidCommandSource) {

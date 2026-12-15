@@ -13,10 +13,11 @@
 #include "moho/net/CMessage.h"
 #include "remote/ServerClient.h"
 
-// Engine addition, server mode (plan WP3.1, WP3.3): headless's `--seats`. A recorded game played
-// through the game server's seats: each command source becomes a seat, its commands go through the
-// seat's filter, a source that ended is ejected there, and the server's own client issues the beats.
-// If the recorded checksums still hold, a seat gives the sim what a lockstep client gave it.
+// Added in our engine implementation, server mode (plan WP3.1, WP3.3): headless's `--seats`. A
+// recorded game played through the game server's seats: each command source becomes a seat, its
+// commands go through the seat's filter, a source that ended is ejected there, and the server's own
+// client issues the beats. If the recorded checksums still hold, a seat gives the sim what a
+// lockstep client gave it.
 
 namespace gpg
 {

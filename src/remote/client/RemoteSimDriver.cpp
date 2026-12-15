@@ -15,7 +15,7 @@
 #include "lua/LuaObject.h"
 #include "moho/net/CMessage.h"
 
-// Engine addition, server mode: see RemoteSimDriver.h.
+// Added in our engine implementation, server mode: see RemoteSimDriver.h.
 
 namespace scfa::remote::client
 {

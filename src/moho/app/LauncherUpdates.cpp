@@ -1,8 +1,8 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// Engine addition: updates of this engine from its GitHub releases, and the game files of other FAF game versions for
-// replays. Engine side of the launcher's update notice (data/scfa/modules/lua/ui/launcher/updates.lua) and of
-// its Replays page (replays.lua).
+// Added in our engine implementation: updates of this engine from its GitHub releases, and the game files of other FAF
+// game versions for replays. Engine side of the launcher's update notice
+// (data/scfa/modules/lua/ui/launcher/updates.lua) and of its Replays page (replays.lua).
 //
 // Updates: the launcher reads the release list (FafLibrary_Releases) and hands the newest release it wants to
 // ScfaUpdate_Start. A thread fetches the release's release.json and release.json.sig, checks the signature against the
@@ -565,8 +565,7 @@ namespace
 
   /**
    * started = ScfaUpdate_Start(release): downloads and checks `release` (GitHub's release: tag_name and assets, each
-   * with name and browser_download_url) into the staging folder. False while one runs, when setup
-   * waits to install another already, or when this build can't install (ScfaUpdate_System().why).
+   * with name and browser_download_url) into the staging folder.
    */
   int StartBody(
     lua_State* const L
@@ -618,9 +617,7 @@ namespace
 
   /**
    * ok, why = ScfaUpdate_Install(restart): starts the staged release's setup, which waits for this game to end, then
-   * installs it (its own undo puts the old files back if a step fails). With `restart` it then starts the game
-   * again with the same switches; the launcher quits right after. Called again with restart after an install set
-   * up for the game's end, it only asks for the restart.
+   * installs it (its own undo puts the old files back if a step fails).
    */
   int InstallBody(
     lua_State* const L
@@ -902,8 +899,7 @@ namespace
 
   /**
    * started = FafGameFiles_Prepare(mod, version, modVersion): readies FAF's game files of featured mod `mod` at game
-   * version `version` (another featured mod than faf's own: faf's files at that version, then the mod's at
-   * `modVersion`, or its newest). FafGameFiles_State() follows it; its result is the init file to play on.
+   * version `version` (another featured mod than faf's own: faf's files at that version, then the mod's at.
    */
   int PrepareBody(
     lua_State* const L
@@ -937,9 +933,7 @@ namespace
 
   /**
    * FafGameFiles_Update's thread: FAF's latest files of featured mod `mod` (on top of faf's own for another featured
-   * mod, as PrepareFiles takes them) that differ from those in FAF's data folder `fafData`, downloaded into its
-   * staging folder for the next start to move into place (GameFilesUpdate.h). FAF's client does the same before each
-   * game; this is that step for a computer without it, or while the game runs.
+   * mod, as PrepareFiles takes them) that differ from those in FAF's data folder `fafData`.
    */
   std::expected<std::string, std::string> StageLatest(
     Task& task,
@@ -1010,11 +1004,7 @@ namespace
     return "staged " + std::to_string(version);
   }
 
-  /**
-   * started, why = FafGameFiles_Update(): checks the game files the game runs on (FAF's data folder, by its init
-   * file) against FAF's latest and stages what changed (FafGameFiles_UpdateState: result "current <version>" or
-   * "staged <version>"). Not on a replay's own game files, nor without a FAF init file.
-   */
+  /** started. */
   int UpdateBody(
     lua_State* const L
   )
@@ -1046,10 +1036,7 @@ namespace
 
   /**
    * applied, why = FafGameFiles_ApplyNow(): puts the game files the last check staged into place now and mounts them
-   * (DISK_RemountGameData), with no restart. Only with no game session running or loading (the launcher ends its
-   * battle first). On true the caller builds the front end again (EngineStartFrontEndUI): the Lua modules read from
-   * the changed files were marked for reload, and the next import takes the new ones. False with why: nothing
-   * staged, a game is running, or a file another program holds (then nothing changed; it stays staged).
+   * (DISK_RemountGameData), with no restart.
    */
   int ApplyNowBody(
     lua_State* const L
@@ -1107,9 +1094,7 @@ namespace
 
   /**
    * info, why = FafGameFiles_ReplayVersion(path): which game files a replay plays on: {mod = featured mod (FAF's
-   * replays say it; the game's own are faf), version = the game version that recorded it, modVersion = the newest of
-   * its featured mod file versions, loadedMod = the featured mod this game runs}. Nil and why for a file that isn't
-   * a replay.
+   * replays say it; the game's own are faf), version = the game version that recorded it.
    */
   int ReplayVersionBody(
     lua_State* const L

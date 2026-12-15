@@ -1,6 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// Engine addition (replay timeline): reading a replay's length without disturbing the stream.
+// Added in our engine implementation (replay timeline): reading a replay's length without disturbing the stream.
 //
 // The viewer's timeline gets its length from `VCR_ScanReplayBeats`, in the middle of setting up the session: the
 // replay then plays from where the scan began, so a scan that doesn't come back would lose the replay's first

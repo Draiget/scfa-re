@@ -19,11 +19,8 @@ namespace
   using HPathCellVectorType = gpg::RVectorType<moho::HPathCell>;
 
   /**
-   * Address: 0x00C018F0 (FUN_00C018F0, atexit destructor of the RVectorType<HPathCell> object)
-   *
-   * What it does:
-   * Owns the startup reflection descriptor (binary global at 0x01106C10),
-   * constructed on the registrar's first call.
+   * Owns the startup reflection descriptor, constructed on the registrar's
+   * first call.
    */
   [[nodiscard]] HPathCellVectorType* AcquireHPathCellVectorType()
   {
@@ -32,14 +29,8 @@ namespace
   }
 
   /**
-   * Address: 0x00763760 (FUN_00763760, sub_763760)
-   *
-   * What it does:
-   * Reads the element count, then reads that many `moho::HPathCell` values
-   * (each via `ReadArchive::Read` with an empty owner reference) into a fresh
-   * temporary vector and moves it into the destination `vector<HPathCell>`,
-   * releasing the destination's old storage. Bound as `serLoadFunc_`;
-   * `version`/`ownerRef` are unused by the binary body.
+   * Reads the element count, then reads that many `moho::HPathCell` values (each via `ReadArchive::Read` with an empty
+   * owner reference) into a fresh temporary vector and moves it into the destination `vector<HPathCell>`.
    */
   void LoadHPathCellVector(
     gpg::ReadArchive* archive,
@@ -73,12 +64,8 @@ namespace
   }
 
   /**
-   * Address: 0x00763850 (FUN_00763850, sub_763850)
-   *
-   * What it does:
-   * Writes the element count, then writes each `moho::HPathCell` value in place
-   * (via `WriteArchive::Write`, forwarding the caller's owner reference). Bound
-   * as `serSaveFunc_`.
+   * Writes the element count, then writes each `moho::HPathCell` value in place (via `WriteArchive::Write`, forwarding
+   * the caller's owner reference). Bound as `serSaveFunc_`.
    */
   void SaveHPathCellVector(
     gpg::WriteArchive* archive,
@@ -121,10 +108,6 @@ namespace moho
 } // namespace moho
 
 /**
- * Address: 0x007633E0 (FUN_007633E0, gpg::RVectorType_HPathCell::GetName)
- * Address: 0x00C01800 (FUN_00C01800, atexit destructor of GetName's cached name)
- *
- * What it does:
  * Builds `"vector<HPathCell>"` once from the element type name and returns it.
  */
 const char* gpg::RVectorType<moho::HPathCell>::GetName() const
@@ -134,9 +117,6 @@ const char* gpg::RVectorType<moho::HPathCell>::GetName() const
 }
 
 /**
- * Address: 0x007634A0 (FUN_007634A0, gpg::RVectorType_HPathCell::GetLexical)
- *
- * What it does:
  * Renders `"<base RType lexical>, size=<count>"`.
  */
 fa::string gpg::RVectorType<moho::HPathCell>::GetLexical(
@@ -148,9 +128,6 @@ fa::string gpg::RVectorType<moho::HPathCell>::GetLexical(
 }
 
 /**
- * Address: 0x00763530 (FUN_00763530, gpg::RVectorType_HPathCell::IsIndexed)
- *
- * What it does:
  * Returns the `RIndexed` subobject (`this ? this+0x64 : nullptr`). A vector is
  * indexed but not a pointer, so only slot 6 is overridden.
  */
@@ -160,9 +137,6 @@ const gpg::RIndexed* gpg::RVectorType<moho::HPathCell>::IsIndexed() const
 }
 
 /**
- * Address: 0x00763480 (FUN_00763480, gpg::RVectorType_HPathCell::Init)
- *
- * What it does:
  * Records the container byte-size (0x10 = `sizeof(fa::vector<HPathCell>)`),
  * version 1, and installs the element (de)serialize callbacks.
  */
@@ -176,9 +150,6 @@ void gpg::RVectorType<moho::HPathCell>::Init()
 }
 
 /**
- * Address: 0x00763580 (FUN_00763580, gpg::RVectorType_HPathCell::SubscriptIndex)
- *
- * What it does:
  * Wraps `&vec[ind]` (a `moho::HPathCell*` slot inside the vector storage) as one
  * `gpg::RRef_HPathCell` reference.
  */
@@ -202,9 +173,6 @@ gpg::RRef gpg::RVectorType<moho::HPathCell>::SubscriptIndex(
 }
 
 /**
- * Address: 0x00763540 (FUN_00763540, gpg::RVectorType_HPathCell::GetCount)
- *
- * What it does:
  * Returns the element count (`(_Mylast - _Myfirst) / 4`), or 0 when unallocated.
  */
 size_t gpg::RVectorType<moho::HPathCell>::GetCount(
@@ -219,9 +187,6 @@ size_t gpg::RVectorType<moho::HPathCell>::GetCount(
 }
 
 /**
- * Address: 0x00763560 (FUN_00763560, gpg::RVectorType_HPathCell::SetCount)
- *
- * What it does:
  * Resizes the underlying `vector<HPathCell>` storage to `count`, zero-filling
  * any growth.
  */
@@ -242,12 +207,8 @@ void gpg::RVectorType<moho::HPathCell>::SetCount(
 }
 
 /**
- * Address: 0x00763EE0 (FUN_00763EE0, sub_763EE0)
- *
- * What it does:
- * Constructs (base `gpg::RType` ctor + specialization vtable install, produced
- * here by the descriptor's construction) and preregisters the startup-owned
- * `std::vector<moho::HPathCell>` reflection descriptor.
+ * Constructs (base `gpg::RType` ctor + specialization vtable install, produced here by the descriptor's construction)
+ * and preregisters the startup-owned `std::vector<moho::HPathCell>` reflection descriptor.
  */
 gpg::RType* moho::register_HPathCellVectorType_00()
 {
@@ -257,12 +218,7 @@ gpg::RType* moho::register_HPathCellVectorType_00()
 }
 
 /**
- * Address: 0x00BDC6D0 (FUN_00BDC6D0, sub_BDC6D0)
- *
- * What it does:
- * Registers `vector<HPathCell>` reflection. In the binary this is the
- * static-init aggregator that calls the registrar; modeled at source level by
- * the `HPathCellVectorReflectionBootstrap` static-init instance.
+ * Registers `vector<HPathCell>` reflection.
  */
 void moho::register_HPathCellVectorType()
 {

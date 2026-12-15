@@ -81,13 +81,6 @@ namespace moho
   gpg::RType* CUnitCallTransport::sType = nullptr;
 
   /**
-   * Address: 0x005FF7F0 (FUN_005FF7F0, Moho::CUnitCallTransport::~CUnitCallTransport)
-   * Address: 0x005FF970 (FUN_005FF970, vtable-slot-2 scalar deleting
-   * destructor: tail-calls the body below then conditionally frees the
-   * object -- ordinary C++ `delete` semantics, not modeled as a separate
-   * function here)
-   *
-   * What it does:
    * Tears down transport-call state, clears owner-unit transport flags,
    * finalizes dispatch result, and unlinks the target transport weak pointer.
    */
@@ -121,9 +114,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x005FFC70 (FUN_005FFC70, Moho::CUnitCallTransport::TaskTick)
-   *
-   * What it does:
    * Runs transport-call state transitions from pickup staging through beamup
    * interpolation and final transport attach handoff.
    */
@@ -192,7 +182,7 @@ namespace moho
 
       const SFootprint& transportFootprint = transportUnit->GetFootprint();
       const float transportExtent = static_cast<float>(std::max(transportFootprint.mSizeX, transportFootprint.mSizeZ));
-      // 0x005FFF56 `comiss` + `jbe`: a NaN distance counts as near enough.
+      // `comiss` + `jbe`: a NaN distance counts as near enough.
       if (!(distanceToAttachPoint > (transportExtent * 2.0f))) {
         static constexpr moho::math::Vector3f kZeroFacing{0.0f, 0.0f, 0.0f};
         mUnit->UnitMotion->SetFacing(kZeroFacing);
@@ -238,7 +228,6 @@ namespace moho
         mSourceTransform.pos_.y + ((mDestinationTransform.pos_.y - mSourceTransform.pos_.y) * blend);
       interpolated.pos_.z =
         mSourceTransform.pos_.z + ((mDestinationTransform.pos_.z - mSourceTransform.pos_.z) * blend);
-      // 0x006000DC-0x00600171: func_QuatLERP (0x004EBA80) with
       // q1@eax = &mDestinationTransform (+0x5C), q2@ecx = &mSourceTransform
       // (+0x40), out@ebx = the local transform's orientation.
       (void)QuatLERP(&mDestinationTransform.orient_, &mSourceTransform.orient_, &interpolated.orient_, blend);
@@ -255,9 +244,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x005FF650 (FUN_005FF650)
-   *
-   * What it does:
    * Initializes detached transport-call task state with identity transforms
    * and cleared weak-pointer/flag lanes.
    */
@@ -275,12 +261,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x005FF6D0 (FUN_005FF6D0, Moho::CUnitCallTransport::CUnitCallTransport)
-   *
-   * What it does:
-   * Initializes one parent-linked call-transport task, binds the target
-   * transport weak pointer, snapshots transport transform lanes, and sets
-   * owner-unit transport-pending state.
+   * Initializes one parent-linked call-transport task, binds the target transport weak pointer, snapshots transport
+   * transform lanes, and sets owner-unit transport-pending state.
    */
   CUnitCallTransport::CUnitCallTransport(
     CCommandTask* const parentTask,
@@ -316,9 +298,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00603890 (FUN_00603890)
-   *
-   * What it does:
    * Loads base command-task state, transport weak pointer, beamup flags, and
    * two transform lanes for one `CUnitCallTransport` object.
    */
@@ -344,9 +323,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006039A0 (FUN_006039A0)
-   *
-   * What it does:
    * Saves base command-task state, transport weak pointer, beamup flags, and
    * two transform lanes for one `CUnitCallTransport` object.
    */
@@ -372,9 +348,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x005FFBB0 (FUN_005FFBB0, Moho::NewCallTransportCommand)
-   *
-   * What it does:
    * Validates one candidate transport and allocates a call-transport task when
    * legal, otherwise emits an illegal-transport warning.
    */
@@ -403,25 +376,11 @@ namespace gpg
 
 namespace moho
 {
-  /**
-   * `gpg::SerSaveLoadHelper<CUnitCallTransport>`, vtable 0x00E1FD10.
-   *
-   * Address: 0x00BCFC60 (FUN_00BCFC60 -- constructs the global and registers its destructor.)
-   * Address: 0x00BF9620 (FUN_00BF9620 -- the global's destructor.)
-   * Address: 0x00602C80 (FUN_00602C80 -- an unreferenced copy of `Deserialize`.)
-   * Address: 0x00602C90 (FUN_00602C90 -- an unreferenced copy of `Serialize`.)
-   * Address: 0x00603060 (FUN_00603060 -- an unreferenced copy of `Deserialize`.)
-   * Address: 0x00603070 (FUN_00603070 -- an unreferenced copy of `Serialize`.)
-   * Address: 0x006023B0 (FUN_006023B0 -- `Init`.)
-   * Address: 0x005FFAF0 (FUN_005FFAF0 -- `Deserialize`, a forward to `MemberDeserialize`.)
-   * Address: 0x005FFB00 (FUN_005FFB00 -- `Serialize`, a forward to `MemberSerialize`.)
-   */
   struct CUnitCallTransportSerializer : gpg::SerSaveLoadHelper<CUnitCallTransport>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010B0ED4 -- process-global `CUnitCallTransportSerializer` singleton.
   moho::CUnitCallTransportSerializer gCUnitCallTransportSerializer;
 } // namespace

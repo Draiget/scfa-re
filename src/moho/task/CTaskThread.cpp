@@ -67,9 +67,6 @@ namespace
   }
 
   /**
-   * Alias of FUN_0040B530 (non-canonical helper lane).
-   *
-   * What it does:
    * Loads an owned CTask pointer record used by task-stack payloads.
    */
   CTask* DeserializeOwnedTaskPointer(
@@ -78,14 +75,11 @@ namespace
   )
   {
     CTask* task = nullptr;
-    (void)archive->ReadPointerOwned(&task, &ownerRef); // 0x0040B564: UNOWNED or a conflict, then 0x0040B611: OWNED
+    (void)archive->ReadPointerOwned(&task, &ownerRef);
     return task;
   }
 
   /**
-   * Alias of FUN_0040B640 (non-canonical helper lane).
-   *
-   * What it does:
    * Loads an unowned CTask pointer record used by task-stack payloads.
    */
   CTask* DeserializeWeakTaskPointer(
@@ -97,9 +91,6 @@ namespace
   }
 
   /**
-   * Address: 0x004096C0 (FUN_004096C0, func_WriteArchive_CTaskThreadTasks)
-   *
-   * What it does:
    * Writes task stack chain: [owns-flag,bool] + [task pointer] pairs, then
    * appends terminating null pointer record.
    */
@@ -123,9 +114,6 @@ namespace
   }
 
   /**
-   * Address: 0x00409750 (FUN_00409750, func_ReadArchive_CTaskThreadTasks)
-   *
-   * What it does:
    * Rebuilds task stack chain by reading [owns-flag,bool] + [task pointer]
    * records until null pointer terminator.
    */
@@ -154,9 +142,6 @@ namespace
   }
 
   /**
-   * Address: 0x0040D7D0 (FUN_0040D7D0, gpg::RRef::Upcast_CTaskStage)
-   *
-   * What it does:
    * Upcasts one reflected reference lane to `CTaskStage` and returns the
    * resulting object pointer (or null on mismatch).
    */
@@ -168,9 +153,6 @@ namespace
     return static_cast<CTaskStage*>(upcast.mObj);
   }
 
-  /**
-   * Alias of FUN_0040D650 (non-canonical helper lane).
-   */
   CTaskStage* DeserializeTaskStagePointer(
     gpg::ReadArchive* archive,
     const gpg::RRef& ownerRef
@@ -201,9 +183,6 @@ namespace
   }
 
   /**
-   * Address: 0x0040C1B0 (FUN_0040C1B0, gpg::RRef::Upcast_CTaskThread)
-   *
-   * What it does:
    * Upcasts one reflected reference lane to `CTaskThread` and returns the
    * resulting object pointer (or null on mismatch).
    */
@@ -216,9 +195,6 @@ namespace
   }
 
   /**
-   * Alias of FUN_0040B800 (non-canonical helper lane).
-   *
-   * What it does:
    * Reads one tracked pointer lane, enforces owned-pointer transition
    * (`Unowned -> Owned`), and upcasts to `CTaskThread`.
    */
@@ -256,9 +232,6 @@ namespace
     return thread;
   }
 
-  /**
-   * Address: 0x0040BC20 (FUN_0040BC20, func_RRefCTaskThread)
-   */
   gpg::RRef SerializeTaskThreadPointer(
     const CTaskThread* thread
   )
@@ -286,9 +259,6 @@ namespace
     return out;
   }
 
-  /**
-   * Address: 0x0040B140 (FUN_0040B140, sub_40B140)
-   */
   gpg::RRef NewTaskStageRef()
   {
     CTaskStage* const stage = static_cast<CTaskStage*>(::operator new(sizeof(CTaskStage), std::nothrow));
@@ -296,9 +266,6 @@ namespace
     return MakeTaskStageRef(stage);
   }
 
-  /**
-   * Address: 0x0040B190 (FUN_0040B190, sub_40B190)
-   */
   void DeleteTaskStage(
     void* const object
   )
@@ -306,9 +273,6 @@ namespace
     delete static_cast<CTaskStage*>(object);
   }
 
-  /**
-   * Address: 0x0040B1B0 (FUN_0040B1B0, sub_40B1B0)
-   */
   gpg::RRef ConstructTaskStageRef(
     void* const object
   )
@@ -318,9 +282,6 @@ namespace
     return MakeTaskStageRef(stage);
   }
 
-  /**
-   * Address: 0x0040B1F0 (FUN_0040B1F0, sub_40B1F0)
-   */
   void DestroyTaskStageOnly(
     void* const object
   )
@@ -345,9 +306,6 @@ namespace
   }
 
   /**
-   * Address: 0x004091F0 (FUN_004091F0, func_Dispatch)
-   *
-   * What it does:
    * Per-thread task scheduler step. Executes top task, handles completion/
    * staging return codes, exception fallback, and pending-frame throttling.
    */
@@ -438,9 +396,6 @@ namespace
 } // namespace
 
 /**
- * Address: 0x0040CF90 (FUN_0040CF90, Moho::CTaskThread::MemberDeserialize)
- *
- * What it does:
  * Loads stage pointer, pending-frame counter, staged flag, and task stack.
  */
 void CTaskThread::MemberDeserialize(
@@ -456,9 +411,6 @@ void CTaskThread::MemberDeserialize(
 }
 
 /**
- * Address: 0x0040CFE0 (FUN_0040CFE0, Moho::CTaskThread::MemberSerialize)
- *
- * What it does:
  * Saves stage pointer, pending-frame counter, staged flag, and task stack.
  */
 void CTaskThread::MemberSerialize(
@@ -478,9 +430,6 @@ void CTaskThread::MemberSerialize(
   SerializeTaskStack(archive, this, ownerRef);
 }
 
-/**
- * Address: 0x0040C5F0 (FUN_0040C5F0, Moho::CTaskThread::GetPointerType)
- */
 gpg::RType* CTaskThread::GetPointerType()
 {
   gpg::RType* cached = sPointerType;
@@ -746,9 +695,6 @@ namespace
 #endif
 
 /**
- * Address: 0x00409050 (FUN_00409050, ??0CTaskThread@Moho@@QAE@@Z)
- *
- * What it does:
  * Initializes thread state and links it into stage main thread list.
  */
 CTaskThread::CTaskThread(
@@ -768,14 +714,8 @@ CTaskThread::CTaskThread(
 }
 
 /**
- * Address: 0x00409580 (FUN_00409580)
- *
- * What it does:
- * Builds a stage-less thread for the serializer's construct callback: the
- * node links to itself, the `InstanceCounter<CTaskThread>` base counts it,
- * and the load fills in the rest. Formerly `InitializeTaskThreadStorage`,
- * which wrote the fields over raw storage and bumped the template's unused
- * `s_count` instead of the stat.
+ * Builds a stage-less thread for the serializer's construct callback: the node links to itself, the
+ * `InstanceCounter<CTaskThread>` base counts it, and the load fills in the rest.
  */
 CTaskThread::CTaskThread()
   : WeakObject()
@@ -786,9 +726,6 @@ CTaskThread::CTaskThread()
 {}
 
 /**
- * Address: 0x004090E0 (FUN_004090E0, ??1CTaskThread@Moho@@QAE@@Z)
- *
- * What it does:
  * Clears owned task stack, detaches pending event links, and unlinks thread
  * from whichever intrusive list currently owns it.
  */
@@ -803,14 +740,11 @@ CTaskThread::~CTaskThread()
 #if SCFA_ARCH_64BIT
   WalkTrail::Forget(this);
 #endif
-  // The bases then run in reverse: `InstanceCounter` (0x0040913A), the
-  // `WeakObject` drain (0x00409149), and the `TDatListItem` unlink.
+  // The bases then run in reverse: `InstanceCounter`, the `WeakObject` drain,
+  // and the `TDatListItem` unlink.
 }
 
 /**
- * Address: 0x00409190 (FUN_00409190, ?Destroy@CTaskThread@Moho@@QAEPAVCTaskStage@2@XZ)
- *
- * What it does:
  * Clears task stack and returns staged threads back to the main stage list.
  */
 CTaskStage* CTaskThread::Destroy() noexcept
@@ -829,9 +763,6 @@ CTaskStage* CTaskThread::Destroy() noexcept
 }
 
 /**
- * Address: 0x004093E0 (FUN_004093E0, ?Stage@CTaskThread@Moho@@QAEXXZ)
- *
- * What it does:
  * Moves thread node from main list into staged list.
  */
 void CTaskThread::Stage()
@@ -850,9 +781,6 @@ void CTaskThread::Stage()
 }
 
 /**
- * Address: 0x004091C0 (FUN_004091C0, ?Unstage@CTaskThread@Moho@@QAEXXZ)
- *
- * What it does:
  * Moves thread node from staged list back to main stage list.
  */
 void CTaskThread::Unstage()
@@ -873,9 +801,6 @@ void CTaskThread::Unstage()
 }
 
 /**
- * Address: 0x00409910 (FUN_00409910, ??0CTaskStage@Moho@@QAE@@Z)
- *
- * What it does:
  * Initializes both intrusive thread-list sentinels and marks stage active.
  */
 CTaskStage::CTaskStage()
@@ -888,9 +813,6 @@ CTaskStage::CTaskStage()
 }
 
 /**
- * Address: 0x00409950 (FUN_00409950, ??1CTaskStage@Moho@@QAE@XZ)
- *
- * What it does:
  * Tears the stage down; `mStagedThreads` and `mThreads` then unlink as
  * members.
  */
@@ -900,9 +822,6 @@ CTaskStage::~CTaskStage()
 }
 
 /**
- * Address: 0x004099C0 (FUN_004099C0, sub_4099C0)
- *
- * What it does:
  * Marks stage inactive and destroys all thread nodes from both lists.
  */
 #if SCFA_ARCH_64BIT
@@ -1182,9 +1101,6 @@ void CTaskStage::Teardown()
 }
 
 /**
- * Address: 0x00409AC0 (FUN_00409AC0, sub_409AC0)
- *
- * What it does:
  * Executes frame-step for all main-list threads, applies staged/destroy
  * side effects, then splices processed list back before current main head.
  */
@@ -1330,9 +1246,6 @@ void CTaskStage::UserFrame()
 }
 
 /**
- * Address: 0x00409CE0 (FUN_00409CE0, Moho::CTaskStage::SerializeThreads)
- *
- * What it does:
  * Writes owned thread-pointer lanes for main list and staged list, each
  * terminated by a null pointer lane.
  */
@@ -1361,9 +1274,6 @@ void CTaskStage::SerializeThreads(
 }
 
 /**
- * Address: 0x00409DB0 (FUN_00409DB0, Moho::CTaskStage::DeserializeThreads)
- *
- * What it does:
  * Reads owned thread-pointer lanes and relinks decoded nodes into stage main
  * list followed by stage staged-list.
  */
@@ -1386,22 +1296,13 @@ void CTaskStage::DeserializeThreads(
   }
 }
 
-/**
- * Address: 0x00408FA0 (FUN_00408FA0, scalar deleting destructor thunk)
- */
 CTaskThreadTypeInfo::~CTaskThreadTypeInfo() = default;
 
-/**
- * Address: 0x00408F90 (FUN_00408F90, ?GetName@CTaskThreadTypeInfo@Moho@@UBEPBDXZ)
- */
 const char* CTaskThreadTypeInfo::GetName() const
 {
   return "CTaskThread";
 }
 
-/**
- * Address: 0x00408F70 (FUN_00408F70, ?Init@CTaskThreadTypeInfo@Moho@@UAEXXZ)
- */
 void CTaskThreadTypeInfo::Init()
 {
   size_ = sizeof(CTaskThread);
@@ -1410,9 +1311,6 @@ void CTaskThreadTypeInfo::Init()
 }
 
 /**
- * Address: 0x004097B0 (FUN_004097B0, ??0CTaskStageTypeInfo@Moho@@QAE@@Z)
- *
- * What it does:
  * Constructs and preregisters RTTI descriptor for `CTaskStage`.
  */
 CTaskStageTypeInfo::CTaskStageTypeInfo()
@@ -1421,22 +1319,13 @@ CTaskStageTypeInfo::CTaskStageTypeInfo()
   gpg::PreRegisterRType(typeid(CTaskStage), this);
 }
 
-/**
- * Address: 0x00409860 (FUN_00409860, scalar deleting destructor thunk)
- */
 CTaskStageTypeInfo::~CTaskStageTypeInfo() = default;
 
-/**
- * Address: 0x00409850 (FUN_00409850, ?GetName@CTaskStageTypeInfo@Moho@@UBEPBDXZ)
- */
 const char* CTaskStageTypeInfo::GetName() const
 {
   return "CTaskStage";
 }
 
-/**
- * Address: 0x00409810 (FUN_00409810, ?Init@CTaskStageTypeInfo@Moho@@UAEXXZ)
- */
 void CTaskStageTypeInfo::Init()
 {
   size_ = sizeof(CTaskStage);
@@ -1450,9 +1339,6 @@ void CTaskStageTypeInfo::Init()
 
 namespace moho
 {
-  /**
-   * Address: 0x004094F0 (FUN_004094F0)
-   */
   void CTaskThread::MemberConstruct(
     gpg::ReadArchive&,
     const int,
@@ -1463,51 +1349,30 @@ namespace moho
     result.SetUnowned(gpg::MakeRRef(new CTaskThread()), 0u);
   }
 
-  /**
-   * `gpg::SerConstructHelper<CTaskThread>`, vtable 0x00E003DC.
-   *
-   * Address: 0x00BC3040 (FUN_00BC3040 -- constructs the global and registers its destructor.)
-   * Address: 0x00BEE3A0 (FUN_00BEE3A0 -- the global's destructor.)
-   * Address: 0x0040A630 (FUN_0040A630 -- `Init`.)
-   * Address: 0x004094E0 (FUN_004094E0 -- `Construct`, a forward to `MemberConstruct`.)
-   * Address: 0x0040B420 (FUN_0040B420 -- `Delete`.)
-   */
   struct CTaskThreadConstruct : gpg::SerConstructHelper<CTaskThread>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010A67BC -- process-global `CTaskThreadConstruct` singleton.
   moho::CTaskThreadConstruct gCTaskThreadConstruct;
 } // namespace
 
 namespace moho
 {
-  /**
-   * `gpg::SerSaveLoadHelper<CTaskThread>`, vtable 0x00E003EC.
-   *
-   * Address: 0x00BC3080 (FUN_00BC3080 -- constructs the global and registers its destructor.)
-   * Address: 0x00BEE3D0 (FUN_00BEE3D0 -- the global's destructor.)
-   * Address: 0x00409630 (FUN_00409630 -- an unreferenced out-of-line copy of the constructor.)
-   * Address: 0x0040A6B0 (FUN_0040A6B0 -- `Init`.)
-   * Address: 0x004095F0 (FUN_004095F0 -- `Deserialize`, a forward to `MemberDeserialize`.)
-   * Address: 0x00409610 (FUN_00409610 -- `Serialize`, a forward to `MemberSerialize`.)
-   */
   struct CTaskThreadSerializer : gpg::SerSaveLoadHelper<CTaskThread>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010A672C -- process-global `CTaskThreadSerializer` singleton.
   moho::CTaskThreadSerializer gCTaskThreadSerializer;
 } // namespace
 
 namespace moho
 {
   /**
-   * Inlined into `gpg::SerSaveLoadHelper<CTaskStage>::Deserialize` 0x00409BF0.
+   * Inlined into `gpg::SerSaveLoadHelper<CTaskStage>::Deserialize`.
    */
   void CTaskStage::MemberDeserialize(
     gpg::ReadArchive* const archive
@@ -1519,7 +1384,7 @@ namespace moho
   }
 
   /**
-   * Inlined into `gpg::SerSaveLoadHelper<CTaskStage>::Serialize` 0x00409C20.
+   * Inlined into `gpg::SerSaveLoadHelper<CTaskStage>::Serialize`.
    */
   void CTaskStage::MemberSerialize(
     gpg::WriteArchive* const archive
@@ -1533,21 +1398,11 @@ namespace moho
 
 namespace moho
 {
-  /**
-   * `gpg::SerSaveLoadHelper<CTaskStage>`, vtable 0x00E0042C.
-   *
-   * Address: 0x00BC30E0 (FUN_00BC30E0 -- constructs the global and registers its destructor.)
-   * Address: 0x00BEE460 (FUN_00BEE460 -- the global's destructor.)
-   * Address: 0x0040A7F0 (FUN_0040A7F0 -- `Init`.)
-   * Address: 0x00409BF0 (FUN_00409BF0 -- `Deserialize`, `MemberDeserialize` inlined.)
-   * Address: 0x00409C20 (FUN_00409C20 -- `Serialize`, `MemberSerialize` inlined.)
-   */
   struct CTaskStageSerializer : gpg::SerSaveLoadHelper<CTaskStage>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010A6834 -- process-global `CTaskStageSerializer` singleton.
   moho::CTaskStageSerializer gCTaskStageSerializer;
 } // namespace

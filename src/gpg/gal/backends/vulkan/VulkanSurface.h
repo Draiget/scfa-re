@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// FAF addition, not in the shipped binary.
+// Added in our engine implementation.
 //
 // The platform half of the Vulkan backend: the instance extension that makes
 // window surfaces and the surface for one window. Only this unit knows the

@@ -175,9 +175,6 @@ namespace moho
   gpg::RType* CUnitReclaimTask::sType = nullptr;
 
   /**
-   * Address: 0x0061EB00 (FUN_0061EB00, sub_61EB00)
-   *
-   * What it does:
    * Initializes reclaim-task command/listener base slices and resets task
    * runtime lanes used by reflection allocation paths.
    */
@@ -203,12 +200,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x0061EB60 (FUN_0061EB60, Moho::CUnitReclaimTask::CUnitReclaimTask)
-   *
-   * What it does:
-   * Initializes one reclaim task from dispatch context, target entity, and
-   * target position snapshot, then seeds economy/request and command-listener
-   * lanes.
+   * Initializes one reclaim task from dispatch context, target entity, and target position snapshot, then seeds
+   * economy/request and command-listener lanes.
    */
   CUnitReclaimTask::CUnitReclaimTask(
     CCommandTask* const parentTask,
@@ -264,13 +257,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00620280 (FUN_00620280, Moho::CUnitReclaimTask::~CUnitReclaimTask)
-   * Address: 0x0061ED20 (FUN_0061ED20, vtable-slot-2 scalar deleting
-   * destructor: tail-calls the body below then conditionally frees the
-   * object -- ordinary C++ `delete` semantics, not modeled as a separate
-   * function here)
-   *
-   * What it does:
    * Unlinks reclaim listeners/requests, clears reclaim/focus runtime state on
    * owner and target units, and tears down task/listener base slices.
    */
@@ -307,9 +293,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00620160 (FUN_00620160, listener callback lane)
-   *
-   * What it does:
    * Refreshes reclaim target from current command payload, rebinds unit focus
    * target, clears per-task progress state, and wakes owner task thread.
    */
@@ -343,12 +326,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x0061F000 (FUN_0061F000, Moho::CUnitReclaimTask::TaskTick)
-   *
-   * What it does:
-   * Runs reclaim task state transitions: validates target lanes, handles
-   * approach/setup, evaluates reclaim costs, applies per-tick reclaim
-   * materialization, and credits reclaimed resources to army economy totals.
+   * Runs reclaim task state transitions: validates target lanes, handles approach/setup, evaluates reclaim costs,
+   * applies per-tick reclaim materialization, and credits reclaimed resources to army economy totals.
    */
   int CUnitReclaimTask::TaskTick()
   {
@@ -560,9 +539,6 @@ namespace moho
       }
 
       ReclaimCostInfo reclaimCosts{};
-      // 0x0061FBC9 / 0x0061FBED -> 0x0061FAA8: a failed cost query only
-      // warns and ends the task; `OnReclaimed` belongs to the
-      // invalid-costs path below.
       if (!QueryReclaimCosts(mUnit, targetEntity, reclaimCosts)) {
         gpg::Warnf(kFailedReclaimCostWarning);
         return -1;
@@ -619,10 +595,9 @@ namespace moho
         reclaimWorkProgress = 1.0f - targetEntity->mVarDat.mFractionComplete;
       } else if (targetEntity != nullptr) {
         if (Prop* const propTarget = targetEntity->IsProp(); propTarget != nullptr) {
-          // FAF hot-patch: 0x0061FF7B jumps to 0x01291836 in .exxt. With the
-          // reclaimer paused it saves +0x64/+0x68/+0x6C to .exxt globals and
-          // writes 0xB22BCC77 (-1e-8f) and two zeros; 0x00620071 jumps to
-          // 0x0129188F, which restores them on the only exit of this arm.
+          // With the reclaimer paused it saves +0x64/+0x68/+0x6C to .exxt
+          // globals and writes 0xB22BCC77 (-1e-8f) and two zeros, which
+          // restores them on the only exit of this arm.
           if (mUnit->mUnitVarDat.mIsPaused) {
             pausedOverride.active = true;
             pausedOverride.savedReclaimRate = mReclaimRate;
@@ -663,9 +638,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00620C60 (FUN_00620C60, Moho::CUnitReclaimTask::MemberDeserialize)
-   *
-   * What it does:
    * Loads base command-task state and reclaim-task payload lanes, then
    * swaps owned economy request pointer ownership from archive state.
    */
@@ -697,9 +669,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00620DD0 (FUN_00620DD0, Moho::CUnitReclaimTask::MemberSerialize)
-   *
-   * What it does:
    * Saves base command-task state and reclaim-task payload lanes including
    * tracked pointer ownership for command and economy request references.
    */
@@ -728,9 +697,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00620110 (FUN_00620110, sub_620110)
-   *
-   * What it does:
    * Toggles reclaim-script active state and dispatches
    * `OnStartReclaim`/`OnStopReclaim` callbacks when state changes.
    */
@@ -763,22 +729,13 @@ namespace
 namespace moho
 {
   /**
-   * Address: 0x0061EF60 (FUN_0061EF60)
-   *
-   * What it does:
-   * See the declaration. `0x0061EF7E` resolves the target's entity lane and
-   * `0x0061EF85`/`0x0061EF8C` fail the parent task through
-   * `[a1+2Ch] = AIRESULT_Failed` when nothing lives there any more; otherwise
-   * `0x0061EFB2` samples the gun position and `0x0061EFC0` constructs the
-   * reclaim task under the parent.
+   * See the declaration.
    */
   void IssueReclaimTask(
     CCommandTask* const parentTask,
     const CAiTarget& target
   )
   {
-    // 0x0061EF7E reads the raw weak target (no recon-blip resolution); a
-    // blip stays the target until the task's Waiting state resolves it.
     Entity* const targetEntity = target.targetEntity.GetObjectPtr();
     if (targetEntity == nullptr) {
       if (parentTask != nullptr) {
@@ -795,9 +752,6 @@ namespace moho
 namespace gpg
 {
   /**
-   * Address: 0x00620AB0 (FUN_00620AB0, gpg::RRef_CUnitReclaimTask)
-   *
-   * What it does:
    * Builds one typed reflection reference for `moho::CUnitReclaimTask*`,
    * preserving dynamic-derived ownership and base-offset adjustment.
    */
@@ -812,21 +766,11 @@ namespace gpg
 
 namespace moho
 {
-  /**
-   * `gpg::SerSaveLoadHelper<CUnitReclaimTask>`, vtable 0x00E2097C.
-   *
-   * Address: 0x00BD17E0 (FUN_00BD17E0 -- constructs the global and registers its destructor.)
-   * Address: 0x00BFA310 (FUN_00BFA310 -- the global's destructor.)
-   * Address: 0x006204B0 (FUN_006204B0 -- `Init`.)
-   * Address: 0x0061EEB0 (FUN_0061EEB0 -- `Deserialize`, a forward to `MemberDeserialize`.)
-   * Address: 0x0061EEC0 (FUN_0061EEC0 -- `Serialize`, a forward to `MemberSerialize`.)
-   */
   struct CUnitReclaimTaskSerializer : gpg::SerSaveLoadHelper<CUnitReclaimTask>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010B1BFC -- process-global `CUnitReclaimTaskSerializer` singleton.
   moho::CUnitReclaimTaskSerializer gCUnitReclaimTaskSerializer;
 } // namespace

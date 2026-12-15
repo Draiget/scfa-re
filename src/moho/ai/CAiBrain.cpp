@@ -24,17 +24,8 @@ namespace
   std::int32_t gRecoveredCScrLuaMetatableFactoryCAiBrainIndex = 0;
 
   /**
-   * Records whether one grid cell holds enemy units, advancing the row's
-   * next-cell cursor. `row.mOccupancyWords` holds the row's occupancy flags packed
-   * one bit per 32-bit word; growing it one `int` word at a time via the
-   * container's own `push_back` is the faithful modern expression of the
-   * inlined bit-insert-and-grow mechanic `CAiBrain::ProcessAttackVectors`
-   * (0x0057BDB0) performs once per grid column via `sub_57FB30`/`sub_443D90`
-   * (the same insert-one-bit + word-array-grow shape already recovered
-   * generically as `VectorBoolInsertOneBit`/`VectorBoolReserveWordCapacity`
-   * in ManipulatorStartupRegistrations.cpp). `row.mOccupancyWords` is proven to be
-   * the binary's per-row payload by `sub_5837F0`'s cleanup shape (the row
-   * vector's `_Destroy_range`, cited on Vector.h).
+   * Records whether one grid cell holds enemy units, advancing the row's next-cell cursor. `row.mOccupancyWords` holds
+   * the row's occupancy flags packed one bit per 32-bit word.
    */
   void MarkGridCellEnemyPresence(
     SAttackVectorGridRow& row,
@@ -55,10 +46,8 @@ namespace
   }
 
   /**
-   * Reports whether grid cell `column` was previously marked as holding
-   * enemy units. A column the row never grew to (past its last written
-   * word) reads as empty, matching the binary's zero-filled tail-word
-   * semantics.
+   * Reports whether grid cell `column` was previously marked as holding enemy units. A column the row never grew to
+   * (past its last written word) reads as empty.
    */
   [[nodiscard]] bool GridCellHasEnemyPresence(
     const SAttackVectorGridRow& row,
@@ -78,8 +67,6 @@ namespace
   }
 
   /**
-   * `mov eax, [ecx+0x554]` at 0x0057B0D5 is `Unit::AiBuilder`, the unit's
-   * builder sidecar -- the field is already declared at exactly that offset.
    * A `UnitBuilderSubsystemView` of 0x554 pad bytes plus a `void*` used to
    * stand in for it here.
    */
@@ -91,19 +78,8 @@ namespace
   }
 
   /**
-   * Address: 0x0057B0C0 (FUN_0057B0C0, sub_57B0C0)
-   * Mangled: (file-static; no external linkage)
-   *
-   * IDA signature:
-   * char __userpurge sub_57B0C0@<al>(Moho::Unit *builder@<ecx>, int count@<edx>,
-   *                                  Moho::RUnitBlueprint *blueprint@<edi>,
-   *                                  Moho::CAiBrain *brain);
-   *
-   * What it does:
-   * Verifies `builder` owns a builder subsystem and `blueprint` is non-null,
-   * builds a single-element selected-unit set from `builder`, then issues one
-   * `UNITCOMMAND_BuildFactory` command carrying `blueprint` `count` times
-   * against `brain->mSim`. Returns false when the builder/blueprint gate fails.
+   * Verifies `builder` owns a builder subsystem and `blueprint` is non-null, builds a single-element selected-unit set
+   * from `builder`.
    */
   [[nodiscard]] bool IssueBuildFactoryCommands(
     Unit* const builder,
@@ -163,9 +139,6 @@ namespace
 namespace moho
 {
   /**
-   * Address: 0x0062D7E0 (FUN_0062D7E0, func_CalulateWaterRatio)
-   *
-   * What it does:
    * Samples the map height field at an 8x8 grid step and returns the ratio
    * of sampled cells where water elevation is above sampled terrain elevation.
    */
@@ -206,7 +179,8 @@ namespace moho
       return static_cast<float>(heightValue) * kHeightToWorldScale;
     };
 
-    // Engine addition (water bodies): each sample under its own water level.
+    // Added in our engine implementation (water bodies): each sample under its
+    // own water level.
     auto UnderWater = [&](const int x, const int z) noexcept -> bool {
       return map.GetWaterElevationAtVertex(ClampX(x), ClampZ(z)) > SampleElevation(x, z);
     };
@@ -275,9 +249,6 @@ namespace moho
 namespace
 {
   /**
-   * Address: 0x00581910 (FUN_00581910, func_CreateCAiBrainLuaObject)
-   *
-   * What it does:
    * Returns one cached `CAiBrain` metatable object from
    * `CScrLuaMetatableFactory<CAiBrain>`.
    */
@@ -289,12 +260,8 @@ namespace
   }
 
   /**
-   * Address: 0x0057A350 (FUN_0057A350, func_LoadAiBrain)
-   *
-   * What it does:
-   * Imports `/lua/aibrain.lua` and returns the `AIBrain` class table when
-   * present; otherwise logs one warning and falls back to the native
-   * `CAiBrain` metatable factory object.
+   * Imports `/lua/aibrain.lua` and returns the `AIBrain` class table when present; otherwise logs one warning and falls
+   * back to the native `CAiBrain` metatable factory object.
    */
   [[nodiscard]] LuaPlus::LuaObject LoadAiBrainFactoryObject(
     LuaPlus::LuaState* const state
@@ -313,13 +280,8 @@ namespace
   }
 
   /**
-   * Address: 0x0057CAF0 (FUN_0057CAF0, sub_57CAF0) - the tail of `sub_5812C0`.
-   *
-   * What it does:
-   * Drops one reservation out of both owner weak-link chains and then erases it
-   * from the map, returning a cursor on the following element. `fa::map`
-   * frees the node itself; the two intrusive lanes have to leave their owners'
-   * chains first or the owner keeps a link into freed storage.
+   * Drops one reservation out of both owner weak-link chains and then erases it from the map, returning a cursor on the
+   * following element.
    */
   SBuildStructurePositionMap::iterator EraseBuildReservation(
     SBuildStructurePositionMap& map,
@@ -331,14 +293,8 @@ namespace
   }
 
   /**
-   * Address: 0x00579F50 (FUN_00579F50)
-   *
-   * What it does:
-   * Empties one build-structure reservation map. The binary walks the tree and
-   * frees node by node with `sub_5812C0`, which unlinks both weak lanes before
-   * releasing the storage; `erase(begin(), end())` (FUN_00580600, cited in
-   * RbTree.h) owns the node walk itself, so only the unlink half is written
-   * out here. Reached from `CAiBrain::~CAiBrain` (FUN_0057A1E0) below.
+   * Empties one build-structure reservation map. Reached from
+   * `CAiBrain::~CAiBrain` below.
    */
   void DestroyBuildStructureMap(
     SBuildStructurePositionMap& map
@@ -443,9 +399,6 @@ namespace
 namespace moho
 {
   /**
-   * Address: 0x006934E0 (FUN_006934E0, func_FillLuaTableWithEntities)
-   *
-   * What it does:
    * Initializes `outTable` as a Lua array sized to `entities` and fills slots
    * `1..N` with each entity's script object lane in storage order.
    */
@@ -467,15 +420,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x0057B290 (FUN_0057B290, func_GetUnitsAroundPoint)
-   *
-   * What it does:
-   * Resets one output unit-set lane, gathers nearby unit entities around
-   * `position` within `dist`, filters by liveness/destroy-queue/alliance/recon
-   * visibility/category membership, and appends matching units.
-   *
-   * Called by CPlatoon::FindClosestUnitToPos (the COMPARE_LeastDefended lane)
-   * to score how well-defended each candidate is.
+   * Resets one output unit-set lane, gathers nearby unit entities around `position` within `dist`, filters by
+   * liveness/destroy-queue/alliance/recon visibility/category membership, and appends matching units.
    */
   EntitySetTemplate<Unit>* CollectUnitsAroundPointFiltered(
     CAiBrain* const brain,
@@ -491,9 +437,6 @@ namespace moho
 
     CAiReconDBImpl* const reconDb = brain->mArmy->GetReconDB();
 
-    // 0x0057B2F4..0x0057B343: the same circular `EntitiesAroundPoint` gather
-    // (radius in xmm0, ENTITYTYPE_Unit) as the counting twin 0x0057B480 --
-    // not a square rect gather, so corner units outside `dist` are excluded.
     gpg::core::FastVectorN<CollisionResult, 10> gatheredEntities{};
     EntitiesAroundPoint(gatheredEntities, dist, *brain->mSim->mOGrid, ENTITYTYPE_Unit, position);
 
@@ -531,17 +474,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x0057B480 (FUN_0057B480, func_GetNumUnitsAroundPoint)
-   *
-   * IDA signature:
-   * int __stdcall sub_57B480(CAiBrain* this, EntityCategory* cat, Vector3f* pos,
-   *                          float dist, EAlliance ally);
-   *
-   * What it does:
-   * Counting twin of `CollectUnitsAroundPointFiltered`: gathers unit entities
-   * within `dist` of `position` and returns how many pass the
-   * liveness / destroy-queue / alliance / recon-visibility / category filters.
-   * Backs the `CAiBrain:GetNumUnitsAroundPoint()` Lua binding.
+   * Counting twin of `CollectUnitsAroundPointFiltered`: gathers unit entities within `dist` of `position` and returns
+   * how many pass the liveness / destroy-queue / alliance / recon-visibility / category filters.
    */
   int CountUnitsAroundPointFiltered(
     CAiBrain* const brain,
@@ -593,27 +527,26 @@ namespace moho
   namespace
   {
     /**
-     * Footprint-size multiplier (`ds:dword_DFF31C == 10.0`) that scales a
-     * candidate's footprint extent into the LeastDefended threat-scan radius.
+     * Footprint-size multiplier that scales a candidate's footprint extent into
+     * the LeastDefended threat-scan radius.
      */
     constexpr float kLeastDefendedFootprintRadiusScale = 10.0f;
 
     /**
-     * Nearby-unit scan radius (`ds:flt_E4F92C == 32.0`) used by the
-     * HighestValue / count comparison lanes of `PickBestAttackVector`.
+     * Nearby-unit scan radius used by the HighestValue / count comparison lanes
+     * of `PickBestAttackVector`.
      */
     constexpr float kLeastDefendedScanRadius = 32.0f;
 
     /**
-     * Initial "no candidate scored yet" sentinel (`ds:flt_E4F6E8 == -1.0`) for
-     * the running best score in both candidate-ranking functions.
+     * Initial "no candidate scored yet" sentinel for the running best score in
+     * both candidate-ranking functions.
      */
     constexpr float kNoBestScoreSentinel = -1.0f;
 
     /**
      * Sum of a unit's build-cost mass and energy (blueprint `Economy`
-     * `BuildCostMass + BuildCostEnergy`). Mirrors the binary's `[bp+0x4EC] +
-     * [bp+0x4E8]` value read used to rank candidates by economic worth.
+     * `BuildCostMass + BuildCostEnergy`).
      */
     [[nodiscard]] float UnitBuildValue(
       const RUnitBlueprint* const blueprint
@@ -627,8 +560,7 @@ namespace moho
 
     /**
      * Squared XYZ distance between two positions, summed z-first as
-     * `(dz*dz + dy*dy) + dx*dx` -- the order of the Closest/Furthest lanes
-     * (0x0057B81A..0x0057B839, 0x0057C53D..0x0057C562, 0x0057C586..0x0057C5BF).
+     * `(dz*dz + dy*dy) + dx*dx` -- the order of the Closest/Furthest lanes.
      */
     [[nodiscard]] float DistanceSquared(
       const moho::math::Vector3f& a,
@@ -643,7 +575,7 @@ namespace moho
 
     /**
      * Squared XYZ distance summed x-first as `(dx*dx + dy*dy) + dz*dz` -- the
-     * order of the HighestValue tie-break (0x0057C776..0x0057C7EE).
+     * order of the HighestValue tie-break.
      */
     [[nodiscard]] float DistanceSquaredXFirst(
       const moho::math::Vector3f& a,
@@ -658,27 +590,8 @@ namespace moho
   } // namespace
 
   /**
-   * Address: 0x0057B620 (FUN_0057B620, sub_57B620)
-   *
-   * IDA signature:
-   * Value* __stdcall sub_57B620(CAiBrain* brain, ECompareType compareType,
-   *     EAlliance alliance, EntityCategory* category, Wm3::Vector3f* refPos);
-   *
-   * What it does:
-   * Gathers candidate entities and returns the single best-scored one relative
-   * to `referencePosition`, ranked by `compareType`. One id-sorted candidate
-   * set is scored: when `alliance == ALLIANCE_Ally` it starts as
-   * `mArmy->GetUnits(category)`, then every live recon-blip creator is added
-   * into the same set (0x0057B70E..0x0057B74D).
-   *
-   * Each scored candidate must be allied per `IArmy::GetAllianceWith` and must
-   * NOT be a member of `category` (the binary's category test is an exclusion
-   * filter, the inverse of `HasBlueprint`). Scoring:
-   *   COMPARE_Closest / COMPARE_Furthest : nearest / farthest to referencePosition.
-   *   COMPARE_HighestValue               : highest build-cost value.
-   *   COMPARE_LeastDefended              : lowest summed build value of armed
-   *                                        units within footprint*10 of it.
-   * Returns the best candidate `Entity*`, or nullptr when none qualify.
+   * Gathers candidate entities and returns the single best-scored one relative to `referencePosition`, ranked by
+   * `compareType`.
    */
   Entity* CollectAttackCandidateEntities(
     CAiBrain* const brain,
@@ -688,7 +601,7 @@ namespace moho
     const moho::math::Vector3f& referencePosition
   )
   {
-    // The one candidate set this function scores (`[esp+0x24]`).
+    // The one candidate set this function scores.
     EntitySetTemplate<Unit> allyCandidates{};
 
     if (alliance == ALLIANCE_Ally) {
@@ -697,8 +610,8 @@ namespace moho
       allyCandidates.mVec.AddAll(&armyUnits.mVec);
     }
 
-    // 0x0057B70E..0x0057B74D: live recon-blip creators are `Add`ed (0x0057DDD0,
-    // id-sorted, de-duplicated) into the SAME set that is scored below.
+    // Live recon-blip creators are `Add`ed (id-sorted, de-duplicated) into the
+    // SAME set that is scored below.
     CAiReconDBImpl* const reconDb = brain->mArmy->GetReconDB();
     for (ReconBlip* const blip : reconDb->ReconGetBlips()) {
       Unit* const creator = blip ? blip->GetCreator() : nullptr;
@@ -725,8 +638,6 @@ namespace moho
       const RUnitBlueprint* const candidateBlueprint =
         (candidateUnit != nullptr) ? candidateUnit->GetBlueprint() : nullptr;
 
-      // Exclusion filter: the binary keeps candidates that are NOT in `category`
-      // (or whose category bit falls outside the set's word range).
       if (EntityCategory::HasBlueprint(candidate->BluePrint, category)) {
         continue;
       }
@@ -764,9 +675,6 @@ namespace moho
         const float scanRadius = static_cast<float>(footprintExtent) * kLeastDefendedFootprintRadiusScale;
         const moho::math::Vector3f& candidatePos = candidate->GetCurrentPosition();
 
-        // The binary re-derives the scoring brain from the candidate's own
-        // army (`[candidate+0x154]` -> army vtable slot GetArmyBrain), so the
-        // surrounding-defense scan is run from that army's perspective.
         CAiBrain* const candidateBrain = (candidate->ArmyRef != nullptr) ? candidate->ArmyRef->GetArmyBrain() : nullptr;
 
         EntitySetTemplate<Unit> nearbyDefenders{};
@@ -798,9 +706,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0057C290 (FUN_0057C290, Moho::CAiBrain::PickBestAttackVector)
-   *
-   * What it does:
    * See the header declaration. Scores this brain's debug attack vectors and
    * writes the winning vector's origin/direction into `outResult`.
    */
@@ -821,7 +726,7 @@ namespace moho
     float bestScore = kNoBestScoreSentinel;
 
     // Locate the squad of the requested class by linear scan over the platoon's
-    // squad list (the binary inlines this rather than calling GetSquad).
+    // squad list.
     CSquad* matchingSquad = nullptr;
     for (CSquad* const squad : platoon->mSquadList) {
       if (squad != nullptr && squad->mSquadClass == squadClass) {
@@ -885,7 +790,6 @@ namespace moho
 
       switch (compareType) {
       case COMPARE_Closest: {
-        // 0x0057C53D / 0x0057C586: squared distances summed z-first.
         float score;
         if (category->Empty()) {
           score = DistanceSquared(candidatePoint, squadCenter);
@@ -896,14 +800,13 @@ namespace moho
             (bestEntity != nullptr) ? DistanceSquared(candidatePoint, bestEntity->GetCurrentPosition()) : gpg::pInf;
         }
         if (bestScore > score || bestScore < 0.0f) {
-          // `SPointVector::operator=` (0x0057C9F0, the compiler-generated copy).
+          // `SPointVector::operator=` (the compiler-generated copy).
           bestVector = attackVector;
           bestScore = score;
         }
         break;
       }
       case COMPARE_Furthest: {
-        // 0x0057C60F / 0x0057C658: squared distances summed z-first.
         float score;
         if (category->Empty()) {
           score = DistanceSquared(candidatePoint, squadCenter);
@@ -914,15 +817,15 @@ namespace moho
             (bestEntity != nullptr) ? DistanceSquared(candidatePoint, bestEntity->GetCurrentPosition()) : gpg::pInf;
         }
         if (score > bestScore || bestScore < 0.0f) {
-          // `SPointVector::operator=` (0x0057C9F0, the compiler-generated copy).
+          // `SPointVector::operator=` (the compiler-generated copy).
           bestVector = attackVector;
           bestScore = score;
         }
         break;
       }
       case COMPARE_HighestValue: {
-        // 0x0057C6D6..0x0057C6FC: gather around the CANDIDATE point with
-        // radius 32.0 (`flt_E4F92C`), not around the squad centre.
+        // Gather around the CANDIDATE point with radius 32.0, not around the
+        // squad centre.
         EntitySetTemplate<Unit> nearbyUnits{};
         CollectUnitsAroundPointFiltered(
           this, &nearbyUnits, category, candidatePoint, kLeastDefendedScanRadius, alliance
@@ -934,10 +837,9 @@ namespace moho
           score += UnitBuildValue(nearbyUnit != nullptr ? nearbyUnit->GetBlueprint() : nullptr);
         }
 
-        // 0x0057C758..0x0057C7F5: enter when `score >= best` (ordered) or
-        // `best < 0`; then keep unless `score == best`, in which case the
-        // tie-break prefers the candidate point closer to the squad centre
-        // than the kept vector's origin.
+        // Enter when `score >= best` (ordered) or `best < 0`; then keep unless
+        // `score == best`, in which case the tie-break prefers the candidate
+        // point closer to the squad centre than the kept vector's origin.
         bool keep = false;
         if (score >= bestScore || bestScore < 0.0f) {
           if (score != bestScore) {
@@ -949,14 +851,14 @@ namespace moho
           }
         }
         if (keep) {
-          // `SPointVector::operator=` (0x0057C9F0, the compiler-generated copy).
+          // `SPointVector::operator=` (the compiler-generated copy).
           bestVector = attackVector;
           bestScore = score;
         }
         break;
       }
       case COMPARE_LeastDefended: {
-        // 0x0057C826..0x0057C844: gather around the CANDIDATE point, radius 32.0.
+        // Gather around the CANDIDATE point, radius 32.0.
         EntitySetTemplate<Unit> nearbyUnits{};
         CollectUnitsAroundPointFiltered(
           this, &nearbyUnits, category, candidatePoint, kLeastDefendedScanRadius, alliance
@@ -964,10 +866,10 @@ namespace moho
 
         const float score = static_cast<float>((nearbyUnits.mVec.end() - nearbyUnits.mVec.begin()));
 
-        // 0x0057C85D..0x0057C893: take the smallest NON-ZERO count -- replace
-        // when `count > 0` and (`best > count` or `best == 0`), or when `best < 0`.
+        // Take the smallest NON-ZERO count -- replace when `count > 0` and
+        // (`best > count` or `best == 0`), or when `best < 0`.
         if (((bestScore > score || bestScore == 0.0f) && score > 0.0f) || bestScore < 0.0f) {
-          // `SPointVector::operator=` (0x0057C9F0, the compiler-generated copy).
+          // `SPointVector::operator=` (the compiler-generated copy).
           bestVector = attackVector;
           bestScore = score;
         }
@@ -998,9 +900,6 @@ namespace moho
 
 gpg::RType* CAiBrain::sType = nullptr;
 
-/**
- * Address: 0x00579E40 (FUN_00579E40, default ctor)
- */
 CAiBrain::CAiBrain()
   : mArmy(nullptr)
   , mCurrentEnemy(nullptr)
@@ -1018,9 +917,6 @@ CAiBrain::CAiBrain()
   mCurrentPlan.assign("", 0);
 }
 
-/**
- * Address: 0x00579F80 (FUN_00579F80, army ctor)
- */
 CAiBrain::CAiBrain(
   CArmyImpl* const army
 )
@@ -1050,9 +946,6 @@ CAiBrain::CAiBrain(
 }
 
 /**
- * Address: 0x0057A440 (FUN_0057A440, Moho::CAiBrain::Initialize)
- *
- * What it does:
  * Resolves this brain's army-plan text (or `"None"` fallback), then calls
  * `OnCreateHuman` for human armies and `OnCreateAI` for non-human armies.
  */
@@ -1073,26 +966,17 @@ void CAiBrain::Initialize()
   }
 }
 
-/**
- * Address: 0x00579590 (FUN_00579590, ?GetClass@CAiBrain@Moho@@UBEPAVRType@gpg@@XZ)
- */
 gpg::RType* CAiBrain::GetClass() const
 {
   return gpg::CachedLookup<moho::CAiBrain>(moho::CAiBrain::sType);
 }
 
-/**
- * Address: 0x005795B0 (FUN_005795B0, ?GetDerivedObjectRef@CAiBrain@Moho@@UAE?AVRRef@gpg@@XZ)
- */
 gpg::RRef CAiBrain::GetDerivedObjectRef()
 {
   return gpg::MakeSelfRef(this);
 }
 
 /**
- * Address: 0x00583CB0 (FUN_00583CB0, Moho::CAiBrain::MemberDeserialize)
- *
- * What it does:
  * Loads CAiBrain runtime lanes from archive storage, replacing owned
  * personality/task-stage pointers with freshly deserialized instances.
  */
@@ -1164,9 +1048,6 @@ void CAiBrain::MemberDeserialize(
 }
 
 /**
- * Address: 0x00583ED0 (FUN_00583ED0, Moho::CAiBrain::MemberSerialize)
- *
- * What it does:
  * Saves CAiBrain runtime lanes to archive storage, preserving original
  * tracked-pointer ownership states for each pointer field.
  */
@@ -1233,9 +1114,6 @@ void CAiBrain::MemberSerialize(
 }
 
 /**
- * Address: 0x00BCB4B0 (FUN_00BCB4B0, sub_BCB4B0)
- *
- * What it does:
  * Allocates the next Lua metatable-factory object index for the CAiBrain startup lane.
  */
 int moho::register_CScrLuaMetatableFactory_CAiBrain_Index()
@@ -1245,10 +1123,6 @@ int moho::register_CScrLuaMetatableFactory_CAiBrain_Index()
   return index;
 }
 
-/**
- * Address: 0x00579F30 (FUN_00579F30, scalar deleting thunk)
- * Address: 0x0057A1E0 (FUN_0057A1E0, core destructor)
- */
 CAiBrain::~CAiBrain()
 {
   delete mReservedThreadStage;
@@ -1265,9 +1139,6 @@ CAiBrain::~CAiBrain()
 }
 
 /**
- * Address: 0x0057A6D0 (FUN_0057A6D0, Moho::CAiBrain::CanBuildUnit)
- *
- * What it does:
  * Resolves a unit blueprint id through active sim rules and tests whether
  * `builder` can construct that blueprint under current build restrictions.
  */
@@ -1285,12 +1156,8 @@ bool CAiBrain::CanBuildUnit(
 }
 
 /**
- * Address: 0x0057B1E0 (FUN_0057B1E0, Moho::CAiBrain::BuildUnit)
- *
- * What it does:
- * Resolves one blueprint id through `brain->mSim->mRules` and, when it maps to
- * a real blueprint, delegates to `IssueBuildFactoryCommands` (0x0057B0C0) which
- * validates the builder lane and emits `UNITCOMMAND_BuildFactory` `count` times.
+ * Resolves one blueprint id through `brain->mSim->mRules` and, when it maps to a real blueprint, delegates to
+ * `IssueBuildFactoryCommands` which validates the builder lane and emits `UNITCOMMAND_BuildFactory` `count` times.
  */
 bool CAiBrain::BuildUnit(
   const char* const blueprintId,
@@ -1311,24 +1178,8 @@ bool CAiBrain::BuildUnit(
 }
 
 /**
- * Address: 0x0057BDB0 (FUN_0057BDB0, Moho::CAiBrain::ProcessAttackVectors)
- *
- * IDA signature:
- * void __stdcall Moho::CAiBrain::ProcessAttackVectors(Moho::CAiBrain *a1);
- *
- * What it does:
- * Rebuilds the attack-vector debug lane by scanning the map heightfield in
- * 32-unit cells (`kAiDebugGridStep`, the same constant `DrawDebug` uses just
- * below). For each cell, `mCurrentEnemy->CountUnitsInBoundsXZ` (vtable slot
- * 0x8C, `CArmyImpl::CountUnitsInBoundsXZ`) tests whether any unit from the
- * enemy army's `mBuildCategoryRange`-filtered unit set falls inside that
- * cell's XZ bounds; the result is recorded into a per-row growable bitset
- * (`grid`, one `SAttackVectorGridRow` per row). A second pass walks every
- * cell whose bit is clear (no enemy presence) and, for each of its up-to-3x3
- * edge-clamped neighbor cells whose bit IS set, appends one
- * `SPointVector` arrow that starts at the empty cell and points
- * toward the enemy-occupied neighbor -- the visual "attack vector" frontier
- * between the enemy's grid presence and the surrounding empty cells.
+ * Rebuilds the attack-vector debug lane by scanning the map heightfield in 32-unit cells (`kAiDebugGridStep`, the same
+ * constant `DrawDebug` uses just below).
  */
 void CAiBrain::ProcessAttackVectors()
 {
@@ -1417,9 +1268,6 @@ void CAiBrain::ProcessAttackVectors()
 }
 
 /**
- * Address: 0x0057BAA0 (FUN_0057BAA0, Moho::CAiBrain::DrawDebug)
- *
- * What it does:
  * Draws terrain debug grid lines and attack-vector markers to the active
  * simulation debug canvas.
  */
@@ -1498,9 +1346,6 @@ CAiBrain* CAiBrain::DrawDebug(
 }
 
 /**
- * Address: 0x0057AEC0 (FUN_0057AEC0, Moho::CAiBrain::GetAvailableFactories)
- *
- * What it does:
  * Builds one `(FACTORY - MOBILE)` category set, then appends live non-busy
  * factory builders into `outSet`, with optional XZ distance filtering.
  */
@@ -1558,25 +1403,8 @@ EntitySetTemplate<Unit>* CAiBrain::GetAvailableFactories(
 }
 
 /**
- * Address: 0x0057AC30 (FUN_0057AC30, Moho::FindAvailableFactory)
- *
- * IDA signature:
- * Moho::Unit *__fastcall Moho::FindAvailableFactory(
- *   gpg::fastvector_Unit *candidateList,
- *   const char *blueprintId,
- *   Moho::CAiBrain *brain);
- *
- * What it does:
- * Returns the first builder unit (from a caller-supplied candidate list or,
- * if that list is empty, every non-mobile `FACTORY` owned by the brain's
- * army) that is live, idle, fully built, and capable of building the unit
- * blueprint identified by `blueprintId`. Returns null when the blueprint
- * cannot be resolved or no matching builder exists.
- *
- * The candidate list is copied once on entry (0x0057E550 is that copy
- * constructor: the caller's vector in `ecx`, the local in the stack slot),
- * because an empty list is refilled from the army below and the caller's
- * must not grow.
+ * Returns the first builder unit (from a caller-supplied candidate list or, if that list is empty, every non-mobile
+ * `FACTORY` owned by the brain's army) that is live, idle, fully built.
  */
 moho::Unit* moho::FindAvailableFactory(
   const fa::vector<Unit*>& candidateList,
@@ -1644,31 +1472,8 @@ moho::Unit* moho::FindAvailableFactory(
 }
 
 /**
- * Address: 0x0057CBB0 (FUN_0057CBB0, Moho::CAiBrain::CanBuildStructureAt)
- *
- * IDA signature:
- * bool __thiscall CAiBrain::CanBuildStructureAt(CAiBrain* this,
- *     const Wm3::Vector3f& pos, RUnitBlueprint* structureBp, EAlliance alliance,
- *     int cellX, int cellZ);
- *
- * What it does:
- * Full "can this structure be placed here?" test, in three stages that preserve
- * the binary's control flow and short-circuit ordering exactly:
- *
- *   Stage 1 - grid placement check via `func_LocationIsFree`. When the site is
- *     free, stage 2A is skipped and the common stages 2B/3 run.
- *   Stage 2A (only when Stage 1 failed) - rescue path. A `ALLIANCE_None`
- *     request or a null blueprint fails outright. Otherwise the candidate skirt
- *     is scanned for nearby structures of the opposite-and-neutral alliance
- *     lanes; the placement is only rescued when the relevant structure sets are
- *     empty. On success the code FALLS THROUGH into Stage 2B (it is not an
- *     if/else against the free path).
- *   Stage 2B (common) - reject the site when the requested skirt overlaps any
- *     nearby live, non-mobile enemy unit.
- *   Stage 3 (common, only when the running result is still true) - walk this
- *     brain's outstanding build reservations. A reservation whose builder or
- *     command lane is dead is erased in place; a live reservation whose reserved
- *     structure skirt overlaps the requested skirt rejects the placement.
+ * Full "can this structure be placed here?" test Stage 1 - grid placement check via `func_LocationIsFree`. When the
+ * site is Stage 2A (only when Stage 1 failed) - rescue path.
  */
 bool moho::CAiBrain::CanBuildStructureAt(
   const moho::math::Vector3f& pos,
@@ -1777,9 +1582,9 @@ bool moho::CAiBrain::CanBuildStructureAt(
 
   // Stage 3 (common): scan outstanding build reservations. Erase reservations
   // whose builder/command lane has died; reject the placement when a live
-  // reservation's reserved structure skirt overlaps the requested skirt.
-  // (The reserved structure blueprint is the command's build blueprint,
-  // mConstDat.blueprint; the binary reaches it via the command's target lane.)
+  // reservation's reserved structure skirt overlaps the requested skirt. (The
+  // reserved structure blueprint is the command's build blueprint,
+  // mConstDat.blueprint)
   const gpg::Rect2f requestedSkirt = (structureBp != nullptr) ? structureBp->GetSkirtRect(worldXZ) : gpg::Rect2f{};
 
   for (auto it = mBuildStructureMap.begin(); it != mBuildStructureMap.end();) {
@@ -1817,9 +1622,6 @@ bool moho::CAiBrain::CanBuildStructureAt(
 }
 
 /**
- * Address: 0x0057A510 (FUN_0057A510, Moho::CAiBrain::CenterOfArmy)
- *
- * What it does:
  * Iterates the brain's structure (non-mobile) army units, sums their world
  * positions, and writes the average into `outPosition`.
  */
@@ -1839,8 +1641,8 @@ moho::math::Vector3f* moho::CAiBrain::CenterOfArmy(
   const EntityCategorySet* const mobileCategory = rules->GetEntityCategory("MOBILE");
   const EntityCategorySet* const structureCategory = rules->GetEntityCategory("STRUCTURE");
 
-  // 0x0057A55C..0x0057A570: STRUCTURE is Sub's `this` (lhs) and MOBILE the
-  // stack operand, so the averaged set is STRUCTURE - MOBILE (the base).
+  // STRUCTURE is Sub's `this` (lhs) and MOBILE the stack operand, so the
+  // averaged set is STRUCTURE - MOBILE (the base).
   EntityCategorySet structureMinusMobile{};
   EntityCategory::Sub(&structureMinusMobile, structureCategory, mobileCategory);
 
@@ -1884,14 +1686,8 @@ namespace
   /**
    * Drives this file's Lua binder definitions.
    *
-   * Each `func_*_LuaFuncDef` builds a function-local `CScrLuaBinder` and
-   * links it into its init-form set. In the shipped binary they are reached
-   * through compiler-generated dynamic initializers that the CRT's static-init
-   * array runs before `main`; nothing here reproduces that array, so a
-   * definition no source line names is never run - the binder is never
-   * constructed, the form never joins its set, and the Lua global or method it
-   * publishes is simply absent, with no diagnostic beyond FAF's own "access to
-   * nonexistent global variable".
+   * Each `func_*_LuaFuncDef` builds a function-local `CScrLuaBinder` and links
+   * it into its init-form set.
    *
    * This object is that call, and the source-level invocation that keeps these
    * definitions off the linker's dead-strip list.
@@ -1972,9 +1768,6 @@ namespace
 } // namespace
 namespace moho
 {
-  /**
-   * Address: 0x00579D00 (FUN_00579D00)
-   */
   void CAiBrain::MemberConstruct(
     gpg::ReadArchive&,
     const int,
@@ -1985,44 +1778,22 @@ namespace moho
     result.SetUnowned(gpg::MakeRRef(new CAiBrain()), 0u);
   }
 
-  /**
-   * `gpg::SerConstructHelper<CAiBrain>`, vtable 0x00E19A48.
-   *
-   * Address: 0x00BCB3F0 (FUN_00BCB3F0 -- constructs the global and registers its destructor.)
-   * Address: 0x00BF62C0 (FUN_00BF62C0 -- the global's destructor.)
-   * Address: 0x0057E3E0 (FUN_0057E3E0 -- `Init`.)
-   * Address: 0x00579CF0 (FUN_00579CF0 -- `Construct`, a forward to `MemberConstruct`.)
-   * Address: 0x00581890 (FUN_00581890 -- `Delete`.)
-   */
   struct CAiBrainConstruct : gpg::SerConstructHelper<CAiBrain>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010AD510 -- process-global `CAiBrainConstruct` singleton.
   moho::CAiBrainConstruct gCAiBrainConstruct;
 } // namespace
 
 namespace moho
 {
-  /**
-   * `gpg::SerSaveLoadHelper<CAiBrain>`, vtable 0x00E19A58.
-   *
-   * Address: 0x00BCB430 (FUN_00BCB430 -- constructs the global and registers its destructor.)
-   * Address: 0x00BF62F0 (FUN_00BF62F0 -- the global's destructor.)
-   * Address: 0x00579DE0 (FUN_00579DE0 -- an unreferenced copy of the global's destructor.)
-   * Address: 0x00579E10 (FUN_00579E10 -- an unreferenced copy of the global's destructor.)
-   * Address: 0x0057E460 (FUN_0057E460 -- `Init`.)
-   * Address: 0x00579D90 (FUN_00579D90 -- `Deserialize`, a forward to `MemberDeserialize`.)
-   * Address: 0x00579DA0 (FUN_00579DA0 -- `Serialize`, a forward to `MemberSerialize`.)
-   */
   struct CAiBrainSerializer : gpg::SerSaveLoadHelper<CAiBrain>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010AD79C -- process-global `CAiBrainSerializer` singleton.
   moho::CAiBrainSerializer gCAiBrainSerializer;
 } // namespace

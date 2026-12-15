@@ -11,82 +11,48 @@
 
 namespace gpg::gal
 {
-  /**
-   * VFTABLE: 0x00D436F8
-   * COL:     0x00E510FC
-   */
   class PipelineStateD3D10 : public PipelineState
   {
   public:
     /**
-     * Address: 0x00902CA0 (FUN_00902CA0)
-     *
-     * ID3D10Device *
-     *
-     * What it does:
      * Initializes one pipeline-state bundle from a native D3D10 device and
-     * builds both recovered startup state packs.
+     * builds both startup state packs.
      */
     explicit PipelineStateD3D10(ID3D10Device* device);
 
     /**
-     * Address: 0x009024F0 (FUN_009024F0)
-     *
-     * What it does:
      * Creates the primary rasterizer/depth-stencil/blend/sampler state pack.
      */
     void CreateState1();
 
     /**
-     * Address: 0x00902940 (FUN_00902940)
-     *
-     * What it does:
      * Creates the secondary rasterizer/depth-stencil/blend state pack.
      */
     void CreateState2();
 
     /**
-     * Address: 0x00902250 (FUN_00902250)
-     *
-     * What it does:
-     * Applies the primary recovered pipeline-state pack onto the native
-     * D3D10 device.
+     * Applies the primary pipeline-state pack onto the native D3D10 device.
      */
     void SetDeviceState();
 
     /**
-     * Address: 0x009022E0 (FUN_009022E0)
-     *
-     * What it does:
-     * Unbinds all 128 pixel-shader resource slots, one
-     * `PSSetShaderResources` call per slot. `DeviceD3D10::ClearTextures`
-     * tail-calls it (0x008F95F6).
+     * Unbinds all 128 pixel-shader resource slots, one `PSSetShaderResources`
+     * call per slot. `DeviceD3D10::ClearTextures` tail-calls it.
      */
     void ClearTextures();
 
     /**
-     * Address: 0x00902320 (FUN_00902320)
-     *
-     * What it does:
-     * Binds the secondary state pack: rasterizer, depth-stencil (stencil
-     * ref 0) and blend (no blend factor, full sample mask).
-     * `DeviceD3D10::BeginTechnique` tail-calls it (0x008F9816).
+     * Binds the secondary state pack: rasterizer, depth-stencil (stencil ref 0) and blend (no blend factor, full sample
+     * mask). `DeviceD3D10::BeginTechnique` tail-calls it.
      */
     void BeginTechnique();
 
     /**
-     * Address: 0x00902360 (FUN_00902360)
-     *
-     * What it does:
-     * Nothing. `DeviceD3D10::EndTechnique` tail-calls it (0x008F9826).
+     * Nothing. `DeviceD3D10::EndTechnique` tail-calls it.
      */
     void EndTechnique();
 
     /**
-     * Address: 0x009023F0 (FUN_009023F0)
-     * Address: 0x009024D0 (FUN_009024D0, slot 0: the scalar deleting destructor)
-     *
-     * What it does:
      * Releases the device and both state packs.
      */
     ~PipelineStateD3D10() override;

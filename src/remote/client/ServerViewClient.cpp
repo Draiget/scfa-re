@@ -17,7 +17,7 @@
 #include "remote/net/GameLinks.h"
 #include "remote/wire/BitStream.h"
 
-// Engine addition, server mode: see ServerViewClient.h.
+// Added in our engine implementation, server mode: see ServerViewClient.h.
 
 namespace scfa::remote::client
 {

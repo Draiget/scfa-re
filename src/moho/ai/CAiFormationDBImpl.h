@@ -17,55 +17,29 @@ namespace moho
 {
   class Sim;
 
-  /**
-   * VFTABLE: 0x00E1B52C
-   * COL:  0x00E70A38
-   */
   class CAiFormationDBImpl : public IAiFormationDB
   {
   public:
     /**
-     * Address: 0x0059BFA0 (FUN_0059BFA0)
-     *
-     * What it does:
      * Initializes formation-DB runtime lanes, binds the concrete vtable, and
      * seeds inline storage for the formation-instance fastvector.
      */
     CAiFormationDBImpl() noexcept;
 
     /**
-     * Address: 0x0059BFE0 (FUN_0059BFE0, non-deleting dtor body)
-     * Address: 0x0059C340 (FUN_0059C340)
-     *
-     * What it does:
      * Tears down formation-instance vector storage, then (for deleting lane)
      * releases the concrete formation DB instance.
      */
     ~CAiFormationDBImpl() override;
 
-    /**
-     * Address: 0x0059C0C0 (FUN_0059C0C0)
-     */
     const char* GetScriptName(int scriptIndex, const EntitySetTemplate<Unit>* unitSet) override;
 
-    /**
-     * Address: 0x0059C0F0 (FUN_0059C0F0)
-     */
     int GetScriptIndex(gpg::StrArg scriptName, const EntitySetTemplate<Unit>* unitSet) override;
 
-    /**
-     * Address: 0x0059C060 (FUN_0059C060)
-     */
     void RemoveFormation(CAiFormationInstance* formation) override;
 
-    /**
-     * Address: 0x0059C030 (FUN_0059C030)
-     */
     void Update() override;
 
-    /**
-     * Address: 0x0059C120 (FUN_0059C120)
-     */
     CAiFormationInstance* NewFormation(
       const EntitySetTemplate<Unit>* unitSet,
       const char* scriptName,
@@ -78,17 +52,11 @@ namespace moho
     ) override;
 
     /**
-     * Address: 0x0059EA20 (FUN_0059EA20, Moho::CAiFormationDBImpl::MemberDeserialize)
-     *
-     * What it does:
      * Reads serialized formation-DB members from archive lanes.
      */
     void MemberDeserialize(gpg::ReadArchive* archive);
 
     /**
-     * Address: 0x0059EA90 (FUN_0059EA90, Moho::CAiFormationDBImpl::MemberSerialize)
-     *
-     * What it does:
      * Writes serialized formation-DB members to archive lanes.
      */
     void MemberSerialize(gpg::WriteArchive* archive) const;

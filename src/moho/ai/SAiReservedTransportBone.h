@@ -21,13 +21,6 @@ namespace moho
 
   /**
    * Transport attach-slot reservation payload.
-   *
-   * Evidence:
-   * - Type-info init writes size 0x20 (FUN_005E3FC0).
-   * - RVectorType helper uses 0x20 element stride (FUN_005E9140/FUN_005E9170).
-   * - Reserve/unreserve helper chain:
-   *   - FUN_005E3ED0 initializes dwords +0x00/+0x04 and weak-link at +0x08.
-   *   - FUN_005EE360 unlinks weak-link at +0x08 and clears vector<int> at +0x14.
    */
   struct SAiReservedTransportBone
   {
@@ -36,57 +29,26 @@ namespace moho
     SAiReservedTransportBone() = default;
 
     /**
-     * Address: 0x005EAC50 (FUN_005EAC50,
-     * Moho::SAiReservedTransportBone::SAiReservedTransportBone(const SAiReservedTransportBone&))
-     *
-     * What it does:
-     * The copy constructor: copies both bone indices, links `reservedUnit`
-     * into the owner chain `other.reservedUnit` sits in, and copy-constructs
-     * `reservedBones`. It is the element constructor that
-     * `fa::vector<SAiReservedTransportBone>`'s `_Uninit_copy`
-     * (0x005EFF70, cited on `uninit_copy_n` in Vector.h) and its
-     * `resize`/`_Insert_n` paths (0x005EA590, cited on `resize`) run per
-     * element; an earlier `Vector.cpp` transcription had folded it into a
-     * default-construct-then-assign helper (`CopyAssignReservedTransportBoneLane`).
+     * The copy constructor: copies both bone indices, links `reservedUnit` into the owner chain `other.reservedUnit`
+     * sits in, and copy-constructs `reservedBones`.
      */
     SAiReservedTransportBone(const SAiReservedTransportBone& other);
 
     /**
-     * Address: 0x005EB860 (FUN_005EB860, Moho::SAiReservedTransportBone::MemberDeserialize)
-     *
-     * What it does:
      * Loads transport/attach indices, reserved unit weak link, and reserved
      * attach-bone list from one archive payload.
      */
     void MemberDeserialize(gpg::ReadArchive* archive);
 
     /**
-     * Address: 0x005EB8F0 (FUN_005EB8F0, Moho::SAiReservedTransportBone::MemberSerialize)
-     *
-     * What it does:
      * Saves transport/attach indices, reserved unit weak link, and reserved
      * attach-bone list into one archive payload.
      */
     void MemberSerialize(gpg::WriteArchive* archive) const;
 
     /**
-     * Address: 0x005EE740 (FUN_005EE740, Moho::SAiReservedTransportBone::operator=)
-     *
-     * IDA signature:
-     * SAiReservedTransportBone *__usercall
-     *     SAiReservedTransportBone::operator=@<eax>(
-     *         const SAiReservedTransportBone *other@<edx>, SAiReservedTransportBone *this@<esi>);
-     *
-     * What it does:
-     * Copies the transport/attach bone indices directly, relinks the
-     * `reservedUnit` weak-pointer node onto the source's owner-chain slot
-     * (unlinking it from its previous owner chain first when the slot
-     * differs), and assigns the nested `reservedBones` vector via its own
-     * `operator=` (tail call into `fa::vector<int>::operator=`,
-     * 0x005ED190). Used by the erase-and-shift loop
-     * (`EraseReservedTransportBoneAndAdvance`) and by the vector's own
-     * `operator=` whenever `vector<SAiReservedTransportBone>` needs to assign
-     * one already-constructed element from another.
+     * Copies the transport/attach bone indices directly, relinks the `reservedUnit` weak-pointer node onto the source's
+     * owner-chain slot (unlinking it from its previous owner chain first when the slot differs).
      */
     SAiReservedTransportBone& operator=(const SAiReservedTransportBone& other);
 
@@ -115,13 +77,9 @@ namespace moho
   );
 
   /**
-   * Address: 0x005E8230 (FUN_005E8230, Moho::SAiReservedTransportBone::~SAiReservedTransportBone)
-   *
-   * The implicit destructor: `reservedBones`' `_Tidy` frees the block and
-   * nulls its lanes, then `~WeakPtr<Unit>` walks the owner chain to this node
-   * and unlinks it. Eleven callers -- every erase, tidy and range destroy of
-   * the vector that holds one. The two jump-only alias lanes at 0x005EE820
-   * and 0x005EF8B0 are dead: zero data_refs and zero call_edges for both, and
-   * no source-level caller anywhere in `src/ **`.
+   * The implicit destructor: `reservedBones`' `_Tidy` frees the block and nulls
+   * its lanes, then `~WeakPtr<Unit>` walks the owner chain to this node and
+   * unlinks it. Eleven callers -- every erase, tidy and range destroy of the
+   * vector that holds one.
    */
 } // namespace moho

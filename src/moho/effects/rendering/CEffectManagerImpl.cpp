@@ -84,9 +84,9 @@ namespace moho
   {
     /**
      * `Render_ActiveEmitters` as `CEffectManagerImpl::Tick` binds it
-     * (`sEngineStat_Render_ActiveEmitters`, 0x010C743C). Tick zeroes it and
-     * every emitter that runs adds one, so it counts the emitters ticked in
-     * the latest effect-manager tick.
+     * (`sEngineStat_Render_ActiveEmitters`). Tick zeroes it and every emitter
+     * that runs adds one, so it counts the emitters ticked in the latest
+     * effect-manager tick.
      */
     StatItem* sEngineStatRenderActiveEmitters = nullptr;
 
@@ -105,7 +105,8 @@ namespace moho
     std::vector<IEffect*> sEffectTickSnapshot;
     std::vector<std::unique_ptr<SEffectTickChunk>> sEffectTickChunks;
 
-    // Engine addition (sim_WalkMemo): the order the effects were walked in last time.
+    // Added in our engine implementation (sim_WalkMemo): the order the effects were
+    // walked in last time.
     CWalkMemo sEffectMemo;
 
     /// Asks for the lines an emitter's tick reads (a beam's are among them) of the effect 8 places ahead.
@@ -214,27 +215,8 @@ namespace moho
     }
 
     /**
-     * Address: 0x00659390 (FUN_00659390)
-     *
-     * What it does:
-     * Fetches one entity bone world transform (local pose bone composed with
-     * the entity's current transform) into the effect's world matrix and
-     * advances interpolation once.
-     *
-     * Binary fidelity note: this lane writes ONLY `mMatrix` - the
-     * quaternion-to-matrix helper (0x004EE980) builds the rotation from the
-     * composed transform and stores its translation lane into `effect+0x150` -
-     * and then tail-jumps `Interpolate` (vtable +0x50). There is no
-     * `SetNParam(0, pos, 3)` here: that is the *entity* variant's shape
-     * (0x00659300), which writes the position into param slot 0 and leaves the
-     * matrix identity. `CEfxEmitter::Interpolate` computes
-     * `mPos = mMatrix * params[0..2]`, and the blueprint ctor leaves slots 0..2
-     * as the emitter's local (zero) offset, so the bone-position ring lands at
-     * the bone's own world position. Writing the world position into the slot
-     * *as well* made Interpolate transform the bone position by the bone
-     * matrix - doubling the map coordinates and putting every
-     * `CreateEmitterAtBone` emitter (mass-storage blinking lights most
-     * visibly) high in the air, far from its unit.
+     * Fetches one entity bone world transform (local pose bone composed with the entity's current transform) into the
+     * effect's world matrix and advances interpolation once.
      */
     void ApplyBoneTransformToEffect(
       CEffectImpl& effect,
@@ -248,12 +230,8 @@ namespace moho
     }
 
     /**
-     * Address: 0x00659300 (FUN_00659300)
-     *
-     * What it does:
-     * Copies one entity transform payload into stack lanes, writes the world
-     * position lane into effect param slot `0` (`SetNParam(...,3)`), then
-     * advances one interpolation step.
+     * Copies one entity transform payload into stack lanes, writes the world position lane into effect param slot `0`
+     * (`SetNParam(...,3)`), then advances one interpolation step.
      */
     void ApplyEntityWorldPositionToEffect(
       CEffectImpl& effect,
@@ -280,9 +258,6 @@ namespace moho
   } // namespace
 
   /**
-   * Address: 0x0066B3E0 (FUN_0066B3E0, Moho::CEffectManagerImpl::CEffectManagerImpl)
-   *
-   * What it does:
    * Initializes one effect-manager implementation object by binding the
    * owning `Sim` lane and self-linking both intrusive effect lists.
    */
@@ -294,10 +269,6 @@ namespace moho
     , mDestroyedEffects()
   {}
 
-  /**
-   * Address: 0x0066B400 (FUN_0066B400, Moho::CEffectManagerImpl::dtr thunk)
-   * Address: 0x0066B450 (FUN_0066B450, Moho::CEffectManagerImpl::~CEffectManagerImpl body)
-   */
   CEffectManagerImpl::~CEffectManagerImpl()
   {
     CEffectSteps::Drop(this);
@@ -311,17 +282,11 @@ namespace moho
     PurgeDestroyedEffects();
   }
 
-  /**
-   * Address: 0x0066B220 (FUN_0066B220, Moho::CEffectManagerImpl::GetSim)
-   */
   Sim* CEffectManagerImpl::GetSim() const
   {
     return mSim;
   }
 
-  /**
-   * Address: 0x0065E220 (FUN_0065E220, Moho::CEffectManagerImpl::CreateEmitter)
-   */
   IEffect* CEffectManagerImpl::CreateEmitter(
     const moho::math::Vector3<float> position,
     const char* const blueprintName,
@@ -362,9 +327,6 @@ namespace moho
     return effect;
   }
 
-  /**
-   * Address: 0x0065E390 (FUN_0065E390, Moho::CEffectManagerImpl::CreateAttachedEmitter)
-   */
   IEffect* CEffectManagerImpl::CreateAttachedEmitter(
     Entity* const entity,
     const int boneIndex,
@@ -407,9 +369,6 @@ namespace moho
     return effect;
   }
 
-  /**
-   * Address: 0x0065E520 (FUN_0065E520, Moho::CEffectManagerImpl::CreateEmitterAtBone)
-   */
   IEffect* CEffectManagerImpl::CreateEmitterAtBone(
     Entity* const entity,
     const int boneIndex,
@@ -452,9 +411,6 @@ namespace moho
     return effect;
   }
 
-  /**
-   * Address: 0x0065E6B0 (FUN_0065E6B0, Moho::CEffectManagerImpl::CreateEmitterAtEntity)
-   */
   IEffect* CEffectManagerImpl::CreateEmitterAtEntity(
     Entity* const entity,
     const char* const blueprintName,
@@ -492,9 +448,6 @@ namespace moho
     return effect;
   }
 
-  /**
-   * Address: 0x0065E840 (FUN_0065E840, Moho::CEffectManagerImpl::CreateEmitterOnEntity)
-   */
   IEffect* CEffectManagerImpl::CreateEmitterOnEntity(
     Entity* const entity,
     const char* const blueprintName,
@@ -532,9 +485,6 @@ namespace moho
     return effect;
   }
 
-  /**
-   * Address: 0x006720F0 (FUN_006720F0, Moho::CEffectManagerImpl::CreateTrail)
-   */
   IEffect* CEffectManagerImpl::CreateTrail(
     Entity* const entity,
     const int boneIndex,
@@ -549,8 +499,6 @@ namespace moho
       return nullptr;
     }
 
-    // The binary seeds the trail emitter from a zeroed initial emit position and
-    // relies on the blueprint ctor to publish lifetime/length/textures + scale.
     const float initialPosition[3] = {0.0f, 0.0f, 0.0f};
     CEfxTrailEmitter* const effect = new (std::nothrow) CEfxTrailEmitter(this, initialPosition, blueprint, armyIndex);
     if (effect == nullptr) {
@@ -577,9 +525,6 @@ namespace moho
     return effect;
   }
 
-  /**
-   * Address: 0x0066B230 (FUN_0066B230, Moho::CEffectManagerImpl::DestroyEffect)
-   */
   void CEffectManagerImpl::DestroyEffect(
     IEffect* const effect
   )
@@ -667,11 +612,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x0066B4F0 (FUN_0066B4F0, Moho::CEffectManagerImpl::Tick)
-   *
-   * What it does:
-   * Zeroes `Render_ActiveEmitters` (the CAS loop at 0x0066B528, `SetInt`
-   * inlined), then ticks every active effect.
+   * Zeroes `Render_ActiveEmitters` (`SetInt` inlined), then ticks every active
+   * effect.
    */
   void CEffectManagerImpl::Tick()
   {
@@ -702,8 +644,7 @@ namespace moho
     }
     sEffectMemo.Begin();
 
-    // The successor is read before each OnTick, as the binary does: an effect
-    // that destroys itself relinks into mDestroyedEffects mid-walk.
+    // The successor is read before each OnTick.
     for (IEffect* const effect : mActiveEffects.owners_safe()) {
       LoadEffectsAhead(effect);
       effect->OnTick();
@@ -916,9 +857,6 @@ namespace moho
     return tEffectTickChunk != nullptr;
   }
 
-  /**
-   * Address: 0x0066B570 (FUN_0066B570, Moho::CEffectManagerImpl::PurgeDestroyedEffects)
-   */
   void CEffectManagerImpl::PurgeDestroyedEffects()
   {
     while (!mDestroyedEffects.empty()) {
@@ -927,12 +865,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x0066B5A0 (FUN_0066B5A0, Moho::CEffectManagerImpl::CreateLightParticle)
-   *
-   * What it does:
-   * Builds the particle texture paths, retains two counted particle-texture
-   * lanes, and appends one `TLight` payload into the sim particle buffer when
-   * the ramp texture lane is present.
+   * Builds the particle texture paths, retains two counted particle-texture lanes, and appends one `TLight` payload
+   * into the sim particle buffer when the ramp texture lane is present.
    */
   void CEffectManagerImpl::CreateLightParticle(
     moho::math::Vector3<float> position,
@@ -984,7 +918,8 @@ namespace moho
     CParticleTexture* const rampTexture = new (std::nothrow) CParticleTexture(rampPath.c_str());
     (void)AssignCountedParticleTexturePtr(&particle.mRampTexture, rampTexture);
 
-    // Engine change (plan WP9.3): the sim's buffer, or a hosted manager's host's (EffectHost.h).
+    // Changed in our engine implementation (plan WP9.3): the sim's buffer, or a hosted manager's
+    // host's (EffectHost.h).
     const CEffectWorld world(*this);
     if (!world) {
       return;
@@ -998,9 +933,6 @@ namespace moho
     submitBuffer->mParticles.push_back(particle);
   }
 
-  /**
-   * Address: 0x006560E0 (FUN_006560E0, Moho::CEffectManagerImpl::CreateBeam)
-   */
   IEffect* CEffectManagerImpl::CreateBeam(
     const RBeamBlueprint* const beamBlueprint,
     const int armyIndex
@@ -1026,9 +958,6 @@ namespace moho
     return effect;
   }
 
-  /**
-   * Address: 0x00656020 (FUN_00656020, Moho::CEffectManagerImpl::CreateBeam)
-   */
   IEffect* CEffectManagerImpl::CreateBeam(
     const SCreateBeamParams& params
   )
@@ -1055,9 +984,6 @@ namespace moho
     return effect;
   }
 
-  /**
-   * Address: 0x006561C0 (FUN_006561C0, Moho::CEffectManagerImpl::CreateBeamEntityToEntity)
-   */
   IEffect* CEffectManagerImpl::CreateBeamEntityToEntity(
     Entity* const sourceEntity,
     const int sourceBoneIndex,
@@ -1103,9 +1029,6 @@ namespace moho
     return effect;
   }
 
-  /**
-   * Address: 0x00656340 (FUN_00656340, Moho::CEffectManagerImpl::AttachBeamEntityToEntity)
-   */
   IEffect* CEffectManagerImpl::AttachBeamEntityToEntity(
     Entity* const sourceEntity,
     const int sourceBoneIndex,
@@ -1160,9 +1083,6 @@ namespace moho
     result.SetUnowned(gpg::MakeRRef(new CEffectManagerImpl(sim)), 0u);
   }
 
-  /**
-   * Address: 0x0066BA60 (FUN_0066BA60)
-   */
   void CEffectManagerImpl::MemberSaveConstructArgs(
     gpg::WriteArchive& archive,
     const int,
@@ -1174,35 +1094,16 @@ namespace moho
     result.SetUnowned(0u);
   }
 
-  /**
-   * `gpg::SerConstructHelper<CEffectManagerImpl>`, vtable 0x00E25E70.
-   *
-   * Address: 0x00BD45C0 (FUN_00BD45C0 -- constructs the global and registers its destructor.)
-   * Address: 0x00BFC030 (FUN_00BFC030 -- the global's destructor.)
-   * Address: 0x0066C0E0 (FUN_0066C0E0 -- `Init`.)
-   * Address: 0x0066BB40 (FUN_0066BB40 -- `Construct`, `MemberConstruct` inlined.)
-   * Address: 0x0066C280 (FUN_0066C280 -- `Delete`.)
-   */
   struct CEffectManagerImplConstruct : gpg::SerConstructHelper<CEffectManagerImpl>
   {};
 
-  /**
-   * `gpg::SerSaveConstructHelper<CEffectManagerImpl>`, vtable 0x00E25E60.
-   *
-   * Address: 0x00BD4590 (FUN_00BD4590 -- constructs the global and registers its destructor.)
-   * Address: 0x00BFC000 (FUN_00BFC000 -- the global's destructor.)
-   * Address: 0x0066C060 (FUN_0066C060 -- `Init`.)
-   * Address: 0x0066B9E0 (FUN_0066B9E0 -- `SaveConstructArgs`, a forward to `MemberSaveConstructArgs`.)
-   */
   struct CEffectManagerImplSaveConstruct : gpg::SerSaveConstructHelper<CEffectManagerImpl>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010B3CB4 -- process-global `CEffectManagerImplConstruct` singleton.
   moho::CEffectManagerImplConstruct gCEffectManagerImplConstruct;
 
-  // Address: 0x010B3CA4 -- process-global `CEffectManagerImplSaveConstruct` singleton.
   moho::CEffectManagerImplSaveConstruct gCEffectManagerImplSaveConstruct;
 } // namespace

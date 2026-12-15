@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// FAF addition, not in the shipped binary.
+// Added in our engine implementation.
 //
 // Building blocks of the Direct3D 12 gal backend: the run-time link to
 // d3d12.dll (so the executable still starts where there is none), the upload
@@ -148,10 +148,11 @@ namespace gpg::gal::d3d12
   };
 
   /**
-   * Engine addition (gal::gPlacedResources): resources placed in 64 MB default heaps of one
-   * kind (textures that are not render targets, or buffers). A heap range is free again when
-   * its resource is destroyed, which the device delays until the GPU is done with it, so the
-   * memory is never reused while a submission still reads it. Thread-safe.
+   * Added in our engine implementation (gal::gPlacedResources): resources placed in 64 MB
+   * default heaps of one kind (textures that are not render targets, or buffers). A heap
+   * range is free again when its resource is destroyed, which the device delays until the
+   * GPU is done with it, so the memory is never reused while a submission still reads it.
+   * Thread-safe.
    */
   class PlacedHeapAllocator
   {

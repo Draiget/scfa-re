@@ -78,7 +78,7 @@ namespace
 #pragma pack(pop)
 
   /**
-   * Engine addition: reads the whole central directory and checks that `entryCount` records fit it
+   * Added in our engine implementation: reads the whole central directory and checks that `entryCount` records fit it
    * exactly as the entry-by-entry parse would walk them. On false the stream is back at its start.
    */
   bool ReadWholeZipDirectory(
@@ -139,9 +139,6 @@ namespace
 
   [[nodiscard]] [[nodiscard]] [[nodiscard]] [[nodiscard]] [[nodiscard]]
   /**
-   * Address: 0x0046D960 (FUN_0046D960, std::map_string_uint::find)
-   *
-   * What it does:
    * Finds one canonical zip-entry name in the name-index map and returns the
    * map head sentinel when no exact match exists.
    */
@@ -193,8 +190,6 @@ namespace
   )
   {
     try {
-      // 0x0B as retail, plus FILE_SHARE_DELETE (engine addition): a mounted archive can be renamed aside and replaced
-      // while it is open, and MountZipFile mounts the new file in its place (the launcher's live game-file update).
       return std::make_unique<gpg::FileStream>(
         zipPath.c_str(), gpg::Stream::ModeReceive, 0x0Bu | gpg::FileStream::kShareDeleteAttribute, 0x1000
       );
@@ -204,11 +199,6 @@ namespace
   }
 
   /**
-   * Address: 0x0046C960 (FUN_0046C960, func_ReadZipDirectory)
-   *
-   * gpg::Stream &,Moho::CZipFileEntry &
-   *
-   * What it does:
    * Resolves and seeks one local-entry data payload offset for a central-directory
    * entry, caching the payload offset for later reads.
    */
@@ -257,8 +247,8 @@ namespace
     return true;
   }
 
-  // Engine addition: the lock ReadEntry holds for one entry, one of a fixed set chosen by the
-  // entry's address (the archive object keeps the binary's layout, with no room for one per entry).
+  // Added in our engine implementation: the lock ReadEntry holds for one entry, one of a
+  // fixed set chosen by the entry's address (with no room for one per entry).
   [[nodiscard]] std::mutex& EntryLock(
     const void* const entry
   )
@@ -271,11 +261,6 @@ namespace
 namespace moho
 {
   /**
-   * Address: 0x0046BEF0 (FUN_0046BEF0, Moho::CZipFile::CZipFile)
-   *
-   * gpg::StrArg
-   *
-   * What it does:
    * Opens one zip archive path, parses central-directory metadata, and builds
    * entry-index lookup state used by the runtime read APIs.
    */
@@ -339,9 +324,9 @@ namespace moho
       static_cast<std::int64_t>(endOfCentralDirectory.mCentralDirectoryOffset)
     );
 
-    // Engine addition: the directory in one read. Seeking past an entry's extra field drops the
-    // stream's buffer, which made two system calls per entry. Anything that doesn't walk cleanly
-    // goes the original way, entry by entry (also with /nozipbulk).
+    // Added in our engine implementation: the directory in one read. Seeking past an entry's
+    // extra field drops the stream's buffer, which made two system calls per entry. Anything
+    // that doesn't walk cleanly goes the original way, entry by entry (also with /nozipbulk).
     std::vector<char> directoryBytes;
     const bool directoryRead = ReadWholeZipDirectory(
       *zipStream,
@@ -427,9 +412,7 @@ namespace moho
 
 #if !SCFA_RETAIL_LAYOUT
   /**
-   * What it does:
-   * Sorts the entries' indices by name. As with the binary's map, the first entry of a name wins and
-   * the others are logged.
+   * Sorts the entries' indices by name.
    */
   void CZipFile::BuildEntryIndex(
     const char* const archivePath
@@ -457,9 +440,6 @@ namespace moho
 #endif
 
   /**
-   * Address: 0x0046C6E0 (FUN_0046C6E0, Moho::CZipFile::~CZipFile)
-   *
-   * What it does:
    * Releases map/vector-owned zip metadata and resets the owned path string.
    */
   CZipFile::~CZipFile()
@@ -498,9 +478,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0046D2F0 (FUN_0046D2F0, Moho::CZipFile::FindFile)
-   *
-   * What it does:
    * Resolves one canonical zip entry name to entry index, or returns `0xFFFFFFFF`.
    */
   std::uint32_t CZipFile::FindFile(
@@ -528,9 +505,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0046D380 (FUN_0046D380, Moho::CZipFile::OpenFile)
-   *
-   * What it does:
    * Opens one zip entry by canonical path as a memory-backed read stream.
    */
   fa::auto_ptr<gpg::Stream> CZipFile::OpenFile(
@@ -546,9 +520,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0046D420 (FUN_0046D420, Moho::CZipFile::ReadFile)
-   *
-   * What it does:
    * Reads one zip entry by canonical path into immutable shared-memory bytes.
    */
   gpg::MemBuffer<const char> CZipFile::ReadFile(
@@ -564,9 +535,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0046D460 (FUN_0046D460, Moho::CZipFile::CopyFile)
-   *
-   * What it does:
    * Reads one zip entry by canonical path and returns a mutable byte copy.
    */
   gpg::MemBuffer<char> CZipFile::CopyFile(
@@ -582,9 +550,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0046C770 (FUN_0046C770, Moho::CZipFile::GetEntryName)
-   *
-   * What it does:
    * Returns the canonical zip-entry name for one validated entry index.
    */
   const fa::string& CZipFile::GetEntryName(
@@ -595,9 +560,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0046C810 (FUN_0046C810, Moho::CZipFile::GetEntrySize)
-   *
-   * What it does:
    * Returns uncompressed byte size for one validated zip entry.
    */
   std::uint32_t CZipFile::GetEntrySize(
@@ -608,9 +570,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0046C8B0 (FUN_0046C8B0, Moho::CZipFile::GetEntryLastModTime)
-   *
-   * What it does:
    * Converts the entry DOS date/time pair into Win32 FILETIME.
    */
   FILETIME CZipFile::GetEntryLastModTime(
@@ -624,9 +583,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0046CA80 (FUN_0046CA80, Moho::CZipFile::OpenEntry)
-   *
-   * What it does:
    * Opens one zip entry by index as a memory-backed read stream.
    */
   fa::auto_ptr<gpg::Stream> CZipFile::OpenEntry(
@@ -645,9 +601,6 @@ namespace moho
 
   namespace
   {
-    // Engine addition: the binary keeps every file it decompressed for the whole session, so a texture's
-    // bytes stay after its upload and a mesh file's after its geometry is built. On x64 a second read
-    // decompresses again; x86 keeps the original behaviour.
 #if SCFA_ARCH_X86
     bool gKeepEntryData = true;
 #else
@@ -724,9 +677,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0046CB80 (FUN_0046CB80, Moho::CZipFile::ReadEntry)
-   *
-   * What it does:
    * Reads one zip entry by index, inflating method-8 entries when needed, and
    * caches immutable bytes for later reads.
    */
@@ -741,9 +691,8 @@ namespace moho
     }
 
     CZipFileEntry& entry = *cachedEntry.mEntry.get();
-    // Engine addition: an entry is read and cached by one thread at a time; a second reader waits
-    // and takes the cached bytes. The binary filled the cache unguarded, which two threads reading
-    // one entry (the session loader and the main thread) would race on.
+    // Added in our engine implementation: an entry is read and cached by one thread at a time; a
+    // second reader waits and takes the cached bytes.
     const std::lock_guard<std::mutex> entryGuard(EntryLock(&cachedEntry));
     if (cachedEntry.mData) {
       return MakeConstMemBuffer(cachedEntry.mData, static_cast<std::size_t>(entry.mUncompressedSize));
@@ -841,9 +790,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0046D250 (FUN_0046D250, Moho::CZipFile::CopyEntry)
-   *
-   * What it does:
    * Reads one zip entry by index and returns a mutable byte copy.
    */
   gpg::MemBuffer<char> CZipFile::CopyEntry(

@@ -5,17 +5,8 @@
 namespace moho::math
 {
   /**
-   * Address: 0x004FE130 (FUN_004FE130)
-   *
-   * IDA signature:
-   * Wm3::Segment3f *__usercall Segment3::Segment3@<eax>(
-   *     Wm3::Vector3f *end@<eax>, Wm3::Vector3f *start@<ecx>, Wm3::Segment3f *this@<esi>);
-   *
-   * What it does:
-   * Halves `end - start` (0.5 at 0x00E4F724), takes its length as the extent
-   * (sqrtf, 0x00452FC0, over y*y + z*z + x*x in that order), and normalizes
-   * the half vector only when the extent is positive. The origin is
-   * `start + half`, not `(start + end) / 2`.
+   * Halves `end - start`, takes its length as the extent (sqrtf, over y*y + z*z + x*x in that order), and normalizes
+   * the half vector only when the extent is positive. The origin is `start + half`, not `(start + end) / 2`.
    */
   Segment3f MakeSegment3fFromEndpoints(
     const Vector3f& start,

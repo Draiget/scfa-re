@@ -12,14 +12,7 @@
 namespace
 {
   /**
-   * Address: 0x00553050 / 0x005536A0 / 0x00553720 family (shared
-   * `Moho::SOCellPos::sType` cache)
-   *
-   * What it does:
-   * Reads/populates `moho::SOCellPos::sType` directly, matching the binary's
-   * shared static-cache slot exactly (`moho::SOCellPos` is a real recovered
-   * struct, unlike `Moho::EntId`, so no name-keyed workaround is needed
-   * here). Mirrors the already-established idiom in
+   * Reads/populates `moho::SOCellPos::sType` directly. Mirrors the already-established idiom in
    * `CUnitMeleeAttackTargetTask.cpp`'s own file-local `CachedSOCellPosType()`.
    */
   [[nodiscard]] gpg::RType* CachedSOCellPosType()
@@ -33,14 +26,8 @@ namespace
   }
 
   /**
-   * Address: 0x005536A0 (FUN_005536A0, gpg::RFastVectorType_SOCellPos::SerLoad)
-   *
-   * What it does:
-   * Reads count for one reflected `fastvector<Moho::SOCellPos>`, resizes with
-   * invalid-cell sentinel fill (`x = z = -32768`), then deserializes each
-   * lane through `ReadArchive::Read`. The resize call (`sub_5532F0`) is the
-   * same compiled body `SetCount` and `Moho::CDecoder::DecodeCells` dispatch
-   * through.
+   * Reads count for one reflected `fastvector<moho::SOCellPos>`, resizes with invalid-cell sentinel fill
+   * (`x = z = -32768`), then deserializes each lane through `ReadArchive::Read`.
    */
   void LoadFastVectorSOCellPos(
     gpg::ReadArchive* archive,
@@ -71,11 +58,8 @@ namespace
   }
 
   /**
-   * Address: 0x00553720 (FUN_00553720, gpg::RFastVectorType_SOCellPos::SerSave)
-   *
-   * What it does:
-   * Writes one reflected `fastvector<Moho::SOCellPos>` payload as archive
-   * count plus per-lane reflected `SOCellPos` serialization.
+   * Writes one reflected `fastvector<moho::SOCellPos>` payload as archive count
+   * plus per-lane reflected `SOCellPos` serialization.
    */
   void SaveFastVectorSOCellPos(
     gpg::WriteArchive* archive,
@@ -102,9 +86,6 @@ namespace
     }
   }
 
-  /**
-   * Address: 0x00BF4B10 (FUN_00BF4B10, atexit destructor of the RFastVectorType<Moho::SOCellPos> object)
-   */
   [[nodiscard]] gpg::RFastVectorType<moho::SOCellPos>* AcquireFastVectorSOCellPosType()
   {
     static gpg::RFastVectorType<moho::SOCellPos> sInstance;
@@ -123,24 +104,13 @@ namespace
 } // namespace
 
 /**
- * Address: 0x00BC9D60 (FUN_00BC9D60, register_RFastVectorType_SOCellPos)
- *
- * What it does:
- * Constructs the `fastvector<Moho::SOCellPos>` reflection descriptor.
- * Reached from the CRT static-initializer table (`__xc_a`) in the binary;
- * recovered here as the constructor of the file-local
- * `FastVectorSOCellPosReflectionBootstrap` global, matching
- * `register_RFastVectorType_uint`/`register_RFastVectorType_EntId`'s own
- * bootstrap pattern.
+ * Constructs the `fastvector<moho::SOCellPos>` reflection descriptor.
  */
 void gpg::register_RFastVectorType_SOCellPos()
 {
   (void)AcquireFastVectorSOCellPosType();
 }
 
-/**
- * Address: 0x00553FC0 (FUN_00553FC0, gpg::RFastVectorType_SOCellPos::RFastVectorType_SOCellPos)
- */
 gpg::RFastVectorType<moho::SOCellPos>::RFastVectorType()
   : gpg::RType()
   , gpg::RIndexed()
@@ -148,16 +118,9 @@ gpg::RFastVectorType<moho::SOCellPos>::RFastVectorType()
   gpg::PreRegisterRType(typeid(gpg::fastvector<moho::SOCellPos>), this);
 }
 
-/**
- * Address: 0x00554150 (FUN_00554150, gpg::RFastVectorType_SOCellPos::dtr)
- */
 gpg::RFastVectorType<moho::SOCellPos>::~RFastVectorType() = default;
 
 /**
- * Address: 0x00553050 (FUN_00553050, gpg::RFastVectorType_SOCellPos::GetName)
- * Address: 0x00BF4AB0 (FUN_00BF4AB0, atexit destructor of GetName's cached name)
- *
- * What it does:
  * Builds `fastvector<SOCellPos>` once and returns it.
  */
 const char* gpg::RFastVectorType<moho::SOCellPos>::GetName() const
@@ -166,9 +129,6 @@ const char* gpg::RFastVectorType<moho::SOCellPos>::GetName() const
   return sName.c_str();
 }
 
-/**
- * Address: 0x00553110 (FUN_00553110, gpg::RFastVectorType_SOCellPos::GetLexical)
- */
 fa::string gpg::RFastVectorType<moho::SOCellPos>::GetLexical(
   const gpg::RRef& ref
 ) const
@@ -177,17 +137,11 @@ fa::string gpg::RFastVectorType<moho::SOCellPos>::GetLexical(
   return gpg::STR_Printf("%s, size=%d", base.c_str(), static_cast<int>(GetCount(ref.mObj)));
 }
 
-/**
- * Address: 0x005531A0 (FUN_005531A0, gpg::RFastVectorType_SOCellPos::IsIndexed)
- */
 const gpg::RIndexed* gpg::RFastVectorType<moho::SOCellPos>::IsIndexed() const
 {
   return this;
 }
 
-/**
- * Address: 0x005530F0 (FUN_005530F0, gpg::RFastVectorType_SOCellPos::Init)
- */
 void gpg::RFastVectorType<moho::SOCellPos>::Init()
 {
   SCFA_LAYOUT_ASSERT(
@@ -201,13 +155,8 @@ void gpg::RFastVectorType<moho::SOCellPos>::Init()
 }
 
 /**
- * Address: 0x005531F0 (FUN_005531F0, gpg::RFastVectorType_SOCellPos::SubscriptIndex)
- *
- * What it does:
  * Builds one reflected element reference for
- * `fastvector<Moho::SOCellPos>[ind]`. The retail body performs no
- * bounds/null check before indexing (matching the `EntId` sibling), so this
- * is left unconditional to match.
+ * `fastvector<moho::SOCellPos>[ind]`.
  */
 gpg::RRef gpg::RFastVectorType<moho::SOCellPos>::SubscriptIndex(
   void* obj,
@@ -220,9 +169,6 @@ gpg::RRef gpg::RFastVectorType<moho::SOCellPos>::SubscriptIndex(
   return out;
 }
 
-/**
- * Address: 0x005531B0 (FUN_005531B0, gpg::RFastVectorType_SOCellPos::GetCount)
- */
 size_t gpg::RFastVectorType<moho::SOCellPos>::GetCount(
   void* obj
 ) const
@@ -231,9 +177,6 @@ size_t gpg::RFastVectorType<moho::SOCellPos>::GetCount(
   return cells.Size();
 }
 
-/**
- * Address: 0x005531C0 (FUN_005531C0, gpg::RFastVectorType_SOCellPos::SetCount)
- */
 void gpg::RFastVectorType<moho::SOCellPos>::SetCount(
   void* obj,
   const int count

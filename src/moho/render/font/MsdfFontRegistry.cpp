@@ -226,10 +226,8 @@ namespace moho
     }
 
     /**
-     * A mod's font cooks in this process, so a font that crashes FreeType would close the game on every start
-     * with that mod. A marker beside the cache file lives while it cooks: one left by a process that is gone
-     * counts as a start that ended there, and after `kMaxUnfinishedCooks` the font is refused. Another game
-     * cooking the same font at the moment doesn't count. False when the font is to be refused.
+     * A mod's font cooks in this process, so a font that crashes FreeType would close the game on every start with that
+     * mod.
      */
     [[nodiscard]] bool MarkCooking(
       const std::filesystem::path& markerPath

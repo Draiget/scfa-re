@@ -140,10 +140,8 @@ namespace
   );
 
   /**
-   * Engine addition: a Lua number stored into a `float` without its text. The text path prints the
-   * number with tostring's "%.14g" and reads it back with `atof` before narrowing to float; both
-   * CRT calls round correctly and 14 digits are far finer than a float's spacing, so it returns
-   * the same float for every value but a NaN, which keeps the text path.
+   * Added in our engine implementation: a Lua number stored into a `float` without its text. The text path prints the
+   * number with tostring's "%.14g" and reads it back with `atof` before narrowing to float.
    */
   [[nodiscard]] bool TrySetFloatDirectly(
     const LuaPlus::LuaObject& value,
@@ -162,9 +160,8 @@ namespace
   }
 
   /**
-   * Engine addition: SCR_LuaBuildObject's conversion of a plain value - a string or number through
-   * `SetLexical`, a boolean as "1" or "0" - without its warnings. Neither path logs or writes
-   * anything but the destination, so a failed value can be converted again in full.
+   * Added in our engine implementation: SCR_LuaBuildObject's conversion of a plain value - a string or number through
+   * `SetLexical`, a boolean as "1" or "0" - without its warnings.
    */
   [[nodiscard]] bool TrySetPlainValue(
     const LuaPlus::LuaObject& value,
@@ -194,11 +191,8 @@ namespace
   );
 
   /**
-   * Engine addition: SCR_LuaBuildObject for a field's table without the log context it formats for
-   * every table field, and without its warnings: it stops at the first value it cannot set and
-   * returns false, and the caller builds the field again in full, inside the context. Every write is
-   * an assignment from the table (array sizes included), so building it again gives the same object
-   * and the same warnings. Enum flag tables keep the full path.
+   * Added in our engine implementation: SCR_LuaBuildObject for a field's table without the log context it formats for
+   * every table field, and without its warnings: it stops at the first value it cannot set and returns false.
    */
   [[nodiscard]] bool TryBuildQuietly(
     LuaPlus::LuaObject value,
@@ -244,9 +238,6 @@ namespace
   }
 
   /**
-   * Address: 0x004D4C40 (FUN_004D4C40)
-   *
-   * What it does:
    * Upcasts one reflected reference to `float` and returns the typed pointee
    * on success, otherwise null.
    */
@@ -264,9 +255,6 @@ namespace
   }
 
   /**
-   * Address: 0x004D4C80 (FUN_004D4C80)
-   *
-   * What it does:
    * Upcasts one reflected reference to `int` and returns the typed pointee on
    * success, otherwise null.
    */
@@ -284,9 +272,6 @@ namespace
   }
 
   /**
-   * Address: 0x004D4CC0 (FUN_004D4CC0, func_CastUint)
-   *
-   * What it does:
    * Upcasts one reflected reference to `unsigned int` and returns the typed
    * pointee on success, otherwise null.
    */
@@ -304,9 +289,6 @@ namespace
   }
 
   /**
-   * Address: 0x004D4D00 (FUN_004D4D00, func_CastChar)
-   *
-   * What it does:
    * Upcasts one reflected reference to `char` and returns the typed pointee on
    * success, otherwise null.
    */
@@ -324,9 +306,6 @@ namespace
   }
 
   /**
-   * Address: 0x004D4D40 (FUN_004D4D40, func_CastUchar)
-   *
-   * What it does:
    * Upcasts one reflected reference to `unsigned char` and returns the typed
    * pointee on success, otherwise null.
    */
@@ -344,9 +323,6 @@ namespace
   }
 
   /**
-   * Address: 0x004D4D80 (FUN_004D4D80, func_CastBool)
-   *
-   * What it does:
    * Upcasts one reflected reference to `bool` and returns the typed pointee on
    * success, otherwise null.
    */
@@ -391,11 +367,11 @@ namespace
   }
 
   /**
-   * Engine addition: `lua_HookProbeCache`. Every doscript looks for a hook file under each hook
-   * directory and each active mod, and nearly all of those lookups find nothing, after walking every
-   * mount. One listing per hook directory and file extension answers them. A listing lasts until
-   * the file lookups are invalidated, and it isn't used with /EnableDiskWatch, where files come and
-   * go, or with /nohookcache.
+   * Added in our engine implementation: `lua_HookProbeCache`. Every doscript looks for a hook file
+   * under each hook directory and each active mod, and nearly all of those lookups find nothing,
+   * after walking every mount. One listing per hook directory and file extension answers them. A
+   * listing lasts until the file lookups are invalidated, and it isn't used with /EnableDiskWatch,
+   * where files come and go, or with /nohookcache.
    */
   bool lua_HookProbeCache = true;
   moho::TConVar<bool> gTConVar_lua_HookProbeCache(
@@ -556,9 +532,6 @@ namespace
   }
 
   /**
-   * Address: 0x004CDCF0 (FUN_004CDCF0, func_LuaFileLoader)
-   *
-   * What it does:
    * Returns one mapped-file chunk exactly once for `lua_load`, then reports EOF.
    */
   const char* func_LuaFileLoader(
@@ -586,9 +559,6 @@ namespace
   }
 
   /**
-   * Address: 0x004CDD40 (FUN_004CDD40, sub_4CDD40)
-   *
-   * What it does:
    * Streams concatenated script data to `lua_load`, mapping each file in order
    * and injecting one synthetic newline between chunks when needed.
    */
@@ -629,9 +599,6 @@ namespace
   }
 
   /**
-   * Address: 0x004CDF40 (FUN_004CDF40, func_LoadConcat)
-   *
-   * What it does:
    * Lua chunk-reader shim that forwards concat-loader state into
    * `ReadLoadConcatChunk`.
    */
@@ -650,9 +617,6 @@ namespace
   }
 
   /**
-   * Address: 0x004CEEB0 (FUN_004CEEB0, func_ParseNumList)
-   *
-   * What it does:
    * Parses a Lua key->bool table into a `|`-delimited lexical enum string and
    * writes it through the reflected destination type.
    */
@@ -709,10 +673,6 @@ namespace moho
   int32_t CScrLuaObjectFactory::sNumIds = 0;
   CScrLuaMetatableFactory<CScriptObject*> CScrLuaMetatableFactory<CScriptObject*>::sInstance{};
 
-  /**
-   * Address: 0x004D22D0 (FUN_004D22D0, ?SCR_CreateSimpleMetatable@Moho@@YA?AVLuaObject@LuaPlus@@PAVLuaState@3@@Z)
-   * Alias:   0x100C3290 (alt lane)
-   */
   LuaPlus::LuaObject SCR_CreateSimpleMetatable(
     LuaPlus::LuaState* const state
   )
@@ -724,7 +684,7 @@ namespace moho
   }
 
   /**
-   * Engine addition: see the header.
+   * Added in our engine implementation: see the header.
    */
   void SCR_ExpectExactArgs(
     LuaPlus::LuaState* const state,
@@ -739,13 +699,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x004D3250 (FUN_004D3250, ?SCR_Import@Moho@@YA?AVLuaObject@LuaPlus@@PAVLuaState@3@VStrArg@gpg@@@Z)
-   *
-   * What it does:
-   * Calls global `import(modulePath)` and returns its result, restoring the
-   * Lua stack top on the way out (LuaAutoBlock, unwind action 0x00B81F10).
-   * A script error while importing is caught (runtime_error, FuncInfo
-   * 0x00ED0CA4), logged as "Error importing %s:\n%s", and answers nil.
+   * Calls global `import(modulePath)` and returns its result, restoring the Lua stack top on the way out
+   * (LuaAutoBlock).
    */
   LuaPlus::LuaObject SCR_Import(
     LuaPlus::LuaState* const state,
@@ -771,11 +726,10 @@ namespace moho
     const char* const modulePath
   )
   {
-    // A failed import answers a nil object bound to `state`, as SCR_Import
-    // (0x004D3250) does through 0x00908970. An unbound object would pass the
-    // callers' `IsNil()` guards, and the `GetByName` after them then throws
-    // "m_state" (issue #379: a broken /lua/formations.lua ended the game on
-    // the first formation drag).
+    // A failed import answers a nil object bound to `state`. An unbound object
+    // would pass the callers' `IsNil()` guards, and the `GetByName` after them
+    // then throws "m_state" (issue #379: a broken /lua/formations.lua ended the
+    // game on the first formation drag).
     lua_State* const lstate = (state != nullptr) ? state->GetCState() : nullptr;
     if (!lstate) {
       return {};
@@ -803,13 +757,8 @@ namespace moho
   }
 
   /**
-   * Every engine call site this stands in for reads the field with
-   * LuaPlus::LuaObject::GetByName, behind an IsTable check where the receiver
-   * could be anything else (see the "_c_object" unwrapping in FUN_004209D0 and
-   * FUN_004A7DD0, and the module lookups in FUN_0057A350 / FUN_005B7220). That
-   * is a raw table read: no __index metamethod runs, so a key the table does
-   * not hold itself is simply nil instead of being escalated to the module
-   * environment chain, which in the shipped Lua ends at a handler that raises.
+   * Every engine call site this stands in for reads the field with LuaPlus::LuaObject::GetByName, behind an IsTable
+   * check where the receiver could be anything else.
    */
   LuaPlus::LuaObject SCR_GetLuaTableField(
     LuaPlus::LuaState* const state,
@@ -866,10 +815,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x004D23D0 (FUN_004D23D0,
-   * ?SCR_QuoteLuaString@Moho@@YA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@VStrArg@gpg@@@Z)
-   *
-   * What it does:
    * Returns one Lua-quoted string literal with escaping for matching quote
    * char, backslash, tab/newline, and non-printable bytes.
    */
@@ -914,9 +859,6 @@ namespace moho
     return quoted;
   }
 
-  /**
-   * Address: 0x004D2F70 (FUN_004D2F70)
-   */
   fa::string SCR_ToString(
     const LuaPlus::LuaObject& object
   )
@@ -934,9 +876,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x004D26D0 (FUN_004D26D0, ?SCR_Copy@Moho@@YA?AVLuaObject@LuaPlus@@ABV23@PAVLuaState@3@@Z)
-   *
-   * What it does:
    * Deep-copies one Lua object into `state`, recursively cloning tables and
    * cloning userdata with reflected move handlers when crossing root-state
    * boundaries.
@@ -944,12 +883,8 @@ namespace moho
   namespace
   {
     /**
-     * Engine addition: SCR_Copy's table case without a LuaObject per key and value. The entries
-     * are visited in LuaTableIterator's order - the array part, then the hash nodes - and created
-     * and inserted through the same luaH_new / luaS_newlstr / luaV_settable calls in the same
-     * sequence, so every copied table is laid out, and iterates, exactly as before. A nested table
-     * is inserted before it is filled, so it is reachable from the anchored root should a userdata
-     * copy run the collector; anything but a boolean, number, string or table goes through SCR_Copy.
+     * Added in our engine implementation: SCR_Copy's table case without a LuaObject per key and value. The entries are
+     * visited in LuaTableIterator's order - the array part, then the hash nodes.
      */
     void CopyTableEntries(
       lua_State* const L,
@@ -1085,9 +1020,9 @@ namespace moho
       if (sharedKey != nullptr) {
         tCopiedTables->emplace(sharedKey, out);
       }
-      // Engine addition (sim_BlueprintCopyDirect): across universes - the rules' blueprints into a
-      // session or sim state - the entries are copied directly (CopyTableEntries), which builds
-      // the same tables.
+      // Added in our engine implementation (sim_BlueprintCopyDirect): across universes - the
+      // rules' blueprints into a session or sim state - the entries are copied directly
+      // (CopyTableEntries), which builds the same tables.
       if (sim_BlueprintCopyDirect && source.m_state != state->m_rootState) {
         CopyTableEntries(
           out.GetActiveCState(), static_cast<const Table*>(source.m_object.value.p), out.m_object, source.m_state, state
@@ -1137,12 +1072,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x004CF0B0 (FUN_004CF0B0, ?SCR_RObjectToLuaMerge@Moho@@YAXABVRRef@gpg@@AAVLuaObject@LuaPlus@@@Z)
-   *
-   * What it does:
-   * Recursively merges one reflected source object/reference into an existing
-   * Lua object, handling primitive upcasts, pointers, indexed ranges, and
-   * named reflected fields.
+   * Recursively merges one reflected source object/reference into an existing Lua object, handling primitive upcasts,
+   * pointers, indexed ranges, and named reflected fields.
    */
   void SCR_RObjectToLuaMerge(
     const gpg::RRef& source,
@@ -1239,12 +1170,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x004D2550 (FUN_004D2550, ?SCR_GetEnum@Moho@@YAXPAVLuaState@LuaPlus@@VStrArg@gpg@@AAVRRef@5@@Z)
-   *
-   * What it does:
-   * Parses one enum lexical token into the destination reflected reference.
-   * When parsing fails, builds a full "Valid Options" list from the enum
-   * descriptor and raises a Lua error.
+   * Parses one enum lexical token into the destination reflected reference. When parsing fails, builds a full "Valid
+   * Options" list from the enum descriptor and raises a Lua error.
    */
   void SCR_GetEnum(
     LuaPlus::LuaState* const state,
@@ -1271,9 +1198,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x004CDBA0 (FUN_004CDBA0, ?SCR_LuaDoString@Moho@@YA_NPAVLuaState@LuaPlus@@VStrArg@gpg@@PAVLuaObject@3@@Z)
-   *
-   * What it does:
    * Loads and executes one Lua chunk from `scriptText`, warns on compile/runtime
    * failures, and restores the caller's original Lua stack top.
    */
@@ -1312,18 +1236,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x004CE020 (FUN_004CE020, ?SCR_LuaDoFile@Moho@@YA_NPAVLuaState@LuaPlus@@VStrArg@gpg@@PAVLuaObject@3@@Z)
-   *
-   * IDA signature:
-   * bool __usercall Moho::SCR_LuaDoFile@<al>(LuaPlus::LuaState *state@<edi>, const char *filename, LuaPlus::LuaObject
-   * *env);
-   *
-   * What it does:
-   * Memory-maps `filename` via DISK_MemoryMapFile, builds an `@filename` chunk
-   * label, lua_loads the buffer through the single-shot file loader, optionally
-   * sets a caller fenv, runs the chunk, and restores the saved Lua stack top
-   * on every exit path. Logs Warnf with file context for open / load / run
-   * failures and returns false in those cases.
+   * Memory-maps `filename` via DISK_MemoryMapFile, builds an `@filename` chunk label, lua_loads the buffer through the
+   * single-shot file loader, optionally sets a caller fenv, runs the chunk.
    */
   bool SCR_LuaDoFile(
     LuaPlus::LuaState* const state,
@@ -1393,9 +1307,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x004CEA20 (FUN_004CEA20, ?SCR_LuaDoScript@Moho@@YA_NPAVLuaState@LuaPlus@@VStrArg@gpg@@PAVLuaObject@3@@Z)
-   *
-   * What it does:
    * Executes one script path through `func_LuaDoScript`, restores the Lua
    * stack top on both success/failure paths, and reports caught exceptions.
    */
@@ -1430,9 +1341,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x004CECD0 (FUN_004CECD0, Moho::SCR_LuaDoFileConcat)
-   *
-   * What it does:
    * Concatenates mapped script files, compiles the merged chunk, optionally
    * applies one environment table, then executes the loaded chunk.
    */
@@ -1455,8 +1363,8 @@ namespace moho
     const fa::string chunkName = gpg::STR_Printf("@%s", files.front().c_str());
     int loadStatus = 0;
     if (SCR_ScriptChunkCacheActive()) {
-      // Engine addition (res_ScriptChunkCache): the text lua_load would stream, then its function
-      // from the script cache when that holds the same text.
+      // Added in our engine implementation (res_ScriptChunkCache): the text lua_load would
+      // stream, then its function from the script cache when that holds the same text.
       std::string source;
       std::size_t blockSize = 0;
       while (const char* const block = ReadLoadConcatChunk(&loadData, &blockSize)) {
@@ -1485,17 +1393,13 @@ namespace moho
       lua_setfenv(state->m_state, -2);
     }
 
-    // Unprotected on purpose: the binary reaches the exported lua_call here,
-    // not the status-returning one. Swallowing the error leaves the module's
-    // environment holding only what import() seeded it with, and every later
-    // lookup into that module quietly takes a fallback path instead.
+    // Swallowing the error leaves the module's environment holding only what
+    // import() seeded it with, and every later lookup into that module quietly
+    // takes a fallback path instead.
     LuaCallUnprotected(state->m_state, 0, 0);
   }
 
   /**
-   * Address: 0x004CE2C0 (FUN_004CE2C0, func_LuaDoScript)
-   *
-   * What it does:
    * Resolves a base script path, appends legacy hook directories and active-mod
    * hook overlays, then executes the concatenated file chain.
    */
@@ -1530,9 +1434,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x004CDF60 (FUN_004CDF60, Moho::SCR_AddHookDirectory)
-   *
-   * What it does:
    * Registers one hook directory prefix used during `doscript` hook lookup.
    */
   void SCR_AddHookDirectory(
@@ -1543,9 +1444,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x004CF510 (FUN_004CF510, ?SCR_LuaBuildObject@Moho@@YA_NVLuaObject@LuaPlus@@ABVRRef@gpg@@_N@Z)
-   *
-   * What it does:
    * Recursively applies Lua values into one reflected destination object using
    * lexical conversion, indexed recursion, enum-flag parsing, and field walks.
    */
@@ -1645,10 +1543,10 @@ namespace moho
           };
 
           LuaPlus::LuaObject fieldValue(iter.GetValue());
-          // Engine addition: a plain value (sim_BlueprintFieldShortcuts) or a table
-          // (sim_BlueprintTableShortcuts) is set without the field's log context, whose formatted
-          // text cost a third of blueprint loading; one that fails is set again inside the
-          // context, so its warnings read as before.
+          // Added in our engine implementation: a plain value (sim_BlueprintFieldShortcuts) or a
+          // table (sim_BlueprintTableShortcuts) is set without the field's log context, whose
+          // formatted text cost a third of blueprint loading; one that fails is set again inside
+          // the context, so its warnings read as before.
           const bool quietlySet = fieldValue.IsTable()
             ? sim_BlueprintTableShortcuts && TryBuildQuietly(fieldValue, fieldDestination)
             : sim_BlueprintFieldShortcuts && TrySetPlainValue(fieldValue, fieldDestination);
@@ -1674,25 +1572,16 @@ namespace moho
     return recovered;
   }
 
-  /**
-   * Alias of FUN_10015880 (non-canonical helper lane).
-   */
   CScrLuaObjectFactory::CScrLuaObjectFactory()
     : mFactoryObjectIndex(++sNumIds)
   {}
 
-  /**
-   * Address: 0x100158A0 (FUN_100158A0, ??0CScrLuaObjectFactory@Moho@@QAE@ABV01@@Z)
-   */
   CScrLuaObjectFactory::CScrLuaObjectFactory(
     const CScrLuaObjectFactory& other
   )
     : mFactoryObjectIndex(other.mFactoryObjectIndex)
   {}
 
-  /**
-   * Address: 0x100158C0 (FUN_100158C0, ??4CScrLuaObjectFactory@Moho@@QAEAAV01@ABV01@@Z)
-   */
   CScrLuaObjectFactory& CScrLuaObjectFactory::operator=(
     const CScrLuaObjectFactory& other
   )
@@ -1701,10 +1590,6 @@ namespace moho
     return *this;
   }
 
-  /**
-   * Helper constructor for specializations that already recovered explicit
-   * factory-object indices.
-   */
   CScrLuaObjectFactory::CScrLuaObjectFactory(
     const int32_t factoryObjectIndex
   )
@@ -1717,10 +1602,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x004CCE70 (FUN_004CCE70, FA exe)
-   * Address: 0x100BE9E0 (?Get@CScrLuaObjectFactory@Moho@@QAE?AVLuaObject@LuaPlus@@PAVLuaState@4@@Z)
-   *
-   * What it does:
    * Looks up `__factory_objects`, lazily creates the table when missing, and
    * memoizes one object per factory index via `Create(state)`.
    */
@@ -1746,7 +1627,7 @@ namespace moho
   }
 
   /**
-   * Engine addition, see the declaration.
+   * Added in our engine implementation, see the declaration.
    */
   std::size_t CScrLuaObjectFactory::RebindLoadedFactoryObjects(
     LuaPlus::LuaState* const state
@@ -1817,10 +1698,6 @@ namespace moho
     return sInstance;
   }
 
-  /**
-   * Address: 0x100BA690
-   * (?Create@?$CScrLuaMetatableFactory@PAVCScriptObject@Moho@@@Moho@@MAE?AVLuaObject@LuaPlus@@PAVLuaState@4@@Z)
-   */
   LuaPlus::LuaObject CScrLuaMetatableFactory<CScriptObject*>::Create(
     LuaPlus::LuaState* const state
   )
@@ -1828,9 +1705,6 @@ namespace moho
     return SCR_CreateSimpleMetatable(state);
   }
 
-  /**
-   * Address: 0x100BA630 (FUN_100BA630, ??0?$CScrLuaMetatableFactory@PAVCScriptObject@Moho@@@Moho@@QAE@XZ)
-   */
   CScrLuaMetatableFactory<CScriptObject*>::CScrLuaMetatableFactory()
     : CScrLuaObjectFactory()
   {}

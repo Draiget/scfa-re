@@ -56,7 +56,7 @@
 #include "remote/wire/BitStream.h"
 #include "remote/wire/LuaSyncLane.h"
 
-// Engine addition, server mode: see NetworkSimDriver.h.
+// Added in our engine implementation, server mode: see NetworkSimDriver.h.
 
 namespace scfa::remote::client
 {
@@ -341,8 +341,8 @@ namespace scfa::remote::client
     mEmptySync = EmptyTableBytes(*mEmptySyncLua);
     mResources.reset(new moho::CSimResources());
     mSeedHeights = heights;
-    // The armies, as `CArmyImpl`'s constructor names them from each army's setup (0x006FE690: `ArmyName`,
-    // `PlayerName`, `Civilian`); their intel grids stay null, which user code reads as unknown (research WP11.3).
+    // The armies, as `CArmyImpl`'s constructor names them from each army's setup (`PlayerName`, `Civilian`);
+    // their intel grids stay null, which user code reads as unknown (research WP11.3).
     if (const auto* const launchNew = dynamic_cast<const moho::LaunchInfoNew*>(&launch); launchNew != nullptr) {
       for (std::size_t index = 0; index < launchNew->mStrVec.size(); ++index) {
         moho::SSTIArmyConstantData army{};

@@ -14,9 +14,6 @@ namespace
 {
   using TypeInfo = moho::CUnitAssistMoveTaskTypeInfo;
 
-  /**
-   * Address: 0x00BF8F90 (FUN_00BF8F90, atexit destructor of the CUnitAssistMoveTaskTypeInfo object)
-   */
   [[nodiscard]] TypeInfo& AcquireTypeInfo()
   {
     static TypeInfo sInstance;
@@ -34,9 +31,6 @@ namespace
 namespace moho
 {
   /**
-   * Address: 0x005F09A0 (FUN_005F09A0, ??0CUnitAssistMoveTaskTypeInfo@Moho@@QAE@@Z)
-   *
-   * What it does:
    * Preregisters `CUnitAssistMoveTask` RTTI into the reflection lookup table.
    */
   CUnitAssistMoveTaskTypeInfo::CUnitAssistMoveTaskTypeInfo()
@@ -45,23 +39,14 @@ namespace moho
     gpg::PreRegisterRType(typeid(CUnitAssistMoveTask), this);
   }
 
-  /**
-   * Address: 0x005F0A50 (FUN_005F0A50, scalar deleting thunk)
-   */
   CUnitAssistMoveTaskTypeInfo::~CUnitAssistMoveTaskTypeInfo() = default;
 
-  /**
-   * Address: 0x005F0A40 (FUN_005F0A40)
-   */
   const char* CUnitAssistMoveTaskTypeInfo::GetName() const
   {
     return "CUnitAssistMoveTask";
   }
 
   /**
-   * Address: 0x005F0A00 (FUN_005F0A00)
-   *
-   * What it does:
    * Sets the reflected size (0x68) and wires base/allocator callbacks.
    */
   void CUnitAssistMoveTaskTypeInfo::Init()
@@ -81,9 +66,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x005F1CB0 (FUN_005F1CB0, Moho::CUnitAssistMoveTaskTypeInfo::AddBase_CCommandTask)
-   *
-   * What it does:
    * Registers `CCommandTask` as reflection base for `CUnitAssistMoveTask`.
    */
   void CUnitAssistMoveTaskTypeInfo::AddBase_CCommandTask(
@@ -94,9 +76,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x005F1B20 (FUN_005F1B20, Moho::CUnitAssistMoveTaskTypeInfo::NewRef)
-   *
-   * What it does:
    * Allocates one `CUnitAssistMoveTask` and returns a typed reflection
    * reference to it.
    */
@@ -107,9 +86,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x005F1BF0 (FUN_005F1BF0, Moho::CUnitAssistMoveTaskTypeInfo::CtrRef)
-   *
-   * What it does:
    * Placement-constructs one `CUnitAssistMoveTask` in caller storage and
    * returns a typed reflection reference to it.
    */
@@ -122,9 +98,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x005F1BD0 (FUN_005F1BD0, Moho::CUnitAssistMoveTaskTypeInfo::Delete)
-   *
-   * What it does:
    * Deletes one heap-owned `CUnitAssistMoveTask`.
    */
   void CUnitAssistMoveTaskTypeInfo::Delete(
@@ -135,9 +108,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x005F1CA0 (FUN_005F1CA0, Moho::CUnitAssistMoveTaskTypeInfo::Destruct)
-   *
-   * What it does:
    * Runs in-place destructor for one `CUnitAssistMoveTask` without
    * deallocating storage.
    */
@@ -148,9 +118,6 @@ namespace moho
     gpg::DestructInStorage<CUnitAssistMoveTask>(objectStorage);
   }
 
-  /**
-   * Address: 0x00BCF250 (FUN_00BCF250, register_CUnitAssistMoveTaskTypeInfo)
-   */
   void register_CUnitAssistMoveTaskTypeInfo()
   {
     (void)AcquireTypeInfo();

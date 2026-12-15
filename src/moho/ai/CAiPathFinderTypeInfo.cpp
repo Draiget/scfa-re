@@ -21,9 +21,6 @@ using namespace moho;
 
 namespace
 {
-  /**
-   * Address: 0x00BF71E0 (FUN_00BF71E0, atexit destructor of the CAiPathFinderTypeInfo object)
-   */
   [[nodiscard]] CAiPathFinderTypeInfo* AcquireCAiPathFinderTypeInfo()
   {
     static CAiPathFinderTypeInfo sInstance;
@@ -51,9 +48,6 @@ namespace
   }
 
   /**
-   * Address: 0x005AB1C0 (FUN_005AB1C0)
-   *
-   * What it does:
    * Binds allocation/construction/destruction callback lanes for one
    * `CAiPathFinderTypeInfo` descriptor.
    */
@@ -73,9 +67,6 @@ namespace
   }
 
   /**
-   * Address: 0x005AAAA0 (FUN_005AAAA0, preregister_CAiPathFinderTypeInfo)
-   *
-   * What it does:
    * Constructs and preregisters startup RTTI descriptor for `CAiPathFinder`.
    */
   [[nodiscard]] gpg::RType* preregister_CAiPathFinderTypeInfo()
@@ -86,24 +77,8 @@ namespace
   }
 
   /**
-   * Address: 0x005ABC00 (FUN_005ABC00, preregister_Rect2iListTypeInfo)
-   * Address: 0x00BF72A0 (FUN_00BF72A0, atexit destructor of the list type object)
-   *
-   * What it does:
    * Constructs the `gpg::RListType<gpg::Rect2i>` static, which preregisters
    * it for `typeid(fa::list<gpg::Rect2i>)`, and returns it.
-   *
-   * `RListType<Rect2<int>>`, vtable 0x00E1C36C:
-   *
-   * Address: 0x005ABCA0 (FUN_005ABCA0 -- the implicit scalar deleting destructor.)
-   * Address: 0x005AAFA0 (FUN_005AAFA0 -- `GetName`.)
-   * Address: 0x00BF7270 (FUN_00BF7270 -- the atexit destructor of `GetName`'s name string.)
-   * Address: 0x005AB060 (FUN_005AB060 -- `GetLexical`.)
-   * Address: 0x005AB040 (FUN_005AB040 -- `Init`.)
-   * Address: 0x005AB410 (FUN_005AB410 -- `SerLoad`. The binary zeroes the stack element first
-   * (0x005AB44D..0x005AB459); `Rect2` stays a plain aggregate here, because `CUnitMotion` holds one in
-   * an anonymous union, so its four words are uninitialised until `Read` writes all of them.)
-   * Address: 0x005AB4C0 (FUN_005AB4C0 -- `SerSave`.)
    */
   [[nodiscard]] gpg::RType* preregister_Rect2iListTypeInfo()
   {
@@ -113,15 +88,9 @@ namespace
 
 } // namespace
 
-/**
- * Address: 0x005AAB60 (FUN_005AAB60, scalar deleting thunk)
- */
 CAiPathFinderTypeInfo::~CAiPathFinderTypeInfo() = default;
 
 /**
- * Address: 0x005AAB50 (FUN_005AAB50, ?GetName@CAiPathFinderTypeInfo@Moho@@UBEPBDXZ)
- *
- * What it does:
  * Returns the reflected `CAiPathFinder` type name.
  */
 const char* CAiPathFinderTypeInfo::GetName() const
@@ -130,9 +99,6 @@ const char* CAiPathFinderTypeInfo::GetName() const
 }
 
 /**
- * Address: 0x005AB870 (FUN_005AB870, Moho::CAiPathFinderTypeInfo::NewRef)
- *
- * What it does:
  * Allocates and constructs one `CAiPathFinder` object for reflection use,
  * then returns its typed reflection reference.
  */
@@ -145,9 +111,6 @@ gpg::RRef CAiPathFinderTypeInfo::NewRef()
 }
 
 /**
- * Address: 0x005AB8E0 (FUN_005AB8E0, Moho::CAiPathFinderTypeInfo::Delete)
- *
- * What it does:
  * Deletes one heap-owned `CAiPathFinder` object.
  */
 void CAiPathFinderTypeInfo::Delete(
@@ -158,9 +121,6 @@ void CAiPathFinderTypeInfo::Delete(
 }
 
 /**
- * Address: 0x005AB900 (FUN_005AB900, Moho::CAiPathFinderTypeInfo::CtrRef)
- *
- * What it does:
  * Placement-constructs one `CAiPathFinder` object in caller-provided storage,
  * then returns its typed reflection reference.
  */
@@ -176,9 +136,6 @@ gpg::RRef CAiPathFinderTypeInfo::CtrRef(
 }
 
 /**
- * Address: 0x005AB970 (FUN_005AB970, Moho::CAiPathFinderTypeInfo::Destruct)
- *
- * What it does:
  * Runs in-place destructor for one `CAiPathFinder` object without freeing
  * storage.
  */
@@ -190,9 +147,6 @@ void CAiPathFinderTypeInfo::Destruct(
 }
 
 /**
- * Address: 0x005AB9F0 (FUN_005AB9F0, Moho::CAiPathFinderTypeInfo::AddBase_IPathTraveler)
- *
- * What it does:
  * Registers `IPathTraveler` as a reflected base at offset 0.
  */
 void CAiPathFinderTypeInfo::AddBase_IPathTraveler(
@@ -203,9 +157,6 @@ void CAiPathFinderTypeInfo::AddBase_IPathTraveler(
 }
 
 /**
- * Address: 0x005ABA50 (FUN_005ABA50, Moho::CAiPathFinderTypeInfo::Addbase_Broadcaster_NavPath)
- *
- * What it does:
  * Registers the NavPath broadcaster as a reflected base at offset 0x0C - the
  * path finder's second base, after IPathTraveler at 0.
  */
@@ -220,9 +171,6 @@ void CAiPathFinderTypeInfo::Addbase_Broadcaster_NavPath(
   );
 }
 
-/**
- * Address: 0x005AAB00 (FUN_005AAB00, ?Init@CAiPathFinderTypeInfo@Moho@@UAEXXZ)
- */
 void CAiPathFinderTypeInfo::Init()
 {
   size_ = sizeof(CAiPathFinder);
@@ -237,9 +185,6 @@ void CAiPathFinderTypeInfo::Init()
 }
 
 /**
- * Address: 0x00BCCD50 (FUN_00BCCD50, register_CAiPathFinderTypeInfo)
- *
- * What it does:
  * Constructs/preregisters startup RTTI descriptor for `CAiPathFinder`.
  */
 void moho::register_CAiPathFinderTypeInfo()
@@ -248,9 +193,6 @@ void moho::register_CAiPathFinderTypeInfo()
 }
 
 /**
- * Address: 0x00BCCDB0 (FUN_00BCCDB0, register_Rect2iListTypeInfo)
- *
- * What it does:
  * Constructs/preregisters reflected `std::list<gpg::Rect2<int>>` type-info.
  */
 void moho::register_Rect2iListTypeInfo()

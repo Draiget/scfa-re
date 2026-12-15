@@ -1,10 +1,10 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// Engine addition (dedicated-server plan WPL.4, WPR.11): resolving sound parameters and
-// variables against the client's audio engines (banks, cues, global variables) and a
-// sound handle's loop-cue state, moved unchanged out of CSndParams.cpp, CSndVar.cpp and
-// HSound.cpp: only the client's sound manager plays sounds. The simulation keeps the
-// parameters, variables and handles themselves.
+// Added in our engine implementation (dedicated-server plan WPL.4, WPR.11): resolving
+// sound parameters and variables against the client's audio engines (banks, cues,
+// global variables) and a sound handle's loop-cue state, moved unchanged out of
+// CSndParams.cpp, CSndVar.cpp and HSound.cpp: only the client's sound manager plays
+// sounds. The simulation keeps the parameters, variables and handles themselves.
 #include "moho/audio/CSndParams.h"
 #include "moho/audio/CSndVar.h"
 #include "moho/audio/HSound.h"
@@ -17,7 +17,8 @@
 #include "gpg/core/utils/Logging.h"
 #include "moho/audio/AudioEngine.h"
 
-// Engine addition: helpers shared with the file these functions came from.
+// Added in our engine implementation: helpers shared with the file these
+// functions came from.
 namespace
 {
   constexpr std::uint32_t kResolvePolicyMissingBank = 4u;
@@ -28,9 +29,6 @@ namespace
   constexpr const char* kSndParamsSourcePath = "c:\\work\\rts\\main\\code\\src\\core\\SndParams.cpp";
   constexpr int kSndParamsUnreachableLine = 387;
   /*
-   * Address: 0x004E14C0 (FUN_004E14C0)
-   *
-   * What it does:
    * Promotes one weak `AudioEngine` handle to a shared handle when the engine
    * is still alive.
    *
@@ -41,9 +39,6 @@ namespace
 namespace moho
 {
   /**
-   * Address: 0x004E0820 (FUN_004E0820)
-   *
-   * What it does:
    * Returns a resolved engine handle according to cached resolve state and
    * current sound-configuration availability.
    */
@@ -98,10 +93,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x004E0930 (FUN_004E0930)
-   * Mangled: ?DoResolve@CSndParams@Moho@@ABE?AV?$shared_ptr@VAudioEngine@Moho@@@boost@@XZ
-   *
-   * What it does:
    * Resolves one engine/bank/cue tuple and caches ids/resolve policy for
    * subsequent cue playback requests.
    */
@@ -148,9 +139,6 @@ namespace moho
 namespace moho
 {
   /**
-   * Address: 0x004E0390 (FUN_004E0390)
-   *
-   * What it does:
    * Resolves one global XACT variable index by name and caches the result.
    */
   bool CSndVar::DoResolve() const
@@ -173,9 +161,6 @@ namespace moho
 namespace moho
 {
   /**
-   * Address: 0x004E1260 (FUN_004E1260, sub_4E1260)
-   *
-   * What it does:
    * Resolves loop-engine state and signals completion when the cue has stopped
    * or no longer has a valid engine/cue context.
    */

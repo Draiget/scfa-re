@@ -231,10 +231,8 @@ namespace
     }
 
     /**
-     * Writes the batch's chunks without ending it, when it compiled anything since the last write and
-     * has compiled nothing for a few seconds (on a helper thread, as the file is megabytes), or at once
-     * with `now`. For the batch the main thread keeps open for as long as the user interface runs,
-     * which never ends: the chunks the helper writes stay where they are (mFile, mCompiled).
+     * Writes the batch's chunks without ending it, when it compiled anything since the last write and has compiled
+     * nothing for a few seconds (on a helper thread, as the file is megabytes), or at once with `now`.
      */
     void Flush(
       const bool now
@@ -318,9 +316,8 @@ namespace
       return directory.empty() ? std::string() : directory + mFileName;
     }
 
-    // magic, executable identity, checksum of the rest, then per chunk: key (first, second, bytes),
-    // the code's length, the writes since it was last used, then the code. A file whose checksum does
-    // not match is not used at all.
+    // magic, executable identity, checksum of the rest, then per chunk: key (first, second, bytes), the code's length,
+    // the writes since it was last used, then the code. A file whose checksum does not match is not used at all.
     void Read()
     {
       const std::string path = Path();
@@ -454,7 +451,7 @@ namespace
     return *sChunks;
   }
 
-  /// Engine addition (res_UiScriptChunkCache): the user interface's chunks, which the main thread's
+  /// Added in our engine implementation (res_UiScriptChunkCache): the user interface's chunks, which the main thread's
   /// batch keeps; a file of its own, so neither batch's write drops the other's chunks.
   [[nodiscard]] ScriptChunks& UiChunks()
   {
@@ -498,9 +495,8 @@ namespace
   }
 
   /**
-   * A chunk that is already compiled (a mod's precompiled script) starts with the signature's escape
-   * byte, as lua_load tells them apart. Such a chunk is never kept: each load goes to the parser,
-   * which logs it and refuses it when lua_AllowPrecompiledChunks is off.
+   * A chunk that is already compiled (a mod's precompiled script) starts with the signature's escape byte, as lua_load
+   * tells them apart.
    */
   [[nodiscard]] bool IsCompiledChunk(
     const std::string_view text
@@ -531,12 +527,13 @@ namespace
   }
 
   /**
-   * Engine addition (`res_PrecompileScripts`): helpers that compile, each in a Lua state of its
-   * own, the scripts a batch's DiskFindFiles listed, in the order listed, and keep them in the
-   * batch's chunks for its doscript to find. Each compiles the text that doscript would load when
-   * the script has no hooks: the file as mapped, and a newline when it does not end with one (the
-   * loader's concat reader), under `@` and the file's path. A hooked script has other text, so the
-   * loader compiles it itself. Stopped, with what is queued dropped, before the batch ends.
+   * Added in our engine implementation (`res_PrecompileScripts`): helpers that compile, each in a
+   * Lua state of its own, the scripts a batch's DiskFindFiles listed, in the order listed, and
+   * keep them in the batch's chunks for its doscript to find. Each compiles the text that doscript
+   * would load when the script has no hooks: the file as mapped, and a newline when it does not
+   * end with one (the loader's concat reader), under `@` and the file's path. A hooked script has
+   * other text, so the loader compiles it itself. Stopped, with what is queued dropped, before the
+   * batch ends.
    */
   class Precompiler
   {

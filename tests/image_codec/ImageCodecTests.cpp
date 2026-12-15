@@ -1,9 +1,9 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// Engine addition: ImageCodec::WriteDds and the reload DeviceVulkan::UpdateSurface and
-// DeviceD3D12::UpdateSurface do with its output, against whichever d3dx11_43.dll this process
-// loads: Microsoft's on Windows, Wine's under Wine. Wine needs version 11.0 or newer, the first
-// whose D3DX11CreateTextureFromMemory isn't a stub.
+// Added in our engine implementation: ImageCodec::WriteDds and the reload
+// DeviceVulkan::UpdateSurface and DeviceD3D12::UpdateSurface do with its output, against
+// whichever d3dx11_43.dll this process loads: Microsoft's on Windows, Wine's under Wine. Wine
+// needs version 11.0 or newer, the first whose D3DX11CreateTextureFromMemory isn't a stub.
 
 #include <algorithm>
 #include <gtest/gtest.h>
@@ -456,9 +456,8 @@ namespace
     }
   }
 
-  // The original's D3DX9 load, measured on d3dx9_35: a 2D DDS with more than one level drops
-  // min(skip, levels - 1) top levels and keeps the rest byte for byte; a one-level DDS and a PNG
-  // load whole. The levels D3DX builds past a short chain are kept the same way.
+  // The original's D3DX9 load, measured on d3dx9_35: a 2D DDS with more than one level drops min(skip, levels - 1) top
+  // levels and keeps the rest byte for byte; a one-level DDS and a PNG load whole.
   void TestQualitySkipFollowsD3dx9(
     ImageCodec& codec
   )

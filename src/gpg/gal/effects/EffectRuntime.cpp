@@ -1,6 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// FAF addition, not in the shipped binary: see EffectRuntime.h.
+// Added in our engine implementation: see EffectRuntime.h.
 
 #include "EffectRuntime.h"
 #include "platform/EnvNames.h"
@@ -129,10 +129,10 @@ namespace gpg::gal::effects
     }
 
     /**
-     * Engine addition (`ren_BackgroundShaders`): the threads that prepare shaders ahead of
-     * use. Below-normal priority, so they take only time the game leaves idle; a quarter of
-     * the cores, 1 to 4. Started on the first job and never stopped (the object is leaked so
-     * no static destructor runs under a waiting worker at exit).
+     * Added in our engine implementation (`ren_BackgroundShaders`): the threads that prepare
+     * shaders ahead of use. Below-normal priority, so they take only time the game leaves
+     * idle; a quarter of the cores, 1 to 4. Started on the first job and never stopped (the
+     * object is leaked so no static destructor runs under a waiting worker at exit).
      */
     class ShaderWorkers
     {
@@ -262,21 +262,23 @@ namespace gpg::gal::effects
     , mTarget(target)
   {
     mDescription = ParseEffect(translatedSource);
-    // Engine addition (ren_ShadowCascades): an effect that reads the shadow map for lighting gets the
-    // cascade parameter its lookups go through (ShadowCascades.h).
+    // Added in our engine implementation (ren_ShadowCascades): an effect that reads the shadow map
+    // for lighting gets the cascade parameter its lookups go through (ShadowCascades.h).
     if (
       std::any_of(mDescription.samplers.begin(), mDescription.samplers.end(), IsShadowLookupSampler) &&
       FindParameter(kShadowCascadeParameter) < 0
     ) {
       translatedSource.insert(0U, ShadowCascadeDeclaration());
-      // Engine addition (ren_RayTracedShadows): the ray constants ahead of the cascades, whose lookups read them.
+      // Added in our engine implementation (ren_RayTracedShadows): the ray constants ahead of the cascades, whose
+      // lookups read them.
       if (gRayQueryShaders && FindParameter(kRayShadowParameter) < 0) {
         translatedSource.insert(0U, RayShadowDeclaration());
       }
       mDescription = ParseEffect(translatedSource);
     }
-    // Engine addition (ren_RayWaterReflections): the water effect (it samples the sky cube and the refraction copy,
-    // and has the eye and the view-projection) gets the ray constants too, for its traced reflections.
+    // Added in our engine implementation (ren_RayWaterReflections): the water effect (it samples the sky cube and
+    // the refraction copy, and has the eye and the view-projection) gets the ray constants too, for its traced
+    // reflections.
     const auto hasSampler = [&](const std::string_view name) {
       return std::any_of(mDescription.samplers.begin(), mDescription.samplers.end(), [&](const SamplerDesc& sampler) {
         return sampler.name == name;
@@ -483,7 +485,8 @@ namespace gpg::gal::effects
     if (prepared.succeeded && shaderEntry.stage == ShaderStage::Vertex && mTarget == ShaderTarget::Dxil) {
       prepared.inputs = compiler.ReflectInputs(prepared.code);
     }
-    // Engine addition (ren_UsedTextureTable): the texture registers the code reads.
+    // Added in our engine implementation (ren_UsedTextureTable): the texture
+    // registers the code reads.
     if (prepared.succeeded) {
       prepared.textureSlots = (mTarget == ShaderTarget::Dxil) ? compiler.ReflectTextureSlots(prepared.code)
                                                               : ReflectSpirvTextureSlots(prepared.code);

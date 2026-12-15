@@ -20,9 +20,6 @@ namespace moho
   gpg::RType* SPickUpInfo::sType = nullptr;
 
   /**
-   * Address: 0x006246A0 (FUN_006246A0)
-   *
-   * What it does:
    * Links `mUnit` at the head of `unit`'s weak chain and stores the squared
    * distance.
    */
@@ -40,9 +37,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00627EB0 (FUN_00627EB0)
-   *
-   * What it does:
    * Deserializes one pickup entry by reading weak-unit lane then distance.
    */
   void SPickUpInfo::MemberDeserialize(
@@ -65,9 +59,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00627F00 (FUN_00627F00)
-   *
-   * What it does:
    * Serializes one pickup entry by writing weak-unit lane then distance.
    */
   void SPickUpInfo::MemberSerialize(
@@ -97,21 +88,11 @@ namespace gpg
 
 namespace moho
 {
-  /**
-   * `gpg::SerSaveLoadHelper<SPickUpInfo>`, vtable 0x00E20DDC.
-   *
-   * Address: 0x00BD1C50 (FUN_00BD1C50 -- constructs the global and registers its destructor.)
-   * Address: 0x00BFA520 (FUN_00BFA520 -- the global's destructor.)
-   * Address: 0x00626B30 (FUN_00626B30 -- `Init`.)
-   * Address: 0x00624810 (FUN_00624810 -- `Deserialize`, a forward to `MemberDeserialize`.)
-   * Address: 0x00624820 (FUN_00624820 -- `Serialize`, a forward to `MemberSerialize`.)
-   */
   struct SPickUpInfoSerializer : gpg::SerSaveLoadHelper<SPickUpInfo>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010B1F50 -- process-global `SPickUpInfoSerializer` singleton.
   moho::SPickUpInfoSerializer gSPickUpInfoSerializer;
 } // namespace

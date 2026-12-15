@@ -22,7 +22,7 @@
 #include "remote/wire/BitStream.h"
 #include "server/EffectOpRecorder.h"
 
-// Engine addition, server mode: see ReplayEffectDump.h.
+// Added in our engine implementation, server mode: see ReplayEffectDump.h.
 
 namespace scfa::headless
 {

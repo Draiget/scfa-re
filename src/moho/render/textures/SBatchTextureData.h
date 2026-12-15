@@ -35,9 +35,6 @@ namespace moho
   };
 
   /**
-   * Address: 0x00447D00 (FUN_00447D00)
-   *
-   * What it does:
    * Builds one `SBatchTextureData` payload from DXT block rows, handling both
    * tightly-packed and caller-pitched sources.
    */
@@ -50,9 +47,6 @@ namespace moho
   );
 
   /**
-   * Address: 0x00447D90 (FUN_00447D90)
-   *
-   * What it does:
    * Copies one decoded block byte-range from a temporary mem-buffer into
    * `SBatchTextureData` owned storage.
    */

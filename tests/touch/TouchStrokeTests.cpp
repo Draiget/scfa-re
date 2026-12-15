@@ -1,7 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// Engine addition (issue #480): a stroke's waypoints, what lifting it gives and what the screen says of it (the touch
-// scheme Griff, src/platform/touch/Stroke.h).
+// Added in our engine implementation (issue #480): a stroke's waypoints, what lifting it gives and what the screen
+// says of it (the touch scheme Griff, src/platform/touch/Stroke.h).
 
 #include <cmath>
 #include <vector>

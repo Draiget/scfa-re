@@ -20,9 +20,6 @@ namespace moho
   {}
 
   /**
-   * Address: 0x0081CF00 (FUN_0081CF00, ??0UICursorInfo@Moho@@QAE@@Z)
-   *
-   * What it does:
    * Copy-constructs cursor info and relinks weak hovered-unit ownership to this instance.
    */
   MouseInfo::MouseInfo(
@@ -36,41 +33,10 @@ namespace moho
     , mMouseScreenPos(other.mMouseScreenPos)
   {}
 
-  /**
-   * Address: 0x00893140 (FUN_00893140, ??1UICursorInfo@Moho@@QAE@@Z)
-   * Address: 0x007B3DB0 (FUN_007B3DB0, ICF twin -- identical function_sha256
-   *          to the canonical address above)
-   * Address: 0x007B4E30 (FUN_007B4E30, ICF twin -- identical function_sha256)
-   * Address: 0x007B50A0 (FUN_007B50A0, ICF twin -- identical function_sha256)
-   * Address: 0x007B5040 (FUN_007B5040, `.c`-verified same walk-and-splice
-   *          algorithm over the same `this+0x10` slot; distinct
-   *          function_sha256 only because this emission preserves and
-   *          returns the original `this` pointer in `eax` instead of the
-   *          unlink cursor -- the `UnlinkIntrusiveOwnerNodeAt10AndReturnOwner`
-   *          calling-convention lane)
-   *
-   * What it does:
-   * Unlinks this cursor info from the hovered-unit weak-owner chain.
-   *
-   * All four twin addresses above were formerly duplicated in
-   * `LegacyContainerFillLanes.cpp` as a standalone a deleted overlay
-   * offset struct (`{pad[0x10], IntrusiveLink link}`) plus four
-   * near-identical wrapper functions reaching into "an unidentified owning
-   * class at +0x10" -- that file's own `IntrusiveLink` citation
-   * flagged this as the last unresolved dependency blocking its cleanup.
-   * `function_sha256` ties three of the four directly to this destructor;
-   * the fourth matches by direct `.c` comparison. `mUnitHover` sits at
-   * `MouseInfo`'s own +0x10 (`static_assert`-confirmed in `CWldSession.h`),
-   * matching the offset both there and here exactly. The four duplicate
-   * wrappers have been deleted; this destructor (via
-   * `UnlinkCursorInfoWeakOwnerRef`) is their sole recovery.
-   */
+  /** Unlinks this cursor info from the hovered-unit weak-owner chain. */
   MouseInfo::~MouseInfo() = default;
 
   /**
-   * Address: 0x0082B270 (FUN_0082B270, Moho::UICursorInfo::Copy)
-   *
-   * What it does:
    * Assigns cursor info and updates hovered-unit weak-owner chain links.
    */
   MouseInfo& MouseInfo::operator=(
@@ -98,9 +64,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0081F6C0 (FUN_0081F6C0, ??0SCommandModeData@Moho@@QAE@@Z)
-   *
-   * What it does:
    * Copy-constructs command mode state, including both cursor snapshots.
    */
   CommandModeData::CommandModeData(
@@ -117,27 +80,8 @@ namespace moho
   {}
 
   /**
-   * Address: 0x0081CEA0 (FUN_0081CEA0)
-   * Address: 0x0081F760 (FUN_0081F760, sub_81F760)
-   * Address: 0x0081FC80 (FUN_0081FC80, sub_81FC80)
-   *
-   * What it does:
-   * Initializes command mode from one cursor snapshot and one modifier lane:
-   * clears mode/caps/blueprint, copy-constructs drag-start, resets drag-end,
-   * and sets both trailing sentinel lanes to `-1`.
-   *
-   * All three addresses are the same constructor. Byte-comparing the three
-   * `.asm` bodies shows one identical instruction sequence - same field order,
-   * same `xorps`/`or eax,-1` idioms, same `MouseInfo` copy-ctor call at
-   * `this+0x0C` - differing only in the relative displacement of that call and
-   * in the epilogue (`retn` at 0x0081F760, `retn 4` at 0x0081CEA0 and
-   * 0x0081FC80, i.e. whether the call site or the callee pops the single
-   * `modifiers` word). 0x0081F760 and 0x0081FC80 are the two call-site-
-   * specialised emissions `Moho::CUIWorldView::HandleEvent` uses: 0x0081FC80
-   * from its wheel-rotation arm (0x008708CD) and 0x0081F760 from its
-   * middle-button-press arm (0x00870B29). Those two natural `CommandModeData
-   * mode(cursorInfo, eventData.mModifiers);` declarations in
-   * moho/ui/UiRuntimeTypes.cpp are the recovery of both.
+   * Initializes command mode from one cursor snapshot and one modifier lane: clears mode/caps/blueprint,
+   * copy-constructs drag-start, resets drag-end, and sets both trailing sentinel lanes to `-1`.
    */
   CommandModeData::CommandModeData(
     const MouseInfo& mouseInfo,
@@ -160,18 +104,12 @@ namespace moho
   }
 
   /**
-   * Address: 0x007EF070 (FUN_007EF070, ??1SCommandModeData@Moho@@QAE@XZ)
-   *
-   * What it does:
    * Destroys command-mode cursor snapshots and unlinks both hovered-unit
    * weak-owner lanes.
    */
   CommandModeData::~CommandModeData() = default;
 
   /**
-   * Address: 0x0082B230 (FUN_0082B230, ??0SCommandModeData@Moho@@QAE@@Z_0)
-   *
-   * What it does:
    * Assigns command mode state from another value and copies both cursor-info
    * lanes via `MouseInfo::operator=`.
    */
@@ -196,33 +134,21 @@ namespace gpg
   class RMultiMapType_EntId_string : public RType
   {
   public:
-    /**
-     * Address: 0x0089B4C0 (FUN_0089B4C0, gpg::RMultiMapType_EntId_string::dtr)
-     */
     ~RMultiMapType_EntId_string() override = default;
 
     /**
-     * Address: 0x00899120 (FUN_00899120, gpg::RMultiMapType_EntId_string::Init)
-     *
-     * What it does:
      * Sets multimap size/version metadata and binds load/save serializers for
      * `multimap<EntId,std::string>`.
      */
     void Init() override;
 
     /**
-     * Address: 0x00899060 (FUN_00899060, gpg::RMultiMapType_EntId_string::GetName)
-     *
-     * What it does:
      * Returns the cached lexical label for the reflected
      * `multimap<EntId,std::string>` lane.
      */
     [[nodiscard]] const char* GetName() const override;
 
     /**
-     * Address: 0x00899140 (FUN_00899140, gpg::RMultiMapType_EntId_string::GetLexical)
-     *
-     * What it does:
      * Formats inherited lexical text and appends current multimap element count.
      */
     [[nodiscard]] fa::string GetLexical(const gpg::RRef& ref) const override;
@@ -294,9 +220,6 @@ namespace
   }
 
   /**
-   * Address: 0x008999A0 (FUN_008999A0)
-   *
-   * What it does:
    * Clears destination multimap storage and then loads serialized
    * `(EntId, string)` pairs in archive order.
    */
@@ -330,9 +253,6 @@ namespace
   }
 
   /**
-   * Address: 0x00899B20 (FUN_00899B20)
-   *
-   * What it does:
    * Writes multimap element count and serializes each `(EntId, string)` pair
    * in key-order.
    */
@@ -365,9 +285,6 @@ namespace
 } // namespace
 
 /**
- * Address: 0x00899120 (FUN_00899120, gpg::RMultiMapType_EntId_string::Init)
- *
- * What it does:
  * Sets multimap size/version metadata and binds load/save serializers for
  * `multimap<EntId,std::string>`.
  */
@@ -381,10 +298,6 @@ void gpg::RMultiMapType_EntId_string::Init()
 }
 
 /**
- * Address: 0x00899060 (FUN_00899060, gpg::RMultiMapType_EntId_string::GetName)
- * Address: 0x00C082E0 (FUN_00C082E0, atexit destructor of GetName's cached name)
- *
- * What it does:
  * Builds `multimap<EntId,std::string>` once and returns it.
  */
 const char* gpg::RMultiMapType_EntId_string::GetName() const
@@ -396,9 +309,6 @@ const char* gpg::RMultiMapType_EntId_string::GetName() const
 }
 
 /**
- * Address: 0x00899140 (FUN_00899140, gpg::RMultiMapType_EntId_string::GetLexical)
- *
- * What it does:
  * Formats inherited lexical text and appends current multimap element count.
  */
 fa::string gpg::RMultiMapType_EntId_string::GetLexical(
@@ -415,9 +325,6 @@ fa::string gpg::RMultiMapType_EntId_string::GetLexical(
 }
 
 /**
- * Address: 0x0089B460 (FUN_0089B460, preregister_RMultiMapType_EntId_string)
- *
- * What it does:
  * Constructs/preregisters RTTI metadata for
  * `std::multimap<moho::EntId,fa::string>`.
  */
@@ -429,14 +336,9 @@ fa::string gpg::RMultiMapType_EntId_string::GetLexical(
 }
 namespace moho
 {
-  // 0x00F57A8E holds 0x01 in bin/2025.7.1/ForgedAlliance.exe's .data, so the
-  // resource splats are on unless a console command turns them off.
   bool UI_RenResources = true; // 0x00F57A8E
 
   /**
-   * Address: 0x00824480 (FUN_00824480, sub_824480)
-   *
-   * What it does:
    * See the declaration in UserTarget.h.
    */
   UserTarget::UserTarget(
@@ -447,9 +349,6 @@ namespace moho
   {}
 
   /**
-   * Address: 0x00823B40 (FUN_00823B40, struct_BuildTemplate::struct_BuildTemplate)
-   *
-   * What it does:
    * Copy-constructs one build-template entry (position, heading, blueprint id).
    */
   SBuildTemplateInfo::SBuildTemplateInfo(
@@ -463,15 +362,12 @@ namespace moho
   {
     // gWldFrameAction: moho/sim/WldSessionState.cpp (WldSessionState.h).
 
-    // `RebindAndCopyBuildTemplateBufferInline` (0x00898E50) was the hand-rolled
-    // rebind-to-inline + copy-construct pass that duplicated
-    // `gpg::core::FastVectorN<SBuildTemplateInfo, 16>`'s own copy constructor
-    // (`FastVectorN(const FastVectorN&) : FastVectorN() { ResetFrom(other); }`,
+    // `RebindAndCopyBuildTemplateBufferInline` was the hand-rolled rebind-to-inline +
+    // copy-construct pass that duplicated `gpg::core::FastVectorN<SBuildTemplateInfo, 16>`'s own
+    // copy constructor (`FastVectorN(const FastVectorN&): FastVectorN() { ResetFrom(other); }`,
     // FastVector.h). `gpg::fastvector_n<SBuildTemplateInfo, 16>` now being that template directly
-    // (CWldSession.h), the address is cited on that constructor instead; call
-    // sites use placement-new (`GetActiveBuildTemplate` below) or plain
-    // copy-construction, matching the binary's hidden-return-slot ABI for
-    // returning a non-trivial type by value.
+    // (CWldSession.h); call sites use placement-new (`GetActiveBuildTemplate` below) or plain
+    // copy-construction.
 
     constexpr std::uint32_t kBuildPreviewValidColor = 0xD800D800u;
     constexpr std::uint32_t kBuildPreviewInvalidColor = 0xD8D80000u;
@@ -504,15 +400,6 @@ namespace moho
     }
 
     /**
-     * Address: 0x00854930 (FUN_00854930, sub_854930)
-     *
-     * Wm3::Vector3f const &, Moho::RUnitBlueprint const *, Moho::VTransform &, Moho::CWldSession &, std::uint32_t &
-     *
-     * IDA signature:
-     * int __userpurge sub_854930@<eax>(float *a1@<eax>, Moho::RUnitBlueprint *a2@<edx>, float *a3@<edi>, int
-     * esi0@<esi>, int *a5);
-     *
-     * What it does:
      * Evaluates build placement for one template-entry preview position, writes
      * the preview color, and snaps the preview transform to the occupation result.
      */
@@ -534,14 +421,6 @@ namespace moho
     }
 
     /**
-     * Address: 0x00854860 (FUN_00854860, sub_854860)
-     *
-     * Moho::CommandModeData const &, Wm3::Vector3f const &, Moho::CWldSession &, Moho::VTransform &, std::uint32_t &
-     *
-     * IDA signature:
-     * float *__userpurge sub_854860@<eax>(_DWORD *a1@<edi>, float *a2@<esi>, int a3, float *arg4, int *a5);
-     *
-     * What it does:
      * Evaluates single-blueprint build preview placement, including anchored
      * build-distance validation, then writes preview color and snapped transform.
      */
@@ -572,10 +451,8 @@ namespace moho
   } // namespace
 
   /**
-   * Bridge for the recovered `cfunc_IssueDockCommandL` worker: resolves the world
-   * position of one unit's last-queued command (the helper
-   * `GetLastQueuedUserCommandAnchor` returns). Forwards to
-   * `ResolveCommandIssueTargetPosition` (FUN_0081CFD0).
+   * Bridge for the `cfunc_IssueDockCommandL` worker: resolves the world position of one unit's last-queued command (the
+   * helper `GetLastQueuedUserCommandAnchor` returns). Forwards to `ResolveCommandIssueTargetPosition`.
    */
   moho::math::Vector3f ResolveLastQueuedCommandAnchorPosition(
     const UserCommandIssueHelper* const record
@@ -614,11 +491,8 @@ namespace moho
   }
 
   /**
-   * Bridge for the recovered `cfunc_IssueDockCommandL` worker (FUN_00840A70):
-   * walks the whole session entity map in id order and appends every live
-   * `UserUnit*`. Wraps the CWldSession.cpp-local `CollectSessionUserUnits`,
-   * matching the binary's inline `mEntityMap` in-order scan (entity ids are
-   * unique keys, so the collection order equals the binary's iteration order).
+   * Bridge for the `cfunc_IssueDockCommandL` worker: walks the whole session entity map in id order and appends every
+   * live `UserUnit*`. Wraps the CWldSession.cpp-local `CollectSessionUserUnits`.
    */
   void GetSessionUserUnits(
     CWldSession* const session,
@@ -628,14 +502,8 @@ namespace moho
     CollectSessionUserUnits(session, outUnits);
   }
 
-  /**
-   * Address: 0x00896F00 (FUN_00896F00) init path (FUN_00896F00 -> sub_89A930).
-   */
   SSessionSaveData::SSessionSaveData() = default;
 
-  /**
-   * Address: 0x008971A0 cleanup path (FUN_008971A0 + sub_89AC40).
-   */
   SSessionSaveData::~SSessionSaveData() = default;
 
 } // namespace moho
@@ -649,9 +517,8 @@ GPG_PREREGISTER_INIT(
 namespace moho
 {
   /**
-   * What it does:
    * Loads the save-node map. Inlined into
-   * `gpg::SerSaveLoadHelper<SSessionSaveData>::Deserialize` 0x00897470.
+   * `gpg::SerSaveLoadHelper<SSessionSaveData>::Deserialize`.
    */
   void SSessionSaveData::MemberDeserialize(
     gpg::ReadArchive* const archive,
@@ -663,9 +530,8 @@ namespace moho
   }
 
   /**
-   * What it does:
    * Saves the save-node map. Inlined into
-   * `gpg::SerSaveLoadHelper<SSessionSaveData>::Serialize` 0x008974B0.
+   * `gpg::SerSaveLoadHelper<SSessionSaveData>::Serialize`.
    */
   void SSessionSaveData::MemberSerialize(
     gpg::WriteArchive* const archive,
@@ -675,22 +541,11 @@ namespace moho
   {
     archive->Write(gpg::RTypeOf<moho::SSessionSaveNodeMap>(), &mNodeMap, ownerRef);
   }
-  /**
-   * `gpg::SerSaveLoadHelper<SSessionSaveData>`, vtable 0x00E4B2DC.
-   *
-   * Address: 0x00BE7790 (FUN_00BE7790 -- constructs the global and registers its destructor.)
-   * Address: 0x00C08220 (FUN_00C08220 -- the global's destructor.)
-   * Address: 0x008974F0 (FUN_008974F0 -- an unreferenced out-of-line copy of the constructor.)
-   * Address: 0x00899220 (FUN_00899220 -- `Init`.)
-   * Address: 0x00897470 (FUN_00897470 -- `Deserialize`, `MemberDeserialize` inlined.)
-   * Address: 0x008974B0 (FUN_008974B0 -- `Serialize`, `MemberSerialize` inlined.)
-   */
   struct SSessionSaveDataSerializer : gpg::SerSaveLoadHelper<SSessionSaveData>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010C51C8 -- process-global `SSessionSaveDataSerializer` singleton.
   moho::SSessionSaveDataSerializer gSSessionSaveDataSerializer;
 } // namespace

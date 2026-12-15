@@ -14,9 +14,6 @@
 namespace moho
 {
   /**
-   * Address: 0x00795A10 (FUN_00795A10, Moho::EMauiEventTypeTypeInfo::ctor)
-   *
-   * What it does:
    * Preregisters the reflected `EMauiEventType` enum metadata.
    */
   EMauiEventTypeTypeInfo::EMauiEventTypeTypeInfo()
@@ -24,22 +21,13 @@ namespace moho
     gpg::PreRegisterRType(typeid(EMauiEventType), this);
   }
 
-  /**
-   * Address: 0x00795AA0 (FUN_00795AA0, Moho::EMauiEventTypeTypeInfo::dtr)
-   */
   EMauiEventTypeTypeInfo::~EMauiEventTypeTypeInfo() = default;
 
-  /**
-   * Address: 0x00795A90 (FUN_00795A90, Moho::EMauiEventTypeTypeInfo::GetName)
-   */
   const char* EMauiEventTypeTypeInfo::GetName() const
   {
     return "EMauiEventType";
   }
 
-  /**
-   * Address: 0x00795A70 (FUN_00795A70, Moho::EMauiEventTypeTypeInfo::Init)
-   */
   void EMauiEventTypeTypeInfo::Init()
   {
     size_ = sizeof(EMauiEventType);
@@ -48,9 +36,6 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x00795AD0 (FUN_00795AD0, Moho::EMauiEventTypeTypeInfo::AddEnums)
-   */
   void EMauiEventTypeTypeInfo::AddEnums()
   {
     mPrefix = "MET_";
@@ -72,18 +57,8 @@ namespace moho
 namespace
 {
   /**
-   * Address: 0x00C02E20 (FUN_00C02E20, atexit destructor of the EMauiEventTypeTypeInfo object)
-   *
-   * What it does:
-   * Constructs the static `EMauiEventType` enum descriptor. The constructor
-   * pre-registers the RTTI mapping itself, so constructing it here is the
-   * whole registration.
-   *
-   * Every MAUI event delivered to a control passes through
-   * `CreateLuaEventObject`, which reflects the event type to build the Lua
-   * payload. Without this instance nothing ever calls `PreRegisterRType`, and
-   * the first mouse click aborts with "Attempting to lookup the RType for enum
-   * moho::EMauiEventType before it is registered."
+   * Constructs the static `EMauiEventType` enum descriptor. The constructor pre-registers the RTTI mapping itself, so
+   * constructing it here is the whole registration.
    */
   gpg::REnumType* construct_EMauiEventTypeTypeInfo()
   {
@@ -92,9 +67,6 @@ namespace
   }
 
   /**
-   * Address: 0x00BDE520 (FUN_00BDE520, register_EMauiEventTypeTypeInfo)
-   *
-   * What it does:
    * Constructs the `EMauiEventType` enum type-info object.
    */
   void register_EMauiEventTypeTypeInfo()

@@ -36,7 +36,8 @@
 
 namespace moho
 {
-  // Engine addition (ren_DynamicLights): see DynamicLights.h.
+  // Added in our engine implementation (ren_DynamicLights): see
+  // DynamicLights.h.
   int ren_DynamicLights = 0;
   float ren_DynamicLightIntensity = 1.0f;
   float ren_DynamicLightRadius = 1.0f;

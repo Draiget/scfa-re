@@ -22,9 +22,6 @@ namespace gpg
 namespace moho
 {
   /**
-   * Address: 0x0051D4B0 (FUN_0051D4B0)
-   *
-   * What it does:
    * Reflection type init for `RPropBlueprintDisplay`
    * (`MeshBlueprint` at +0x00, `UniformScale` at +0x1C, size 0x20).
    */
@@ -35,9 +32,6 @@ namespace moho
   };
 
   /**
-   * Address: 0x0051D650 (FUN_0051D650)
-   *
-   * What it does:
    * Reflection type init for `RPropBlueprintDefense`
    * (`MaxHealth` +0x00, `Health` +0x04, size 0x08).
    */
@@ -48,9 +42,6 @@ namespace moho
   };
 
   /**
-   * Address: 0x0051D800 (FUN_0051D800)
-   *
-   * What it does:
    * Reflection type init for `RPropBlueprintEconomy`
    * (`ReclaimMassMax` +0x00, `ReclaimEnergyMax` +0x04, size 0x08).
    */
@@ -61,9 +52,6 @@ namespace moho
   };
 
   /**
-   * Address: 0x0051D9B0 (FUN_0051D9B0)
-   *
-   * What it does:
    * Reflection type init sets `sizeof(RPropBlueprint) = 0x1AC` and
    * registers nested fields: `Display` (+0x17C), `Defense` (+0x19C),
    * `Economy` (+0x1A4).
@@ -71,18 +59,13 @@ namespace moho
   struct RPropBlueprint : public REntityBlueprint
   {
     /**
-     * What it does:
-     * Reads the owning rules and the blueprint id and hands back the rules'
-     * own `RPropBlueprint` (owned by the rules, so the archive may not delete it).
-     * Inlined into `SerConstructHelper<RPropBlueprint>::Construct` 0x0051DC90.
+     * Reads the owning rules and the blueprint id and hands back the rules' own `RPropBlueprint` (owned by the rules,
+     * so the archive may not delete it). Inlined into `SerConstructHelper<RPropBlueprint>::Construct`.
      */
     static void
     MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
 
     /**
-     * Address: 0x0051DBB0 (FUN_0051DBB0)
-     *
-     * What it does:
      * Saves the owning rules (unowned) and the blueprint id for
      * `MemberConstruct` to look the blueprint up by.
      */
@@ -101,10 +84,6 @@ namespace moho
     static gpg::RType* sType;
 
     /**
-     * Address: 0x0051D250 (FUN_0051D250)
-     * Mangled: ??0RPropBlueprint@Moho@@QAE@PAVRRuleGameRules@1@ABVRResId@1@@Z
-     *
-     * What it does:
      * Runs base entity-blueprint construction with `(owner, resId)` and seeds
      * prop display/defense/economy defaults.
      */
@@ -116,38 +95,22 @@ namespace moho
     RPropBlueprint();
 
     /**
-     * Address: 0x0051D2B0 (FUN_0051D2B0, Moho::RPropBlueprint::dtr)
-     *
-     * What it does:
-     * Releases `Display.MeshBlueprint.name` storage (the only lane
-     * `RPropBlueprint` owns beyond its base), then chains into
-     * `REntityBlueprint` destruction.
+     * Releases `Display.MeshBlueprint.name` storage (the only lane `RPropBlueprint` owns beyond its base), then chains
+     * into `REntityBlueprint` destruction.
      */
     ~RPropBlueprint() override;
 
     /**
-     * Address: 0x0051D210 (FUN_0051D210)
-     * Mangled: ?GetClass@RPropBlueprint@Moho@@UBEPAVRType@gpg@@XZ
-     *
-     * What it does:
      * Returns cached reflection descriptor for `RPropBlueprint`.
      */
     [[nodiscard]] gpg::RType* GetClass() const override;
 
     /**
-     * Address: 0x0051D230 (FUN_0051D230)
-     * Mangled: ?GetDerivedObjectRef@RPropBlueprint@Moho@@UAE?AVRRef@gpg@@XZ
-     *
-     * What it does:
      * Packs `{this, GetClass()}` as a reflection reference handle.
      */
     gpg::RRef GetDerivedObjectRef() override;
 
     /**
-     * Address: 0x0051D370 (FUN_0051D370)
-     * Mangled: ?OnInitBlueprint@RPropBlueprint@Moho@@MAEXXZ
-     *
-     * What it does:
      * Runs base entity-blueprint init and canonicalizes `Display.MeshBlueprint`
      * to a completed, lowercase, slash-normalized resource path.
      */

@@ -3,9 +3,9 @@
 // Part of LuaObject.cpp, included at the end of LuaObjectLoadGc.inl: `lua_GcSideMarks`.
 
 /**
- * Engine addition (`lua_GcSideMarks`, x64): a serial sim collection keeps its mark bits in a bitmap
- * beside the heap, one bit per 16 bytes of the Lua range (LuaArena.h), instead of bit 0 of each
- * object's `marked` byte.
+ * Added in our engine implementation (`lua_GcSideMarks`, x64): a serial sim collection keeps its
+ * mark bits in a bitmap beside the heap, one bit per 16 bytes of the Lua range (LuaArena.h), instead
+ * of bit 0 of each object's `marked` byte.
  *
  * What the shipped collector computes stays the same: the same objects are marked, through the same
  * traversal (the same gray order, weak lists, stack trims and removed-key nodes), the same objects
@@ -213,14 +213,14 @@ namespace side_marks
   }
 
   /**
-   * Engine addition (`lua_GcLeafSkip`, with lua_GcCleanLists): tables whose traversal does nothing
-   * but test their metatable's mark. A table nobody wrote since its last traversal, whose list was
-   * empty (no collectable slot, no removed key) and whose metatable is the one most such tables share
-   * (the vector metatable in a game), gets a bit in this bitmap beside the heap. When a list replay
-   * reaches such a child for the first time and that metatable is already marked, the child's own
-   * traversal would only find the metatable marked: so its bit is set and it is not grayed at all,
-   * which spares reading it. The gray order is the same as without the skip, as the skipped
-   * traversal pushes nothing.
+   * Added in our engine implementation (`lua_GcLeafSkip`, with lua_GcCleanLists): tables whose
+   * traversal does nothing but test their metatable's mark. A table nobody wrote since its last
+   * traversal, whose list was empty (no collectable slot, no removed key) and whose metatable is the
+   * one most such tables share (the vector metatable in a game), gets a bit in this bitmap beside the
+   * heap. When a list replay reaches such a child for the first time and that metatable is already
+   * marked, the child's own traversal would only find the metatable marked: so its bit is set and it
+   * is not grayed at all, which spares reading it. The gray order is the same as without the skip, as
+   * the skipped traversal pushes nothing.
    *
    * A table's first store after a collection clears its bit (LuaTableFirstWrite), a side-marks sweep
    * clears the bit of every table it frees, and anything else that frees tables (a sweep without the
@@ -410,9 +410,9 @@ namespace side_marks
   } // namespace leaf
 
   /**
-   * Engine addition (`lua_GcCleanLists`, with the side marks): what a table's traversal does with its
-   * slots, kept as a list beside the heap, so that a table nobody wrote since its last traversal is
-   * traversed from the list instead of from its array and hash nodes.
+   * Added in our engine implementation (`lua_GcCleanLists`, with the side marks): what a table's
+   * traversal does with its slots, kept as a list beside the heap, so that a table nobody wrote since
+   * its last traversal is traversed from the list instead of from its array and hash nodes.
    *
    * The list holds, in the order the slot walk performs them, every operation of that walk: mark a
    * string, mark (and maybe gray) another object, note a node whose key was removed. Replaying it
@@ -639,11 +639,8 @@ namespace side_marks
     }
 
     /**
-     * Engine addition (`lua_GcReplayKernel`): `Run` for one entry with the bitmap in locals and the mark
-     * tested and set here, so the common entries (strings, tables, closures, threads) cost no call, no
-     * jump table and no reload of the bitmap's fields. Removed keys, userdata and anything outside the
-     * bitmap go to `Run`, which then does exactly what it does for them. The same marks and the same
-     * gray pushes in the same order as `Run`.
+     * Added in our engine implementation (`lua_GcReplayKernel`): `Run` for one entry with the bitmap in locals and the
+     * mark tested and set here, so the common entries (strings, tables, closures, threads) cost no call.
      */
     [[gnu::always_inline]] inline void RunFast(
       GCState* const st,
@@ -1216,11 +1213,11 @@ namespace side_marks
   }
 
   /**
-   * Engine addition (`lua_GcRootPrefetch`): the walk over the root LuaState's LuaObjects reads each
-   * node, then the object it holds (its mark, and its header when it is not a string). A second pointer
-   * runs `kAhead` nodes in front along the same list and asks for the object held there, so those reads
-   * overlap instead of following one another. The walk itself is the list's own, in its order: the same
-   * marks in the same order.
+   * Added in our engine implementation (`lua_GcRootPrefetch`): the walk over the root LuaState's
+   * LuaObjects reads each node, then the object it holds (its mark, and its header when it is not a
+   * string). A second pointer runs `kAhead` nodes in front along the same list and asks for the object
+   * held there, so those reads overlap instead of following one another. The walk itself is the list's
+   * own, in its order: the same marks in the same order.
    *
    * (A copy of the last walk's nodes to ask for nodes ahead was tried and dropped: about 375,000 links
    * per 70-tick interval for a list of about 75,000 nodes leave the copy out of step.)

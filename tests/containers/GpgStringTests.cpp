@@ -45,9 +45,7 @@ namespace
   }
 
   /**
-   * The case-sensitive matcher of the binary (0x009383D0): the classic last-star backtracking. A
-   * star that ends the pattern takes the rest of the text (0x00938400-0x00938416 stop on the
-   * terminator, and 0x00938350 then reports a match; issue #530).
+   * A star that ends the pattern takes the rest of the text (issue #530).
    */
   [[nodiscard]] bool ReferenceMatchCaseSensitive(
     const char* t,
@@ -275,7 +273,6 @@ TEST(
 )
 {
   EXPECT_TRUE(gpg::STR_EndsWith("abc", "bc"));
-  // A string never ends with itself (retail 0x00938190: strlen(str) > strlen(end)).
   EXPECT_FALSE(gpg::STR_EndsWith("abc", "abc"));
   EXPECT_TRUE(gpg::STR_EndsWith("abc", ""));
   EXPECT_FALSE(gpg::STR_EndsWith("", ""));
@@ -365,8 +362,7 @@ TEST(
   EXPECT_EQ(gpg::STR_ParseUInt32(nullptr), 0);
   EXPECT_EQ(gpg::STR_Xtoi("ff"), 255);
   EXPECT_EQ(gpg::STR_Xtoi("7fffFFFF"), 0x7FFFFFFF);
-  // The digit loop shifts before it looks at the character, as retail 0x009380F0 does
-  // (`shl eax, 4` ahead of the range checks).
+  // The digit loop shifts before it looks at the character.
   EXPECT_EQ(gpg::STR_Xtoi("1g"), 16);
   EXPECT_EQ(gpg::STR_Xtoi(""), 0);
   EXPECT_EQ(gpg::STR_Xtoi(nullptr), 0);
@@ -390,8 +386,7 @@ TEST(
   EXPECT_TRUE(gpg::STR_MatchWildcard("units.lua", "*.lua"));
   EXPECT_TRUE(gpg::STR_MatchWildcard("abc", "a*c"));
   EXPECT_FALSE(gpg::STR_MatchWildcard("ABC", "abc"));
-  // A star that ends the pattern takes the rest of the text, as in the binary (issue #530:
-  // DiskFindFiles(dir, '*.*') listed nothing).
+  // A star that ends the pattern takes the rest of the text.
   EXPECT_TRUE(gpg::STR_MatchWildcard("abc", "*"));
   EXPECT_TRUE(gpg::STR_MatchWildcard("abc", "a*"));
   EXPECT_TRUE(gpg::STR_MatchWildcard("a", "a*"));
@@ -486,10 +481,10 @@ TEST(
   EXPECT_EQ(gpg::STR_Replace(none, "x", "y", 1u), 0);
 }
 
-// Bug: STR_Replace (retail 0x00938B40) calls a string replace that grows the buffer (0x00480DF0,
-// through _Grow 0x00405C20). fa::string::replace returns false instead when the result does not
-// fit the current capacity, and STR_Replace ignores that: the text stays and the count still
-// goes up. Minimal input: "xx" with "x" -> "yyyyyyyyyy" gives "yyyyyyyyyyx" and 2.
+// Bug: STR_Replace calls a string replace that grows the buffer. fa::string::replace returns
+// false instead when the result does not fit the current capacity, and STR_Replace ignores
+// that: the text stays and the count still goes up. Minimal input: "xx" with "x" ->
+// "yyyyyyyyyy" gives "yyyyyyyyyyx" and 2.
 TEST(
   GpgString,
   DISABLED_ReplaceGrowsPastTheCapacity

@@ -21,10 +21,6 @@ namespace moho
 
   /**
    * Unit pickup candidate entry used by transport-load task selection.
-   *
-   * Layout evidence:
-   * - Type-info init sets `sizeof(SPickUpInfo) == 0x0C` (FUN_00624730).
-   * - Vector serializers use 12-byte element stride (FUN_006270E0/FUN_00627240).
    */
   struct SPickUpInfo
   {
@@ -33,52 +29,23 @@ namespace moho
     SPickUpInfo() noexcept = default;
 
     /**
-     * Address: 0x006246A0 (FUN_006246A0)
-     *
-     * What it does:
      * Links `mUnit` at the head of `unit`'s weak chain (`unit + 4`, or a null
-     * slot for a null unit) and stores the squared distance. Emitted out of
-     * line, the entry in EAX, the unit in ECX, the distance in XMM0; caller
-     * `CUnitLoadUnits::DoTask` (0x00625110), one per pickup candidate.
+     * slot for a null unit) and stores the squared distance.
      */
     SPickUpInfo(Unit* unit, float distanceSquared) noexcept;
 
     SPickUpInfo(const SPickUpInfo&) noexcept = default;
 
-    /**
-     * Address: 0x00628FD0 (FUN_00628FD0 -- the implicit assignment emitted out
-     * of line, the destination in EAX and the source in EDX: `mUnit`'s
-     * `operator=` (relink only when the two slots differ), then the distance.
-     * No self-assignment test; equal slots make it a no-op. Callers: the
-     * pickup-queue sort's `iter_swap` 0x0062A130 and `_Pop_heap` 0x0062A7F0
-     * (legacy/algorithms/Sort.h). Formerly
-     * `AssignWeakPtrFloatPayloadLaneWithRelink` over a `WeakPtrPayloadLane<float>`
-     * look-alike in moho/misc/WeakPtr.h (RULE ONE), removed 2026-09-30.)
-     */
     SPickUpInfo& operator=(const SPickUpInfo&) noexcept = default;
 
-    /**
-     * Address: 0x00624AA0 (FUN_00624AA0 -- the destructor emitted out of line,
-     * `this` in ECX: `mUnit` walks the unit's weak chain to itself and splices
-     * itself out. Callers include the comparator 0x006248D0 (its by-value
-     * operands), `CUnitLoadUnits::DoTask` 0x00625110, `SerLoad` 0x006270E0 and
-     * the vector's `_Insert_n` 0x00627800. Formerly the hand-written
-     * `UnlinkWeakUnitLane`, removed 2026-09-30.)
-     */
     ~SPickUpInfo() = default;
 
     /**
-     * Address: 0x00627EB0 (FUN_00627EB0)
-     *
-     * What it does:
      * Deserializes one pickup entry by reading weak-unit lane then distance.
      */
     void MemberDeserialize(gpg::ReadArchive* archive);
 
     /**
-     * Address: 0x00627F00 (FUN_00627F00)
-     *
-     * What it does:
      * Serializes one pickup entry by writing weak-unit lane then distance.
      */
     void MemberSerialize(gpg::WriteArchive* archive) const;

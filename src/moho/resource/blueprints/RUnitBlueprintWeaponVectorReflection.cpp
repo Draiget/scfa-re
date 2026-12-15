@@ -16,16 +16,8 @@ namespace
   using WeaponVector = fa::vector<moho::RUnitBlueprintWeapon>;
 
   /**
-   * Address: 0x00524590 (FUN_00524590, fa::vector<RUnitBlueprintWeapon>::push_back)
-   *
-   * What it does:
    * Per-T canonical-template-helper binding for the engine-instantiated
-   * `fa::vector<RUnitBlueprintWeapon>::push_back(const&)` fast/slow-path
-   * body (388-byte element stride: sizeof(RUnitBlueprintWeapon) == 0x184).
-   * Rewires the inline `loaded.push_back(element);` site in
-   * `RVectorType_RUnitBlueprintWeapon::SerLoad` (FUN_00523D50) through an
-   * explicit-name invocation so the MSVC8 per-T template emission symbol
-   * shape is preserved.
+   * `fa::vector<RUnitBlueprintWeapon>::push_back(const&)` fast/slow-path body (388-byte element stride:.
    */
   void PushBackRUnitBlueprintWeaponVector(
     WeaponVector& destination,
@@ -52,9 +44,6 @@ namespace
   RUnitBlueprintWeaponVectorReflectionBootstrap gRUnitBlueprintWeaponVectorReflectionBootstrap;
 
   /**
-   * Address: 0x00524380 (FUN_00524380)
-   *
-   * What it does:
    * Ensures one `vector<RUnitBlueprintWeapon>` has capacity for `count`
    * elements before deserialization fills it.
    */
@@ -71,9 +60,6 @@ namespace
   }
 
   /**
-   * Address: 0x00524620 (FUN_00524620)
-   *
-   * What it does:
    * Destroys one contiguous half-open range `[first,last)` of
    * `RUnitBlueprintWeapon` elements.
    */
@@ -88,9 +74,6 @@ namespace
   }
 
   /**
-   * Address: 0x00524A80 (FUN_00524A80)
-   *
-   * What it does:
    * Destroys one half-open tail range in `vector<RUnitBlueprintWeapon>`,
    * updates the runtime `end` lane, and returns the erased begin iterator.
    */
@@ -103,8 +86,6 @@ namespace
   {
     if (eraseBegin != eraseEnd) {
       // Destroy the tail window, then rebase mLast -- erase(first, last).
-      // The destroy pass is explicit because the binary runs it before the
-      // lane update rather than through the container's own sweep.
       DestroyUnitBlueprintWeaponRange(eraseBegin, eraseEnd);
       (void)storage.erase(eraseBegin, eraseEnd);
     }
@@ -116,31 +97,8 @@ namespace
   }
 
   /**
-   * Address: 0x00524AD0 (FUN_00524AD0)
-   *
-   * IDA signature:
-   * void __stdcall __noreturn sub_524AD0(_DWORD *a1, int a2, unsigned int a3);
-   *
-   * What it does:
-   * Engine-instantiated body of `fa::vector<RUnitBlueprintWeapon>::_Insert_n`
-   * (insert N default-constructed elements at `insertAt`). The binary:
-   *   - Default-constructs one `RUnitBlueprintWeapon` template value on the
-   *     stack (FUN_00524E50 copy-ctor is also dispatched from here for the
-   *     copy lane); the function does NOT use a caller-supplied fill.
-   *   - If `newSize > capacity`: geometrically grows storage (1.5x default,
-   *     falling back to exact-fit when overflow). Allocates fresh storage,
-   *     copies prefix → fills gap with the default temp → copies suffix,
-   *     replaces the live triplet, frees the old buffer.
-   *   - Else (room in current allocation): shifts tail `[insertAt, end)`
-   *     forward by `count` slots through the backward-iterating range copy
-   *     (FUN_005261F0), then forward-fills the gap `[insertAt, insertAt+count)`
-   *     from the default temp via the forward-iterating range copy
-   *     (FUN_005261D0).
-   *
-   * Recovered as a typed helper that mirrors the in-place fast-path: the
-   * reallocation path is delegated to `WeaponVector::insert` for fidelity to
-   * the STL allocator semantics on growth, which matches the binary's
-   * `sub_527DD0` ranged-copy lane and `operator delete`+`operator new` pair.
+   * Engine-instantiated body of `fa::vector<RUnitBlueprintWeapon>::_Insert_n` (insert N default-constructed elements at
+   * `insertAt`). - Default-constructs one `RUnitBlueprintWeapon` template value on the stack.
    */
   void InsertDefaultRUnitBlueprintWeapons(
     WeaponVector& storage,
@@ -152,30 +110,13 @@ namespace
       return;
     }
 
-    // Both of the binary's branches are `_Insert_n`: the spare-capacity path
-    // shifts the tail backward and broadcast-fills the gap, the other
-    // reallocates. That is what insert(pos, count, value) does, and the slow
-    // path was already calling it.
+    // That is what insert(pos, count, value) does, and the slow path was
+    // already calling it.
     const moho::RUnitBlueprintWeapon temp{};
     (void)storage.insert(insertAt, count, temp);
   }
 
-  /**
-   * Address: 0x005244A0 (FUN_005244A0)
-   *
-   * What it does:
-   * Adjusts one `vector<RUnitBlueprintWeapon>` length to `requestedCount`.
-   * Growth routes through `InsertDefaultRUnitBlueprintWeapons` (FUN_00524AD0)
-   * which inserts `(requestedCount - currentCount)` default-constructed
-   * elements at the live end — note the binary ignores the caller-supplied
-   * `fillValue` for growth; the inserted slots are always default-initialized.
-   * Shrinking destroys the tail through
-   * `DestroyUnitBlueprintWeaponTailAndReturnIterator` (FUN_00524A80).
-   *
-   * The unused `fillValue` parameter is retained to match the binary's
-   * 3-argument calling convention (the temp is constructed by the caller
-   * frame and destroyed on return).
-   */
+  /** Adjusts one `vector<RUnitBlueprintWeapon>` length to `requestedCount`. */
   [[nodiscard]] std::size_t ResizeUnitBlueprintWeaponVectorWithFill(
     WeaponVector& storage,
     const std::size_t requestedCount,
@@ -201,16 +142,9 @@ namespace
 
 } // namespace
 
-/**
- * Address: 0x00526740 (FUN_00526740, gpg::RVectorType_RUnitBlueprintWeapon::dtr)
- */
 gpg::RVectorType_RUnitBlueprintWeapon::~RVectorType_RUnitBlueprintWeapon() = default;
 
 /**
- * Address: 0x00523490 (FUN_00523490, gpg::RVectorType_RUnitBlueprintWeapon::GetName)
- * Address: 0x00BF3810 (FUN_00BF3810, atexit destructor of GetName's cached name)
- *
- * What it does:
  * Builds and caches lexical reflection name `vector<element>` for
  * `fa::vector<moho::RUnitBlueprintWeapon>`.
  */
@@ -221,9 +155,6 @@ const char* gpg::RVectorType_RUnitBlueprintWeapon::GetName() const
 }
 
 /**
- * Address: 0x00523550 (FUN_00523550, gpg::RVectorType_RUnitBlueprintWeapon::GetLexical)
- *
- * What it does:
  * Returns base lexical text plus reflected vector size for one
  * `fa::vector<moho::RUnitBlueprintWeapon>` instance.
  */
@@ -235,18 +166,12 @@ fa::string gpg::RVectorType_RUnitBlueprintWeapon::GetLexical(
   return gpg::STR_Printf("%s, size=%d", base.c_str(), static_cast<int>(GetCount(ref.mObj)));
 }
 
-/**
- * Address: 0x005235E0 (FUN_005235E0, gpg::RVectorType_RUnitBlueprintWeapon::IsIndexed)
- */
 const gpg::RIndexed* gpg::RVectorType_RUnitBlueprintWeapon::IsIndexed() const
 {
   return this;
 }
 
 /**
- * Address: 0x00523530 (FUN_00523530, gpg::RVectorType_RUnitBlueprintWeapon::Init)
- *
- * What it does:
  * Sets vector metadata and installs reflected archive callbacks.
  */
 void gpg::RVectorType_RUnitBlueprintWeapon::Init()
@@ -258,9 +183,6 @@ void gpg::RVectorType_RUnitBlueprintWeapon::Init()
 }
 
 /**
- * Address: 0x00523D50 (FUN_00523D50, gpg::RVectorType_RUnitBlueprintWeapon::SerLoad)
- *
- * What it does:
  * Reads element count, deserializes each `RUnitBlueprintWeapon`, and replaces
  * destination storage with the loaded sequence.
  */
@@ -292,9 +214,6 @@ void gpg::RVectorType_RUnitBlueprintWeapon::SerLoad(
     moho::RUnitBlueprintWeapon element{};
     gpg::RRef owner{};
     archive->Read(elementType, &element, owner);
-    // Route per-T push_back through the canonical helper (FUN_00524590)
-    // so the MSVC8 vector<RUnitBlueprintWeapon>::push_back template
-    // emission symbol shape is preserved.
     PushBackRUnitBlueprintWeaponVector(loaded, element);
   }
 
@@ -302,9 +221,6 @@ void gpg::RVectorType_RUnitBlueprintWeapon::SerLoad(
 }
 
 /**
- * Address: 0x00523E80 (FUN_00523E80, gpg::RVectorType_RUnitBlueprintWeapon::SerSave)
- *
- * What it does:
  * Writes vector element count and serializes each
  * `RUnitBlueprintWeapon` payload lane with reflected write callbacks.
  */
@@ -339,9 +255,6 @@ void gpg::RVectorType_RUnitBlueprintWeapon::SerSave(
   }
 }
 
-/**
- * Address: 0x00523650 (FUN_00523650, gpg::RVectorType_RUnitBlueprintWeapon::SubscriptIndex)
- */
 gpg::RRef gpg::RVectorType_RUnitBlueprintWeapon::SubscriptIndex(
   void* const obj,
   const int ind
@@ -360,9 +273,6 @@ gpg::RRef gpg::RVectorType_RUnitBlueprintWeapon::SubscriptIndex(
   return out;
 }
 
-/**
- * Address: 0x005235F0 (FUN_005235F0, gpg::RVectorType_RUnitBlueprintWeapon::GetCount)
- */
 size_t gpg::RVectorType_RUnitBlueprintWeapon::GetCount(
   void* const obj
 ) const
@@ -371,9 +281,6 @@ size_t gpg::RVectorType_RUnitBlueprintWeapon::GetCount(
   return storage ? storage->size() : 0u;
 }
 
-/**
- * Address: 0x00523620 (FUN_00523620, gpg::RVectorType_RUnitBlueprintWeapon::SetCount)
- */
 void gpg::RVectorType_RUnitBlueprintWeapon::SetCount(
   void* const obj,
   const int count
@@ -396,9 +303,6 @@ gpg::RType* moho::preregister_VectorRUnitBlueprintWeaponType()
 }
 
 /**
- * Address: 0x00BC8D30 (FUN_00BC8D30, register_VectorRUnitBlueprintWeaponType)
- *
- * What it does:
  * Startup lane that preregisters `vector<RUnitBlueprintWeapon>` reflection
  * metadata and installs teardown callback.
  */

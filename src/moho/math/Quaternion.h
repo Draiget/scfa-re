@@ -2,18 +2,11 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// The engine's quaternion, laid out as the 2007 engine's: w, x, y, z (16 bytes).
+// The engine's quaternion, x, y, z (16 bytes).
 //
-// Every operation computes what Wild Magic 3.8's Quaternion, which the 2007
-// engine used, computed - the same operations in the same order - so the
-// simulation's orientations keep their last bit (tests/math_types). The
-// lane-wise operations and the product run as SIMD at run time (moho/math/Simd.h,
-// exact per lane: four products per lane, combined in Wild Magic's order) and as
-// scalar code in constant evaluation. Comparisons are bitwise, as Wild Magic's.
-//
-// Two product forms exist on purpose: `p * q` is Wild Magic's operator*, and
-// Multiply() the engine's own helper, which sums the y and z terms in another
-// order; their results differ in the last bit.
+// The lane-wise operations and the product run as SIMD at run time
+// (moho/math/Simd.h, exact per lane: four products per lane) and as scalar code
+// in constant evaluation.
 
 #include <bit>
 #include <cmath>
@@ -165,7 +158,7 @@ namespace moho::math
       }
       return Quaternion(w - q.w, x - q.x, y - q.y, z - q.z);
     }
-    /** Hamilton product (Wild Magic's operator*; not commutative). */
+    /** Hamilton product (not commutative). */
     [[nodiscard]] constexpr Quaternion operator*(
       const Quaternion& q
     ) const noexcept
@@ -273,7 +266,6 @@ namespace moho::math
     }
 
     // ------------------------------------------------------------ norms
-    /** sqrt through double, as Wild Magic's Math::Sqrt. */
     [[nodiscard]] Real Length() const noexcept
     {
       return Sqrt(w * w + x * x + y * y + z * z);
@@ -282,7 +274,6 @@ namespace moho::math
     {
       return w * w + x * x + y * y + z * z;
     }
-    /** Accumulated from +0, as Wild Magic's loop: a -0 first product comes back +0. */
     [[nodiscard]] constexpr Real Dot(
       const Quaternion& q
     ) const noexcept
@@ -327,7 +318,7 @@ namespace moho::math
 
     // --------------------------------------------------------- rotation
     /**
-     * The rotation matrix, row-major (m[row][column]), as Wild Magic's
+     * The rotation matrix, row-major (m[row][column])
      * ToRotationMatrix: the doubled components first, then their products.
      */
     constexpr void ToRotationMatrix(
@@ -357,9 +348,7 @@ namespace moho::math
       m[2][2] = Real(1) - (txx + tyy);
     }
     /**
-     * `v` rotated by this unit quaternion: the rotation matrix times `v`, each
-     * row summed from +0 as Wild Magic's Matrix3 product (a -0 first term comes
-     * back +0).
+     * `v` rotated by this unit quaternion: the rotation matrix times `v`.
      */
     [[nodiscard]] constexpr Vector3<Real> Rotate(
       const Vector3<Real>& v
@@ -391,7 +380,6 @@ namespace moho::math
       z = s * axis.z;
       return *this;
     }
-    /** Wild Magic's spherical interpolation from `p` (t = 0) to `q` (t = 1), through double acos/sin. */
     Quaternion& Slerp(
       const Real t,
       const Quaternion& p,
@@ -411,9 +399,8 @@ namespace moho::math
       return *this;
     }
 
-    // ---------------------------------------------- engine-side helpers
-    // The engine's own static forms. Their sqrt, sin, cos and acos are the float
-    // functions (std::sqrt(float), ...), unlike the members above.
+    // The engine's own static forms. Their sqrt, sin, cos and acos are the float functions (std::sqrt(float), ...),
+    // unlike the members above.
     [[nodiscard]] static constexpr Quaternion Identity() noexcept
     {
       return Quaternion(Real(1), Real(0), Real(0), Real(0));

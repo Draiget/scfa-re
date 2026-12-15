@@ -10,9 +10,6 @@
 namespace moho
 {
   /**
-   * Address: 0x004516C0 (FUN_004516C0 payload in Moho::CDebugCanvas::Render)
-   *
-   * What it does:
    * Carries one four-corner colored debug decal quad.
    */
   struct SDebugDecal

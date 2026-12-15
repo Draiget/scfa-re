@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// FAF addition, not in the shipped binary.
+// Added in our engine implementation.
 //
 // DXC front end of the universal effect layer: compiles the HLSL that
 // ModernHlsl generates to DXIL (Direct3D 12) or SPIR-V (Vulkan).
@@ -75,9 +75,8 @@ namespace gpg::gal::effects
     ) const;
 
     /**
-     * Compiles entry `entryName` of engine-owned HLSL (not an effect) as
-     * `profile` ("vs_6_0", "cs_6_0" ...) with only `extraArguments` added:
-     * the GPU-driven programs, which bring their own register layout.
+     * Compiles entry `entryName` of engine-owned HLSL (not an effect) as `profile` ("vs_6_0", "cs_6_0" ...) with only
+     * `extraArguments` added: the GPU-driven programs, which bring their own register layout.
      */
     [[nodiscard]] CompiledShader CompileRaw(
       std::string_view hlsl,
@@ -90,8 +89,8 @@ namespace gpg::gal::effects
     [[nodiscard]] std::vector<ShaderInput> ReflectInputs(const std::vector<std::uint8_t>& dxil) const;
 
     /**
-     * Engine addition (ren_UsedTextureTable): bit t for every texture register t (0..63) a DXIL shader reads, from
-     * its resource bindings; all bits when the reflection can't be read.
+     * Added in our engine implementation (ren_UsedTextureTable): bit t for every texture register t (0..63) a DXIL
+     * shader reads, from its resource bindings; all bits when the reflection can't be read.
      */
     [[nodiscard]] std::uint64_t ReflectTextureSlots(const std::vector<std::uint8_t>& dxil) const;
 

@@ -6,13 +6,8 @@
 namespace gpg
 {
   /**
-   * Address: 0x00B50FD8 (FUN_00B50FD8)
-   *
-   * HRESULT
-   *
-   * What it does:
-   * Maps DirectX/COM HRESULT values to the engine's static diagnostic text
-   * table, returning "n/a" when no mapping exists.
+   * HRESULT Maps DirectX/COM HRESULT values to the engine's static diagnostic text table, returning "n/a" when no
+   * mapping exists.
    */
   const char* __stdcall D3DErrorToString(
     const long a1

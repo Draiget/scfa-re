@@ -30,30 +30,20 @@ namespace moho
   {
   public:
     /**
-     * Address: 0x00625E80 (FUN_00625E80, Moho::CUnitUnloadUnits::CUnitUnloadUnits)
-     *
-     * What it does:
      * Initializes one detached unload-units task with cleared goal/set/link
      * lanes.
      */
     CUnitUnloadUnits();
 
     /**
-     * Address: 0x00626070 (FUN_00626070, Moho::CUnitUnloadUnits::~CUnitUnloadUnits)
-     *
-     * What it does:
      * Clears owner-unit unload state, requests variable-data refresh, unlinks
      * task-owner weak-link lane, then tears down base task state.
      */
     ~CUnitUnloadUnits() override;
 
     /**
-     * Address: 0x00625EE0 (FUN_00625EE0, Moho::CUnitUnloadUnits::CUnitUnloadUnits)
-     *
-     * What it does:
-     * Initializes one unload-units task from dispatch context, copies unload
-     * goal rectangle state, collects eligible transported units, links the
-     * loaded-unit set into EntityDB, and updates owner unit unload state.
+     * Initializes one unload-units task from dispatch context, copies unload goal rectangle state, collects eligible
+     * transported units, links the loaded-unit set into EntityDB, and updates owner unit unload state.
      */
     CUnitUnloadUnits(
       CUnitCommand* ownerCommand,
@@ -63,9 +53,6 @@ namespace moho
     );
 
     /**
-     * Address: 0x00626330 (FUN_00626330, Moho::CUnitUnloadUnits::operator new)
-     *
-     * What it does:
      * Allocates one unload-units task and forwards constructor arguments into
      * in-place construction.
      */
@@ -77,28 +64,18 @@ namespace moho
     );
 
     /**
-     * Address: 0x00626390 (FUN_00626390, Moho::CUnitUnloadUnits::TaskTick)
-     *
-     * What it does:
-     * Runs unload state transitions, detaches transported units, lands/warps
-     * them onto valid map positions, and optionally issues one follow-up move
-     * command toward the unload goal.
+     * Runs unload state transitions, detaches transported units, lands/warps them onto valid map positions, and
+     * optionally issues one follow-up move command toward the unload goal.
      */
     int Execute() override;
 
     /**
-     * Address: 0x00629880 (FUN_00629880, Moho::CUnitUnloadUnits::MemberDeserialize)
-     *
-     * What it does:
      * Reads base command-task state, unload-goal payload, task-state booleans,
      * and loaded-unit entity-set lanes from archive storage.
      */
     void MemberDeserialize(gpg::ReadArchive* archive);
 
     /**
-     * Address: 0x00629950 (FUN_00629950, Moho::CUnitUnloadUnits::MemberSerialize)
-     *
-     * What it does:
      * Writes base command-task state, unload-goal payload, task-state booleans,
      * and loaded-unit entity-set lanes into archive storage.
      */

@@ -18,10 +18,6 @@ namespace
 namespace moho
 {
   /**
-   * Address: 0x0061AB10 (FUN_0061AB10, preregister_CUnitPatrolTaskTypeInfo)
-   * Address: 0x00BFA120 (FUN_00BFA120, atexit destructor of the CUnitPatrolTaskTypeInfo object)
-   *
-   * What it does:
    * Constructs/preregisters the startup `CUnitPatrolTaskTypeInfo`
    * reflection lane.
    */
@@ -37,9 +33,6 @@ namespace moho
     return "CUnitPatrolTask";
   }
 
-  /**
-   * Address: 0x0061CAA0 (FUN_0061CAA0, Moho::CUnitPatrolTaskTypeInfo::AddBase_CCommandTask)
-   */
   void CUnitPatrolTaskTypeInfo::AddBase_CCommandTask(
     gpg::RType* const typeInfo
   )
@@ -51,9 +44,6 @@ namespace moho
     gpg::AddBaseIfPresent(typeInfo, sType, 0x00);
   }
 
-  /**
-   * Address: 0x0061CB00 (FUN_0061CB00, Moho::CUnitPatrolTaskTypeInfo::AddBase_Listener_ECommandEvent)
-   */
   void CUnitPatrolTaskTypeInfo::AddBase_Listener_ECommandEvent(
     gpg::RType* const typeInfo
   )
@@ -65,11 +55,6 @@ namespace moho
     gpg::AddBaseIfPresent(typeInfo, sType, gpg::BaseSubobjectOffset<CUnitPatrolTask, Listener<ECommandEvent>>());
   }
 
-  /**
-   * Address: 0x0061CB60 (FUN_0061CB60, Moho::CUnitPatrolTaskTypeInfo::AddBase_Listener_EFormationdStatus)
-   *
-   * The binary spells it `Formationd`; kept so the symbol still matches.
-   */
   void CUnitPatrolTaskTypeInfo::AddBase_Listener_EFormationdStatus(
     gpg::RType* const typeInfo
   )

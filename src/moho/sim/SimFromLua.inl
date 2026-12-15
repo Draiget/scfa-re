@@ -3,9 +3,6 @@
 // Part of Sim.cpp, included there: resolving the sim and armies from Lua, and placement checks.
 
 /**
- * Address: 0x0074B110 (FUN_0074B110, ?SIM_FromLuaState@Moho@@YAPAVSim@1@PAVLuaState@LuaPlus@@@Z)
- *
- * What it does:
  * Returns the global Sim pointer carried on the Lua state's global user-data.
  */
 Sim* moho::SIM_FromLuaState(
@@ -16,17 +13,8 @@ Sim* moho::SIM_FromLuaState(
 }
 
 /**
- * Address: 0x0074B120 (FUN_0074B120, ?FlattenMapRect@Sim@Moho@@QAEXABV?$Rect2@H@gpg@@M@Z)
- * Mangled: ?FlattenMapRect@Sim@Moho@@QAEXABV?$Rect2@H@gpg@@M@Z
- *
- * IDA signature:
- * void __thiscall Moho::Sim::FlattenMapRect(Moho::Sim *this, const gpg::Rect2i &rect, float elevation);
- *
- * What it does:
- * Clamps the requested rect to the heightfield, stamps `elevation` into every
- * covered cell, records the flattened rect into both map-rect accumulation
- * lists, then re-seats each live land/seabed unit overlapping the flattened
- * area onto the new terrain.
+ * Clamps the requested rect to the heightfield, stamps `elevation` into every covered cell, records the flattened rect
+ * into both map-rect accumulation lists.
  */
 void Sim::FlattenMapRect(
   const gpg::Rect2i& rect,
@@ -102,9 +90,6 @@ void Sim::FlattenMapRect(
 }
 
 /**
- * Address: 0x00707D60 (FUN_00707D60, ?ARMY_FromLuaState@Moho@@YAPAVSimArmy@1@PAVLuaState@LuaPlus@@VLuaObject@4@@Z)
- *
- * What it does:
  * Resolves a Lua army selector (number or name) into `CArmyImpl*`.
  */
 CArmyImpl* moho::ARMY_FromLuaState(
@@ -155,9 +140,6 @@ CArmyImpl* moho::ARMY_FromLuaState(
 }
 
 /**
- * Address: 0x00707F40 (FUN_00707F40, ?ARMY_IndexFromLuaState@Moho@@YAHPAVLuaState@LuaPlus@@VLuaObject@3@@Z)
- *
- * What it does:
  * Resolves a Lua army selector (number or name) into a zero-based index.
  */
 int moho::ARMY_IndexFromLuaState(
@@ -203,22 +185,14 @@ int moho::ARMY_IndexFromLuaState(
 gpg::RType* Sim::sType = nullptr;
 namespace
 {
-  // Address: 0x010BA3F0 -- process-global `SimSerializer` singleton.
   SimSerializer gSimSerializer;
 } // namespace
 
-/**
- * Address: 0x00BDBC90 (FUN_00BDBC90, dynamic initializer for the global
- * `SimSerializer` singleton)
- */
 SimSerializer::SimSerializer()
   : mSerLoadFunc(&SimSerializerLoadThunk)
   , mSerSaveFunc(&SimSerializerSaveThunk)
 {}
 
-/**
- * Address: 0x0074CFB0 (FUN_0074CFB0, Moho::SimSerializer::Init)
- */
 void SimSerializer::Init()
 {
   gpg::RType* const type = gpg::LookupRType(typeid(Sim));
@@ -228,29 +202,19 @@ void SimSerializer::Init()
   type->serSaveFunc_ = mSerSaveFunc;
 }
 
-/**
- * Address: 0x007432B0 (FUN_007432B0, sub_7432B0)
- */
 const char* SimTypeInfo::GetName() const
 {
   return "Sim";
 }
 
-/**
- * Address: 0x00743290 (FUN_00743290, sub_743290)
- */
 void SimTypeInfo::Init()
 {
   size_ = sizeof(Sim);
-  // 0x0074329A calls nullsub_45 (0x008D8680), which is RType::Init in this build.
   gpg::RType::Init();
   Finish();
 }
 
 /**
- * Address: 0x00743230 (FUN_00743230, preregister_SimTypeInfo)
- *
- * What it does:
  * Constructs/preregisters RTTI metadata for `moho::Sim`.
  */
 [[nodiscard]] gpg::RType* preregister_SimTypeInfo()
@@ -263,16 +227,8 @@ namespace moho
 {
 
   /**
-   * Address: 0x00597CD0 (FUN_00597CD0, Moho::Sim::DoCollisionsFor)
-   *
-   * IDA signature:
-   * void __cdecl Moho::Sim::DoCollisionsFor(Moho::Sim *sim, Moho::Unit *unit,
-   *   gpg::fastvector_n<CollisionResult,10> *collisions);
-   *
-   * What it does:
-   * Physical surface-collision resolution for `unit` against the pre-gathered
-   * `collisions` box query. See header. The impulse math is a mass-weighted
-   * separation along the XZ plane.
+   * Physical surface-collision resolution for `unit` against the pre-gathered `collisions` box query. See header. The
+   * impulse math is a mass-weighted separation along the XZ plane.
    */
   void Sim::DoCollisionsFor(
     Sim* const sim,
@@ -280,11 +236,11 @@ namespace moho
     gpg::core::FastVectorN<CollisionResult, 10>* const collisions
   )
   {
-    constexpr float kMinPenetration = 0.001f;     // dword_DFF0AC
-    constexpr float kMinSeparationSq = 0.000001f; // flt_DFFBE8 (1e-6)
-    constexpr float kMaxSpeedFactor = 0.1f;       // dbl_E4F710+4
-    constexpr float kMinPushFactor = 0.1f;        // dbl_E4F710+4 (reused as impulse-share cutoff)
-    constexpr float kHalfExtentScale = 0.5f;      // flt_E4F724
+    constexpr float kMinPenetration = 0.001f;
+    constexpr float kMinSeparationSq = 0.000001f;
+    constexpr float kMaxSpeedFactor = 0.1f;
+    constexpr float kMinPushFactor = 0.1f;
+    constexpr float kHalfExtentScale = 0.5f;
 
     // Debug/dead/queued/naval short-circuits (asm 0x597CE4-0x597D26).
     if (
@@ -295,10 +251,8 @@ namespace moho
     }
 
     // Owner mass proxy + a per-owner approach-speed factor: the smaller of
-    // (blueprint MaxSpeed * 0.1) and the current velocity magnitude
-    // (asm 0x597D33-0x597DDA: `comiss share, speed; jbe` keeps `share` only
-    // when it does not exceed `speed`). MaxSpeed lives at blueprint
-    // Physics.MaxSpeed.
+    // (blueprint MaxSpeed * 0.1) and the current velocity magnitude. MaxSpeed
+    // lives at blueprint Physics.MaxSpeed.
     const RUnitBlueprint* const ownerBlueprint = owner->GetBlueprint();
     const float ownerMass = BlueprintCollisionMass(*ownerBlueprint);
 
@@ -320,10 +274,6 @@ namespace moho
       }
 
       // Props receive their OnCollision Lua callback (self, other, dir, depth).
-      // `other` is the colliding unit: 0x00598660 pushes exactly one dword for
-      // that argument (0x005986F5 `mov eax,[edx]` then `push eax` at
-      // 0x00598700), alongside `self` copied from `this+0x20` and the four
-      // floats, so what the Lua side receives is a single object pointer.
       //
       // This used to pass `*(const LuaPlus::LuaObject*)sim`, on the reading that
       // the shipped call's first argument slot holds the `Sim*`. It cannot:
@@ -331,11 +281,7 @@ namespace moho
       // offset 0, so `m_state` came out as the vtable pointer and LuaPlus threw
       // `state->l_G == m_state->m_state->l_G` on every prop collision - caught
       // and logged by `RunScriptOnCollision`, so the only symptom was that no
-      // prop ever ran its collision script. IDA names that slot `a1` after
-      // `DoCollisionsFor`'s first parameter, but MSVC reuses a dead argument
-      // slot for a local and the decompile of this function is not reliable
-      // enough to say which local; the Lua contract
-      // `Prop:OnCollision(other, x, y, z, depth)` is.
+      // prop ever ran its collision script.
       if (contact->IsProp() != nullptr) {
         contact->RunScriptOnCollision(owner, hit.direction.x, hit.direction.y, hit.direction.z, hit.penetrationDepth);
       }
@@ -370,12 +316,7 @@ namespace moho
       }
 
       // Separation direction on the XZ plane, from the candidate's current
-      // position toward the owner's previous-frame ("last move") position. The
-      // Hex-Rays export labels the owner reference as `mVarDat.mLastTransform.pos`
-      // (asm 0x597F3A/0x597F47); AdvanceCoords (FUN_00678F10, asm 0x678F20 copy)
-      // proves `mVarDat.mLastTransform` is the Entity previous-frame transform at
-      // +0xB8 whose position lane is Entity::PrevPosition (+0xC8) — accessed by
-      // name here rather than through the export's mis-sized offsets.
+      // position toward the owner's previous-frame ("last move") position.
       const moho::math::Vector3f& candidatePos = candidate->GetPosition();
       moho::math::Vector3f pushDir{};
       pushDir.x = owner->mVarDat.mLastTransform.pos_.x - candidatePos.x;
@@ -399,8 +340,8 @@ namespace moho
       if (ownerBlueprint->mSizeZ > maxFootprintDim) {
         maxFootprintDim = ownerBlueprint->mSizeZ;
       }
-      // 0x0059800A-0x0059801B: `comiss half, depth` / `jbe` keeps the depth, so
-      // an unordered depth (not rejected by the 0.001 gate above) survives.
+      // `comiss half, depth` / `jbe` keeps the depth, so an unordered depth
+      // (not rejected by the 0.001 gate above) survives.
       const float halfFootprint = maxFootprintDim * kHalfExtentScale;
       float pushMagnitude = hit.penetrationDepth;
       if (halfFootprint > pushMagnitude) {
@@ -450,13 +391,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0062DA50 (FUN_0062DA50, ?LocationIsFree@Sim@Moho@@SA_NPAV12@PAVUnit@2@PAV?$Rect2@H@gpg@@D@Z)
-   *
-   * IDA signature:
-   * bool __cdecl Moho::Sim::LocationIsFree(Moho::Sim *sim, Moho::Unit *ignore,
-   *   gpg::Rect2i *loc, char requireIdle);
-   *
-   * What it does:
    * Returns true when the ogrid cell rectangle `loc` is clear of live blocking
    * units (see header).
    */
@@ -551,9 +485,8 @@ namespace moho
   }
   namespace
   {
-    // Per-cell displacement gate shared by both search phases. (cellCenterX,
-    // cellCenterZ) is the candidate footprint-center; on success writes the
-    // reserved rect and returns true. Mirrors FUN_0062DD40 asm 0x62E235-0x62E42E.
+    // Per-cell displacement gate shared by both search phases. (cellCenterX, cellCenterZ) is the candidate
+    // footprint-center; on success writes the reserved rect and returns true.
     [[nodiscard]] bool TryDisplacementCell(
       Sim& sim,
       COGrid& oGrid,
@@ -600,9 +533,8 @@ namespace moho
       return true;
     }
 
-    // Phase 1: integer DDA line walk from the blocker toward a point pushed 3x the
-    // rect extent along the escape direction, reconstructed from struct_Line
-    // (FUN_0040D860, step=1) + the walk (FUN_0062DD40 asm 0x62E1E0-0x62E4AB).
+    // Phase 1: integer DDA line walk from the blocker toward a point pushed 3x the rect extent along the escape
+    // direction, reconstructed from struct_Line (step=1) + the walk.
     [[nodiscard]] bool TryPlaceAlongLine(
       Sim& sim,
       COGrid& oGrid,
@@ -621,8 +553,6 @@ namespace moho
       const float z1 = blockerZ + 0.5f; // blocker
       const float z2 = farZ + 0.5f;     // far
 
-      // FUN_0040D860: each axis runs blocker -> far, mirrored (and masked) when
-      // the far end lies below the blocker.
       const int dirMaskX = (x1 < x2) ? -1 : 0;
       const float p0x = (dirMaskX != 0) ? -x2 : x2; // cursorX origin (blocker)
       const float p0z = (dirMaskX != 0) ? -x1 : x1; // xLimit (far)
@@ -632,7 +562,6 @@ namespace moho
 
       const float extentX = p0z - p0x;
       const float extentZ = p1x - p0y;
-      // FUN_0040D860's inlined floor (0x0040D908, 0x0040D93A); the step-1 mask is -1.
       int cursorX = fa::FloorToIntX87(p0x);
       int cursorZ = fa::FloorToIntX87(p0y);
 
@@ -666,7 +595,7 @@ namespace moho
     }
 
     // Phase 2: expanding square-ring perimeter scan (900-cell cap), ring stride
-    // 4*max(sizeX,sizeZ). Mirrors FUN_0062DD40 asm 0x62E4B1-0x62E90B.
+    // 4*max(sizeX,sizeZ).
     [[nodiscard]] bool TryPlaceInRing(
       Sim& sim,
       COGrid& oGrid,
@@ -685,8 +614,8 @@ namespace moho
           const int colStep = (row == -radius || row == radius) ? 1 : (2 * radius);
           for (int col = -radius; col <= radius; col += colStep) {
             ++cellsTested;
-            // 0x0062E5A1..0x0062E626: the outer (row) offset moves along X and
-            // the inner (column) offset along Z.
+            // The outer (row) offset moves along X and the inner (column)
+            // offset along Z.
             const float cellX = pos.x + static_cast<float>(row * ringStep);
             const float cellZ = static_cast<float>(col * ringStep) + pos.z;
             if (TryDisplacementCell(sim, oGrid, blocker, footprint, buildRect, cellX, cellZ, outRect)) {
@@ -700,17 +629,8 @@ namespace moho
   } // namespace
 
   /**
-   * Address: 0x0062DD40 (FUN_0062DD40, Moho::SIM_TryToBuild)
-   *
-   * IDA signature:
-   * void __cdecl Moho::SIM_TryToBuild(Moho::Sim *sim, Moho::CArmyImpl *army,
-   *   gpg::Rect2i *rect, char requireIdle);
-   *
-   * What it does:
-   * Clears a pending build rect of the army's own stationary/air mobile units by
-   * relocating each to the nearest free footprint cell (a line walk toward the
-   * rect, then an expanding ring scan), committing the new ogrid occupation and
-   * issuing a one-cell navigator goal so the unit vacates the site.
+   * Clears a pending build rect of the army's own stationary/air mobile units by relocating each to the nearest free
+   * footprint cell (a line walk toward the rect, then an expanding ring scan).
    */
   void SIM_TryToBuild(
     Sim* const sim,
@@ -782,7 +702,7 @@ namespace moho
           unitDirX = 0.0f;
           unitDirZ = 0.0f;
         } else {
-          // 0x0062E0A9..0x0062E0D8: one reciprocal, multiplied into each lane.
+          // One reciprocal, multiplied into each lane.
           const float inverseLength = 1.0f / len;
           unitDirX = dirX * inverseLength;
           unitDirZ = dirZ * inverseLength;
@@ -812,8 +732,8 @@ namespace moho
       }
     }
 
-    // 0x0062EA31..0x0062EA4F: every collected blocker -- placed or not -- then
-    // gives its reserved rect back; only the navigator goals remain.
+    // Every collected blocker -- placed or not -- then gives its reserved rect
+    // back; only the navigator goals remain.
     for (Unit* const blocker : blockers) {
       blocker->FreeOgridRect();
     }
@@ -832,13 +752,11 @@ namespace
   /**
    * Drives this file's Lua binder registrations.
    *
-   * In the shipped binary each `register_*_LuaFuncDef` thunk is a
-   * compiler-generated dynamic initializer, so the CRT's static-init array
-   * calls every one of them before `main`. Nothing in this tree reproduces
-   * that array, so a recovered thunk that no source line names is simply
-   * never run - the binder is never constructed, the form never joins its
-   * init-form set, and the global it publishes is missing at runtime with no
-   * diagnostic beyond FAF's own "access to nonexistent global variable".
+   * Nothing in this tree reproduces that array, so a thunk that no source line
+   * names is simply never run - the binder is never constructed, the form never
+   * joins its init-form set, and the global it publishes is missing at runtime
+   * with no diagnostic beyond FAF's own "access to nonexistent global
+   * variable".
    *
    * This object is that call, and it is also the source-level invocation
    * that keeps the thunks out of the linker's dead-strip.
@@ -863,14 +781,8 @@ namespace
   /**
    * Drives this file's Lua binder definitions.
    *
-   * Each `func_*_LuaFuncDef` builds a function-local `CScrLuaBinder` and
-   * links it into its init-form set. In the shipped binary they are reached
-   * through compiler-generated dynamic initializers that the CRT's static-init
-   * array runs before `main`; nothing here reproduces that array, so a
-   * definition no source line names is never run - the binder is never
-   * constructed, the form never joins its set, and the Lua global or method it
-   * publishes is simply absent, with no diagnostic beyond FAF's own "access to
-   * nonexistent global variable".
+   * Each `func_*_LuaFuncDef` builds a function-local `CScrLuaBinder` and links
+   * it into its init-form set.
    *
    * This object is that call, and the source-level invocation that keeps these
    * definitions off the linker's dead-strip list.
@@ -993,12 +905,6 @@ namespace
   const SimLuaFuncDefBootstrap gSimLuaFuncDefBootstrap{};
 } // namespace
 
-/**
- * Address: 0x00C00EC0 (FUN_00C00EC0, Moho::SimSerializer::~SimSerializer)
- */
 SimSerializer::~SimSerializer() = default;
 
-/**
- * Address: 0x007432C0 (FUN_007432C0, sub_7432C0)
- */
 SimTypeInfo::~SimTypeInfo() = default;

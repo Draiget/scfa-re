@@ -2,8 +2,9 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// Engine addition: the key that signs this engine's releases, the signing and the check of a release's release.json
-// against it, in one place for the game, scfa-re-setup and the release workflow's signing tool (issue #648).
+// Added in our engine implementation: the key that signs this engine's releases, the signing and the check of a
+// release's release.json against it, in one place for the game, scfa-re-setup and the release workflow's signing
+// tool (issue #648).
 //
 // The release workflow writes release.json (tools/release/release_manifest.py: the release's files with their
 // SHA-256, and the FAF game versions it was tested on) and signs it with the project's Ed25519 key

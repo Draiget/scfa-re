@@ -7,10 +7,6 @@
 
 namespace gpg
 {
-  /**
-   * Address: 0x0055EA20 (FUN_0055EA20, preregister_SharedPtrCAniPoseTypeStartup)
-   * Address: 0x00BF5540 (FUN_00BF5540, its atexit destructor)
-   */
   gpg::RType* preregister_SharedPtrCAniPoseTypeStartup()
   {
     static RSharedPointerType<moho::CAniPose> sType;

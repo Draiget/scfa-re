@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// Engine addition, not in the shipped binary: GPU-instanced selection brackets
+// Added in our engine implementation: GPU-instanced selection brackets
 // (`ren_GpuSelectBrackets`).
 //
 // `RenUI` draws every selected entity's four bracket tiles as four
@@ -44,10 +44,8 @@ namespace moho
     [[nodiscard]] bool IsActive();
 
     /**
-     * Main thread: draws `instances` with `texture` through `batcher`'s atlas,
-     * matrices and alpha multiplier, tinted `color` (ARGB), for the view
-     * `viewKey`. Returns false, having drawn nothing, when the texture cannot go
-     * into the atlas; the caller then draws through the batcher.
+     * Main thread: draws `instances` with `texture` through `batcher`'s atlas, matrices and alpha multiplier, tinted
+     * `color` (ARGB), for the view `viewKey`.
      */
     [[nodiscard]] bool Draw(
       CD3DPrimBatcher& batcher,

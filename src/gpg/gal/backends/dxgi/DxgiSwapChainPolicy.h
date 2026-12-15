@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// FAF addition, not in the shipped binary.
+// Added in our engine implementation.
 //
 // The decisions of the DXGI swap chain that need no device: how a Present
 // result is read, which flags a Present carries, and what a Reset has to do
@@ -25,7 +25,7 @@ namespace gpg::gal::dxgi
     Occluded,    // DXGI_STATUS_OCCLUDED: success, nothing is shown, Present did not wait
     Skipped,     // a transient refusal (mode change in progress ...): drop this frame
     InvalidCall, // DXGI_ERROR_INVALID_CALL: a flag or state the chain does not allow
-    DeviceLost,  // removed / reset / hung / driver fault: only the device recovery helps
+    DeviceLost,
     Failed,      // anything else
   };
 
@@ -57,9 +57,8 @@ namespace gpg::gal::dxgi
   }
 
   /**
-   * The flags of one Present. The tearing flag is valid only without vsync,
-   * on a chain created with ALLOW_TEARING that is not in exclusive full
-   * screen; with anything else DXGI answers INVALID_CALL.
+   * The flags of one Present. The tearing flag is valid only without vsync, on a chain created with ALLOW_TEARING that
+   * is not in exclusive full screen; with anything else DXGI answers INVALID_CALL.
    */
   [[nodiscard]] constexpr UINT PresentFlags(
     const bool vsync,
@@ -90,10 +89,8 @@ namespace gpg::gal::dxgi
   };
 
   /**
-   * What a Reset has to do to one chain. Vsync is only the present interval
-   * and never part of this. `minimized` keeps the chain as it is: a minimised
-   * window has no client area to resize to, and the first Reset after the
-   * restore applies the change.
+   * What a Reset has to do to one chain. Vsync is only the present interval and never part of this. `minimized` keeps
+   * the chain as it is: a minimised window has no client area to resize to.
    */
   [[nodiscard]] constexpr ResetAction PlanReset(
     const ChainState& current,

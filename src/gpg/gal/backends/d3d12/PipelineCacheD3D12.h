@@ -14,14 +14,15 @@
 namespace gpg::gal::d3d12
 {
   /**
-   * Engine addition (see gpg/gal/PipelineDiskCache.h): an ID3D12PipelineLibrary backed by
-   * one file in the shader cache directory. `Load` returns a pipeline stored by an earlier
-   * session (the library checks that the description matches), `Store` adds one created in
-   * this session. New pipelines are written out once `kQuietSeconds` pass without another
-   * (`OnFrame`, once a frame), every `kSaveEvery` stores, and on `Close`, so a session that
-   * ends without a clean shutdown keeps what it compiled; the library is serialised on the
-   * calling thread and the file written on a background thread. A file from another driver
-   * or adapter is dropped and the library starts empty.
+   * Added in our engine implementation (see gpg/gal/PipelineDiskCache.h): an
+   * ID3D12PipelineLibrary backed by one file in the shader cache directory. `Load` returns
+   * a pipeline stored by an earlier session (the library checks that the description
+   * matches), `Store` adds one created in this session. New pipelines are written out once
+   * `kQuietSeconds` pass without another (`OnFrame`, once a frame), every `kSaveEvery`
+   * stores, and on `Close`, so a session that ends without a clean shutdown keeps what it
+   * compiled; the library is serialised on the calling thread and the file written on a
+   * background thread. A file from another driver or adapter is dropped and the library
+   * starts empty.
    */
   class PipelineCache
   {

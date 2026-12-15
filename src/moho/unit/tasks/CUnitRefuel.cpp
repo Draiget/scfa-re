@@ -47,13 +47,8 @@ namespace
   }
 
   /**
-   * The health half of the undock test, shared by the carrier `TASKSTATE_Waiting` (0x006217F1)
-   * and the air staging `TASKSTATE_Processing` (0x00621DEA) branches: `ucomiss health, maxHealth`.
-   *
-   * FAF FA-Binary-Patches #169 (Fix aircraft never undocking when stored health exceeds max
-   * health): the binary's exact `health == maxHealth` never holds once stored health is above max
-   * health (a Seraphim Restoration Field does that), so the aircraft stayed docked forever; the
-   * patch's `jb` makes it `health >= maxHealth`.
+   * The health half of the undock test, shared by the carrier `TASKSTATE_Waiting` and the air
+   * staging `TASKSTATE_Processing` branches: `ucomiss health, maxHealth`.
    */
   [[nodiscard]] bool IsRepairedForUndock(
     const moho::Unit& unit
@@ -65,17 +60,7 @@ namespace
     return unit.mVarDat.mHealth == unit.mVarDat.mMaxHealth;
   }
 
-  /**
-   * Local +Z ("forward") of an orientation, in world space. The binary
-   * expands just this column of the rotation matrix inline at
-   * 0x00621CC1..0x00621D30 and 0x0062189B..0x0062191A, pairing each lane's
-   * products before the `*2` (the `QuatForwardAxis` shape), not `VAxes3`
-   * (0x004EC590), whose pre-doubled products round differently once one is
-   * denormal. Spelled out here rather than by including
-   * `moho/math/QuaternionMath.h`: that header's per-TU yaw-quaternion statics
-   * have no copy in this TU (its initializers run 0x00BD1880 Stats,
-   * 0x00BD1890 type info, 0x00BD18B0, with no yaw quaternion between).
-   */
+  /** Local +Z ("forward") of an orientation, in world space. */
   [[nodiscard]] moho::math::Vector3f OrientationForwardAxis(
     const moho::math::Quaternionf& orientation
   ) noexcept
@@ -93,7 +78,6 @@ namespace
     const moho::math::Vector3f& rhs
   ) noexcept
   {
-    // 0x00621D22..0x00621D42: summed z, y, then x.
     return ((lhs.z * rhs.z) + (lhs.y * rhs.y)) + (lhs.x * rhs.x);
   }
 
@@ -110,11 +94,8 @@ namespace
   }
 
   /**
-   * True when `command` still targets an air unit that is refuelling and is
-   * not the staging structure itself — i.e. the shared dock command has more
-   * work left, so the unit that just undocked should clear the pad instead of
-   * simply ending its task. `excludedCategory` names the platform side of the
-   * handshake ("AIRSTAGINGPLATFORM" for pads, "CARRIER" for carriers).
+   * True when `command` still targets an air unit that is refuelling and is not the staging structure itself — i.e. the
+   * shared dock command has more work left.
    */
   [[nodiscard]] bool CommandHasRefuellingAirUnit(
     const moho::CUnitCommand* const command,
@@ -144,12 +125,8 @@ namespace
   }
 
   /**
-   * Points the owning unit's navigator at the platform's cell. When
-   * `speedThrough` is set the unit is additionally flagged
-   * `UNITSTATE_ForceSpeedThrough` and the navigator is told to fly through
-   * the goal rather than stop on it — the shape used while the unit is still
-   * trying to reach the pad. Without it this is the plain "go stand there and
-   * let the task die" tail.
+   * Points the owning unit's navigator at the platform's cell. When `speedThrough` is set the unit is additionally
+   * flagged `UNITSTATE_ForceSpeedThrough` and the navigator is told to fly through the goal rather than stop on it.
    */
   void SteerTowardPlatform(
     moho::Unit& unit,
@@ -183,9 +160,6 @@ namespace moho
   gpg::RType* CUnitRefuel::sType = nullptr;
 
   /**
-   * Address: 0x00620F30 (FUN_00620F30, ??0CUnitRefuel@Moho@@QAE@XZ)
-   *
-   * What it does:
    * Builds one default refuel-task lane with null target and cleared
    * reservation/carrier flags.
    */
@@ -197,9 +171,6 @@ namespace moho
     , mPad3A{}
   {}
 
-  /**
-   * Address: 0x00620F50 (FUN_00620F50, ??0CUnitRefuel@Moho@@QAE@@Z)
-   */
   CUnitRefuel::CUnitRefuel(
     Unit* const targetUnit,
     IAiCommandDispatchImpl* const dispatchTask
@@ -226,14 +197,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00621060 (FUN_00621060, ??1CUnitRefuel@Moho@@QAE@@Z)
-   * Address: 0x00621250 (FUN_00621250, Moho::CUnitRefuel::dtr)
-   *
-   * The second address is the deleting-destructor thunk MSVC emits for the
-   * vtable slot of any class with a virtual destructor: it runs the body
-   * above, then calls operator delete when bit 0 of its flag argument is
-   * set. Declaring this destructor is what produces it, so there is nothing
-   * separate to write - only the address to record.
+   * The second address is the deleting-destructor thunk MSVC emits for the vtable slot of any class with a virtual
+   * destructor: it runs the body above, then calls operator delete when bit 0 of its flag argument is set.
    */
   CUnitRefuel::~CUnitRefuel()
   {
@@ -272,9 +237,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00622680 (FUN_00622680, Moho::CUnitRefuel::MemberDeserialize)
-   *
-   * What it does:
    * Reads `CCommandTask` base state, then reads target weak pointer and
    * refuel-mode booleans from archive lanes.
    */
@@ -293,9 +255,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00622710 (FUN_00622710, Moho::CUnitRefuel::MemberSerialize)
-   *
-   * What it does:
    * Writes `CCommandTask` base state, then writes target weak pointer and
    * refuel-mode booleans into archive lanes.
    */
@@ -325,9 +284,6 @@ namespace
 namespace moho
 {
   /**
-   * Address: 0x00621490 (FUN_00621490, ?TaskTick@CUnitRefuel@Moho@@UAE?AW4ETaskStatus@2@XZ)
-   *
-   * What it does:
    * Refuel/rearm state machine. See the header for the abort conditions; the
    * per-state behaviour is documented inline below.
    */
@@ -574,21 +530,11 @@ namespace gpg
 
 namespace moho
 {
-  /**
-   * `gpg::SerSaveLoadHelper<CUnitRefuel>`, vtable 0x00E20A48.
-   *
-   * Address: 0x00BD18B0 (FUN_00BD18B0 -- constructs the global and registers its destructor.)
-   * Address: 0x00BFA3C0 (FUN_00BFA3C0 -- the global's destructor.)
-   * Address: 0x00622210 (FUN_00622210 -- `Init`.)
-   * Address: 0x006213D0 (FUN_006213D0 -- `Deserialize`, a forward to `MemberDeserialize`.)
-   * Address: 0x006213E0 (FUN_006213E0 -- `Serialize`, a forward to `MemberSerialize`.)
-   */
   struct CUnitRefuelSerializer : gpg::SerSaveLoadHelper<CUnitRefuel>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010B1C18 -- process-global `CUnitRefuelSerializer` singleton.
   moho::CUnitRefuelSerializer gCUnitRefuelSerializer;
 } // namespace

@@ -13,9 +13,6 @@ namespace
 {
   using TypeInfo = moho::RPropBlueprintEconomyTypeInfo;
 
-  /**
-   * Address: 0x00BF3090 (FUN_00BF3090, atexit destructor of the TypeInfo object)
-   */
   [[nodiscard]] TypeInfo& AcquireRPropBlueprintEconomyTypeInfo()
   {
     static TypeInfo sInstance;
@@ -26,31 +23,19 @@ namespace
 
 namespace moho
 {
-  /**
-   * Address: 0x0051D7A0 (FUN_0051D7A0)
-   */
   RPropBlueprintEconomyTypeInfo::RPropBlueprintEconomyTypeInfo()
     : gpg::RType()
   {
     gpg::PreRegisterRType(typeid(RPropBlueprintEconomy), this);
   }
 
-  /**
-   * Address: 0x0051D870 (FUN_0051D870, Moho::RPropBlueprintEconomyTypeInfo::dtr)
-   */
   RPropBlueprintEconomyTypeInfo::~RPropBlueprintEconomyTypeInfo() = default;
 
-  /**
-   * Address: 0x0051D860 (FUN_0051D860, Moho::RPropBlueprintEconomyTypeInfo::GetName)
-   */
   const char* RPropBlueprintEconomyTypeInfo::GetName() const
   {
     return "RPropBlueprintEconomy";
   }
 
-  /**
-   * Address: 0x0051D800 (FUN_0051D800, Moho::RPropBlueprintEconomyTypeInfo::Init)
-   */
   void RPropBlueprintEconomyTypeInfo::Init()
   {
     size_ = sizeof(RPropBlueprintEconomy);
@@ -64,9 +49,6 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x00BC87F0 (FUN_00BC87F0)
-   */
   void register_RPropBlueprintEconomyTypeInfo()
   {
     (void)AcquireRPropBlueprintEconomyTypeInfo();

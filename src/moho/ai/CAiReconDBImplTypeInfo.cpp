@@ -20,68 +20,31 @@ using namespace moho;
 
 namespace
 {
-  /**
-   * Address: 0x005C58E0 (FUN_005C58E0)
-   */
   void DeserializeReconBlipPointerVector(gpg::ReadArchive* archive, void* objectPtr, int, gpg::RRef* ownerRef);
 
-  /**
-   * Address: 0x005C59F0 (FUN_005C59F0)
-   */
   void SerializeReconBlipPointerVector(gpg::WriteArchive* archive, void* objectPtr, int, gpg::RRef* ownerRef);
 
-  /**
-   * Address: 0x005C6210 (FUN_005C6210)
-   */
   void DeserializeReconBlipMapStorage(gpg::ReadArchive* archive, void* objectPtr, int, gpg::RRef* ownerRef);
 
-  /**
-   * Address: 0x005C6390 (FUN_005C6390)
-   */
   void SerializeReconBlipMapStorage(gpg::WriteArchive* archive, void* objectPtr, int, gpg::RRef* ownerRef);
 
   class ReconBlipPointerVectorType final : public gpg::RType, public gpg::RIndexed
   {
   public:
-    /**
-     * Address: 0x005CA810 (FUN_005CA810, gpg::RVectorType_ReconBlipP::dtr)
-     */
     ~ReconBlipPointerVectorType() override = default;
 
-    /**
-     * Address: 0x005C40D0 (FUN_005C40D0, gpg::RVectorType_ReconBlipP::GetName)
-     * Address: 0x00BF7B70 (FUN_00BF7B70, atexit destructor of GetName's cached name)
-     */
     [[nodiscard]] const char* GetName() const override;
 
-    /**
-     * Address: 0x005C4170 (FUN_005C4170, gpg::RVectorType_ReconBlipP::GetLexical)
-     */
     [[nodiscard]] fa::string GetLexical(const gpg::RRef& ref) const override;
 
-    /**
-     * Address: 0x005C4200 (FUN_005C4200, gpg::RVectorType_ReconBlipP::IsIndexed)
-     */
     [[nodiscard]] const gpg::RIndexed* IsIndexed() const override;
 
-    /**
-     * Address: 0x005C4150 (FUN_005C4150, gpg::RVectorType_ReconBlipP::Init)
-     */
     void Init() override;
 
-    /**
-     * Address: 0x005C4240 (FUN_005C4240, gpg::RVectorType_ReconBlipP::SubscriptIndex)
-     */
     gpg::RRef SubscriptIndex(void* obj, int ind) const override;
 
-    /**
-     * Address: 0x005C4210 (FUN_005C4210, gpg::RVectorType_ReconBlipP::GetCount)
-     */
     size_t GetCount(void* obj) const override;
 
-    /**
-     * Address: 0x005C4230 (FUN_005C4230, gpg::RVectorType_ReconBlipP::SetCount)
-     */
     void SetCount(void* obj, int count) const override;
   };
   SCFA_LAYOUT_ASSERT(sizeof(ReconBlipPointerVectorType) == 0x68, "ReconBlipPointerVectorType size must be 0x68");
@@ -89,25 +52,12 @@ namespace
   class ReconBlipMapType final : public gpg::RType
   {
   public:
-    /**
-     * Address: 0x005CA870 (FUN_005CA870, gpg::RMultiMapType_SReconKey_ReconBlipP::dtr)
-     */
     ~ReconBlipMapType() override = default;
 
-    /**
-     * Address: 0x005C4D50 (FUN_005C4D50, gpg::RMultiMapType_SReconKey_ReconBlipP::GetName)
-     * Address: 0x00BF7B40 (FUN_00BF7B40, atexit destructor of GetName's cached name)
-     */
     [[nodiscard]] const char* GetName() const override;
 
-    /**
-     * Address: 0x005C4E20 (FUN_005C4E20, gpg::RMultiMapType_SReconKey_ReconBlipP::GetLexical)
-     */
     [[nodiscard]] fa::string GetLexical(const gpg::RRef& ref) const override;
 
-    /**
-     * Address: 0x005C4E00 (FUN_005C4E00, gpg::RMultiMapType_SReconKey_ReconBlipP::Init)
-     */
     void Init() override;
   };
   SCFA_LAYOUT_ASSERT(sizeof(ReconBlipMapType) == 0x64, "ReconBlipMapType size must be 0x64");
@@ -116,27 +66,18 @@ namespace
   gpg::RType* gReconBlipPtrType = nullptr;
   gpg::RType* gSReconKeyType = nullptr;
 
-  /**
-   * Address: 0x00BF7A50 (FUN_00BF7A50, atexit destructor of the CAiReconDBImplTypeInfo object)
-   */
   [[nodiscard]] CAiReconDBImplTypeInfo* AcquireCAiReconDBImplTypeInfo()
   {
     static CAiReconDBImplTypeInfo sInstance;
     return &sInstance;
   }
 
-  /**
-   * Address: 0x00BF7CC0 (FUN_00BF7CC0, atexit destructor of the ReconBlipPointerVectorType object)
-   */
   [[nodiscard]] ReconBlipPointerVectorType* AcquireReconBlipPtrVectorType()
   {
     static ReconBlipPointerVectorType sInstance;
     return &sInstance;
   }
 
-  /**
-   * Address: 0x00BF7C60 (FUN_00BF7C60, atexit destructor of the ReconBlipMapType object)
-   */
   [[nodiscard]] ReconBlipMapType* AcquireReconBlipMapType()
   {
     static ReconBlipMapType sInstance;
@@ -239,9 +180,6 @@ namespace
   };
 
   /**
-   * Address: 0x005C7EE0 (FUN_005C7EE0)
-   *
-   * What it does:
    * Invokes slot-0 delete-with-flag semantics with flag `1` when the runtime
    * object pointer is non-null.
    */
@@ -258,9 +196,6 @@ namespace
   }
 
   /**
-   * Address: 0x005C7F70 (FUN_005C7F70)
-   *
-   * What it does:
    * Invokes slot-0 delete-with-flag semantics with flag `0` (non-deleting
    * destructor path).
    */
@@ -272,9 +207,6 @@ namespace
   }
 
   /**
-   * Address: 0x005C7E60 (FUN_005C7E60, Moho::CAiReconDBImpl::operator new)
-   *
-   * What it does:
    * Allocates one `CAiReconDBImpl`, runs constructor defaults, and returns the
    * typed reflection reference payload used by `CAiReconDBImplTypeInfo::Init`.
    */
@@ -284,9 +216,6 @@ namespace
   }
 
   /**
-   * Address: 0x005C7F00 (FUN_005C7F00)
-   *
-   * What it does:
    * Runs one in-place `CAiReconDBImpl` default construction lane and wraps the
    * resulting storage pointer as one reflected `RRef_CAiReconDBImpl` payload.
    */
@@ -306,9 +235,6 @@ namespace
   }
 
   /**
-   * Address: 0x005C9860 (FUN_005C9860, sub_5C9860)
-   *
-   * What it does:
    * Lazily resolves `IAiReconDB::sType`, builds a zero-offset `gpg::RField`,
    * and registers `IAiReconDB` as a base of `typeInfo`.
    */
@@ -408,18 +334,8 @@ namespace
   }
 
   /**
-   * Address: 0x005C58E0 (FUN_005C58E0)
-   *
-   * What it does:
-   * Reads the archived element count, reserves exactly that many slots on a
-   * fresh local vector, decodes and appends each tracked pointer in turn,
-   * then move-assigns the finished vector into the destination -- confirmed
-   * against the `.c`: `sub_5C7680(count)` (`reserve`) runs immediately after
-   * `ReadUInt`, each element is written through the reserved capacity
-   * (`*v2++ = v7`), and only at the very end are the destination's three
-   * lanes overwritten and its previous buffer freed (`operator delete(v4)`),
-   * so a mid-read failure leaves the destination untouched rather than
-   * partially overwritten.
+   * Reads the archived element count, reserves exactly that many slots on a fresh local vector, decodes and appends
+   * each tracked pointer in turn, then move-assigns the finished vector into the destination.
    */
   void DeserializeReconBlipPointerVector(
     gpg::ReadArchive* const archive,
@@ -449,9 +365,6 @@ namespace
     *storage = std::move(newBlips);
   }
 
-  /**
-   * Address: 0x005C59F0 (FUN_005C59F0)
-   */
   void SerializeReconBlipPointerVector(
     gpg::WriteArchive* const archive,
     void* const objectPtr,
@@ -475,9 +388,6 @@ namespace
     }
   }
 
-  /**
-   * Address: 0x005C6210 (FUN_005C6210)
-   */
   void DeserializeReconBlipMapStorage(
     gpg::ReadArchive* const archive,
     void* const objectPtr,
@@ -513,9 +423,6 @@ namespace
     }
   }
 
-  /**
-   * Address: 0x005C6390 (FUN_005C6390)
-   */
   void SerializeReconBlipMapStorage(
     gpg::WriteArchive* const archive,
     void* const objectPtr,
@@ -564,9 +471,6 @@ namespace
 } // namespace
 
 /**
- * Address: 0x005C27B0 (FUN_005C27B0, Moho::CAiReconDBImplTypeInfo::CAiReconDBImplTypeInfo)
- *
- * What it does:
  * Preregisters `CAiReconDBImpl` RTTI into the reflection lookup table.
  */
 CAiReconDBImplTypeInfo::CAiReconDBImplTypeInfo()
@@ -574,22 +478,9 @@ CAiReconDBImplTypeInfo::CAiReconDBImplTypeInfo()
   gpg::PreRegisterRType(typeid(CAiReconDBImpl), this);
 }
 
-/**
- * Address: 0x005C2860 (FUN_005C2860, scalar deleting thunk)
- *
- * What it does:
- * Uses compiler-emitted scalar-delete thunk behavior for `gpg::RType`
- * destruction and optional object free.
- */
 CAiReconDBImplTypeInfo::~CAiReconDBImplTypeInfo() = default;
 
 /**
- * Address: 0x005C2850 (FUN_005C2850)
- *
- * IDA signature:
- * const char *Moho::CAiReconDBImplTypeInfo::GetName();
- *
- * What it does:
  * Returns `"CAiReconDBImpl"` for reflection name lookup.
  */
 const char* CAiReconDBImplTypeInfo::GetName() const
@@ -598,12 +489,6 @@ const char* CAiReconDBImplTypeInfo::GetName() const
 }
 
 /**
- * Address: 0x005C2810 (FUN_005C2810)
- *
- * IDA signature:
- * void __thiscall Moho::CAiReconDBImplTypeInfo::Register(gpg::RType *this);
- *
- * What it does:
  * Registers CAiReconDBImpl reflection factory callbacks, initializes base
  * RType fields, then adds `IAiReconDB` base metadata before `Finish()`.
  */
@@ -617,9 +502,6 @@ void CAiReconDBImplTypeInfo::Init()
 }
 
 /**
- * Address: 0x005C4D30 (FUN_005C4D30)
- *
- * What it does:
  * Binds the reflection allocation/construction/destruction callback lanes for
  * `CAiReconDBImpl`.
  */
@@ -632,10 +514,7 @@ void CAiReconDBImplTypeInfo::BindFactoryCallbacks() noexcept
 }
 
 /**
- * Address: 0x00BCDDA0 (FUN_00BCDDA0, register_CAiReconDBImplTypeInfo)
- *
- * What it does:
- * Constructs the recovered `CAiReconDBImplTypeInfo` helper.
+ * Constructs the `CAiReconDBImplTypeInfo` helper.
  */
 void moho::register_CAiReconDBImplTypeInfo()
 {
@@ -643,9 +522,6 @@ void moho::register_CAiReconDBImplTypeInfo()
 }
 
 /**
- * Address: 0x005CA580 (FUN_005CA580, sub_5CA580)
- *
- * What it does:
  * Constructs/preregisters reflection metadata for
  * `fa::vector<ReconBlip*>`.
  */
@@ -657,9 +533,6 @@ gpg::RType* moho::preregister_RVectorType_ReconBlipPtr()
 }
 
 /**
- * Address: 0x00BCDF60 (FUN_00BCDF60, sub_BCDF60)
- *
- * What it does:
  * Registers `vector<ReconBlip*>` reflection metadata.
  */
 void moho::register_RVectorType_ReconBlipPtr()
@@ -668,9 +541,6 @@ void moho::register_RVectorType_ReconBlipPtr()
 }
 
 /**
- * Address: 0x005CA630 (FUN_005CA630, sub_5CA630)
- *
- * What it does:
  * Constructs/preregisters reflection metadata for recon-blip map storage.
  */
 gpg::RType* moho::preregister_RMultiMapType_SReconKey_ReconBlipPtr()
@@ -681,9 +551,6 @@ gpg::RType* moho::preregister_RMultiMapType_SReconKey_ReconBlipPtr()
 }
 
 /**
- * Address: 0x00BCDF80 (FUN_00BCDF80, sub_BCDF80)
- *
- * What it does:
  * Registers recon-blip map reflection metadata.
  */
 void moho::register_RMultiMapType_SReconKey_ReconBlipPtr()

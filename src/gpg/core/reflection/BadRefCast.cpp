@@ -25,10 +25,6 @@ namespace
 } // namespace
 
 /**
- * Address: 0x004089D0 (FUN_004089D0)
- * Mangled: ??0BadRefCast@gpg@@Z
- *
- * What it does:
  * Builds the bad-reference-cast exception payload from a C-string message.
  */
 BadRefCast::BadRefCast(
@@ -38,9 +34,6 @@ BadRefCast::BadRefCast(
 {}
 
 /**
- * Address: 0x008DD300 (FUN_008DD300, ??0BadRefCast@gpg@@QAE@@Z)
- *
- * What it does:
  * Builds one formatted cast failure payload:
  * `prefix_or_default + fromType + " to " + toType`.
  */
@@ -52,13 +45,6 @@ BadRefCast::BadRefCast(
   : std::runtime_error(BuildBadRefCastMessage(prefix, fromType, toType))
 {}
 
-/**
- * Address: 0x0040CC30 (FUN_0040CC30)
- * Mangled: ??0BadRefCast@gpg@@QAE@ABVruntime_error@std@@@Z
- *
- * What it does:
- * Clones a runtime_error payload into BadRefCast and restores BadRefCast vftable.
- */
 BadRefCast::BadRefCast(
   const std::runtime_error& error
 )
@@ -66,10 +52,6 @@ BadRefCast::BadRefCast(
 {}
 
 /**
- * Address: 0x00408A70 (FUN_00408A70)
- * Mangled: ??1BadRefCast@gpg@@UAE@XZ
- *
- * What it does:
  * Destroys the bad-reference-cast runtime_error payload.
  */
 BadRefCast::~BadRefCast() noexcept = default;

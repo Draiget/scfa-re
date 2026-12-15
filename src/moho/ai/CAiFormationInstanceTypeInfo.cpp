@@ -13,9 +13,6 @@ using namespace moho;
 
 namespace
 {
-  /**
-   * Address: 0x00BF6740 (FUN_00BF6740, atexit destructor of the CAiFormationInstanceTypeInfo object)
-   */
   [[nodiscard]] CAiFormationInstanceTypeInfo* AcquireCAiFormationInstanceTypeInfo()
   {
     static CAiFormationInstanceTypeInfo sInstance;
@@ -32,9 +29,6 @@ namespace
   }
 
   /**
-   * Address: 0x0059DB00 (FUN_0059DB00)
-   *
-   * What it does:
    * Registers `CFormationInstance` as one reflected base lane for
    * `CAiFormationInstance` at offset `+0x00`.
    */
@@ -48,9 +42,6 @@ namespace
 } // namespace
 
 /**
- * Address: 0x0059BD80 (FUN_0059BD80, ctor/preregister lane)
- *
- * What it does:
  * Initializes RTTI base lanes and preregisters `CAiFormationInstance`
  * reflection ownership.
  */
@@ -59,22 +50,13 @@ CAiFormationInstanceTypeInfo::CAiFormationInstanceTypeInfo()
   gpg::PreRegisterRType(typeid(CAiFormationInstance), this);
 }
 
-/**
- * Address: 0x0059BE30 (FUN_0059BE30, scalar deleting thunk)
- */
 CAiFormationInstanceTypeInfo::~CAiFormationInstanceTypeInfo() = default;
 
-/**
- * Address: 0x0059BE20 (FUN_0059BE20, ?GetName@CAiFormationInstanceTypeInfo@Moho@@UBEPBDXZ)
- */
 const char* CAiFormationInstanceTypeInfo::GetName() const
 {
   return "CAiFormationInstance";
 }
 
-/**
- * Address: 0x0059BDE0 (FUN_0059BDE0, ?Init@CAiFormationInstanceTypeInfo@Moho@@UAEXXZ)
- */
 void CAiFormationInstanceTypeInfo::Init()
 {
   size_ = sizeof(CAiFormationInstance);
@@ -86,9 +68,6 @@ void CAiFormationInstanceTypeInfo::Init()
 }
 
 /**
- * Address: 0x0059C7D0 (FUN_0059C7D0)
- *
- * What it does:
  * Wires `newRef/ctorRef/delete/dtr` callback lanes for
  * `CAiFormationInstance` reflection ownership.
  */
@@ -104,12 +83,8 @@ gpg::RType* CAiFormationInstanceTypeInfo::InitializeAllocationCallbacks(
 }
 
 /**
- * Address: 0x0059D0F0 (FUN_0059D0F0, ??2CAiFormationInstance@Moho@@QAE@@Z_0)
- *
- * What it does:
- * `::operator new(0x330)` followed by the inlined `CAiFormationInstance`
- * default constructor (the base `CFormationInstance` state, the derived
- * vtable and a null `mSim`), wrapped into a reflected reference.
+ * `::operator new(0x330)` followed by the inlined `CAiFormationInstance` default constructor (the base
+ * `CFormationInstance` state, the derived vtable and a null `mSim`), wrapped into a reflected reference.
  */
 gpg::RRef CAiFormationInstanceTypeInfo::NewRef()
 {
@@ -118,9 +93,6 @@ gpg::RRef CAiFormationInstanceTypeInfo::NewRef()
 }
 
 /**
- * Address: 0x0059D1A0 (FUN_0059D1A0)
- *
- * What it does:
  * The placement form of `NewRef`: runs the same default constructor on
  * caller-provided storage.
  */
@@ -132,9 +104,6 @@ gpg::RRef CAiFormationInstanceTypeInfo::CtrRef(
   return MakeFormationInstanceRef(object);
 }
 
-/**
- * Address: 0x0059D180 (FUN_0059D180)
- */
 void CAiFormationInstanceTypeInfo::Delete(
   void* const objectStorage
 )
@@ -142,23 +111,16 @@ void CAiFormationInstanceTypeInfo::Delete(
   delete static_cast<CAiFormationInstance*>(objectStorage);
 }
 
-/**
- * Address: 0x0059D220 (FUN_0059D220)
- */
 void CAiFormationInstanceTypeInfo::Destruct(
   void* const objectStorage
 )
 {
   // `p->~T()` on a virtual destructor is a slot-0 dispatch with the free bit
-  // clear -- `mov eax,[ecx]; mov edx,[eax]; push 0; call edx`, which is this
-  // whole function.
+  // clear, which is this whole function.
   static_cast<CAiFormationInstance*>(objectStorage)->~CAiFormationInstance();
 }
 
 /**
- * Address: 0x00BCC130 (FUN_00BCC130, register_CAiFormationInstanceTypeInfo)
- *
- * What it does:
  * Constructs startup-owned `CAiFormationInstanceTypeInfo` storage and installs
  * process-exit cleanup.
  */

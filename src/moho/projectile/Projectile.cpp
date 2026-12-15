@@ -55,9 +55,8 @@
 
 namespace moho
 {
-  // `dbg_Projectile` is the recovered `TConVar<bool>` debug toggle registered by
+  // `dbg_Projectile` is the `TConVar<bool>` debug toggle registered by
   // ProjectileStartupRegistrations.cpp (`gTConVar_dbg_Projectile`).
-  // MotionTick reads it as `?dbg_Projectile@Moho@@3_NA` at asm 0x0069C570.
   extern bool dbg_Projectile;
 } // namespace moho
 
@@ -67,20 +66,8 @@ namespace
   constexpr float kProjectileUnsetValue = -1.0f;
   constexpr float kProjectileBounceVelocityDampingDefault = 0.5f;
 
-  // Pops the top task off the entity's own CTask-subobject owner thread, deleting
-  // it only when the thread owns it. Mirrors the inline teardown the projectile
-  // ctor performs after each immediate Entity::Destroy() (asm 0x0069BC0F-0069BC3C
-  // and 0x0069BD23-0069BD47). The `[ebp+40h]` receiver is the Entity's CTask
-  // subobject `mOwnerThread` (CTask base at Entity+0x34, mOwnerThread at +0x0C ->
-  // Entity+0x40).
-  //
-  // The popped task is normally the projectile itself, whose CTask is built
-  // with `mAutoDelete` false: `cmp byte [task+14h], 0; je` (0x0069BC25) skips
-  // the deleting destructor for it, exactly like CTaskThread's own pops. With
-  // the test inverted the projectile deleted itself inside its constructor while
-  // Destroy() had already queued it, the allocator handed the same block to the
-  // next projectile, and the deletion queue then held one address twice -
-  // OnDestroy ran twice on it and EntityDB::Purge deleted it twice.
+  // Pops the top task off the entity's own CTask-subobject owner thread, deleting it only when the thread owns it.
+  // Mirrors the inline teardown the projectile ctor performs after each immediate Entity::Destroy().
   void PopOwnedTaskThreadTop(
     moho::Entity* const entity
   ) noexcept
@@ -105,20 +92,15 @@ namespace
     }
   }
 
-  // Per-tick delta-time scale used throughout MotionTick / CheckCollision:
-  // ds:dbl_E4F710+4 == 0.1f (one sim tick == 0.1s of physics integration).
   constexpr float kProjectileTickSeconds = 0.1f;
-  // Blend fraction for the 0.05f half-tick position advance (ds:dword_E4F7FC).
+  // Blend fraction for the 0.05f half-tick position advance.
   constexpr float kProjectileHalfTickBlend = 0.05f;
-  // Turn rate (degrees/second) -> radians per 0.1s tick
-  // (ds:dword_E4F768 == 0.0017453292f; read by MotionTick 0x0069C126 and
-  // UpdateTracking 0x0069CF6F).
+  // Turn rate (degrees/second) -> radians per 0.1s tick.
   constexpr float kProjectileTurnDegToRadPerTick = 0.0017453292f;
-  // Terrain-bounce velocity retention on each ground hit (ds:dword_E4F99C == 0.95f).
+  // Terrain-bounce velocity retention on each ground hit.
   constexpr float kProjectileBounceInterpDamp = 0.94999999f;
 
-  // FUN_005D1E70 (func_VecLimitLengthTo); canonical body in
-  // moho/math/Vector3f.cpp. MotionTick's max-speed cap.
+  // MotionTick's max-speed cap.
   void ClampVectorToMaxLength(
     moho::math::Vector3f& vec,
     const float maxLength
@@ -127,44 +109,24 @@ namespace
     (void)moho::VecLimitLengthTo(&vec, maxLength);
   }
 
-  // Re-derivation of the file-static FUN_0069A2A0 (canonical
-  // `ProjectVectorOntoAxis` in CUnitMotion.cpp, file-static, not cross-TU
-  // linkable). Returns the component of `vector` along `axis`
-  // (axis * dot(vector,axis)/|axis|^2); zero when `axis` is degenerate. Used by
-  // UpdateTracking's velocity-align to snap velocity onto the new forward axis.
+  // Returns the component of `vector` along `axis` (axis * dot(vector,axis)/|axis|^2); zero when `axis` is degenerate.
+  // Used by UpdateTracking's velocity-align to snap velocity onto the new forward axis.
   [[nodiscard]] moho::math::Vector3f ProjectVectorOntoAxisLocal(
     const moho::math::Vector3f& axis,
     const moho::math::Vector3f& vector
   ) noexcept
   {
     const float axisLengthSq = (axis.x * axis.x) + (axis.y * axis.y) + (axis.z * axis.z);
-    // 0x0069A2CE: `comiss lenSq, 0; jbe -> zero`, so NaN also yields zero.
     if (!(axisLengthSq > 0.0f)) {
       return {};
     }
-    // 0x0069A2E4..0x0069A2FD: dot summed (y + z) + x.
     const float scale = (((vector.y * axis.y) + (vector.z * axis.z)) + (vector.x * axis.x)) / axisLengthSq;
     return moho::math::Vector3f{axis.x * scale, axis.y * scale, axis.z * scale};
   }
 
   /**
-   * Address: 0x0069F6B0 (FUN_0069F6B0, func_OnCollisionCheck)
-   *
-   * IDA signature:
-   * bool __thiscall func_OnCollisionCheck(Moho::Entity *collidedEntity, Moho::CScriptObject **projectile);
-   *
-   * What it does:
-   * Faithful transcription of the entity-side `OnCollisionCheck(self, other)` Lua
-   * hook: installs an intrusive weak-link guard on the collided entity, resolves
-   * its `OnCollisionCheck` script, and calls it with `(collided.mLuaObj,
-   * projectile)`, returning the script's boolean verdict (false when no script is
-   * bound). Returns whether the collision should register.
-   *
-   * NOTE: the canonical home of this function is `Entity`/`CScriptObject`
-   * (CScriptObject.cpp). It is recovered here as a file-static because the current
-   * recovery pass may only edit `Projectile.*`; its sole caller in the binary is
-   * `Projectile::CheckCollision`. Mirrors the recovered
-   * `CScriptObject::RunScriptOnCollisionCheckWeapon` idiom (bool-returning hook).
+   * Faithful transcription of the entity-side `OnCollisionCheck(self, other)` Lua hook: installs an intrusive weak-link
+   * guard on the collided entity, resolves its `OnCollisionCheck` script.
    */
   [[nodiscard]] bool RunProjectileOnCollisionCheckScript(
     moho::Entity* const collidedEntity,
@@ -176,7 +138,7 @@ namespace
     }
 
     // Intrusive weak-link guard on the collided entity for the duration of the
-    // script call (asm 0x0069F6C1-0x0069F6F0 owner-chain register/unregister).
+    // script call.
     const moho::WeakPtr<moho::Entity> weakGuard(collidedEntity);
 
     LuaPlus::LuaObject script;
@@ -185,8 +147,7 @@ namespace
       return false;
     }
 
-    // A script error is reported and counts as "no collision" (runtime_error,
-    // handler 0x0069F7E9; the continuation at 0x0069F7B5 returns false).
+    // A script error is reported and counts as "no collision" (runtime_error).
     try {
       LuaPlus::LuaFunction<bool> callback(script);
       return callback(collidedEntity->mLuaObj, projectile);
@@ -201,9 +162,6 @@ namespace
 namespace moho
 {
   /**
-   * Address: 0x0069AC30 (FUN_0069AC30, Moho::Projectile::Projectile)
-   *
-   * What it does:
    * Constructs one archive-owned projectile shell from simulation owner
    * context and initializes runtime lanes.
    */
@@ -255,12 +213,8 @@ namespace moho
 
   namespace
   {
-    // Randomized physics scalar: base + symmetric random in [-range, +range].
-    // The binary inlines CRandomStream::FRand(-range, range) (the FUN_0051B5C0
-    // x87 sequence: fild word, (range - (-range)) * word * 2^-32 + (-range))
-    // and then adds the base, at 0x0069B170 / 0x0069B1CF / 0x0069B22E /
-    // 0x0069B455 / 0x0069B952 / 0x0069BA1D. The twister word is never rounded
-    // to float on its own (the blueprint GetRandom* helpers are not called).
+    // Randomized physics scalar: base + symmetric random in [-range, +range]. The twister word is never rounded to
+    // float on its own (the blueprint GetRandom* helpers are not called).
     [[nodiscard]] float RandomSymmetricAround(
       CRandomStream* const rng,
       const float base,
@@ -272,30 +226,8 @@ namespace moho
   } // namespace
 
   /**
-   * Address: 0x0069AFE0 (FUN_0069AFE0, Moho::Projectile::Projectile)
-   * Mangled:
-   * ??0Projectile@Moho@@QAE@PBVRProjectileBlueprint@1@PAVSim@1@PAVSimArmy@1@PAVEntity@1@VVTransform@1@MMV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@ABVCAiTarget@1@_N@Z
-   *
-   * IDA signature:
-   * Moho::Projectile *__thiscall Moho::Projectile::Projectile(
-   *     Moho::Sim *sim, Moho::Projectile *this, Moho::RProjectileBlueprint *blueprint,
-   *     Moho::CArmyImpl *army, Moho::Entity *entity, struct_VecQuat posori,
-   *     float damage, int a14, std::string a15, Moho::CAiTarget *a16, int a17);
-   *
-   * What it does:
-   * Constructs one live projectile from runtime launch parameters: reserves a
-   * projectile-family entity id in the owning army's source-index lane, runs the
-   * base Entity ctor, seeds randomized physics lanes (turn / max-speed / accel /
-   * lifetime / draw-scale / scale-velocity) from blueprint spread ranges, splices
-   * the launcher and target weak links, computes launch velocity (realistic-
-   * ordinance inherits launcher velocity + optional bomb-drop prediction, else a
-   * quaternion forward vector scaled by a random initial speed), writes the
-   * current / previous / pending transforms, links into the Sim coord list,
-   * selects the initial layer (Air / below-water), fires OnPreCreate /
-   * OnLayerChange / OnCreate scripts, applies the mesh, self-destructs when
-   * spawned below water with mDestroyOnWater set, and (when the blueprint
-   * requests it) queues a camera-follow-transition record onto the sim's
-   * sync-serialize lane.
+   * Constructs one live projectile from runtime launch parameters: reserves a projectile-family entity id in the owning
+   * army's source-index lane, runs the base Entity ctor.
    */
   Projectile::Projectile(
     const RProjectileBlueprint* const blueprint,
@@ -320,9 +252,8 @@ namespace moho
         )),
         kProjectileCollisionBucketFlags
       )
-    // The launcher link (+0x278) starts on `sourceEntity`'s chain and is
-    // re-`Set` to the resolved launcher further below; the target block
-    // (+0x2EC) is the caller's target, copied in place (0x0069B2EB-0x0069B33B).
+    // The launcher link (+0x278) starts on `sourceEntity`'s chain and is re-`Set` to the resolved launcher further
+    // below; the target block (+0x2EC) is the caller's target, copied in place.
     , mLauncherWeak(sourceEntity)
     , mTargetPosData(target)
   {
@@ -332,7 +263,7 @@ namespace moho
     mVelocity = moho::math::Vector3f{0.0f, 0.0f, 0.0f};
     mLocalAngularVelocity = blueprint->GetAngularVelocity(rng);
 
-    mImpactInterpolation = kProjectileUnsetValue; // flt_E4F6E8 == -1.0
+    mImpactInterpolation = kProjectileUnsetValue;
 
     mCollideSurface = blueprint->Physics.CollideSurface != 0;
     mDoCollision = blueprint->Physics.CollideEntity != 0;
@@ -359,7 +290,7 @@ namespace moho
     mDamageRadius = damageRadius;
     mDamageTypeName = damageTypeName;
 
-    // Runtime-lane defaults (asm zero-init block 0x0069B33E-0069B432).
+    // Runtime-lane defaults.
     mCachedAimPoint = moho::math::Vector3f{0.0f, 0.0f, 0.0f};
     mKeepLastAimLatch = false;
     mImpactPosition = moho::math::Vector3f{0.0f, 0.0f, 0.0f};
@@ -381,8 +312,6 @@ namespace moho
 
     mIsChildProjectile = isChildProjectile;
 
-    // Lifetime end tick = curTick + round((Physics.Lifetime + rand(±LifetimeRange)) * 10):
-    // 0x0069B4BB converts with `fistp`, round-to-nearest, not a truncating cast.
     {
       const float lifetimeSeconds =
         RandomSymmetricAround(rng, blueprint->Physics.Lifetime, blueprint->Physics.LifetimeRange);
@@ -429,8 +358,8 @@ namespace moho
         moho::math::Vector3f aimPoint = mTargetPosData.GetTargetPosGun(false);
 
         Unit* const launcherUnit = launcherEntity->IsUnit();
-        // 0x0069B66A: calls CAiTarget::IsMobile (FUN_005E2D90) on the caller's
-        // target -- raw weak entity non-null && targetIsMobile.
+        // Calls CAiTarget::IsMobile on the caller's target -- raw weak entity
+        // non-null && targetIsMobile.
         if (launcherUnit->GetBlueprint()->Air.PredictAheadForBombDrop > 0.0f && target.IsMobile()) {
           Unit* const predictUnit = launcherEntity->IsUnit();
           const float precision = predictUnit->GetBlueprint()->Air.PredictAheadForBombDrop;
@@ -457,11 +386,10 @@ namespace moho
         mVelocity.z += (steerHorizontal.z - mVelocity.z);
       }
 
-      // 0x0069B7D0..0x0069B854: the lateral jitter reads the blueprint, not this
-      // projectile -- esi is the blueprint here (it also feeds the scale draws
-      // at +0x1B4/+0x1B8), and +0x248 is Physics.RotationalVelocityRange, the
-      // same field GetAngularVelocity samples at 0x0051C8EC. Positive: jitter
-      // X then Z.
+      // The lateral jitter reads the blueprint, not this projectile -- esi is
+      // the blueprint here (it also feeds the scale draws at +0x1B4/+0x1B8),
+      // and +0x248 is Physics.RotationalVelocityRange, the same field
+      // GetAngularVelocity samples. Positive: jitter X then Z.
       const float jitter = blueprint->Physics.RotationalVelocityRange;
       if (jitter > 0.0f) {
         mVelocity.x += rng->FRand(-jitter, jitter);
@@ -469,24 +397,10 @@ namespace moho
       }
     } else {
       // Ballistic launch direction: the orientation's forward (local Z) axis,
-      // scaled by a random initial speed (asm 0x0069B85F..0x0069B918).
-      //
-      // 0x0069B55C..0x0069B56E loads the four quaternion lanes off the stack in
-      // order - 0x50, 0x54, 0x58, 0x5C into xmm5, xmm2, xmm1, xmm4 - so with
-      // the ordinary scalar-first reading w/x/y/z = xmm5/xmm2/xmm1/xmm4 the
-      // chain computes:
-      //
-      //   0x0069B86B..0x0069B885  2*(x*z + w*y)      = m02
-      //   0x0069B88F..0x0069B8A1  2*(y*z - w*x)      = m12
-      //   0x0069B8AB..0x0069B8C9  1 - 2*(x*x + y*y)  = m22
-      //
-      // i.e. column 2, and 0x0069B908..0x0069B918 stores those three into
-      // mVelocity.x/y/z in that order. That is the same forward vector this
-      // file's other extraction builds at 0x0069CFA4..0x0069D017.
+      // scaled by a random initial speed.
       //
       // A prior revision read the result as column 0 instead, which forced a
-      // permuted lane binding (IDA's slot labels x/y/z/qx mapped onto
-      // orient_.w/.y/.z/.x) to make the algebra close. The natural in-order
+      // permuted lane binding to make the algebra close. The natural in-order
       // binding needs no permutation and agrees with every other forward
       // extraction in the engine.
       const float qx = launchTransform.orient_.x;
@@ -511,10 +425,6 @@ namespace moho
       mVarDat.mScale.z = scale;
     }
 
-    // Splice the coord node into Sim::mCoordEntities at the TAIL: the binary
-    // self-inits the node to a singleton then inserts it immediately before the
-    // list sentinel (0x0069B9C4..0x0069B9E8; ListLinkBefore unlinks first,
-    // matching that exactly).
     ListLinkBefore(&sim->mCoordEntities);
 
     // Scale velocity = Display.MeshScaleVelocity + rand(±Display.MeshScaleVelocityRange).
@@ -524,10 +434,8 @@ namespace moho
       mScaleVelocity = moho::math::Vector3f{scaleVelocity, scaleVelocity, scaleVelocity};
     }
 
-    // Write current / previous / pending transforms verbatim from the launch
-    // transform. Every orientation lane is a `moho::math::Quaternionf` now, so this is the
-    // straight 4-float copy the binary does rather than a tuple-order rebuild
-    // through a `moho::Vector4f`.
+    // Write current / previous / pending transforms verbatim from the launch transform.
+    // Every orientation lane is a `moho::math::Quaternionf` now.
     const moho::math::Quaternionf& launchOrientation = launchTransform.orient_;
     mPendingTransform.orient_ = launchOrientation;
     mPendingTransform.pos_ = launchTransform.pos_;
@@ -562,12 +470,11 @@ namespace moho
       // Initial layer selection from map water level vs launch height (pos.y).
       const float currentHeight = launchTransform.pos_.y;
       STIMap* const mapData = SimulationRef->mMapData;
-      // Engine addition (water bodies): the level at the launch point.
+      // Added in our engine implementation (water bodies): the level at the
+      // launch point.
       const float waterElevation = mapData->GetWaterElevationAt(launchTransform.pos_.x, launchTransform.pos_.z);
       const ELayer previousLayer = mVarDat.mLayerMask;
 
-      // 0x0069BC49: `comiss water, posY; jbe` -> Air, so an unordered (NaN)
-      // compare also selects Air.
       if (!(waterElevation > currentHeight)) {
         mVarDat.mLayerMask = LAYER_Air;
         if (previousLayer != LAYER_Air) {
@@ -594,41 +501,24 @@ namespace moho
         this->RunScriptWithBool("OnCreate", mBelowWater);
       }
 
-      // Camera-follow sync-vector push (asm 0x0069BD56-0x0069BD8E). When the
-      // blueprint marks this projectile as camera-followed, queue one
-      // follow-transition record: {previously-followed source entity id,
-      // this projectile's own id, follow timeout}. Element type resolved as
-      // `moho::SCamFollowParams` (`CameraImpl.h`, 0x0C bytes) -- `Moho::
-      // CWldSession::DoBeat` already replays `SSyncData::mFollowCameras`
-      // through `CameraImpl::CameraFollow`, which reads exactly these three
-      // fields in this same order (`mCurrentEntityId`, `mTargetEntityId`,
-      // `mTargetTimeLeft`) and gates on `mCurrentEntityId` still matching the
-      // client's live camera target before switching to `mTargetEntityId`.
+      // Camera-follow sync-vector push. When the blueprint marks this
+      // projectile as camera-followed, queue one follow-transition record:
+      // {previously-followed source entity id, this projectile's own id, follow
+      // timeout}. Element type resolved as `moho::SCamFollowParams`
+      // (`CameraImpl.h`, 0x0C bytes) -- `moho:: CWldSession::DoBeat` already
+      // replays `SSyncData::mFollowCameras` through `CameraImpl::CameraFollow`,
+      // which reads exactly these three fields in this same order
+      // (`mCurrentEntityId`, `mTargetEntityId`, `mTargetTimeLeft`) and gates on
+      // `mCurrentEntityId` still matching the client's live camera target
+      // before switching to `mTargetEntityId`.
       //
-      // The previously-unidentified middle field (asm `[ecx+0x68]`) is
-      // `sourceEntity->id_`: `ecx` is reloaded from this constructor's own
-      // `sourceEntity` incoming argument, re-read from its stable stack slot
-      // (entry_esp+0x10, `.asm`-confirmed via three consistent reads at
-      // 0x0069B06C / 0x0069B4C9 / 0x0069BA66 -- distinct from the dead
-      // `army` argument slot at entry_esp+0xC that the earlier random
-      // scale-velocity computation recycles for scratch, which raw-byte
-      // tracing initially and incorrectly suggested this read aliased).
-      // `+0x68` is `Entity::id_`, the same field/offset already confirmed
-      // two lines above on `this->id_` (asm `[ebp+68h]`) -- both reads share
-      // one field because `sourceEntity` is itself an `Entity`.
+      // `+0x68` is `Entity::id_`, the same field/offset already confirmed two
+      // lines above on `this->id_` -- both reads share one field because
+      // `sourceEntity` is itself an `Entity`.
       //
-      // The binary dereferences `sourceEntity` unconditionally here (no null
-      // check before `[ecx+0x68]`), even though `sourceEntity` is nullable
-      // and checked earlier in this constructor for `mLauncherWeak`.
-      // Preserved as-is per binary fidelity: every shipped blueprint that
-      // sets `CameraFollowsProjectile` is a unit-fired special weapon, so a
-      // null `sourceEntity` with this flag set never occurs in practice.
-      //
-      // Previously modeled via the RULE ONE offset-magic helper
-      // `AppendProjectileLaneFromOwnerOffsetRuntime` (SimRecoveryRuntime.cpp,
-      // reach-in through `ownerBase + 0x9B8`) -- collapsed onto
-      // `fa::vector<SCamFollowParams>::push_back` (Vector.h) instead; see
-      // that citation for the full fast/slow-path evidence chain.
+      // Preserved as-is per binary fidelity: every shipped blueprint that sets
+      // `CameraFollowsProjectile` is a unit-fired special weapon, so a null
+      // `sourceEntity` with this flag set never occurs in practice.
       if (blueprint->Display.CameraFollowsProjectile != 0) {
         SimulationRef->mSyncSerializeGroup0.push_back(
           SCamFollowParams{
@@ -689,16 +579,8 @@ namespace moho
 #endif
 
   /**
-   * Address: 0x0069AED0 (FUN_0069AED0, Moho::Projectile::~Projectile)
-   * Address: 0x0069AEA0 (FUN_0069AEA0, vtable-slot-2 scalar deleting
-   * destructor: tail-calls the body below then conditionally frees the
-   * object -- ordinary C++ `delete` semantics, not modeled as a separate
-   * function here)
-   *
-   * What it does:
-   * Unlinks intrusive weak/broadcaster lanes owned by this projectile before
-   * member and base destructors run (`InstanceCounter<Projectile>`'s -1 among
-   * them).
+   * Unlinks intrusive weak/broadcaster lanes owned by this projectile before member and base destructors run
+   * (`InstanceCounter<Projectile>`'s -1 among them).
    */
   Projectile::~Projectile()
   {
@@ -712,17 +594,13 @@ namespace moho
     mLauncherWeak.UnlinkFromOwnerChain();
 
     // `mImpactEventBroadcaster` detaches itself: it is a `WeakPtr` node now, so
-    // MSVC emits its unlink (asm 0x0069E144-0x0069E163) after this body, which
-    // is where the binary runs it. The hand-written `UnlinkImpactBroadcaster`
-    // call that used to close this body restated that glue as source, over a
-    // `reinterpret_cast<WeakPtr<void>&>` reach-in into the broadcaster's raw
-    // link pair.
+    // MSVC emits its unlink after this body. The hand-written
+    // `UnlinkImpactBroadcaster` call that used to close this body restated that
+    // glue as source, over a `reinterpret_cast<WeakPtr<void>&>` reach-in into
+    // the broadcaster's raw link pair.
   }
 
   /**
-   * Address: 0x0069A610 (FUN_0069A610, Moho::Projectile::IsProjectile)
-   *
-   * What it does:
    * Returns this projectile pointer through the RTTI/downcast lane.
    */
   Projectile* Projectile::IsProjectile()
@@ -731,9 +609,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0069A5D0 (FUN_0069A5D0)
-   *
-   * What it does:
    * Returns this projectile's owning army pointer lane.
    */
   CArmyImpl* Projectile::GetArmyOwner() const
@@ -742,9 +617,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0069A5E0 (FUN_0069A5E0)
-   *
-   * What it does:
    * Returns the resolved launcher entity from this projectile weak-launcher
    * lane.
    */
@@ -753,16 +625,7 @@ namespace moho
     return mLauncherWeak.GetObjectPtr();
   }
 
-  /**
-   * Address: 0x0069DE80 (FUN_0069DE80, Moho::Projectile::SetLifetime)
-   *
-   * What it does:
-   * Sets the projectile expiration tick to `mCurTick + round(seconds * 10.0f)`;
-   * 0x0069DEA1 converts with `fistp` (round-to-nearest), not truncation. A NaN
-   * lifetime -- a tactical missile's glide time after its speed dropped to 0 --
-   * stores the integer indefinite 0x80000000, so the projectile expires about
-   * 2^31 ticks later instead of on the next tick.
-   */
+  /** Sets the projectile expiration tick to `mCurTick + round(seconds * 10.0f)`, not truncation. */
   void Projectile::SetLifetime(
     const float lifetimeSeconds
   )
@@ -772,30 +635,14 @@ namespace moho
   }
 
   /**
-   * Address: 0x0069BDD0 (FUN_0069BDD0, Moho::Projectile::MotionTick)
-   * Mangled: ?MotionTick@Projectile@Moho@@UAE?AW4ETaskStatus@2@XZ
-   *
-   * IDA signature:
-   * int __thiscall Moho::Projectile::MotionTick(Moho::Projectile *this);
-   *
-   * What it does:
-   * Per-frame projectile update. If an impact is already pending
-   * (mImpactInterpolation >= 0) it detonates immediately via Impact() and returns.
-   * Otherwise it: applies any queued ground-bounce direction, advances mesh-scale
-   * animation by mScaleVelocity, relinks the coord node to the Sim coord tail,
-   * integrates velocity (ballistic gravity+forward accel, or homing steering via
-   * UpdateTracking), caps to mMaxSpeed, applies stay-upright / local-spin, writes
-   * the pending transform, runs CheckCollision(), handles lifetime expiry, draws
-   * debug geometry when dbg_Projectile is set, and drives the terrain-bounce
-   * impact interpolation. Always returns ETaskStatus 1 (continue).
+   * Per-frame projectile update. If an impact is already pending (mImpactInterpolation >= 0) it detonates immediately
+   * via Impact() and returns.
    */
   int Projectile::MotionTick()
   {
     // FAF FA-Binary-Patches #154 (Fix projectiles falling below zero): a
     // projectile whose current position is below height 0 -- off the map, where
-    // there is no terrain to hit -- impacts now. `comiss y, 0.0; jb` at the
-    // 0x0069BDDA hook: a NaN height impacts too. #180 removes this hook and
-    // replaces it with the map-edge terrain check in CheckCollision.
+    // there is no terrain to hit -- impacts now.
     if (
       SCFA_IsSimFixActive(EScfaSimFix::ProjectileImpactBelowZero) &&
       !SCFA_IsSimFixActive(EScfaSimFix::ProjectileMapEdgeCollision) && !(mVarDat.mCurTransform.pos_.y >= 0.0f)
@@ -817,10 +664,10 @@ namespace moho
     }
 
     // Snapshot the current world transform into a working VTransform, word for
-    // word, as the binary's lane copy does. The orientation used to be rebuilt
-    // through a four-argument `Quatf` init because the lane was spelled
-    // `moho::Vector4f` -- (x,y,z,w) names over the quaternion's (w,x,y,z)
-    // words -- and only that init kept the scalar in lane 0.
+    // word. The orientation used to be rebuilt through a four-argument `Quatf`
+    // init because the lane was spelled `moho::Vector4f` -- (x,y,z,w) names
+    // over the quaternion's (w,x,y,z) words -- and only that init kept the
+    // scalar in lane 0.
     VTransform tran;
     tran.orient_ = mVarDat.mCurTransform.orient_;
     tran.pos_ = mVarDat.mCurTransform.pos_;
@@ -831,10 +678,6 @@ namespace moho
     mVarDat.mScale.y += mScaleVelocity.y * kProjectileTickSeconds;
     mVarDat.mScale.z += mScaleVelocity.z * kProjectileTickSeconds;
 
-    // Relink the coord node at the TAIL of the Sim coord list: the binary
-    // unlinks then inserts immediately before the sentinel (node.prev =
-    // sentinel.prev, node.next = sentinel, sentinel.prev = node), asm
-    // 0x0069BF3B-0069BF5D -- word 0 of a TDatListItem is mPrev.
     ListLinkBefore(&SimulationRef->mCoordEntities);
 
     if (!mTrackTarget) {
@@ -845,7 +688,7 @@ namespace moho
       mVelocity.z += mBallisticAcceleration.z * kProjectileTickSeconds;
 
       // Forward thrust: mAcceleration along the transform's forward axis
-      // (derived from the orientation quaternion; asm 0x0069C032-0069C115).
+      // (derived from the orientation quaternion).
       const float qx = tran.orient_.x;
       const float qy = tran.orient_.y;
       const float qz = tran.orient_.z;
@@ -859,7 +702,7 @@ namespace moho
       mVelocity.z += forwardZ * accel;
 
       if (mVelocityAlign) {
-        // 0x0069C126: mulss by [0xE4F768] == 0.0017453292 (deg -> rad per tick).
+        // Mulss by [0xE4F768] == 0.0017453292 (deg -> rad per tick).
         moho::QuatFromVecRot(&tran.orient_, &mVelocity, mTurnRateDegrees * kProjectileTurnDegToRadPerTick);
       }
     } else {
@@ -882,7 +725,7 @@ namespace moho
 
     if (mStayUpright) {
       // Rebuild orientation to face the transform's forward vector while keeping
-      // the world up-axis (asm 0x0069C1AA-0069C263).
+      // the world up-axis.
       const float qx = tran.orient_.x;
       const float qy = tran.orient_.y;
       const float qz = tran.orient_.z;
@@ -900,7 +743,7 @@ namespace moho
     tran.pos_.y += ((mVelocity.y + startVelocity.y) * kProjectileHalfTickBlend);
     tran.pos_.z += ((mVelocity.z + startVelocity.z) * kProjectileHalfTickBlend);
 
-    // Local angular velocity spin (asm 0x0069C2C5-0069C4A1).
+    // Local angular velocity spin.
     const float angX = mLocalAngularVelocity.x;
     const float angY = mLocalAngularVelocity.y;
     const float angZ = mLocalAngularVelocity.z;
@@ -908,8 +751,8 @@ namespace moho
       // For velocity-aligned / tracking / upright ordnance the spin axis is
       // reprojected onto a fixed local axis (forward for align/track, up for
       // upright) while keeping the original spin magnitude, then written back
-      // into mLocalAngularVelocity (asm 0x0069C304-0069C376, VecSetLengthTo
-      // scales `spinAxis` to the length of the current mLocalAngularVelocity).
+      // into mLocalAngularVelocity (VecSetLengthTo scales `spinAxis` to the
+      // length of the current mLocalAngularVelocity).
       const bool reproject = mVelocityAlign || mTrackTarget || mStayUpright;
       if (reproject) {
         moho::math::Vector3f spinAxis;
@@ -924,7 +767,7 @@ namespace moho
       }
 
       // Build the per-tick spin quaternion from the (scaled) angular velocity
-      // treated as an axis-angle vector (asm 0x0069C384 func_VecToQuatB).
+      // treated as an axis-angle vector.
       const moho::math::Vector3f spinAxisAngle{
         mLocalAngularVelocity.x * kProjectileTickSeconds,
         mLocalAngularVelocity.y * kProjectileTickSeconds,
@@ -934,9 +777,8 @@ namespace moho
       moho::QuatFromAxisAngleVector(&spin, spinAxisAngle);
 
       // The new orientation is orientation * spin, the spin applied in the
-      // projectile's own frame (asm 0x0069C3AC-0x0069C4A1). Lane 0 is the
-      // scalar; each lane keeps the binary's operation order so the result is
-      // bit-identical, which a sim checksum needs.
+      // projectile's own frame. Lane 0 is the scalar, which a sim checksum
+      // needs.
       const moho::math::Quaternionf& o = tran.orient_;
       const float w = ((spin.w * o.w) - (spin.x * o.x) - (spin.y * o.y)) - (spin.z * o.z);
       const float x = ((spin.x * o.w) + (spin.z * o.y) + (o.x * spin.w)) - (spin.y * o.z);
@@ -948,10 +790,9 @@ namespace moho
     // Underwater clamp: keep the projectile just below the surface.
     if (mStayUnderwater && mBelowWater) {
       STIMap* const mapData = SimulationRef->mMapData;
-      const float waterElevation = mapData->GetWaterElevationAt(tran.pos_.x, tran.pos_.z); // engine addition
+      const float waterElevation =
+        mapData->GetWaterElevationAt(tran.pos_.x, tran.pos_.z); // Added in our engine implementation
       const float clampY = waterElevation - 0.0099999998f;
-      // 0x0069C4E2: `comiss clampY, posY; ja skip` -- an unordered (NaN)
-      // compare also clamps.
       if (!(clampY > tran.pos_.y)) {
         tran.pos_.y = clampY;
       }
@@ -999,7 +840,6 @@ namespace moho
             mVelocity.y * damp,
             mVelocity.z * damp,
           };
-          // 0x0069C692..0x0069C6B5: summed (y + z) + x, then doubled.
           const float twoDot = (((normal.y * damped.y) + (normal.z * damped.z)) + (normal.x * damped.x)) * 2.0f;
           mGroundDirection.x = damped.x - (normal.x * twoDot);
           mGroundDirection.y = damped.y - (normal.y * twoDot);
@@ -1008,7 +848,6 @@ namespace moho
           // Nudge the impact position along the reflected (negated) velocity.
           const moho::math::Vector3f awayDir{-mVelocity.x, -mVelocity.y, -mVelocity.z};
           moho::math::Vector3f awayNorm{};
-          // 0x0069C723: FUN_0044F7E0 (zero unless the length is positive).
           (void)moho::NormalizeVectorInto(&awayNorm, awayDir);
           mImpactPosition.x += awayNorm.x * kProjectileHalfTickBlend;
           mImpactPosition.y += awayNorm.y * kProjectileHalfTickBlend;
@@ -1020,7 +859,6 @@ namespace moho
         }
       }
 
-      // 0x0069C7A7: `comiss interp, 0.001; jbe -> 1000`, so NaN also yields 1000.
       const float pendingScale = (interp > 0.001f) ? (1.0f / interp) : 1000.0f;
       moho::math::Quaternionf lerped;
       // Both lanes are `moho::math::Quaternionf`; these used to be rebuilt lane by lane
@@ -1042,18 +880,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x0069DEC0 (FUN_0069DEC0, Moho::Projectile::Impact)
-   * Mangled: ?Impact@Projectile@Moho@@QAEXXZ
-   *
-   * IDA signature:
-   * void __thiscall Moho::Projectile::Impact(Moho::Projectile *this);
-   *
-   * What it does:
-   * Impact/detonation handler. Fires the `OnImpact` script with the impact-type
-   * label, updates the launcher army's shots-hit / shots-missed realtime stats,
-   * dispatches the impact-event broadcaster with a hit/self/other category code,
-   * clears the collided-entity weak link, resets the impact position, and marks
-   * the impact state invalid.
+   * Impact/detonation handler. Fires the `OnImpact` script with the impact-type label, updates the launcher army's
+   * shots-hit / shots-missed realtime stats.
    */
   void Projectile::Impact()
   {
@@ -1092,23 +920,18 @@ namespace moho
       }
     }
 
-    // Resolve the launcher entity (asm 0x0069DEE0-0069DEF8).
+    // Resolve the launcher entity.
     Entity* const launcherEntity = mLauncherWeak.GetObjectPtr();
 
     // The collided-entity weak link (asm `v4 = &this->v182`).
     Entity* const collidedEntity = mCollidedEntityWeak.GetObjectPtr();
 
-    // FIXME: this call is the wrong shape and every impact fails on it. The
-    // binary runs `OnImpact(self, impactTypeString, collidedEntityObject)` --
-    // 0x0069DF11..0x0069DF41 takes the collided entity's weak-link target, steps
-    // back to the object base and reads `[base+0x20]`, which is
-    // `CScriptObject::mLuaObj` at that same offset, and when nothing was hit it
-    // constructs a temporary `LuaObject` on this projectile's Lua state
-    // (0x0069DF2E) rather than passing an unbound one. `LuaPCall` pushes that
-    // argument, and a default-constructed LuaObject has no state to validate
-    // against, so `PushStack` throws `state->l_G == m_state->m_state->l_G`:
-    // 10,960 "Error running OnImpact script" warnings in a seventy-second run
-    // once units actually started shooting.
+    // FIXME: this call is the wrong shape and every impact fails on it.
+    // `LuaPCall` pushes that argument, and a default-constructed LuaObject has
+    // no state to validate against, so `PushStack` throws
+    // `state->l_G == m_state->m_state->l_G`: 10,960 "Error running OnImpact
+    // script" warnings in a seventy-second run once units actually started
+    // shooting.
     //
     // The obvious fix -- pass `collidedEntity->mLuaObj`, else a LuaObject built
     // on `mLuaObj.GetActiveState()` -- does silence all 10,960 of them, but it
@@ -1122,12 +945,11 @@ namespace moho
     const char* impactTypeString = ENT_GetImpactTypeString(mImpactType);
     const char* impactArgs[] = {impactTypeString};
 
-    // 0x0069DF11..0x0069DF41: the third argument is the collided entity's own
-    // script object -- the binary takes the weak link's target, steps back to
-    // the object base and reads `[base+0x20]`, which is `CScriptObject::mLuaObj`
-    // at that same offset. When nothing was hit it constructs a temporary
-    // `LuaObject` on this projectile's Lua state (0x0069DF2E) rather than
-    // passing an unbound one, because `LuaPCall` pushes this argument and a
+    // The third argument is the collided entity's own script object, steps back
+    // to the object base and reads `[base+0x20]`, which is
+    // `CScriptObject::mLuaObj` at that same offset. When nothing was hit it
+    // constructs a temporary `LuaObject` on this projectile's Lua state rather
+    // than passing an unbound one, because `LuaPCall` pushes this argument and a
     // default-constructed LuaObject has no state to validate against --
     // `PushStack` then throws `state->l_G == m_state->m_state->l_G` and the
     // script never runs.
@@ -1141,8 +963,8 @@ namespace moho
     this->LuaPCall("OnImpact", impactArgs, &impactObject);
 
     // Target/army accounting: only when the projectile had a real target entity.
-    // 0x0069DF7A..0x0069DF8D: the gate reads the raw weak slot (+0x2F0), not
-    // GetEntity(), so a recon-blip target counts even without a source unit.
+    // The gate reads the raw weak slot (+0x2F0), not GetEntity(), so a
+    // recon-blip target counts even without a source unit.
     Entity* const targetEntity = mTargetPosData.targetEntity.GetObjectPtr();
     if (targetEntity != nullptr) {
       // Launcher shots-hit / shots-missed realtime-stat accounting.
@@ -1158,7 +980,7 @@ namespace moho
         }
       }
 
-      // Impact-event broadcaster dispatch by category (asm 0x0069E077-0069E112).
+      // Impact-event broadcaster dispatch by category.
       const bool didHit = mTargetPosData.ImpactDidHitEntity(collidedEntity, mImpactType);
       int eventCode;
       if (didHit) {
@@ -1171,16 +993,15 @@ namespace moho
       } else {
         eventCode = 1;
       }
-      // Impact-event broadcaster fire (asm 0x0069E0E6-0x0069E112): notify the
-      // single chained listener via its slot-0 OnEvent with the selected code.
-      // The intrusive link->owner downcast lives in GetListener(); the empty
-      // check there mirrors the `[this+0x270] == 0` skip in the binary.
+      // Impact-event broadcaster fire: notify the single chained listener via
+      // its slot-0 OnEvent with the selected code. The intrusive link->owner
+      // downcast lives in GetListener().
       if (auto* const listener = mImpactEventBroadcaster.GetListener()) {
         listener->OnEvent(static_cast<EProjectileImpactEvent>(eventCode));
       }
     }
 
-    // Reset impact state (asm 0x0069E114-0069E177).
+    // Reset impact state.
     mImpactPosition = moho::math::Vector3f{0.0f, 0.0f, 0.0f};
     // Unlink the collided-entity weak link from its owner chain.
     mCollidedEntityWeak.UnlinkFromOwnerChain();
@@ -1189,18 +1010,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x0069C8F0 (FUN_0069C8F0, Moho::Projectile::UpdateTracking)
-   * Mangled: ?UpdateTracking@Projectile@Moho@@AAEXAAVVTransform@2@@Z
-   *
-   * IDA signature:
-   * void __thiscall Moho::Projectile::UpdateTracking(Moho::Projectile *this, Moho::VTransform *trn);
-   *
-   * What it does:
-   * Homing/tracking steering update. Resolves the aim point (live gun position,
-   * optionally lead-predicted; fires `OnLostTarget` and disables tracking when the
-   * target is gone), applies underwater clamps and zig-zag jitter from the
-   * projectile attributes, and steers `trn`'s orientation toward the aim direction
-   * by at most the projectile turn rate.
+   * Homing/tracking steering update. Resolves the aim point (live gun position, optionally lead-predicted; fires
+   * `OnLostTarget` and disables tracking when the target is gone).
    */
   void Projectile::UpdateTracking(
     VTransform& trn
@@ -1208,12 +1019,12 @@ namespace moho
   {
 
     if (mTargetPosData.HasTarget()) {
-      // Live target: cache the current gun-aim world position (asm 0x0069C90A-0x0069C931).
+      // Live target: cache the current gun-aim world position.
       mCachedAimPoint = mTargetPosData.GetTargetPosGun(false);
     } else {
       // Target lost: fire OnLostTarget once, then continue steering toward the last
-      // cached aim only if the "keep last aim" latch is set (asm 0x0069C933-0x0069C956);
-      // otherwise abort this tick.
+      // cached aim only if the "keep last aim" latch is set; otherwise abort this
+      // tick.
       if (mTrackTarget) {
         this->CallbackStr("OnLostTarget");
         mTrackTarget = false;
@@ -1226,18 +1037,18 @@ namespace moho
     STIMap* const mapData = SimulationRef->mMapData;
     moho::math::Vector3f aim = mCachedAimPoint;
 
-    // Lead-target prediction (asm 0x0069C9A0-0x0069CB39). Only when lead-target is
-    // enabled and the projectile has positive top speed. One Newton refinement of
-    // the intercept lead-time: both lead terms project from the ORIGINAL aim; only
-    // the time-of-flight estimate is refined (t1 -> t2).
+    // Lead-target prediction. Only when lead-target is enabled and the projectile
+    // has positive top speed. One Newton refinement of the intercept lead-time:
+    // both lead terms project from the ORIGINAL aim; only the time-of-flight
+    // estimate is refined (t1 -> t2).
     if (mLeadTarget && mMaxSpeed > 0.0f && mTargetPosData.HasTarget()) {
-      // 0x0069C9C4..0x0069C9D7: the raw weak slot (+0x2F0), not GetEntity(), is
-      // the object whose GetVelocity (vtable +0x3C) is read.
+      // The raw weak slot (+0x2F0), not GetEntity(), is the object whose
+      // GetVelocity (vtable +0x3C) is read.
       Entity* const targetEntity = mTargetPosData.targetEntity.GetObjectPtr();
       if (targetEntity != nullptr) {
         const moho::math::Vector3f targetVelocity = targetEntity->GetVelocity(); // vtable slot 15 (+0x3C)
-        // 0x0069CA03..0x0069CA0B: the reciprocal of the per-tick speed is formed
-        // once and multiplied in; there is no separate positive-speed guard.
+        // The reciprocal of the per-tick speed is formed once and multiplied
+        // in; there is no separate positive-speed guard.
         const float inversePerTickSpeed = 1.0f / (mMaxSpeed * kProjectileTickSeconds);
         const moho::math::Vector3f aim0 = aim;
         const moho::math::Vector3f& projectilePos = trn.pos_;
@@ -1246,7 +1057,7 @@ namespace moho
           const float dx = projectilePos.x - fromPoint.x;
           const float dy = projectilePos.y - fromPoint.y;
           const float dz = projectilePos.z - fromPoint.z;
-          // 0x0069CA38..0x0069CA52 / 0x0069CAB9..0x0069CAD2: (dx² + dz²) + dy².
+          // (dx² + dz²) + dy².
           const float t = std::sqrt(((dx * dx) + (dz * dz)) + (dy * dy)) * inversePerTickSpeed;
           return moho::math::Vector3f{
             aim0.x + targetVelocity.x * t,
@@ -1262,9 +1073,8 @@ namespace moho
 
     // Underwater aim clamp: keep the aim point just below the surface.
     if (mStayUnderwater) {
-      const float waterElevation = mapData->GetWaterElevationAt(aim.x, aim.z); // engine addition
+      const float waterElevation = mapData->GetWaterElevationAt(aim.x, aim.z); // Added in our engine implementation
       const float clampY = waterElevation - 0.25f;
-      // 0x0069CB7B: `comiss clampY, aim.y; ja skip` -- NaN also clamps.
       if (!(clampY > aim.y)) {
         aim.y = clampY;
       }
@@ -1277,8 +1087,8 @@ namespace moho
       aim.z - trn.pos_.z,
     };
 
-    // 0x0069CBB8..0x0069CC50: while held underwater, a steer pointing behind the
-    // current forward axis loses its vertical component.
+    // While held underwater, a steer pointing behind the current forward axis
+    // loses its vertical component.
     if (mStayUnderwater && mBelowWater) {
       const moho::math::Quaternionf& q = trn.orient_;
       const float forwardX = ((q.w * q.y) + (q.z * q.x)) * 2.0f;
@@ -1290,8 +1100,8 @@ namespace moho
       }
     }
 
-    // Zig-zag jitter (asm 0x0069CC56-0x0069CF65): only when attributes enable it.
-    // A negative attribute value means "inherit from the blueprint".
+    // Zig-zag jitter: only when attributes enable it. A negative attribute
+    // value means "inherit from the blueprint".
     float maxZigZag = mAttributes.mMaxZigZag;
     if (maxZigZag < 0.0f) {
       maxZigZag = mAttributes.mBlueprint->Physics.MaxZigZag;
@@ -1302,10 +1112,8 @@ namespace moho
         zigZagFrequency = mAttributes.mBlueprint->Physics.ZigZagFrequency;
       }
       if (zigZagFrequency > 0.0f) {
-        // Re-roll the random offset every FloorSecondsToTicks(frequency) ticks
-        // (asm 0x0069CCAA-0x0069CD71).
+        // Re-roll the random offset every FloorSecondsToTicks(frequency) ticks.
         const std::uint32_t curTick = SimulationRef->mCurTick;
-        // 0x0069CCAA: `cmp nextTick, curTick; jg skip` is a signed compare.
         if (mZigZagNextTick <= static_cast<std::int32_t>(curTick)) {
           CRandomStream* const rng = SimulationRef->mRngState;
           mZigZagRandomOffset.x = rng->FRand(-maxZigZag, maxZigZag);
@@ -1314,10 +1122,9 @@ namespace moho
           mZigZagNextTick = static_cast<std::int32_t>(curTick) + FloorSecondsToTicks(zigZagFrequency);
         }
 
-        // Blend factor from the distance still to travel (asm 0x0069CD77-0x0069CDFE).
-        // 0x0069CD77..0x0069CDAA: |aim - pos| is recomputed from the aim point
-        // (not from `steer`, whose Y the underwater block above may have
-        // zeroed), summed (dx² + dz²) + dy².
+        // Blend factor from the distance still to travel. |aim - pos| is
+        // recomputed from the aim point (not from `steer`, whose Y the
+        // underwater block above may have zeroed), summed (dx² + dz²) + dy².
         const float aimDx = aim.x - trn.pos_.x;
         const float aimDy = aim.y - trn.pos_.y;
         const float aimDz = aim.z - trn.pos_.z;
@@ -1329,9 +1136,8 @@ namespace moho
 
         // Jittered aim point = pos + normalize(steer)*mMaxSpeed + rndOffset*blend,
         // with the vertical clamped above terrain (+0.5) and, unless underwater,
-        // above the water surface (+0.5) (asm 0x0069CDFE-0x0069CF65).
+        // above the water surface (+0.5).
         moho::math::Vector3f steerDir{};
-        // 0x0069CE14: FUN_0044F7E0 (zero unless the length is positive).
         (void)moho::NormalizeVectorInto(&steerDir, steer);
 
         const float jitteredX = (trn.pos_.x + steerDir.x * mMaxSpeed) + mZigZagRandomOffset.x * blend;
@@ -1341,15 +1147,16 @@ namespace moho
 
         CHeightField* const heightField = mapData->mHeightField.get();
         const float groundLimit = heightField->GetElevation(jitteredX, jitteredZ) + 0.5f;
-        // 0x0069CECF..0x0069CEE1: `fcompi baseY, groundLimit; jbe -> baseY`, so
-        // the floor is min(baseY, groundLimit) (NaN keeps baseY): the jitter
-        // may not push below the ground unless the base already is.
+        // `fcompi baseY, groundLimit; jbe -> baseY`, so the floor is min(baseY,
+        // groundLimit) (NaN keeps baseY): the jitter may not push below the
+        // ground unless the base already is.
         const float groundClampedBase = (baseY > groundLimit) ? groundLimit : baseY;
         if (jitteredY < groundClampedBase) {
           jitteredY = groundClampedBase;
         }
         if (!mStayUnderwater) {
-          const float waterLine = mapData->GetWaterElevationAt(jitteredX, jitteredZ); // engine addition
+          const float waterLine =
+            mapData->GetWaterElevationAt(jitteredX, jitteredZ); // Added in our engine implementation
           const float waterLimit = waterLine + 0.5f;
           const float waterClampedBase = (baseY > waterLimit) ? waterLimit : baseY;
           if (jitteredY < waterClampedBase) {
@@ -1367,12 +1174,12 @@ namespace moho
     // mTurnRateDegrees per tick.
     moho::QuatFromVecRot(&trn.orient_, &steer, mTurnRateDegrees * kProjectileTurnDegToRadPerTick);
 
-    // Underwater orientation flatten (asm 0x0069CF8A-0x0069D10F): when ascending
-    // toward the surface, clip the forward vector so it only rises up to the water
-    // plane, then rebuild the orientation from the clipped forward. Only runs while
-    // underwater; the base QuatFromVecRot steering above is applied unconditionally.
+    // Underwater orientation flatten: when ascending toward the surface, clip the
+    // forward vector so it only rises up to the water plane, then rebuild the
+    // orientation from the clipped forward. Only runs while underwater; the base
+    // QuatFromVecRot steering above is applied unconditionally.
     if (mStayUnderwater && mBelowWater) {
-      // Forward vector = R(orient) * (0,0,1) (asm 0x0069CFA4-0x0069D017).
+      // Forward vector = R(orient) * (0,0,1).
       const float qw = trn.orient_.w;
       const float qx = trn.orient_.x;
       const float qy = trn.orient_.y;
@@ -1381,25 +1188,24 @@ namespace moho
       const float forwardY = ((qz * qy) - (qw * qx)) * 2.0f;
       const float forwardZ = 1.0f - (((qy * qy) + (qx * qx)) * 2.0f);
 
-      // Only flatten while pointing upward (asm 0x0069CFFB-0x0069D01D: forward.y > 0).
+      // Only flatten while pointing upward.
       if (forwardY > 0.0f) {
-        const float waterLine = mapData->GetWaterElevationAt(trn.pos_.x, trn.pos_.z); // engine addition
+        const float waterLine =
+          mapData->GetWaterElevationAt(trn.pos_.x, trn.pos_.z); // Added in our engine implementation
         const float t = (waterLine - trn.pos_.y) / forwardY;
-        // Only when the surface is reached within one forward unit (asm 0x0069D047: t < 1.0).
+        // Only when the surface is reached within one forward unit.
         if (t < 1.0f) {
           moho::math::Vector3f clippedForward{forwardX, forwardY * t, forwardZ};
-          // 0x0069D054..0x0069D073: summed (z² + y²) + x².
           const float lenSq = ((clippedForward.z * clippedForward.z) + (clippedForward.y * clippedForward.y)) +
             (clippedForward.x * clippedForward.x);
-          // 0x0069D077..0x0069D082: `comiss 1e-6, lenSq; jbe` (flt_DFFBE8).
           if (!(1.0e-6f > lenSq)) {
-            // 0x0069D0EF..0x0069D102: normalize the clipped forward in place
-            // (FUN_00452AF0, moho::math::Vector3f::Normalize) and orient along it.
+            // Normalize the clipped forward in place
+            // (moho::math::Vector3f::Normalize) and orient along it.
             (void)clippedForward.Normalize();
             trn.orient_ = moho::COORDS_Orient(clippedForward);
           } else {
-            // 0x0069D084..0x0069D0E9: degenerate clipped forward -- orient
-            // along the current orientation's up axis (rotation column 1).
+            // Degenerate clipped forward -- orient along the current
+            // orientation's up axis (rotation column 1).
             const float upX = ((qy * qx) - (qz * qw)) * 2.0f;
             const float upY = 1.0f - (((qz * qz) + (qx * qx)) * 2.0f);
             const float upZ = ((qy * qz) + (qw * qx)) * 2.0f;
@@ -1409,8 +1215,6 @@ namespace moho
       }
     }
 
-    // Velocity-align: reproject the velocity onto the new forward axis
-    // (asm 0x0069D190-0069D1BA: mVelocity = ProjectVectorOntoAxis(forward, mVelocity)).
     if (mVelocityAlign) {
       const float qx = trn.orient_.x;
       const float qy = trn.orient_.y;
@@ -1426,24 +1230,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x0069D1D0 (FUN_0069D1D0, Moho::Projectile::CheckCollision)
-   * Mangled: ?CheckCollision@Projectile@Moho@@AAEXXZ
-   *
-   * IDA signature:
-   * void __thiscall Moho::Projectile::CheckCollision(Moho::Projectile *this);
-   *
-   * What it does:
-   * Per-tick collision pass over the segment swept from the current world position
-   * (Position) to the pending position (mPendingTransform.pos_). Tests the water
-   * plane on a surface crossing, samples the terrain surface, then applies the
-   * layer change unless the ground came first; next (mDoCollision) the explicit
-   * homing target and the entity sweep, and finally the detonate-height band.
-   * The earliest hit stamps mImpactInterpolation, mImpactPosition, the
-   * collided-entity weak link, and mImpactType.
-   *
-   * The executable that recorded FAF replays carries FAF's binary patch of this
-   * body (0x0069D258..0x0069D627, 0x0069DA6A, 0x0069DB3E..0x0069DBA7); the IDA
-   * export of this function predates it, so those ranges follow the PE bytes.
+   * Per-tick collision pass over the segment swept from the current world position (Position) to the pending position
+   * (mPendingTransform.pos_).
    */
   void Projectile::CheckCollision()
   {
@@ -1452,19 +1240,14 @@ namespace moho
     const moho::math::Vector3f& curPos = mVarDat.mCurTransform.pos_;
     const moho::math::Vector3f& nextPos = mPendingTransform.pos_;
 
-    // Two-endpoint segment (Origin=midpoint, Direction=normalized, Extent=half
-    // length) via the recovered FA ctor (FUN_004FE130). asm 0x0069D247.
     const moho::math::Segment3f segment = moho::math::MakeSegment3fFromEndpoints(curPos, nextPos);
-    // Distance travelled this tick = segment half-extent * 2.0 (ds:flt_DFEB0C == 2.0).
+    // Distance travelled this tick = segment half-extent * 2.0.
     const float distMoved = segment.Extent * 2.0f;
 
     STIMap* const mapData = SimulationRef->mMapData;
     float waterElevation = -10000.0f;
 
     // --- Surface pass: water crossing, terrain hit, then the layer change ---
-    // The shipped executable carries FAF's rewrite of this block (0x0069D258..
-    // 0x0069D627, continued at 0x0069DB46..0x0069DBA7); the stock Moho body it
-    // replaced changed layer first and only tested the water plane on entry.
     // A projectile with CollideSurface=false never reaches it, which keeps the
     // scripted build/nuke-effect dummy projectiles (UEFBuild01,
     // UEFNukeFlavorPlume01, ...) alive while they skim or lift off the ground.
@@ -1480,7 +1263,8 @@ namespace moho
       // misses, and is what a terrain hit must beat to cancel the layer change.
       float waterCrossingDistance = 0.0f;
 
-      // Engine addition (water bodies): the level where the step ends.
+      // Added in our engine implementation (water bodies): the level where the
+      // step ends.
       if (mapData->mWaterEnabled || mapData->HasWaterBodies()) {
         waterElevation = mapData->GetWaterElevationAt(nextPos.x, nextPos.z);
         if (mBelowWater) {
@@ -1493,8 +1277,8 @@ namespace moho
       }
 
       if (crossing != EWaterCrossing::None) {
-        // 0x0069D2E2..0x0069D3FB: an unbounded line from curPos along the
-        // normalized step against the y == waterElevation plane.
+        // An unbounded line from curPos along the normalized step against the y
+        // == waterElevation plane.
         moho::math::Vector3f stepDirection{};
         const moho::math::Vector3f step{nextPos.x - curPos.x, nextPos.y - curPos.y, nextPos.z - curPos.z};
         (void)NormalizeVectorInto(&stepDirection, step);
@@ -1521,9 +1305,9 @@ namespace moho
         }
       }
 
-      // 0x0069D4A8..0x0069D589: the terrain line starts at the segment's own
-      // first endpoint, Origin - Direction*Extent, rebuilt from the midpoint
-      // form -- not at curPos, which differs from it in the low bits.
+      // The terrain line starts at the segment's own first endpoint, Origin -
+      // Direction*Extent, rebuilt from the midpoint form -- not at curPos,
+      // which differs from it in the low bits.
       const GeomLine3 terrainLine{
         moho::math::Vector3f(
           segment.Origin.x - (segment.Direction.x * segment.Extent),
@@ -1540,14 +1324,13 @@ namespace moho
 
       bool terrainBeforeWater = false;
       if (IsValidVector3f(moho::math::Vector3f{hitPoint.x, hitPoint.y, hitPoint.z})) {
-        // 0x0069D5BF..0x0069D5E2: record when there is no hit yet or this one
-        // is closer than the stored one.
+        // Record when there is no hit yet or this one is closer than the stored
+        // one.
         if (mImpactInterpolation < 0.0f || (mImpactInterpolation * distMoved) > terrainHit.distance) {
           mImpactInterpolation = terrainHit.distance / distMoved;
           mImpactPosition = moho::math::Vector3f{hitPoint.x, hitPoint.y, hitPoint.z};
           mImpactType = IMPACT_Terrain;
-          // 0x0069DB50: ground reached no later than the water surface
-          // (`comiss terrain, water; jbe` -- an unordered compare also counts).
+          // (an unordered compare also counts).
           terrainBeforeWater = !(terrainHit.distance > waterCrossingDistance);
         }
       } else if (SCFA_IsSimFixActive(EScfaSimFix::ProjectileMapEdgeCollision)) {
@@ -1577,8 +1360,8 @@ namespace moho
                 edgeElevation,
                 (nextPos.z - curPos.z) * fraction + curPos.z,
               };
-              // Joins the terrain hit at SPLICE (0x0069DB46): IMPACT_Terrain,
-              // then the hit distance against the water crossing.
+              // Joins the terrain hit at SPLICE: IMPACT_Terrain, then the hit
+              // distance against the water crossing.
               mImpactType = IMPACT_Terrain;
               terrainBeforeWater = !((fraction * distMoved) > waterCrossingDistance);
             }
@@ -1586,8 +1369,8 @@ namespace moho
         }
       }
 
-      // 0x0069DB59..0x0069DBA2: the layer change runs last, and not at all when
-      // the projectile struck the ground before reaching the water.
+      // The layer change runs last, and not at all when the projectile struck
+      // the ground before reaching the water.
       if (crossing != EWaterCrossing::None && !terrainBeforeWater) {
         if (crossing == EWaterCrossing::Enter) {
           this->SetCurrentLayer(LAYER_Water);
@@ -1603,55 +1386,47 @@ namespace moho
 
     // --- Branch C: explicit homing-target collision ---
     // Only for a target entity that is itself a projectile (vtable slot 6 /
-    // +0x18 == IsProjectile, asm 0x0069D651) and carries no collision extents
-    // (CollisionExtents == null, [esi+0x178] guard at asm 0x0069D660).
+    // +0x18 == IsProjectile) and carries no collision extents (CollisionExtents
+    // == null).
     if (mDoCollision) {
       Entity* const target = mTargetPosData.GetEntity();
       if (target != nullptr && target->IsProjectile() != nullptr && target->CollisionExtents == nullptr) {
-        // Squared distance from the target's world position to the swept segment:
-        // Wild Magic's DistVector3Segment3f on the stack (ctor 0x00A48030 at
-        // 0x0069D67F, GetSquared 0x00A484F0 at 0x0069D692).
         moho::math::Vector3f closestOnSegment;
         const float distSq =
           moho::math::SquaredDistanceVector3Segment3(target->mVarDat.mCurTransform.pos_, segment, closestOnSegment);
 
-        // Hit radius squared = |target velocity|^2 + 0.5 (asm 0x0069D69B: target
-        // GetVelocity() via vtable slot 15 (+0x3C); 0x0069D6D4: + flt_E4F724 == 0.5).
         const moho::math::Vector3f targetVelocity = target->GetVelocity();
         const float hitRadiusSq = (targetVelocity.x * targetVelocity.x) + (targetVelocity.y * targetVelocity.y) +
           (targetVelocity.z * targetVelocity.z) + 0.5f;
 
-        // asm 0x0069D6DC: proceed only when distSq <= hitRadiusSq (jb skips otherwise).
         if (distSq <= hitRadiusSq && RunProjectileOnCollisionCheckScript(target, this)) {
-          // The query's closest point on the segment (GetClosestPoint1,
-          // 0x00A39230 at 0x0069D706), read once the script agrees.
-          // Fraction of the segment consumed at the closest point
-          // (asm 0x0069D719-0x0069D7F1): |closest - curPos| / |nextPos - curPos|,
-          // clamped to [0, 1].
+          // The query's closest point on the segment (GetClosestPoint1), read
+          // once the script agrees. Fraction of the segment consumed at the
+          // closest point: |closest - curPos| / |nextPos - curPos|, clamped to
+          // [0, 1].
           const float toClosestSq = ((closestOnSegment.x - curPos.x) * (closestOnSegment.x - curPos.x)) +
             ((closestOnSegment.y - curPos.y) * (closestOnSegment.y - curPos.y)) +
             ((closestOnSegment.z - curPos.z) * (closestOnSegment.z - curPos.z));
           const float spanSq = ((nextPos.x - curPos.x) * (nextPos.x - curPos.x)) +
             ((nextPos.y - curPos.y) * (nextPos.y - curPos.y)) + ((nextPos.z - curPos.z) * (nextPos.z - curPos.z));
           float fraction = std::sqrt(toClosestSq / spanSq);
-          // 0x0069D7CE..0x0069D7DE: `fld1; fcomip; jbe -> 1.0`, so NaN -> 1.0.
+          // `fld1; fcomip; jbe -> 1.0`, so NaN -> 1.0.
           fraction = (1.0f > fraction) ? fraction : 1.0f;
           if (fraction < 0.0f) {
             fraction = 0.0f;
           }
 
-          // 0x0069D72B / 0x0069D756 / 0x0069D79F..0x0069D7B6: the impact
-          // position is the pending position; the closest point only feeds
-          // the fraction.
+          // The impact position is the pending position; the closest point only
+          // feeds the fraction.
           mImpactPosition = nextPos;
           mCollidedEntityWeak.Set(target);
           mImpactInterpolation = fraction;
           mImpactType = IMPACT_Projectile;
         }
 
-        // 0x0069D6E1 / 0x0069D6F9 / 0x0069D803..0x0069D82E: every exit of the
-        // homing-target test (miss, script veto, hit) leaves CheckCollision;
-        // neither the entity sweep nor the detonate-height band runs.
+        // Every exit of the homing-target test (miss, script veto, hit) leaves
+        // CheckCollision; neither the entity sweep nor the detonate-height band
+        // runs.
         return;
       }
     }
@@ -1665,10 +1440,9 @@ namespace moho
         static_cast<EEntityType>(ENTITYTYPE_Unit | ENTITYTYPE_Entity | ENTITYTYPE_Projectile);
       Entity* const launcherEntity = mLauncherWeak.GetObjectPtr();
 
-      if (distMoved < 0.01f /* ds:dword_DFEB80 short-move threshold */) {
-        // Short move: sphere gather at the current position, radius 1.0
-        // (asm 0x0069D844-0x0069D9F2; ds:a7 == 1.0). First confirmed hit wins and
-        // the pass ends immediately (the binary returns after recording).
+      if (distMoved < 0.01f) {
+        // Short move: sphere gather at the current position, radius 1.0 (ds:a7
+        // == 1.0). First confirmed hit wins and the pass ends immediately.
         moho::math::Sphere3f querySphere{};
         querySphere.Center = moho::math::Vector3f(curPos.x, curPos.y, curPos.z);
         querySphere.Radius = 1.0f;
@@ -1679,26 +1453,20 @@ namespace moho
         for (const CollisionResult& result : results) {
           Entity* const candidate = result.sourceEntity;
 
-          // Skip the launcher unit itself (asm 0x0069D909-0x0069D930): the binary
-          // compares candidate-as-Unit against the launcher entity, treating a
-          // non-Unit candidate as null — so a null launcher skips every non-Unit.
           Entity* const candidateIfUnit = (candidate->IsUnit() != nullptr) ? candidate : nullptr;
           if (candidateIfUnit == launcherEntity) {
             continue;
           }
-          // Skip self (asm 0x0069D932).
+          // Skip self.
           if (candidate == this) {
             continue;
           }
-          // Skip once an earlier hit has already been recorded this pass
-          // (asm 0x0069D936-0x0069D940: `comiss 0, interp; jbe skip`, so a NaN
-          // interpolation also skips).
+          // Skip once an earlier hit has already been recorded this pass (so a
+          // NaN interpolation also skips).
           if (!(0.0f > mImpactInterpolation)) {
             continue;
           }
           if (RunProjectileOnCollisionCheckScript(candidate, this)) {
-            // asm 0x0069D984-0x0069D9EF: record and return (ret 4) -- the
-            // detonate-height band does not run.
             mImpactInterpolation = 0.0f;
             mImpactPosition = curPos;
             mCollidedEntityWeak.Set(candidate);
@@ -1707,12 +1475,10 @@ namespace moho
           }
         }
       } else {
-        // Long move: line sweep over the segment extended 1% at each end
-        // (0x0069DA4F..0x0069DAE7; the factor at 0x0069DA6A is the 0.01 at
-        // 0x00E4F950 -- FAF's patch, stock Moho read 0.1 from 0x00E4F714).
-        // Records the earliest confirmed hit across all results (no early-out).
-        // 0x0069D9F2..0x0069DA16: the collided-entity weak link is unlinked and
-        // zeroed before the sweep.
+        // Long move: line sweep over the segment extended 1% at each end (FAF's
+        // patch). Records the earliest confirmed hit across all results (no
+        // early-out). The collided-entity weak link is unlinked and zeroed
+        // before the sweep.
         mCollidedEntityWeak.UnlinkFromOwnerChain();
         // 0x3C23D70B, one ulp above the float nearest 0.01.
         constexpr float kLineSweepExtension = 0x1.47ae16p-7f;
@@ -1737,23 +1503,20 @@ namespace moho
         for (const EntityLineCollision& result : results) {
           Entity* const candidate = result.entity;
 
-          // The homing target goes straight to the earliest-hit test
-          // (0x0069DBAB..0x0069DBB1). FAF's patch jumps from 0x0069DB3E over the
-          // stock filter that, once something had been hit, let only the
-          // collided unit's own shield through.
+          // The homing target goes straight to the earliest-hit test. FAF's
+          // patch jumps over the stock filter that, once something had been
+          // hit, let only the collided unit's own shield through.
           if (candidate != homingTarget) {
-            // Filter C (asm 0x0069DBB7-0x0069DBED): skip the launcher unit. The
-            // binary only runs this test when the launcher weak resolves to a live
-            // entity (asm 0x0069DBBD-0x0069DBC4 short-circuits past it otherwise).
+            // Filter C: skip the launcher unit.
             if (launcherEntity != nullptr && candidate->IsUnit() != nullptr && candidate == launcherEntity) {
               continue;
             }
-            // Filter D (asm 0x0069DBF3): skip self.
+            // Filter D: skip self.
             if (candidate == this) {
               continue;
             }
-            // Filter E (asm 0x0069DBFD-0x0069DC2D): a child projectile only
-            // collides with ENEMY air-layer candidates (skips friendly air units).
+            // Filter E: a child projectile only collides with ENEMY air-layer
+            // candidates (skips friendly air units).
             if (mIsChildProjectile && projectileArmy != nullptr && candidate->mVarDat.mLayerMask == LAYER_Air) {
               if (!projectileArmy->IsEnemy(static_cast<std::uint32_t>(candidate->GetArmyIndex()))) {
                 continue;
@@ -1761,9 +1524,9 @@ namespace moho
             }
           }
 
-          // Earliest-hit guard (asm 0x0069DC33-0x0069DC4D): proceed when there is
-          // no hit yet, or this candidate is closer along the swept line. Both
-          // compares are `ja`-style, so a NaN interpolation skips.
+          // Earliest-hit guard: proceed when there is no hit yet, or this
+          // candidate is closer along the swept line. Both compares are
+          // `ja`-style, so a NaN interpolation skips.
           if (!(0.0f > mImpactInterpolation) && !((mImpactInterpolation * distMoved) > result.distanceFromLineStart)) {
             continue;
           }
@@ -1779,23 +1542,22 @@ namespace moho
     }
 
     // --- Branch E: terrain height-field elevation / detonate-height ---
-    // asm 0x0069DCDE-0x0069DE53. Detonates the projectile when the swept segment
-    // crosses a proximity band above/below the effective surface (the higher of
-    // terrain elevation and water level). Above-band fires while ascending, the
-    // below-band while descending. The detonate distances come from the projectile
-    // attributes, falling back to the blueprint when the attribute is the -1
-    // sentinel. blueprint+0x1E4 == Physics.DetonateAboveHeight (Physics @ +0x1DC,
-    // +0x08); blueprint+0x1E8 == Physics.DetonateBelowHeight (+0x0C).
+    // Detonates the projectile when the swept segment crosses a proximity band
+    // above/below the effective surface (the higher of terrain elevation and water
+    // level). Above-band fires while ascending, the below-band while descending.
+    // The detonate distances come from the projectile attributes, falling back to
+    // the blueprint when the attribute is the -1 sentinel. blueprint+0x1E4 ==
+    // Physics.DetonateAboveHeight (Physics @ +0x1DC, +0x08); blueprint+0x1E8 ==
+    // Physics.DetonateBelowHeight (+0x0C).
     {
       CHeightField* const heightField = mapData->mHeightField.get();
       const float groundElevation = heightField->GetElevation(nextPos.x, nextPos.z);
 
-      // Effective surface = max(terrain, water) (asm 0x0069DD0E-0x0069DD20).
+      // Effective surface = max(terrain, water).
       const float surfaceY = (waterElevation > groundElevation) ? waterElevation : groundElevation;
       const float heightAboveSurface = nextPos.y - surfaceY;
 
-      // Resolve detonate distances with the -1 sentinel -> blueprint fallback
-      // (asm 0x0069DD2D-0x0069DD66).
+      // Resolve detonate distances with the -1 sentinel -> blueprint fallback.
       float detonateAbove = mAttributes.mDetonateAboveHeight;
       if (detonateAbove < 0.0f) {
         detonateAbove = mAttributes.mBlueprint->Physics.DetonateAboveHeight;
@@ -1809,24 +1571,21 @@ namespace moho
       bool detonated = false;
       float fraction = 0.0f;
 
-      // Below band (asm 0x0069DD66-0x0069DDA3): active while descending and within
-      // detonateBelow of the surface. Crossing fraction solved against ground.
+      // Below band: active while descending and within detonateBelow of the
+      // surface. Crossing fraction solved against ground.
       if (detonateBelow > 0.0f && detonateBelow > heightAboveSurface && dy < 0.0f) {
         fraction = (detonateBelow + groundElevation - curPos.y) / dy;
         detonated = true;
       } else if (detonateAbove > 0.0f && heightAboveSurface > detonateAbove && dy > 0.0f) {
-        // Above band (asm 0x0069DDAB-0x0069DDEC): active while ascending once the
-        // projectile has risen past detonateAbove of the surface.
+        // Above band: active while ascending once the projectile has risen past
+        // detonateAbove of the surface.
         fraction = (detonateAbove + groundElevation - curPos.y) / dy;
         detonated = true;
       }
 
       if (detonated) {
-        // Clamp the crossing fraction into [0.1, 1.0]: the band-crossing solve
-        // saturates at 1.0 (asm 0x0069DDE9/0x0069DD9E vs ds:a7 == 1.0) and is then
-        // floored at one tick (asm 0x0069DDF1: max(fraction, dbl_E4F710+4 == 0.1)).
-        // 0x0069DD9E / 0x0069DDE9: `comiss 1.0, fraction` keeps the fraction
-        // only when ordered and below 1.0, so NaN -> 1.0.
+        // `comiss 1.0, fraction` keeps the fraction only when ordered and below
+        // 1.0, so NaN -> 1.0.
         fraction = (1.0f > fraction) ? fraction : 1.0f;
         if (fraction < kProjectileTickSeconds) {
           fraction = kProjectileTickSeconds;
@@ -1843,12 +1602,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x0069E520 (FUN_0069E520, Moho::Projectile::MemberConstruct)
-   *
-   * What it does:
-   * Reads owner `Sim` pointer from archive payload, allocates one projectile
-   * object through the archive ctor lane, and publishes it as unowned
-   * construct output.
+   * Reads owner `Sim` pointer from archive payload, allocates one projectile object through the archive ctor lane, and
+   * publishes it as unowned construct output.
    */
   void Projectile::MemberConstruct(
     gpg::ReadArchive& archive,
@@ -1864,10 +1619,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0069F8E0 (FUN_0069F8E0, member-deserialize thunk lane)
-   * Address: 0x006A0370 (FUN_006A0370, Moho::Projectile::MemberDeserialize)
-   *
-   * What it does:
    * Restores projectile runtime state from archive payload, including base
    * entity lanes, physics vectors, impact state, weak links, and attributes.
    */
@@ -1928,8 +1679,9 @@ namespace moho
     archive->Read(gpg::RTypeOf<moho::CProjectileAttributes>(), &mAttributes, ownerRef);
     archive->ReadBool(&mIsChildProjectile);
 
-    // Engine addition (replay keyframes): not in a saved game, whose projectile that was about to
-    // impact (mImpactInterpolation) tells OnImpact the default type instead of what it hit.
+    // Added in our engine implementation (replay keyframes): not in a saved game, whose
+    // projectile that was about to impact (mImpactInterpolation) tells OnImpact the default type
+    // instead of what it hit.
     if (gSimExactArchive.load(std::memory_order_relaxed)) {
       int impactType = 0;
       archive->ReadInt(&impactType);
@@ -1943,9 +1695,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006A0820 (FUN_006A0820, Moho::Projectile::MemberSerialize)
-   *
-   * What it does:
    * Serializes projectile runtime state to archive payload, including base
    * entity lanes, physics vectors, impact state, weak links, and attributes.
    */
@@ -2006,68 +1755,36 @@ namespace moho
     archive->Write(gpg::RTypeOf<moho::CProjectileAttributes>(), &mAttributes, ownerRef);
     archive->WriteBool(mIsChildProjectile);
 
-    // Engine addition (replay keyframes): see MemberDeserialize.
+    // Added in our engine implementation (replay keyframes): see
+    // MemberDeserialize.
     if (gSimExactArchive.load(std::memory_order_relaxed)) {
       archive->WriteInt(static_cast<int>(mImpactType));
       archive->WriteUInt64(reinterpret_cast<std::uintptr_t>(this)); // see SIM_NoteKeyframeBlock
     }
   }
 
-  // Addresses 0x0069F8F0/0x006A0060 (the "ThunkA"/"ThunkB" serialization
-  // duplicates formerly modeled here) are dead: zero data_refs/call_edges
-  // for both, and no source-level caller anywhere in src/**.
-  // `ProjectileSerializer::Serialize` (ProjectileSerHelpers.cpp, wired via
-  // that class's ctor) already calls `Projectile::MemberSerialize` directly.
+  // `ProjectileSerializer::Serialize` (ProjectileSerHelpers.cpp, wired via that
+  // class's ctor) already calls `Projectile::MemberSerialize` directly.
 
 } // namespace moho
 
 namespace moho
 {
-  /**
-   * `gpg::SerConstructHelper<Projectile>`, vtable 0x00E297C4.
-   *
-   * Address: 0x00BD6440 (FUN_00BD6440 -- constructs the global and registers its destructor.)
-   * Address: 0x00BFD6A0 (FUN_00BFD6A0 -- the global's destructor.)
-   * Address: 0x0069EC00 (FUN_0069EC00 -- `Init`.)
-   * Address: 0x0069E500 (FUN_0069E500 -- `Construct`, a forward to `MemberConstruct`.)
-   * Address: 0x0069F880 (FUN_0069F880 -- `Delete`.)
-   */
   struct ProjectileConstruct : gpg::SerConstructHelper<Projectile>
   {};
 
-  /**
-   * `gpg::SerSaveConstructHelper<Projectile>`, vtable 0x00E297B4.
-   *
-   * Address: 0x00BD6410 (FUN_00BD6410 -- constructs the global and registers its destructor.)
-   * Address: 0x00BFD670 (FUN_00BFD670 -- the global's destructor.)
-   * Address: 0x0069E340 (FUN_0069E340 -- an unreferenced out-of-line copy of the constructor.)
-   * Address: 0x0069EB80 (FUN_0069EB80 -- `Init`.)
-   * Address: 0x0069E370 (FUN_0069E370 -- `SaveConstructArgs`, `MemberSaveConstructArgs` inlined.)
-   */
   struct ProjectileSaveConstruct : gpg::SerSaveConstructHelper<Projectile>
   {};
 
-  /**
-   * `gpg::SerSaveLoadHelper<Projectile>`, vtable 0x00E297D4.
-   *
-   * Address: 0x00BD6480 (FUN_00BD6480 -- constructs the global and registers its destructor.)
-   * Address: 0x00BFD6D0 (FUN_00BFD6D0 -- the global's destructor.)
-   * Address: 0x0069EC80 (FUN_0069EC80 -- `Init`.)
-   * Address: 0x0069E5D0 (FUN_0069E5D0 -- `Deserialize`, a forward to `MemberDeserialize`.)
-   * Address: 0x0069E5E0 (FUN_0069E5E0 -- `Serialize`, a forward to `MemberSerialize`.)
-   */
   struct ProjectileSerializer : gpg::SerSaveLoadHelper<Projectile>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010B548C -- process-global `ProjectileConstruct` singleton.
   moho::ProjectileConstruct gProjectileConstruct;
 
-  // Address: 0x010B55D0 -- process-global `ProjectileSaveConstruct` singleton.
   moho::ProjectileSaveConstruct gProjectileSaveConstruct;
 
-  // Address: 0x010B5524 -- process-global `ProjectileSerializer` singleton.
   moho::ProjectileSerializer gProjectileSerializer;
 } // namespace

@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// FAF addition, not in the shipped binary: the CPU copy that the Direct3D 11,
+// Added in our engine implementation: the CPU copy that the Direct3D 11,
 // Direct3D 12 and Vulkan backends hand out when the engine locks a vertex or
 // index buffer.
 

@@ -348,7 +348,6 @@ TEST(
   EXPECT_FLOAT_EQ(camera.lodScale, 0.5f);
   EXPECT_FLOAT_EQ(camera.viewport.r[1].z, camera.viewport.r[0].z * 0.5f);
   EXPECT_FLOAT_EQ(camera.viewport.r[1].w, camera.viewport.r[0].w * 0.5f);
-  // 0x00470B90 folds the scale into r[2] too, then divides by the viewport width.
   EXPECT_NEAR(camera.viewport.r[2].w, camera.viewport.r[0].w * 0.5f / camera.viewport.r[3].z, 1.0e-6f);
 }
 
@@ -369,7 +368,6 @@ TEST(
   EXPECT_FLOAT_EQ(camera.projection.r[0].x, other.r[0].x);
   EXPECT_NEAR(camera.inverseView.r[3].z, 7.0f, 1.0e-6f);
 
-  // 0x00471770 ignores its arguments and always builds a 90-degree, near -10 / far -10000 projection.
   camera.ViewInitPerspective(0.1f, 0.2f, -3.0f, -4.0f);
   const moho::VMatrix4 fixed = moho::VEC_D3DProjectionMatrixFOV(1.5707964f, 1.5707964f, -10.0f, -10000.0f, 1.0f);
   for (int r = 0; r < 4; ++r) {
@@ -392,7 +390,7 @@ TEST(
   moho::GeomCamera3 camera{};
   camera.ViewInitOrtho(600, 800, -1.0f, -100.0f);
   camera.viewport.r[3] = moho::Vector4f{0.0f, 0.0f, 800.0f, 600.0f};
-  // 0x00471610: the view spans the viewport in world units, shifted by half a pixel.
+  // The view spans the viewport in world units, shifted by half a pixel.
   const moho::math::Vector2f origin = camera.Project({0.0f, 0.0f, -10.0f});
   EXPECT_NEAR(origin.x, 400.0f - 0.5f, 1.0e-3f);
   EXPECT_NEAR(origin.y, 300.0f - 0.5f, 1.0e-3f);
@@ -410,8 +408,6 @@ TEST(
   const moho::math::Vector3f eye{10.0f, 30.0f, -40.0f};
   const moho::math::Vector3f target{50.0f, 0.0f, 20.0f};
   camera.LookAt(eye, target, {0.0f, 1.0f, 0.0f});
-  // The look-at builder 0x004EF6E0 computes `[ecx] - [eax]` (0x004EF6E3..0x004EF6ED) with the eye in ECX: the camera's
-  // Z axis runs from the target back to the eye, so what it looks at lies along -Z.
   moho::math::Vector3f forward = Sub(eye, target);
   forward = Scale(forward, 1.0f / Length(forward));
   const moho::VMatrix4& m = camera.inverseView;
@@ -507,7 +503,7 @@ TEST(
   const auto ndc = [&m](const float x, const float y) {
     return moho::math::Vector2f{(x * m.r[0].x) + m.r[3].x, (y * m.r[1].y) + m.r[3].y};
   };
-  // 0x00858EA1: the half-texel shift moves the pixel grid by half a pixel.
+  // The half-texel shift moves the pixel grid by half a pixel.
   const moho::math::Vector2f topLeft = ndc(0.5f, 0.5f);
   const moho::math::Vector2f bottomRight = ndc(640.5f, 480.5f);
   EXPECT_NEAR(topLeft.x, -1.0f, 1.0e-5f);

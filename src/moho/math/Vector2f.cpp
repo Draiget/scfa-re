@@ -7,9 +7,6 @@
 namespace moho
 {
   /**
-   * Address: 0x005657B0 (FUN_005657B0)
-   *
-   * What it does:
    * Returns true when both `x` and `y` lanes are not NaN.
    */
   bool IsValidVector2f(
@@ -20,9 +17,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x004CC930 (FUN_004CC930)
-   *
-   * What it does:
    * Returns squared Euclidean 2D distance between two Vector2f points.
    */
   float DistanceSquared2D(
@@ -36,9 +30,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x004CC8F0 (FUN_004CC8F0)
-   *
-   * What it does:
    * Returns Euclidean 2D distance between two Vector2f points.
    */
   float Distance2D(

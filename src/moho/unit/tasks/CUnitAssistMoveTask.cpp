@@ -80,9 +80,6 @@ namespace moho
   gpg::RType* CUnitAssistMoveTask::sType = nullptr;
 
   /**
-   * Address: 0x005F0CF0 (FUN_005F0CF0)
-   *
-   * What it does:
    * Builds one default assist-move task lane with zeroed dispatch/goal state.
    */
   CUnitAssistMoveTask::CUnitAssistMoveTask()
@@ -95,9 +92,6 @@ namespace moho
   {}
 
   /**
-   * Address: 0x005F0BC0 (FUN_005F0BC0, Moho::CUnitAssistMoveTask::CUnitAssistMoveTask)
-   *
-   * What it does:
    * Initializes one assist-move task from parent command-task context and
    * cached move-goal payload, then enables `UNITSTATE_AssistMoving`.
    */
@@ -135,13 +129,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x005F0D40 (FUN_005F0D40, Moho::CUnitAssistMoveTask::~CUnitAssistMoveTask)
-   * Address: 0x005F0CD0 (FUN_005F0CD0, vtable-slot-2 scalar deleting
-   * destructor: tail-calls the body below then conditionally frees the
-   * object -- ordinary C++ `delete` semantics, not modeled as a separate
-   * function here)
-   *
-   * What it does:
    * Clears assist-move unit state and loaded-unit command queues, then
    * unreserves transport unattached slots.
    */
@@ -173,9 +160,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x005F1060 (FUN_005F1060, Moho::CUnitAssistMoveTask::GetEntitiesAlreadyAtLoc)
-   *
-   * What it does:
    * Builds one candidate set of loadable allied mobile land units near
    * this assist task's context and writes filtered results into `outUnits`.
    */
@@ -266,8 +250,8 @@ namespace moho
         continue;
       }
 
-      // 0x005F12C1..0x005F12CA: the "add" goes back into the set being
-      // walked (the one `GetUnits` filled), so it never changes anything.
+      // The "add" goes back into the set being walked (the one `GetUnits`
+      // filled), so it never changes anything.
       (void)allMobileLandUnits.Add(candidate);
 
       const moho::math::Vector3f& candidatePosition = candidate->GetPosition();
@@ -290,8 +274,6 @@ namespace moho
     }
 
     if (!IsZeroVector(maxDistancePosition)) {
-      // 0x005F13CE..0x005F148B walks the whole army mobile-land set again --
-      // not only the units that passed the pickup filters above.
       for (Entity* const unitEntry : allMobileLandUnits.mVec) {
         Unit* const candidate = static_cast<Unit*>(unitEntry);
 
@@ -309,9 +291,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x005F14E0 (FUN_005F14E0, Moho::CUnitAssistMoveTask::Wait)
-   *
-   * What it does:
    * Collects eligible pickup units near the assist goal and dispatches
    * load-task or unload-task progression state transitions.
    */
@@ -341,9 +320,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x005F15D0 (FUN_005F15D0, Moho::CUnitAssistMoveTask::Start)
-   *
-   * What it does:
    * Chooses unload target cell from carried-unit command context and
    * dispatches one `CUnitUnloadUnits` child task.
    */
@@ -407,9 +383,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x005F1920 (FUN_005F1920, CUnitAssistMoveTask::IssueMoveTaskAndComplete)
-   *
-   * What it does:
    * Dispatches one move task using this assist task's cached goal and
    * parent dispatch lane, then marks this task complete.
    */
@@ -420,9 +393,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x005F1950 (FUN_005F1950, Moho::CUnitAssistMoveTask::TaskTick)
-   *
-   * What it does:
    * Advances assist-move task state through wait/start/process transitions.
    */
   int CUnitAssistMoveTask::Execute()
@@ -453,9 +423,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x005F19D0 (FUN_005F19D0, Moho::CUnitAssistMoveTask::operator new)
-   *
-   * What it does:
    * Allocates one assist-move task and forwards constructor arguments.
    */
   CUnitAssistMoveTask* CUnitAssistMoveTask::Create(
@@ -481,9 +448,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x005F1F30 (FUN_005F1F30, CUnitAssistMoveTask serializer load callback body)
-   *
-   * What it does:
    * Deserializes base command-task, dispatch pointer, move-goal payload,
    * goal world-position vector, and pathfinding-candidate flag.
    */
@@ -509,9 +473,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x005F2010 (FUN_005F2010, CUnitAssistMoveTask serializer save callback body)
-   *
-   * What it does:
    * Serializes base command-task, dispatch pointer, move-goal payload,
    * goal world-position vector, and pathfinding-candidate flag.
    */
@@ -554,23 +515,11 @@ namespace gpg
 
 namespace moho
 {
-  /**
-   * `gpg::SerSaveLoadHelper<CUnitAssistMoveTask>`, vtable 0x00E1F538.
-   *
-   * Address: 0x00BCF270 (FUN_00BCF270 -- constructs the global and registers its destructor.)
-   * Address: 0x00BF8FF0 (FUN_00BF8FF0 -- the global's destructor.)
-   * Address: 0x005F1D20 (FUN_005F1D20 -- an unreferenced copy of `Serialize`.)
-   * Address: 0x005F1D70 (FUN_005F1D70 -- an unreferenced copy of `Serialize`.)
-   * Address: 0x005F1A70 (FUN_005F1A70 -- `Init`.)
-   * Address: 0x005F0B00 (FUN_005F0B00 -- `Deserialize`, a forward to `MemberDeserialize`.)
-   * Address: 0x005F0B10 (FUN_005F0B10 -- `Serialize`, a forward to `MemberSerialize`.)
-   */
   struct CUnitAssistMoveTaskSerializer : gpg::SerSaveLoadHelper<CUnitAssistMoveTask>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010B0984 -- process-global `CUnitAssistMoveTaskSerializer` singleton.
   moho::CUnitAssistMoveTaskSerializer gCUnitAssistMoveTaskSerializer;
 } // namespace

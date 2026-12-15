@@ -816,8 +816,7 @@ namespace
   }
 
   // Open ground at three view angles: a plane stays unoccluded. Taps rounded to a texel leave their slice plane and
-  // read as geometry that rises above the surface, which darkened a plane by 0.7 % (looking down) to 3.9 % (grazing,
-  // Low).
+  // read as geometry that rises above the surface.
   void TestOpenGround(
     Runner& runner
   )
@@ -849,10 +848,7 @@ namespace
     gHeight = 128;
   }
 
-  // Coarse terrain: hills drawn as a mesh of two triangles per world unit against the same hills with no mesh. The
-  // occlusion on the mesh must not show its triangles (excess high-frequency energy over the smooth surface's, which
-  // the smoothing pass takes down) and must not darken more than the surface it stands for.
-  // `AO_LAB=<tolerance>,<reach>;...` prints the numbers for other settings.
+  // Coarse terrain: hills drawn as a mesh of two triangles per world unit against the same hills with no mesh.
   void TestTerrainFacets(
     Runner& runner
   )

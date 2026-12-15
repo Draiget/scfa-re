@@ -492,9 +492,8 @@ namespace moho
         mSignal.notify_one();
       }
 
-      /// Waits until every queued record had its attempt, or `timeout` passed. On a timeout the
-      /// process may exit next: the sender stops posting, writing and logging until the next record
-      /// (the outbox file already holds everything, see `Attempt`).
+      /// Waits until every queued record had its attempt, or `timeout` passed. On a timeout the process may exit next:
+      /// the sender stops posting.
       void WaitIdle(
         const std::chrono::milliseconds timeout
       )

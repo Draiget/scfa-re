@@ -19,9 +19,6 @@
 namespace moho
 {
   /**
-   * Address: 0x0051C510 (FUN_0051C510, func_RandomDirection)
-   *
-   * What it does:
    * Builds one randomized launch direction from blueprint direction lanes
    * (`DirectionX/Y/Z`) plus symmetric per-axis ranges.
    */
@@ -56,9 +53,6 @@ namespace moho
   gpg::RType* RProjectileBlueprint::sType = nullptr;
 
   /**
-   * Address: 0x0051B740 (FUN_0051B740, Moho::RProjectileBlueprint::RProjectileBlueprint)
-   *
-   * What it does:
    * Constructs projectile-blueprint lanes on top of `REntityBlueprint` and
    * restores projectile collision-shape defaults.
    */
@@ -76,22 +70,12 @@ namespace moho
   }
 
   /**
-   * Address: 0x0051B840 (FUN_0051B840, Moho::RProjectileBlueprint::dtr)
-   * Address: 0x0051B7F0 (FUN_0051B7F0, vtable-slot-2 scalar deleting
-   * destructor: tail-calls the core body above then conditionally frees the
-   * object -- ordinary C++ `delete` semantics, not modeled as a separate
-   * function here)
-   *
-   * What it does:
    * Runs non-deleting teardown for projectile-specific string lanes, then
    * delegates to `REntityBlueprint` destruction.
    */
   RProjectileBlueprint::~RProjectileBlueprint() = default;
 
   /**
-   * Address: 0x0051B650 (FUN_0051B650)
-   *
-   * What it does:
    * Initializes projectile physics defaults used by blueprint construction.
    */
   RProjectileBlueprintPhysics::RProjectileBlueprintPhysics()
@@ -142,10 +126,6 @@ namespace moho
   {}
 
   /**
-   * Address: 0x0051B580 (FUN_0051B580)
-   * Mangled: ?GetClass@RProjectileBlueprint@Moho@@UBEPAVRType@gpg@@XZ
-   *
-   * What it does:
    * Returns cached reflection descriptor for `RProjectileBlueprint`.
    */
   gpg::RType* RProjectileBlueprint::GetClass() const
@@ -154,10 +134,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0051B5A0 (FUN_0051B5A0)
-   * Mangled: ?GetDerivedObjectRef@RProjectileBlueprint@Moho@@UAE?AVRRef@gpg@@XZ
-   *
-   * What it does:
    * Packs `{this, GetClass()}` as a reflection reference handle.
    */
   gpg::RRef RProjectileBlueprint::GetDerivedObjectRef()
@@ -166,10 +142,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0051B8B0 (FUN_0051B8B0)
-   * Mangled: ?OnInitBlueprint@RProjectileBlueprint@Moho@@MAEXXZ
-   *
-   * What it does:
    * Runs base entity-blueprint init and canonicalizes `Display.MeshBlueprint`
    * to a completed, lowercase, slash-normalized resource path.
    */
@@ -183,10 +155,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0051C8C0 (FUN_0051C8C0)
-   * Mangled: ?GetAngularVelocity@RProjectileBlueprint@Moho@@QBE?AV?$Vector3@M@Wm3@@PAVCRandomStream@2@@Z
-   *
-   * What it does:
    * Samples one random unit axis and scales it by blueprint rotational speed
    * plus symmetric random spread, then converts degrees/sec to radians/sec.
    */
@@ -200,7 +168,6 @@ namespace moho
     randomAxis.z = randomStream->FRandGaussian();
     moho::math::Vector3f::Normalize(&randomAxis);
 
-    // 0x0051C8EC..0x0051C946 is CRandomStream::FRand(-range, range) inlined.
     const float randomRange = Physics.RotationalVelocityRange;
     const float randomOffset = randomStream->FRand(-randomRange, randomRange);
 
@@ -215,10 +182,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0051C680 (FUN_0051C680, Moho::RProjectileBlueprint::GetRandomInitialSpeed)
-   * Mangled: ?GetRandomInitialSpeed@RProjectileBlueprint@Moho@@QBEMPAVCRandomStream@2@@Z
-   *
-   * What it does:
    * Samples a symmetric launch-speed offset around `Physics.InitialSpeed`
    * using `Physics.InitialSpeedRange`.
    */
@@ -250,9 +213,6 @@ namespace moho
     result.SetOwned(gpg::MakeRRef(rules->GetProjectileBlueprint(resId)), 1u);
   }
 
-  /**
-   * Address: 0x0051CA40 (FUN_0051CA40)
-   */
   void RProjectileBlueprint::MemberSaveConstructArgs(
     gpg::WriteArchive& archive,
     const int,
@@ -265,35 +225,16 @@ namespace moho
     result.SetOwned(1u);
   }
 
-  /**
-   * `gpg::SerSaveConstructHelper<RProjectileBlueprint>`, vtable 0x00E10DCC.
-   *
-   * Address: 0x00BC86D0 (FUN_00BC86D0 -- constructs the global and registers its destructor.)
-   * Address: 0x00BF2F50 (FUN_00BF2F50 -- the global's destructor.)
-   * Address: 0x0051CC90 (FUN_0051CC90 -- `Init`.)
-   * Address: 0x0051C9C0 (FUN_0051C9C0 -- `SaveConstructArgs`, a forward to `MemberSaveConstructArgs`.)
-   */
   struct RProjectileBlueprintSaveConstruct : gpg::SerSaveConstructHelper<RProjectileBlueprint>
   {};
 
-  /**
-   * `gpg::SerConstructHelper<RProjectileBlueprint>`, vtable 0x00E10DDC.
-   *
-   * Address: 0x00BC8700 (FUN_00BC8700 -- constructs the global and registers its destructor.)
-   * Address: 0x00BF2F80 (FUN_00BF2F80 -- the global's destructor.)
-   * Address: 0x0051CD10 (FUN_0051CD10 -- `Init`.)
-   * Address: 0x0051CB20 (FUN_0051CB20 -- `Construct`, `MemberConstruct` inlined.)
-   * Address: 0x0051CF40 (FUN_0051CF40 -- `Delete`.)
-   */
   struct RProjectileBlueprintConstruct : gpg::SerConstructHelper<RProjectileBlueprint>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010AAC54 -- process-global `RProjectileBlueprintSaveConstruct` singleton.
   moho::RProjectileBlueprintSaveConstruct gRProjectileBlueprintSaveConstruct;
 
-  // Address: 0x010AAC64 -- process-global `RProjectileBlueprintConstruct` singleton.
   moho::RProjectileBlueprintConstruct gRProjectileBlueprintConstruct;
 } // namespace

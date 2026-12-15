@@ -18,7 +18,7 @@ namespace
   }
 
   // Forward decls so the append grow-path can route through the
-  // recovered resize-with-fill helper below.
+  // resize-with-fill helper below.
   void ResizeSavedGameArmyInfoVectorWithFill(
     fa::vector<moho::SSavedGameArmyInfo>& storage,
     std::size_t newSize,
@@ -26,13 +26,8 @@ namespace
   );
 
   /**
-   * Address: 0x00882A90 (FUN_00882A90, sub_882A90)
-   *
-   * What it does:
-   * Appends one deserialized `SSavedGameArmyInfo` row to the destination
-   * vector, growing backing storage when needed. When the active run still
-   * has headroom the append reuses the existing backing buffer; otherwise
-   * the engine grow path reserves +1 capacity and fills the new tail slot.
+   * Appends one deserialized `SSavedGameArmyInfo` row to the destination vector, growing backing storage when needed.
+   * When the active run still has headroom the append reuses the existing backing buffer.
    */
   void AppendSavedGameArmyInfo(
     fa::vector<moho::SSavedGameArmyInfo>& destination,
@@ -48,9 +43,6 @@ namespace
   }
 
   /**
-   * Address: 0x008826C0 (FUN_008826C0)
-   *
-   * What it does:
    * Reads vector count, deserializes each SSavedGameArmyInfo element, and
    * replaces the destination vector.
    */
@@ -85,12 +77,8 @@ namespace
   }
 
   /**
-   * What it does:
-   * Resizes the destination vector to `newSize`, reserving the exact target
-   * capacity first on the grow side the way the binary does rather than
-   * letting the grow path pick a 1.5x capacity. The per-element fill lane it
-   * used (FUN_00884330) is `fa::vector<T>::uninit_fill_n` and is cited
-   * there.
+   * Resizes the destination vector to `newSize`. The per-element fill lane it
+   * used is `fa::vector<T>::uninit_fill_n` and is cited there.
    */
   void ResizeSavedGameArmyInfoVectorWithFill(
     fa::vector<moho::SSavedGameArmyInfo>& storage,
@@ -99,8 +87,6 @@ namespace
   )
   {
     if (newSize > storage.size()) {
-      // The binary reserves the exact target before filling, rather than
-      // letting the grow path pick a 1.5x capacity.
       storage.reserve(newSize);
     }
 
@@ -108,9 +94,6 @@ namespace
   }
 
   /**
-   * Address: 0x008827F0 (FUN_008827F0)
-   *
-   * What it does:
    * Writes vector count and serializes each SSavedGameArmyInfo element.
    */
   void SaveSavedGameArmyInfoVector(
@@ -138,9 +121,6 @@ namespace
   }
 
   /**
-   * Address: 0x00883660 (FUN_00883660)
-   *
-   * What it does:
    * Builds one `gpg::RRef` payload for one `SSavedGameArmyInfo` lane and
    * writes the object/type pair to caller-provided output storage.
    */
@@ -170,9 +150,6 @@ namespace
 } // namespace
 
 /**
- * Address: 0x00883960 (FUN_00883960, preregister_SSavedGameArmyInfoVectorTypeStartup)
- *
- * What it does:
  * Constructs/preregisters RTTI metadata for
  * `fa::vector<moho::SSavedGameArmyInfo>`.
  */
@@ -190,19 +167,12 @@ gpg::RType* gpg::ResolveSavedGameArmyInfoVectorType()
 
 gpg::RVectorType_SSavedGameArmyInfo::~RVectorType_SSavedGameArmyInfo() = default;
 
-/**
- * Address: 0x00882100 (FUN_00882100)
- * Address: 0x00C07D80 (FUN_00C07D80, atexit destructor of GetName's cached name)
- */
 const char* gpg::RVectorType_SSavedGameArmyInfo::GetName() const
 {
   static const fa::string sName = gpg::STR_Printf("vector<%s>", moho::SSavedGameArmyInfo::StaticGetClass()->GetName());
   return sName.c_str();
 }
 
-/**
- * Address: 0x008821C0 (FUN_008821C0)
- */
 fa::string gpg::RVectorType_SSavedGameArmyInfo::GetLexical(
   const gpg::RRef& ref
 ) const
@@ -211,17 +181,11 @@ fa::string gpg::RVectorType_SSavedGameArmyInfo::GetLexical(
   return gpg::STR_Printf("%s, size=%d", base.c_str(), static_cast<int>(GetCount(ref.mObj)));
 }
 
-/**
- * Address: 0x00882250 (FUN_00882250)
- */
 const gpg::RIndexed* gpg::RVectorType_SSavedGameArmyInfo::IsIndexed() const
 {
   return this;
 }
 
-/**
- * Address: 0x008821A0 (FUN_008821A0)
- */
 void gpg::RVectorType_SSavedGameArmyInfo::Init()
 {
   size_ = sizeof(fa::vector<moho::SSavedGameArmyInfo>);
@@ -230,9 +194,6 @@ void gpg::RVectorType_SSavedGameArmyInfo::Init()
   serSaveFunc_ = &SaveSavedGameArmyInfoVector;
 }
 
-/**
- * Address: 0x008822C0 (FUN_008822C0)
- */
 gpg::RRef gpg::RVectorType_SSavedGameArmyInfo::SubscriptIndex(
   void* obj,
   const int ind
@@ -255,9 +216,6 @@ gpg::RRef gpg::RVectorType_SSavedGameArmyInfo::SubscriptIndex(
   return out;
 }
 
-/**
- * Address: 0x00882260 (FUN_00882260)
- */
 size_t gpg::RVectorType_SSavedGameArmyInfo::GetCount(
   void* obj
 ) const
@@ -266,9 +224,6 @@ size_t gpg::RVectorType_SSavedGameArmyInfo::GetCount(
   return storage ? storage->size() : 0u;
 }
 
-/**
- * Address: 0x00882290 (FUN_00882290)
- */
 void gpg::RVectorType_SSavedGameArmyInfo::SetCount(
   void* obj,
   const int count
@@ -284,9 +239,6 @@ void gpg::RVectorType_SSavedGameArmyInfo::SetCount(
   storage->resize(static_cast<std::size_t>(count));
 }
 
-/**
- * Address: 0x00884040 (FUN_00884040)
- */
 gpg::RRef* gpg::RRef_SSavedGameArmyInfo(
   gpg::RRef* outRef,
   moho::SSavedGameArmyInfo* value

@@ -129,23 +129,8 @@
 namespace
 {
   /**
-   * The UI classes here are thin: their real layout lives in the matching
-   * a deleted-overlay, so placement-new runs only the vptr-carrying constructors
-   * and none of the member constructors the binary's real classes have.
-   * `operator new` hands back uninitialised bytes, so lanes such as
-   * `CScriptObject::cObject` (+0x0C) and `mLuaObj` (+0x20) start as garbage.
-   *
-   * `CScriptObject::SetLuaObject` then assigns to them, and
-   * `LuaPlus::LuaObject::operator=` sees a non-null `m_state`, takes its unlink
-   * branch, and executes `*m_prev = m_next` through a garbage pointer. That
-   * wild write lands in the root state's used-object list, and the Lua GC walks
-   * off the end of it on the next collection.
-   *
-   * Zeroing first is what the binary's constructor chain leaves behind for
-   * those lanes - null links and `tt = LUA_TNIL = 0`.
-   *
-   * `binaryByteSize` is the binary's x86 allocation size; on x64 the block is
-   * widened to fit the same layout with 8-byte pointers.
+   * The UI classes here are thin: their real layout lives in the matching a deleted-overlay. `operator new` hands back
+   * uninitialised bytes, so lanes such as `CScriptObject::cObject` (+0x0C) and `mLuaObj` (+0x20) start as garbage.
    */
   template <typename T>
   [[nodiscard]] T* AllocateZeroedUiObject(
@@ -245,9 +230,6 @@ namespace moho
 
   protected:
     /**
-     * Address: 0x00783070 (FUN_00783070, Moho::CScrLuaMetatableFactory<Moho::CMauiControl>::Create)
-     *
-     * What it does:
      * Builds one simple Lua metatable object for `CMauiControl`.
      */
     LuaPlus::LuaObject Create(LuaPlus::LuaState* state) override;
@@ -266,9 +248,6 @@ namespace moho
 
   protected:
     /**
-     * Address: 0x00786180 (FUN_00786180, Moho::CScrLuaMetatableFactory<Moho::CMauiBorder>::Create)
-     *
-     * What it does:
      * Builds one simple Lua metatable object for `CMauiBorder`.
      */
     LuaPlus::LuaObject Create(LuaPlus::LuaState* state) override;
@@ -287,9 +266,6 @@ namespace moho
 
   protected:
     /**
-     * Address: 0x00783040 (FUN_00783040, Moho::CScrLuaMetatableFactory<Moho::CMauiBitmap>::Create)
-     *
-     * What it does:
      * Builds one simple Lua metatable object for `CMauiBitmap`.
      */
     LuaPlus::LuaObject Create(LuaPlus::LuaState* state) override;
@@ -308,9 +284,6 @@ namespace moho
 
   protected:
     /**
-     * Address: 0x0078D940 (FUN_0078D940, Moho::CScrLuaMetatableFactory<Moho::CMauiCursor>::Create)
-     *
-     * What it does:
      * Builds one simple Lua metatable object for `CMauiCursor`.
      */
     LuaPlus::LuaObject Create(LuaPlus::LuaState* state) override;
@@ -329,9 +302,6 @@ namespace moho
 
   protected:
     /**
-     * Address: 0x0078E660 (FUN_0078E660, Moho::CScrLuaMetatableFactory<Moho::CMauiLuaDragger>::Create)
-     *
-     * What it does:
      * Builds one simple Lua metatable object for `CMauiLuaDragger`.
      */
     LuaPlus::LuaObject Create(LuaPlus::LuaState* state) override;
@@ -350,9 +320,6 @@ namespace moho
 
   protected:
     /**
-     * Address: 0x00794E90 (FUN_00794E90, Moho::CScrLuaMetatableFactory<Moho::CMauiEdit>::Create)
-     *
-     * What it does:
      * Builds one simple Lua metatable object for `CMauiEdit`.
      */
     LuaPlus::LuaObject Create(LuaPlus::LuaState* state) override;
@@ -371,9 +338,6 @@ namespace moho
 
   protected:
     /**
-     * Address: 0x007A2470 (FUN_007A2470, Moho::CScrLuaMetatableFactory<Moho::CMauiScrollbar>::Create)
-     *
-     * What it does:
      * Builds one simple Lua metatable object for `CMauiScrollbar`.
      */
     LuaPlus::LuaObject Create(LuaPlus::LuaState* state) override;
@@ -392,9 +356,6 @@ namespace moho
 
   protected:
     /**
-     * Address: 0x007A4250 (FUN_007A4250, Moho::CScrLuaMetatableFactory<Moho::CMauiText>::Create)
-     *
-     * What it does:
      * Builds one simple Lua metatable object for `CMauiText`.
      */
     LuaPlus::LuaObject Create(LuaPlus::LuaState* state) override;
@@ -484,9 +445,6 @@ namespace moho
   int cfunc_CUIWorldMeshGetInterpolatedScrollL(LuaPlus::LuaState* state);
   int cfunc_CUIWorldViewGetScreenPosL(LuaPlus::LuaState* state);
   /**
-   * Address: 0x00857BE0 (FUN_00857BE0, cfunc_AddCommandFeedbackBlipL)
-   *
-   * What it does:
    * Reads one blip descriptor table + duration and appends one temporary mesh
    * marker into the command-feedback runtime list.
    */
@@ -709,9 +667,6 @@ namespace
   }
 
   /**
-   * Address: 0x0078CFA0 (FUN_0078CFA0)
-   *
-   * What it does:
    * Updates cursor-showing lane and marks cursor state dirty when value changes.
    */
   [[maybe_unused]] CMauiCursor* SetCursorShowingAndMarkDirty(
@@ -736,11 +691,9 @@ namespace
   using IMauiDragger = moho::IMauiDragger;
   /**
    * What a `CameraDragger` does with each frame's drag delta: a `CameraImpl`
-   * member, called through the camera. `CameraImpl` has more than one base,
-   * so MSVC stores a pointer to one of its members as `{code, this
-   * adjustment}` - the two words at +0x18/+0x1C, which the constructor takes
-   * as two stack arguments (0x0086E0AE/0x0086E0B1) and `DragMove` turns into
-   * `ecx = mCamera + [+0x1C]; call [+0x18]` (0x0086E146..0x0086E18D).
+   * member, called through the camera. `CameraImpl` has more than one base, so
+   * MSVC stores a pointer to one of its members as `{code, this adjustment}` -
+   * the two words at +0x18/+0x1C.
    */
   using CameraDragDeltaFn = void (moho::CameraImpl::*)(const moho::math::Vector2f&);
   SCFA_LAYOUT_ASSERT(sizeof(CameraDragDeltaFn) == 0x8, "a CameraImpl member pointer must be {code, this adjustment}");
@@ -748,33 +701,21 @@ namespace
   /**
    * The middle-button camera drag.
    *
-   * RTTI evidence (`??_R0?AVCameraDragger@Moho@@`, complete-object locator for
-   * `??_7CameraDragger@Moho@@6B@` at 0x00E49060): a single non-virtual base
-   * `Moho::IMauiDragger` at `mdisp = 0`, whose own `Moho::WeakObject` base sits
-   * at `mdisp = 4`, and a 4-slot primary vtable
-   *   +0x00 0x0086E250 (scalar deleting dtor)
-   *   +0x04 0x0086E140 `DragMove`
-   *   +0x08 0x0086E220 `DragRelease`
-   *   +0x0C 0x0086E1F0 `OnCurrentDraggerReplaced`
-   * which is exactly `IMauiDragger`'s slot order. The constructor
-   * (0x0086E060) installs that table at `[this]` (0x0086E096) and the sole
-   * allocation site asks for `operator new(0x20)` (0x00870B43 in
-   * `CUIWorldView::HandleEvent`), which is the size asserted below.
+   * RTTI evidence: a single non-virtual base `moho::IMauiDragger` at
+   * `mdisp = 0`, whose own `moho::WeakObject` base sits at `mdisp = 4`. The
+   * constructor installs that table at `[this]` and the sole allocation site
+   * asks for `operator new(0x20)`, which is the size asserted below.
    *
-   * This was previously modelled as a vtable-less `CameraDragger`
-   * aggregate whose helpers were all unreachable. Since `HandleEvent` hands the
-   * instance to `func_PostDragger`, which dispatches
-   * `OnCurrentDraggerReplaced` through slot +0x0C on the *previous* dragger,
-   * a missing vptr would fault on the very next drag - so the class is
-   * expressed as the real `IMauiDragger` subclass the binary constructs.
+   * This was previously modelled as a vtable-less `CameraDragger` aggregate
+   * whose helpers were all unreachable. Since `HandleEvent` hands the instance
+   * to `func_PostDragger`, which dispatches `OnCurrentDraggerReplaced` through
+   * slot +0x0C on the *previous* dragger, a missing vptr would fault on the
+   * very next drag.
    */
   class CameraDragger final : public moho::IMauiDragger
   {
   public:
     /**
-     * Address: 0x0086E060 (FUN_0086E060, ??0CameraDragger@Moho@@QAE@@Z)
-     *
-     * What it does:
      * Initializes one camera dragger with its drag target camera/lane and
      * enables mouse-scrub mode for the owning control.
      */
@@ -786,40 +727,24 @@ namespace
     );
 
     /**
-     * Address: 0x0086E0D0 (FUN_0086E0D0, Moho::CameraDragger::~CameraDragger)
-     * Scalar deleting destructor: 0x0086E250 (slot +0x00)
-     *
-     * What it does:
      * Disables mouse-scrub mode; the `IMauiDragger` base then drains the
      * weak-reference chain behind the vptr.
      */
     ~CameraDragger() override;
 
     /**
-     * Address: 0x0086E140 (FUN_0086E140, Moho::CameraDragger::DragMove)
-     * Slot: +0x04
-     *
-     * What it does:
      * Applies the camera drag delta from either raw mouse motion (cursor-fixing
      * disabled) or the accumulated scrub delta, then resets the scrub lanes.
      */
     void DragMove(const moho::SMauiEventData* eventData) override;
 
     /**
-     * Address: 0x0086E220 (FUN_0086E220, Moho::CameraDragger::DragRelease)
-     * Slot: +0x08
-     *
-     * What it does:
      * Reverts a held camera rotation when free-look is off, then destroys this
      * dragger.
      */
     void DragRelease(const moho::SMauiEventData* eventData) override;
 
     /**
-     * Address: 0x0086E1F0 (FUN_0086E1F0, Moho::CameraDragger::DragCancel)
-     * Slot: +0x0C
-     *
-     * What it does:
      * Mirrors `DragRelease`: conditionally reverts camera rotation, then
      * destroys this dragger.
      */
@@ -832,10 +757,9 @@ namespace
     /**
      * The one delta handler ever stored here is `&CameraImpl::CameraPan`
      * (`CUIWorldView::HandleEvent`'s middle-button press). It is virtual, so
-     * the code word is the compiler's vcall thunk for slot 32, 0x00873BD0
-     * (cited on `CameraImpl::CameraPan`). That thunk used to be recovered as
-     * `CameraDraggerPanCamera`, a stand-in free function taking the camera as
-     * an explicit argument.
+     * the code word is the compiler's vcall thunk for slot 32. That thunk used
+     * to be as `CameraDraggerPanCamera`, a stand-in free function taking the
+     * camera as an explicit argument.
      */
     CameraDragDeltaFn mDragDelta = nullptr; // +0x18 code, +0x1C this adjustment
   };
@@ -849,65 +773,38 @@ namespace
    * The minimap click-drag: retargets a named camera at whatever world point
    * the cursor is over.
    *
-   * Same evidence shape as `CameraDragger` above
-   * (`??_7CMiniMapDragger@Moho@@6B@` at 0x00E49144, 4 slots:
-   * +0x00 0x0086E410 deleting dtor, +0x04 0x0086E2F0 `DragMove`,
-   * +0x08 0x0086E3F0 `DragRelease`, +0x0C 0x0086E3E0
-   * `OnCurrentDraggerReplaced`). The constructor at 0x0086E270 installs that
-   * table at `[this]` (0x0086E29B) and re-bases to `[this+8]` for the camera
-   * name (`lea ecx,[esi+8]` at 0x0086E298, then `_Mysize` at `[ecx+0x14]` and
-   * `_Myres` at `[ecx+0x18]`), so the string starts immediately after the
-   * 8-byte `IMauiDragger` base and the object ends at 0x08 + 0x1C == 0x24 -
-   * exactly the `operator new(0x24)` the sole allocation site issues
-   * (0x00870D8C in `CUIWorldView::HandleEvent`).
+   * Same evidence shape as `CameraDragger` above. The constructor installs that
+   * table at `[this]` and re-bases to `[this+8]` for the camera name, so the
+   * string starts immediately after the 8-byte `IMauiDragger` base and the
+   * object ends at 0x08 + 0x1C == 0x24 - exactly the `operator new(0x24)` the
+   * sole allocation site issues.
    *
-   * The previous a deleted overlay modelling put a spare dword at
-   * +0x08 and the string at +0x0C, which made the object 0x28 bytes; that
-   * offset is corrected here against the constructor disassembly.
+   * The previous a deleted overlay modelling put a spare dword at +0x08 and the
+   * string at +0x0C, which made the object 0x28 bytes.
    */
   class CMiniMapDragger final : public moho::IMauiDragger
   {
   public:
     /**
-     * Address: 0x0086E270 (FUN_0086E270, ??0CMiniMapDragger@Moho@@QAE@@Z)
-     *
-     * What it does:
      * Initializes one minimap dragger and copies its camera-name lane from the
      * incoming string payload.
      */
     explicit CMiniMapDragger(fa::string cameraName);
 
     /**
-     * Address: 0x0086E430 (FUN_0086E430, Moho::CMiniMapDragger::~CMiniMapDragger)
-     * Scalar deleting destructor: 0x0086E410 (slot +0x00)
-     *
-     * What it does:
      * Releases the camera-name storage; the `IMauiDragger` base then drains the
      * weak-reference chain behind the vptr.
      */
     ~CMiniMapDragger() override;
 
     /**
-     * Address: 0x0086E2F0 (FUN_0086E2F0, Moho::CMiniMapDragger::DragMove)
-     * Slot: +0x04
-     *
-     * What it does:
-     * Updates the world-session cursor screen lanes from the incoming Maui
-     * event coords and retargets the named minimap camera at the current cursor
-     * world point.
+     * Updates the world-session cursor screen lanes from the incoming Maui event coords and retargets the named minimap
+     * camera at the current cursor world point.
      */
     void DragMove(const moho::SMauiEventData* eventData) override;
 
-    /**
-     * Address: 0x0086E3F0 (FUN_0086E3F0, Moho::CMiniMapDragger::DragRelease)
-     * Slot: +0x08
-     */
     void DragRelease(const moho::SMauiEventData* eventData) override;
 
-    /**
-     * Address: 0x0086E3E0 (FUN_0086E3E0, Moho::CMiniMapDragger::DragCancel)
-     * Slot: +0x0C
-     */
     void OnCurrentDraggerReplaced() override;
 
     fa::string mCameraName{}; // +0x08
@@ -922,12 +819,6 @@ namespace
 
 /// The dragger that owns the mouse until it is released or replaced. A
 /// weak link, so a dragger that deletes itself drops out of it.
-// Address: 0x0078E540 (FUN_0078E540 -- this global's constructor emitted
-// out of line: both words zeroed, `this` returned.)
-// Address: 0x0078E560 (FUN_0078E560 -- its destructor, `~WeakPtr`; ICF twin
-// 0x00C02D50 is the copy the exit list runs. Formerly the uncalled statics
-// `func_ResetCurrentDraggerLink` / `func_UnlinkCurrentDraggerLink`, removed
-// 2026-09-30.)
 extern moho::WeakPtr<IMauiDragger> sCurrentDragger;
 extern std::int32_t sCurrentDraggerKeycode;
 extern std::uint8_t sMouseIsCaptured;
@@ -936,14 +827,13 @@ extern POINT sMouseMoveStart;
 extern POINT sMouseScrubDelta;
 extern bool sInvertMidMouseScrub;
 extern POINT sMouseScrubAnchor;
-// Engine addition, not in the binary: where the latest
-// SetCursorPos(sMouseScrubAnchor) actually put the cursor, re-read after
-// every warp. Under DPI scaling, or when the anchor falls outside the
-// window's ClipCursor rect, the cursor lands elsewhere, and not always on
-// the same spot; measuring against the requested anchor counted that gap as
-// mouse motion on every warp (a tiny drag spun the camera by hundreds of
-// pixels). Where the warp lands exactly, this equals the anchor and nothing
-// changes.
+// Added in our engine implementation: where the latest
+// SetCursorPos(sMouseScrubAnchor) actually put the cursor, re-read after every
+// warp. Under DPI scaling, or when the anchor falls outside the window's
+// ClipCursor rect, the cursor lands elsewhere, and not always on the same spot;
+// measuring against the requested anchor counted that gap as mouse motion on
+// every warp (a tiny drag spun the camera by hundreds of pixels). Where the
+// warp lands exactly, this equals the anchor and nothing changes.
 extern POINT sMouseScrubLanded;
 
 extern fa::vector<moho::WeakPtr<moho::CMauiControl>> sInputCapture;
@@ -951,17 +841,6 @@ namespace
 {
 
   /**
-   * Address: inlined at 0x007A4713 (inside CompactInputCaptureStack,
-   * FUN_007A4720) and 0x007A57F3 (inside func_RemoveInputCapture's chain,
-   * FUN_007A45D0) -- both are `owner=<none>` chunks per the callgraph
-   * index's xref data, not a standalone out-of-line body: this operation
-   * is inlined at each of its two call sites, both of which tail directly
-   * into EraseInputCaptureRangeCompacting (FUN_007A58C0). A third xref from
-   * `Moho::CUIManager::SetNewLuaState` (FUN_0084CC50) reaches
-   * EraseInputCaptureRangeCompacting directly rather than through this
-   * inlined shape.
-   *
-   * What it does:
    * Erases the weak-control entry at `index` from the global input-capture
    * stack, unlinking it first and then compacting the tail down over it.
    */
@@ -978,20 +857,12 @@ namespace
   }
 
   /**
-   * Address: 0x007A4720 (FUN_007A4720, sub_7A4720)
-   *
-   * What it does:
    * Compacts global input-capture weak-pointer lanes by erasing stale
    * entries whose owner link resolves to null/sentinel.
    */
   void CompactInputCaptureStack() noexcept
   {
-    // The binary collects the stale indices first and then erases them in
-    // ascending order, without re-basing the later ones after an erase shifts
-    // the tail down - so with two stale entries the second erase lands one
-    // slot high. That order is kept. Where the binary would then erase one
-    // past the end (two stale entries at the very top) and walk its copy loop
-    // off the buffer, RemoveInputCaptureAt's bounds check stops it instead.
+    // That order is kept.
     fa::vector<std::int32_t> staleIndices;
     const std::int32_t count = static_cast<std::int32_t>(sInputCapture.size());
     for (std::int32_t index = 0; index < count; ++index) {
@@ -1006,9 +877,6 @@ namespace
   }
 
   /**
-   * Address: 0x007A4680 (FUN_007A4680, sub_7A4680)
-   *
-   * What it does:
    * Returns the top control currently in the global input-capture stack
    * after compacting stale weak-pointer entries.
    */
@@ -1022,9 +890,6 @@ namespace
   }
 
   /**
-   * Alias of FUN_0040D820 (non-canonical helper lane).
-   *
-   * What it does:
    * Applies x87-style nearby-int rounding and adjusts down by one when the
    * original value sits below the rounded lane.
    */
@@ -1092,14 +957,12 @@ namespace
   }
 } // namespace
 
-// Forward declaration: defined later in this file (address 0x00823F00,
-// see its own doc comment there). UICommandDragger::DragRelease below is
-// its only caller in the binary.
+// Forward declaration: defined later in this file (see its own doc comment
+// there).
 void func_OnCommandDragEnd(moho::SMauiEventData* eventData, std::int32_t commandId, LuaPlus::LuaState* state);
 
-// Forward declaration: defined later in this file (address 0x00823E40, see its
-// own doc comment there). The UICommandDragger constructor below is its only
-// caller in the binary (call site 0x00824037).
+// Forward declaration: defined later in this file (see its own doc comment
+// there).
 [[maybe_unused]] static void func_OnCommandDragBegin(LuaPlus::LuaState* state);
 
 struct SBuildDragStep
@@ -1115,9 +978,6 @@ SCFA_LAYOUT_ASSERT(sizeof(SBuildDragStep) == 0x14, "SBuildDragStep size must be 
 SCFA_LAYOUT_ASSERT(offsetof(SBuildDragStep, mStepCount) == 0x10, "SBuildDragStep::mStepCount offset must be 0x10");
 
 /**
- * Address: 0x0078DDC0 (FUN_0078DDC0, sub_78DDC0)
- *
- * What it does:
  * Returns the currently active dragger lane from global dragger sentinel
  * links, or null when no dragger is active.
  */
@@ -1127,9 +987,6 @@ static IMauiDragger* func_GetCurrentDraggerFromMouseMoveLane()
 }
 
 /**
- * Address: 0x0078E600 (FUN_0078E600, func_GetCurrentDragger)
- *
- * What it does:
  * Returns the current dragger lane from global dragger sentinel links.
  */
 static IMauiDragger* func_GetCurrentDragger()
@@ -1138,9 +995,6 @@ static IMauiDragger* func_GetCurrentDragger()
 }
 
 /**
- * Address: 0x0078E610 (FUN_0078E610, func_GetCurrentDragger2)
- *
- * What it does:
  * Alias entry that returns the same current dragger lane as
  * `func_GetCurrentDragger`.
  */
@@ -1150,13 +1004,8 @@ static IMauiDragger* func_GetCurrentDragger2()
 }
 
 /**
- * Address: 0x0086DE30 (FUN_0086DE30, func_StartMouseScrubbing)
- *
- * What it does:
- * Toggles mouse-scrub mode, updates cursor visibility/default state, and when
- * enabling scrub mode recenters the cursor to the control midpoint inside the
- * active UI head rectangle.
- * Engine addition: POSIX uses continuous SDL relative motion instead of cursor warps.
+ * Toggles mouse-scrub mode, updates cursor visibility/default state, and when enabling scrub mode recenters the cursor
+ * to the control midpoint inside the active UI head rectangle.
  */
 [[maybe_unused]] static void func_StartMouseScrubbing(
   const bool doStart,
@@ -1227,9 +1076,6 @@ static IMauiDragger* func_GetCurrentDragger2()
 }
 
 /**
- * Address: 0x0078E590 (FUN_0078E590, func_SetCurDragger)
- *
- * What it does:
  * Relinks the global current-dragger sentinel to track one dragger lane.
  */
 static moho::WeakPtr<IMauiDragger>* func_SetCurDragger(
@@ -1241,9 +1087,6 @@ static moho::WeakPtr<IMauiDragger>* func_SetCurDragger(
 }
 
 /**
- * Address: 0x007A4920 (FUN_007A4920, func_SetMouseCapture)
- *
- * What it does:
  * Applies Win32 mouse capture transitions for the active Maui event mapper.
  */
 static std::uint8_t func_SetMouseCapture(
@@ -1268,9 +1111,6 @@ static std::uint8_t func_SetMouseCapture(
 }
 
 /**
- * Address: 0x0078DDE0 (FUN_0078DDE0, func_PostDragger)
- *
- * What it does:
  * Switches active dragger ownership, updates Win32 mouse-capture state, and
  * records the keycode lane used by the current dragger.
  */

@@ -22,7 +22,7 @@ namespace moho
   struct CMessage;
 
   /**
-   * Engine addition, not in the binary: the peer announcement of PeerFeatures.h
+   * Added in our engine implementation: the peer announcement of PeerFeatures.h
    * while players are still in the lobby, where no game link exists yet. It says
    * which players run our engine, and carries each player's signed style
    * (docs/PEER_FEATURES.md). All of it is lobby traffic: the sim and replays never
@@ -71,7 +71,8 @@ namespace moho
 
     [[nodiscard]] EFlowFieldAgreement FlowFieldAgreement(std::int32_t uid) const;
 
-    /// The features `uid` announced (`PeerFeatureBit`s); 0 for a player that announced nothing, as retail never does.
+    /// The features `uid` announced (`PeerFeatureBit`s); 0 for a player that
+    /// announced nothing.
     [[nodiscard]] std::uint64_t AnnouncedMask(std::int32_t uid) const;
 
     /// How long ago `uid`'s link was established; zero for a player this client has no link to.

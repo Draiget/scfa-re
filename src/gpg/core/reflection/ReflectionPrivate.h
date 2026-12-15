@@ -280,26 +280,8 @@ namespace
   }
 
   /**
-   * Reflected-reference pointer upcast: one function template the compiler
-   * emits out-of-line once per RPointerType<T>. Every real call site inlines
-   * it (so IDA reports no direct caller); collapsed here from 15 identical
-   * per-type copies. The explicit instantiations below preserve each
-   * out-of-line COMDAT the linker keeps -- one FUN_ per type:
-   *   RBlueprint 0x00557D50
-   *   IFormationInstance 0x0059E7F0
-   *   RUnitBlueprint 0x005A2420
-   *   ReconBlip 0x005CC300
-   *   UnitWeapon 0x005E1030
-   *   CAcquireTargetTask 0x005E1050
-   *   IAniManipulator 0x0063E970
-   *   IEffect 0x0066D190
-   *   Entity 0x00680F70
-   *   CEconomyEvent 0x006B4410
-   *   CUnitCommand 0x006E3EF0
-   *   CArmyStatItem 0x00713F10
-   *   SimArmy 0x007542D0
-   *   Shield 0x00754470
-   *   CDecalHandle 0x0077F600
+   * Reflected-reference pointer upcast: one function template the compiler emits out-of-line once per RPointerType<T>.
+   * Every real call site inlines it; collapsed here from 15 identical per-type copies.
    */
   template <class T>
   [[nodiscard]] void* TryUpcastRefObjectVariantB(
@@ -310,41 +292,23 @@ namespace
     return upcast.mObj;
   }
 
-  // Address: 0x00557D50 (FUN_00557D50, TryUpcastRefObjectVariantB<moho::RBlueprint> explicit instantiation)
   template void* TryUpcastRefObjectVariantB<moho::RBlueprint>(gpg::RRef* const);
-  // Address: 0x0059E7F0 (FUN_0059E7F0, TryUpcastRefObjectVariantB<moho::IFormationInstance> explicit instantiation)
   template void* TryUpcastRefObjectVariantB<moho::IFormationInstance>(gpg::RRef* const);
-  // Address: 0x005A2420 (FUN_005A2420, TryUpcastRefObjectVariantB<moho::RUnitBlueprint> explicit instantiation)
   template void* TryUpcastRefObjectVariantB<moho::RUnitBlueprint>(gpg::RRef* const);
-  // Address: 0x005CC300 (FUN_005CC300, TryUpcastRefObjectVariantB<moho::ReconBlip> explicit instantiation)
   template void* TryUpcastRefObjectVariantB<moho::ReconBlip>(gpg::RRef* const);
-  // Address: 0x005E1030 (FUN_005E1030, TryUpcastRefObjectVariantB<moho::UnitWeapon> explicit instantiation)
   template void* TryUpcastRefObjectVariantB<moho::UnitWeapon>(gpg::RRef* const);
-  // Address: 0x005E1050 (FUN_005E1050, TryUpcastRefObjectVariantB<moho::CAcquireTargetTask> explicit instantiation)
   template void* TryUpcastRefObjectVariantB<moho::CAcquireTargetTask>(gpg::RRef* const);
-  // Address: 0x0063E970 (FUN_0063E970, TryUpcastRefObjectVariantB<moho::IAniManipulator> explicit instantiation)
   template void* TryUpcastRefObjectVariantB<moho::IAniManipulator>(gpg::RRef* const);
-  // Address: 0x0066D190 (FUN_0066D190, TryUpcastRefObjectVariantB<moho::IEffect> explicit instantiation)
   template void* TryUpcastRefObjectVariantB<moho::IEffect>(gpg::RRef* const);
-  // Address: 0x00680F70 (FUN_00680F70, TryUpcastRefObjectVariantB<moho::Entity> explicit instantiation)
   template void* TryUpcastRefObjectVariantB<moho::Entity>(gpg::RRef* const);
-  // Address: 0x006B4410 (FUN_006B4410, TryUpcastRefObjectVariantB<moho::CEconomyEvent> explicit instantiation)
   template void* TryUpcastRefObjectVariantB<moho::CEconomyEvent>(gpg::RRef* const);
-  // Address: 0x006E3EF0 (FUN_006E3EF0, TryUpcastRefObjectVariantB<moho::CUnitCommand> explicit instantiation)
   template void* TryUpcastRefObjectVariantB<moho::CUnitCommand>(gpg::RRef* const);
-  // Address: 0x00713F10 (FUN_00713F10, TryUpcastRefObjectVariantB<moho::CArmyStatItem> explicit instantiation)
   template void* TryUpcastRefObjectVariantB<moho::CArmyStatItem>(gpg::RRef* const);
-  // Address: 0x007542D0 (FUN_007542D0, TryUpcastRefObjectVariantB<moho::SimArmy> explicit instantiation)
   template void* TryUpcastRefObjectVariantB<moho::SimArmy>(gpg::RRef* const);
-  // Address: 0x00754470 (FUN_00754470, TryUpcastRefObjectVariantB<moho::Shield> explicit instantiation)
   template void* TryUpcastRefObjectVariantB<moho::Shield>(gpg::RRef* const);
-  // Address: 0x0077F600 (FUN_0077F600, TryUpcastRefObjectVariantB<moho::CDecalHandle> explicit instantiation)
   template void* TryUpcastRefObjectVariantB<moho::CDecalHandle>(gpg::RRef* const);
 
   /**
-   * Address: 0x004C8F30 (FUN_004C8F30, gpg::RRef::TryUpcast_CScriptObject_P)
-   *
-   * What it does:
    * Upcasts one reflected reference lane to `CScriptObject*` slot and throws
    * `BadRefCast` on mismatch.
    */
@@ -361,9 +325,6 @@ namespace
   }
 
   /**
-   * Address: 0x004C8AC0 (FUN_004C8AC0, sub_4C8AC0)
-   *
-   * What it does:
    * Allocates one `CScriptObject*` slot and returns it as typed `RRef`.
    */
   [[maybe_unused]] RRef NewCScriptObjectPointerSlotRef()
@@ -375,9 +336,6 @@ namespace
   }
 
   /**
-   * Address: 0x004C8AF0 (FUN_004C8AF0, sub_4C8AF0)
-   *
-   * What it does:
    * Allocates one `CScriptObject*` slot and copies pointer lane value from source.
    */
   [[maybe_unused]] RRef CopyCScriptObjectPointerSlotRef(
@@ -397,9 +355,6 @@ namespace
   }
 
   /**
-   * Address: 0x004C8B80 (FUN_004C8B80, sub_4C8B80)
-   *
-   * What it does:
    * Wraps existing `CScriptObject*` slot storage as typed `RRef`.
    */
   [[maybe_unused]] RRef ConstructCScriptObjectPointerSlotRef(
@@ -412,9 +367,6 @@ namespace
   }
 
   /**
-   * Address: 0x004C8BB0 (FUN_004C8BB0, sub_4C8BB0)
-   *
-   * What it does:
    * Moves/copies pointer lane value into destination `CScriptObject*` slot.
    */
   [[maybe_unused]] RRef MoveCScriptObjectPointerSlotRef(
@@ -434,18 +386,12 @@ namespace
     return out;
   }
 
-  /**
-   * Address: 0x00C09760 (FUN_00C09760, atexit destructor of the gpg::Rect2iTypeInfo object)
-   */
   [[nodiscard]] gpg::Rect2iTypeInfo& GetRect2iTypeInfo() noexcept
   {
     static gpg::Rect2iTypeInfo sInstance;
     return sInstance;
   }
 
-  /**
-   * Address: 0x00C097C0 (FUN_00C097C0, atexit destructor of the gpg::Rect2fTypeInfo object)
-   */
   [[nodiscard]] gpg::Rect2fTypeInfo& GetRect2fTypeInfo() noexcept
   {
     static gpg::Rect2fTypeInfo sInstance;
@@ -453,9 +399,6 @@ namespace
   }
 
   /**
-   * Address: 0x00BE9DB0 (FUN_00BE9DB0, register_Rect2iTypeInfo)
-   *
-   * What it does:
    * Constructs the `Rect2<int>` reflection type descriptor, whose constructor
    * preregisters it under `typeid(Rect2i)`.
    */
@@ -465,9 +408,6 @@ namespace
   }
 
   /**
-   * Address: 0x00BE9E50 (FUN_00BE9E50, register_Rect2fTypeInfo)
-   *
-   * What it does:
    * Constructs the `Rect2<float>` reflection type descriptor, whose
    * constructor preregisters it under `typeid(Rect2f)`.
    */
@@ -482,9 +422,7 @@ namespace gpg
 
   // ---------------------------------------------------------------------------
   // gpg::RVectorType<moho::SimArmy*> — reflection of std::vector<moho::SimArmy*>.
-  // First exemplar of the RVectorType<T> family (22 element types). Vtable
-  // @ 0x00E34778 (primary) / 0x00E347A8 (RIndexed subobject @ +0x64).
-  // ---------------------------------------------------------------------------
+  // First exemplar of the RVectorType<T> family (22 element types).
 }
 
 namespace gpg

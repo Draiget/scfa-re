@@ -11,9 +11,6 @@
 
 namespace
 {
-  /**
-   * Address: 0x00BF4480 (FUN_00BF4480, atexit destructor of the CAniSkelTypeInfo object)
-   */
   [[nodiscard]] moho::CAniSkelTypeInfo* AcquireCAniSkelTypeInfo()
   {
     static moho::CAniSkelTypeInfo sInstance;
@@ -33,23 +30,14 @@ namespace
 
 namespace moho
 {
-  /**
-   * Address: 0x00549FF0 (FUN_00549FF0, scalar deleting destructor thunk)
-   */
   CAniSkelTypeInfo::~CAniSkelTypeInfo() = default;
 
-  /**
-   * Address: 0x00549FE0 (FUN_00549FE0)
-   */
   const char* CAniSkelTypeInfo::GetName() const
   {
     return "CAniSkel";
   }
 
   /**
-   * Address: 0x00549FC0 (FUN_00549FC0)
-   *
-   * What it does:
    * Initializes reflection metadata for `CAniSkel` (`sizeof = 0x2C`).
    */
   void CAniSkelTypeInfo::Init()
@@ -59,9 +47,6 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x00549F60 (FUN_00549F60, preregister_CAniSkelTypeInfo)
-   */
   gpg::RType* preregister_CAniSkelTypeInfo()
   {
     CAniSkelTypeInfo* const typeInfo = AcquireCAniSkelTypeInfo();
@@ -69,9 +54,6 @@ namespace moho
     return typeInfo;
   }
 
-  /**
-   * Address: 0x00BC9890 (FUN_00BC9890, register_CAniSkelTypeInfo)
-   */
   void register_CAniSkelTypeInfo()
   {
     (void)preregister_CAniSkelTypeInfo();

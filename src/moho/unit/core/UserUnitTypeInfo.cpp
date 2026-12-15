@@ -16,9 +16,6 @@
 // objects query UserUnit RTTI during static initialization.
 namespace
 {
-  /**
-   * Address: 0x00C08780 (FUN_00C08780, atexit destructor of the moho::UserUnitTypeInfo object)
-   */
   [[nodiscard]] moho::UserUnitTypeInfo* AcquireUserUnitTypeInfo()
   {
     static moho::UserUnitTypeInfo sInstance;
@@ -30,9 +27,6 @@ namespace
 namespace moho
 {
   /**
-   * Address: 0x008BF2D0 (FUN_008BF2D0, construct-and-preregister worker)
-   *
-   * What it does:
    * Preregisters `UserUnit` RTTI so lookup resolves to this type helper.
    */
   UserUnitTypeInfo::UserUnitTypeInfo()
@@ -41,15 +35,9 @@ namespace moho
     gpg::PreRegisterRType(typeid(UserUnit), this);
   }
 
-  /**
-   * Address: 0x008BF370 (FUN_008BF370, scalar deleting thunk)
-   */
   UserUnitTypeInfo::~UserUnitTypeInfo() = default;
 
   /**
-   * Address: 0x008BF360 (FUN_008BF360)
-   *
-   * What it does:
    * Returns the reflection type name literal for UserUnit.
    */
   const char* UserUnitTypeInfo::GetName() const
@@ -58,9 +46,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x008C6030 (FUN_008C6030, Moho::UserUnitTypeInfo::AddBase_CScriptObject)
-   *
-   * What it does:
    * Resolves (and caches) the `CScriptObject` reflection type, then appends it
    * as a reflected base at the `CScriptObject` sub-object offset.
    */
@@ -78,9 +63,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x008C6090 (FUN_008C6090, Moho::UserUnitTypeInfo::AddBase_IUnit)
-   *
-   * What it does:
    * Resolves (and caches) the `IUnit` reflection type, then appends it as a
    * reflected base at the `IUnit` sub-object offset.
    */
@@ -96,13 +78,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x008BF330 (FUN_008BF330)
-   *
-   * What it does:
-   * Writes `size_` for UserUnit, registers the `CScriptObject` reflected base,
-   * runs base-init, registers the `IUnit` reflected base, then finalizes the
-   * descriptor. The base registrations straddle `RType::Init()` exactly as the
-   * retail body does.
+   * Writes `size_` for UserUnit, registers the `CScriptObject` reflected base, runs base-init, registers the `IUnit`
+   * reflected base, then finalizes the descriptor.
    */
   void UserUnitTypeInfo::Init()
   {
@@ -114,9 +91,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00BE8720 (FUN_00BE8720, register_UserUnitTypeInfo)
-   *
-   * What it does:
    * Registers the `UserUnit` type-info object and installs process-exit cleanup.
    */
   void register_UserUnitTypeInfo()

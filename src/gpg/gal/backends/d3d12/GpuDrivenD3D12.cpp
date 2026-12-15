@@ -1,9 +1,9 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// FAF addition, not in the shipped binary (see GpuDrivenD3D12.h): DeviceD3D12's
+// Added in our engine implementation (see GpuDrivenD3D12.h): DeviceD3D12's
 // GPU-driven members - buffers shaders read and compute shaders write,
-// engine-owned programs that pull their vertices from them, compute
-// dispatches, indirect draws, and the render profiler's GPU timestamps.
+// engine-owned programs that pull their vertices from them, compute dispatches,
+// indirect draws, and the render profiler's GPU timestamps.
 
 #include "GpuDrivenD3D12.h"
 
@@ -98,9 +98,8 @@ namespace gpg::gal
       const wchar_t* const profile
     )
     {
-      // HLSL 2018 and no row-major default: the sources are written for FXC
-      // (the D3D11 backend compiles them with d3dcompiler).
-      // Engine addition (ren_RayTracedShadows): a program with inline ray queries needs shader model 6.5.
+      // HLSL 2018 and no row-major default: the sources are written for FXC (the D3D11 backend compiles them with
+      // d3dcompiler).
       const std::string_view source(desc.source, desc.sourceBytes);
       std::wstring rayProfile = profile;
       if (source.contains("RayQuery<")) {
@@ -207,11 +206,8 @@ namespace gpg::gal
     }
   }
 
-  // A program can go while the command list being recorded still draws with it (the map editor
-  // drops its UI program before the device shuts down, with the last frame recorded and not yet
-  // submitted). Its pipelines wait in the garbage until the GPU is past that list, as a buffer's
-  // resource does and as the Vulkan backend's programs do (DeviceVulkan::RetireProgram); released
-  // at once, closing the list touched the freed pipeline state in the driver.
+  // A program can go while the command list being recorded still draws with it (the map editor drops its UI program
+  // before the device shuts down, with the last frame recorded and not yet submitted).
   GpuProgramD3D12::~GpuProgramD3D12()
   {
     if (DeviceD3D12* const device = ActiveDevice()) {
@@ -240,7 +236,8 @@ namespace gpg::gal
     writes.RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_UAV;
     writes.NumDescriptors = kGpuMaxWriteBuffers;
     D3D12_ROOT_PARAMETER parameters[7]{};
-    // Engine addition (ren_RayTracedShadows): the ray-traced scene at t0, space1, as for the effects.
+    // Added in our engine implementation (ren_RayTracedShadows): the ray-traced scene at t0, space1,
+    // as for the effects.
     parameters[3].ParameterType = D3D12_ROOT_PARAMETER_TYPE_SRV;
     parameters[3].Descriptor.ShaderRegister = 0U;
     parameters[3].Descriptor.RegisterSpace = 1U;

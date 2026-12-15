@@ -5,7 +5,8 @@
 #include "moho/sim/RRuleGameRules.h"
 #include "remote/client/EffectLaneApplier.h"
 
-// Engine addition, server mode (plan WP9.3): see `HasEffectBlueprint` in EffectLaneApplier.h.
+// Added in our engine implementation, server mode (plan WP9.3): see `HasEffectBlueprint` in
+// EffectLaneApplier.h.
 
 namespace scfa::remote::client
 {

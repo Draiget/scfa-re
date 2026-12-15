@@ -28,26 +28,17 @@ namespace gpg
     {}
 
     /**
-     * Address: <paired with BinaryReader::Read fast-path lane>
-     *
-     * What it does:
      * Writes exactly `size` bytes using the stream inline write window when
      * possible, falling back to `VirtWrite` on short local space.
      */
     void Write(const void* data, std::size_t size) const;
 
     /**
-     * Address: <paired with Stream::Write(fa::string)>
-     *
-     * What it does:
      * Writes one NUL-terminated legacy string payload.
      */
     void WriteString(const fa::string& value) const;
 
     /**
-     * Address: <compat helper for pointer-style callsites>
-     *
-     * What it does:
      * Writes one optional NUL-terminated legacy string payload.
      */
     void WriteString(const fa::string* value) const;

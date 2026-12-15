@@ -187,9 +187,8 @@ namespace moho
       }
     }
 
-    /// Lua reaches engine state only through C functions and finalizers: queued pose updates
-    /// finish first. A collection (null) also releases the workers, so its parallel mark and sweep
-    /// can use them.
+    /// Lua reaches engine state only through C functions and finalizers: queued pose updates finish first. A collection
+    /// (null) also releases the workers, so its parallel mark and sweep can use them.
     void PoseJobsGate(
       const LuaCFunctionPtr function
     )
@@ -205,9 +204,8 @@ namespace moho
       }
     }
 
-    /// Rotate, Slide, Slave, Animation and Storage read their own pose plus the inputs
-    /// SPoseJobInputs copies; Aim and BuilderArm do on the ticks `IsPoseJobQuiet` accepts; any
-    /// other manipulator reads other units or calls Lua.
+    /// Rotate, Slide, Slave, Animation and Storage read their own pose plus the inputs SPoseJobInputs copies; Aim and
+    /// BuilderArm do on the ticks `IsPoseJobQuiet` accepts; any other manipulator reads other units or calls Lua.
     [[nodiscard]] bool IsOwnPoseManipulator(
       const IAniManipulator& manipulator
     ) noexcept
@@ -228,11 +226,7 @@ namespace moho
     std::uint32_t sAimCount = 0;
     SPoseJobAim sAims[kPoseJobMaxAims]{};
 
-    /**
-     * A manipulator no thread waits on, of an own-pose type or quiet this tick. With no waiters, a
-     * signal only sets the manipulator's own `mTriggered` (CTaskEvent::EventSetSignaled); waiters
-     * are added only by Lua's WaitFor, which the gate keeps out while jobs are pending.
-     */
+    /** A manipulator no thread waits on, of an own-pose type or quiet this tick. */
     [[nodiscard]] bool IsQueueable(
       const IAniManipulator& manipulator
     )
@@ -403,10 +397,10 @@ namespace moho
   {
     CAniActor* const actor = unit.AniActor;
 #if SCFA_ARCH_64BIT
-    // Engine addition (sim_PoseSleep): the last update was skipped as steady; while the world transform, the pose
-    // (watched), what the steady tests read of the unit (SPoseSleepInputs) and everything that wakes it
-    // (manipulators, scripts, the weapon's target) stay as they were, this one would be skipped too: no steady test,
-    // no job.
+    // Added in our engine implementation (sim_PoseSleep): the last update was skipped as steady; while the world
+    // transform, the pose (watched), what the steady tests read of the unit (SPoseSleepInputs) and everything that
+    // wakes it (manipulators, scripts, the weapon's target) stay as they were, this one would be skipped too: no
+    // steady test, no job.
     const bool sleepable = sim_PoseSleep && !actor->mPoseInBinaryLane; // an 11-bone pose never skips
     SPoseSleepInputs sleepInputs{};
     if (sleepable) {

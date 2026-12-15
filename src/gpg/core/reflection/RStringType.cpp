@@ -14,9 +14,6 @@ namespace gpg
 
 namespace
 {
-  /**
-   * Address: 0x00C09430 (FUN_00C09430, atexit destructor of the stringTypeInfo object)
-   */
   [[nodiscard]] stringTypeInfo& Acquire()
   {
     static stringTypeInfo sInstance;
@@ -34,9 +31,6 @@ namespace
 } // namespace
 
 /**
- * Address: 0x008DF1C0 (FUN_008DF1C0, RStringType::GetLexical)
- *
- * What it does:
  * Returns a copy of the string referenced by ref.mObj.
  */
 fa::string RStringType::GetLexical(
@@ -48,9 +42,6 @@ fa::string RStringType::GetLexical(
 }
 
 /**
- * Address: 0x008DF200 (FUN_008DF200, RStringType::SetLexical)
- *
- * What it does:
  * Assigns null-terminated `str` into the fa::string at *ref.mObj.
  */
 bool RStringType::SetLexical(
@@ -65,9 +56,6 @@ bool RStringType::SetLexical(
 
 RStringType::~RStringType() = default;
 
-/**
- * Address: 0x008E0490 (FUN_008E0490)
- */
 stringTypeInfo::stringTypeInfo()
   : RStringType()
 {
@@ -76,21 +64,12 @@ stringTypeInfo::stringTypeInfo()
 
 stringTypeInfo::~stringTypeInfo() = default;
 
-/**
- * Address: 0x008E0500 (`mov eax, 0xE01694 ; "string"`, `ret`)
- *
- * Retail's name, so its saves (`string`, `vector<string>`) load; saves from builds that said `std::string` are still
- * read through `REF_CurrentTypeName`.
- */
 const char* stringTypeInfo::GetName() const
 {
   return "string";
 }
 
 /**
- * Address: 0x008E0510
- *
- * What it does:
  * Sets size = 28 (fa::string layout) and finalizes.
  */
 void stringTypeInfo::Init()
@@ -100,7 +79,6 @@ void stringTypeInfo::Init()
   Finish();
 }
 
-/** Address: 0x00BE9960 */
 void register_stringTypeInfoStartup()
 {
   (void)Acquire();

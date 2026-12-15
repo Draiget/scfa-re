@@ -12,9 +12,6 @@
 
 namespace
 {
-  /**
-   * Address: 0x00BEF2B0 (FUN_00BEF2B0, atexit destructor of the RD3DTextureResourceTypeInfo object)
-   */
   [[nodiscard]] moho::RD3DTextureResourceTypeInfo& AcquireRD3DTextureResourceTypeInfo()
   {
     static moho::RD3DTextureResourceTypeInfo sInstance;
@@ -24,31 +21,19 @@ namespace
 
 namespace moho
 {
-  /**
-   * Address: 0x0043D5D0 (FUN_0043D5D0, Moho::RD3DTextureResourceTypeInfo::RD3DTextureResourceTypeInfo)
-   */
   RD3DTextureResourceTypeInfo::RD3DTextureResourceTypeInfo()
     : gpg::RType()
   {
     gpg::PreRegisterRType(typeid(RD3DTextureResource), this);
   }
 
-  /**
-   * Address: 0x0043D660 (FUN_0043D660, Moho::RD3DTextureResourceTypeInfo::dtr)
-   */
   RD3DTextureResourceTypeInfo::~RD3DTextureResourceTypeInfo() = default;
 
-  /**
-   * Address: 0x0043D650 (FUN_0043D650, Moho::RD3DTextureResourceTypeInfo::GetName)
-   */
   const char* RD3DTextureResourceTypeInfo::GetName() const
   {
     return "RD3DTextureResource";
   }
 
-  /**
-   * Address: 0x0043D630 (FUN_0043D630, Moho::RD3DTextureResourceTypeInfo::Init)
-   */
   void RD3DTextureResourceTypeInfo::Init()
   {
     size_ = sizeof(RD3DTextureResource);
@@ -57,9 +42,6 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x004454B0 (FUN_004454B0, Moho::RD3DTextureResourceTypeInfo::AddBase_ID3DTextureSheet)
-   */
   void RD3DTextureResourceTypeInfo::AddBase_ID3DTextureSheet(
     gpg::RType* const typeInfo
   )
@@ -68,9 +50,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00BC41F0 (FUN_00BC41F0, register_RD3DTextureResourceTypeInfo)
-   *
-   * What it does:
    * Constructs the process-global `RD3DTextureResourceTypeInfo` object.
    */
   void register_RD3DTextureResourceTypeInfo()
@@ -108,9 +87,6 @@ namespace moho::resource_reflection
   } // namespace
 
   /**
-   * Address: 0x004441C0 (FUN_004441C0)
-   *
-   * What it does:
    * Returns cached `RD3DTextureResource` reflected type, resolving it lazily.
    */
   gpg::RType* ResolveRD3DTextureResourceType()
@@ -119,9 +95,6 @@ namespace moho::resource_reflection
   }
 
   /**
-   * Address: 0x00444200 (FUN_00444200)
-   *
-   * What it does:
    * Returns cached `ID3DTextureSheet` reflected type, resolving it lazily.
    */
   gpg::RType* ResolveID3DTextureSheetType()

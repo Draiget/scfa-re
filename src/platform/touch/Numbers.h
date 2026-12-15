@@ -2,10 +2,10 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// Engine addition (issue #480): how the touch layer (src/platform/touch) measures and rounds, the same on every
-// platform, as its tests count on (tests/touch/Touch*Tests.cpp). A distance is taken in double whatever its arguments
-// were, a float rounds half up, and a float that becomes an int saturates, NaN giving 0, so a number from elsewhere
-// never makes undefined behaviour.
+// Added in our engine implementation (issue #480): how the touch layer (src/platform/touch) measures and rounds, the
+// same on every platform, as its tests count on (tests/touch/Touch*Tests.cpp). A distance is taken in double whatever
+// its arguments were, a float rounds half up, and a float that becomes an int saturates, NaN giving 0, so a number
+// from elsewhere never makes undefined behaviour.
 
 #include <cmath>
 #include <cstdint>
@@ -14,8 +14,7 @@
 namespace platform::touch
 {
   /// The length of (x, y), in double: float differences are widened first, as the comparisons with the slops want.
-  /// sqrt, not std::hypot: glibc 2.35 versioned hypot anew, and the Linux package must run on glibc 2.34 (#394). A
-  /// float difference squares exactly in double, so this rounds twice at most, the same on every platform.
+  /// sqrt, not std::hypot: glibc 2.35 versioned hypot anew, and the Linux package must run on glibc 2.34 (#394).
   [[nodiscard]] inline double Hypot(
     const double x,
     const double y

@@ -14,11 +14,6 @@ namespace moho
   constexpr std::size_t kSaveGameFileHeaderTextCopyLimit = 2047;
 
   /**
-   * Address context:
-   * - save write path (`CSaveGameRequestImpl::Save`, FUN_008813A0)
-   * - save load path (`CSavedGame::CSavedGame`, FUN_00880330)
-   *
-   * What it is:
    * Fixed 0x2028-byte prelude block stored before serialized saved-game data.
    */
   struct SSaveGameFileHeader

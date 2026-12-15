@@ -14,9 +14,6 @@ using namespace moho;
 
 namespace
 {
-  /**
-   * Address: 0x00C07730 (FUN_00C07730, atexit destructor of the CUIWorldMeshTypeInfo object)
-   */
   [[nodiscard]] CUIWorldMeshTypeInfo& Acquire()
   {
     static CUIWorldMeshTypeInfo sInstance;
@@ -33,9 +30,6 @@ namespace
   Bootstrap gBootstrap;
 } // namespace
 
-/**
- * Address: 0x0086B090 (Moho::CUIWorldMeshTypeInfo::CUIWorldMeshTypeInfo)
- */
 CUIWorldMeshTypeInfo::CUIWorldMeshTypeInfo()
   : gpg::RType()
 {
@@ -59,9 +53,6 @@ void CUIWorldMeshTypeInfo::Init()
 }
 
 /**
- * Address: 0x00BE64C0 (FUN_00BE64C0, register_CUIWorldMeshTypeInfoStartup)
- *
- * What it does:
  * Constructs the `CUIWorldMesh` type-info object.
  */
 void moho::register_CUIWorldMeshTypeInfoStartup()

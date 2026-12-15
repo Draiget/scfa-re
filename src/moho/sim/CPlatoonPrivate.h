@@ -144,12 +144,8 @@ namespace moho
   int cfunc_CPlatoonFindClosestUnitToBaseL(LuaPlus::LuaState* state);
   int cfunc_CPlatoonFindFurthestUnitL(LuaPlus::LuaState* state);
   /**
-   * Address: 0x0072F790 (FUN_0072F790, cfunc_CPlatoonCanAttackTargetL)
-   *
-   * What it does:
-   * Resolves `(platoon, squadClass, targetUnit)` from Lua, locates the
-   * matching squad, and returns whether that squad can attack the
-   * requested unit.
+   * Resolves `(platoon, squadClass, targetUnit)` from Lua, locates the matching squad, and returns whether that squad
+   * can attack the requested unit.
    */
   int cfunc_CPlatoonCanAttackTargetL(LuaPlus::LuaState* state);
   int cfunc_CPlatoonAttackTargetL(LuaPlus::LuaState* state);

@@ -1,6 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// Engine addition (issue #480): how far past the map's edges the main map's camera may go
+// Added in our engine implementation (issue #480): how far past the map's edges the main map's camera may go
 // (src/moho/ui/GriffCameraClear.h): what the game's panels along the view's edges cover, on a phone's picture (1647x768
 // at the HUD's factor 1.6, the panels as measured in a skirmish); and how near the camera's focus may come to each edge
 // of the map for the view clear of them.
@@ -238,9 +238,7 @@ TEST(
 
 namespace
 {
-  /// A camera at (0, 100, 100) looking north (the world's -z) and down at 45 degrees onto the ground's origin, the view
-  /// twice as wide as it is high (half its width 0.5, half its height 0.25 at a distance of 1): the ray through a point
-  /// of the view, as parts of its width and height from its top left.
+  /// A camera at (0, 100, 100) looking north (the world's -z) and down at 45 degrees onto the ground's origin.
   [[nodiscard]] moho::griff::camera_clear::Ray Tilted(
     const float partX,
     const float partY

@@ -439,8 +439,9 @@ float4 PSCube( float3 dir : TEXCOORD0 ) : COLOR0 { return texCUBE( AnySampler, d
   EXPECT_TRUE(Contains(hlsl, "SamplerState scfa_smp_Unbound : register(s2);"));
 }
 
-// Engine addition (ren_ShadowCascades): the lighting shadow samplers read through the cascade atlas, the
-// blur samplers on the same texture don't, and a sampler passed on whole keeps the plain type.
+// Added in our engine implementation (ren_ShadowCascades): the lighting shadow samplers read through the
+// cascade atlas, the blur samplers on the same texture don't, and a sampler passed on whole keeps the
+// plain type.
 TEST(
   GalModernHlsl,
   ShadowLookupSamplersReadThroughTheCascadeAtlas
@@ -492,8 +493,8 @@ float4 PassPS( float2 uv : TEXCOORD0 ) : COLOR0 { return Look( shadowSampler, uv
   gShadowCascadesBlocked.store(false);
 }
 
-// Engine addition (tessellation): a pass naming a hull and a domain function gets attributed entry points around
-// them, with the vertex shader's output as the patch's control point.
+// Added in our engine implementation (tessellation): a pass naming a hull and a domain function gets attributed
+// entry points around them, with the vertex shader's output as the patch's control point.
 TEST(
   GalModernHlsl,
   TessellatedPassesGetHullAndDomainEntries
@@ -570,7 +571,8 @@ TEST(
   EXPECT_TRUE(HasNote(generated.modern.notes, "technique Tessellated: Place needs 4 varying parameters"));
 }
 
-// Engine addition (ren_TextureAnisotropy): only a trilinear sampler that wraps both ways turns anisotropic.
+// Added in our engine implementation (ren_TextureAnisotropy): only a trilinear sampler that wraps both ways
+// turns anisotropic.
 TEST(
   GalTextureFiltering,
   OnlyTiledTrilinearSamplersTurnAnisotropic
@@ -681,7 +683,6 @@ technique Water
   EXPECT_FALSE(Contains(hlsl, "if ( a < 0.5 ) discard;"));
   EXPECT_TRUE(Contains(hlsl, "void AlphaTestD3D10( float a, int f, int r ) { }"));
 
-  // Without the original source the stand-in stays as written.
   EffectDescription plain = ParseEffect(source);
   EXPECT_TRUE(Contains(GenerateModernHlsl(source, plain).hlsl, "if ( a < 0.5 ) discard;"));
 }

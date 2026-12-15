@@ -1,7 +1,7 @@
 # Unit tests for src/lua, the game's Lua 5.0 / LuaPlus fork: the language through the parser and
 # the VM, the standard libraries the game opens, the LuaObject C++ API, the SCR byte stream,
 # string.dump and both collectors. Expected values come from the Lua 5.0 reference manual and,
-# where the fork differs, from the retail binary (the tests cite the addresses).
+# where the fork differs.
 #
 #   cmake --build --preset clang-x64-release --target scfa_lua_tests
 #   ctest --test-dir build/clang-x64-release -L Lua --output-on-failure

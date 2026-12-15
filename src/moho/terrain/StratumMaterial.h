@@ -17,11 +17,6 @@ namespace moho
 
   /**
    * Per-layer terrain texture state.
-   *
-   * Binary evidence:
-   * - constructor lane at 0x0089E8B0
-   * - destructor lane at 0x0089F0A0
-   * - size/update lane at 0x0089F4E0
    */
   struct CStratumMaterial
   {
@@ -36,27 +31,18 @@ namespace moho
     float mSize{1.0f};                                        // +0x34
 
     /**
-     * Address: 0x0089F0A0 (FUN_0089F0A0, Moho::CStratumMaterial::~CStratumMaterial)
-     *
-     * What it does:
      * Releases one retained texture-sheet handle and destroys the owned path
      * string buffer if heap-backed.
      */
     ~CStratumMaterial();
 
     /**
-     * Address: 0x008A7B30 (FUN_008A7B30, Moho::CStratumMaterial::CStratumMaterial)
-     *
-     * What it does:
      * Copies one texture-layer descriptor, retaining the source texture-sheet
      * control block and deep-copying the path string.
      */
     CStratumMaterial(const CStratumMaterial& source);
 
     /**
-     * Address: 0x0089F4E0 (FUN_0089F4E0, Moho::CStratumMaterial::SetSize)
-     *
-     * What it does:
      * Loads the texture sheet for one layer when needed, then scales the layer
      * against the provided `(width,height)` bounds.
      */
@@ -79,36 +65,24 @@ namespace moho
   {
   public:
     /**
-     * Address: 0x0089E8B0 (FUN_0089E8B0, Moho::StratumMaterial::StratumMaterial)
-     *
-     * What it does:
      * Initializes the default terrain shader name, weak mask handles, and all
      * twenty layer descriptors to their default sizes/paths.
      */
     StratumMaterial();
 
     /**
-     * Address: 0x008A7890 (FUN_008A7890, Moho::StratumMaterial::StratumMaterial)
-     *
-     * What it does:
      * Copies the terrain shader name, mask handles, and all twenty layer
      * descriptors while retaining the shared texture control blocks.
      */
     StratumMaterial(const StratumMaterial& source);
 
     /**
-     * Address: 0x008A74F0 (FUN_008A74F0, Moho::StratumMaterial::~StratumMaterial)
-     *
-     * What it does:
      * Releases all twenty layer descriptors, drops the two shared mask handles,
      * and clears the shader name buffer.
      */
     ~StratumMaterial();
 
     /**
-     * Address: 0x0089F130 (FUN_0089F130, Moho::StratumMaterial::SetSizeTo)
-     *
-     * What it does:
      * Applies world-map dimensions to every configured terrain stratum layer.
      */
     void SetSizeTo(IWldTerrainRes* terrainRes);
@@ -119,9 +93,8 @@ namespace moho
     std::uint8_t pad02_03[2]{}; // +0x02
     fa::string mShaderName{};   // +0x04
     /// The stratum-mask textures' own dimensions, half the chart size:
-    /// `CWldTerrainRes::Reset` halves each axis (0x008A65AC/0x008A65B1) and
-    /// stores them here (0x008A65B3, 0x008A65B9) right before creating the
-    /// two masks below at that size.
+    /// `CWldTerrainRes::Reset` halves each axis and stores them here right
+    /// before creating the two masks below at that size.
     std::uint32_t mStratumMaskWidth{0};                       // +0x20
     std::uint32_t mStratumMaskHeight{0};                      // +0x24
     /// Map load stores the `_utilitya/b_mask.dds` texture resources here; `CWldTerrainRes::Reset` stores dynamic

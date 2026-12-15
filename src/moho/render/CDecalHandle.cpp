@@ -39,9 +39,6 @@ namespace moho
     return SCR_CreateSimpleMetatable(state);
   }
 
-  /**
-   * Address: 0x007788B0 (FUN_007788B0, Moho::CDecalHandle::GetClass)
-   */
   gpg::RType* CDecalHandle::StaticGetClass()
   {
     if (!sType) {
@@ -51,13 +48,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x0077E9F0 (FUN_0077E9F0, Moho::CDecalHandle::GetPointerType)
-   *
-   * What it does:
-   * Lazily resolves and caches the reflected pointer type for `CDecalHandle*`
-   * by driving the startup registrar `preregister_CDecalHandlePointerTypeStartup`
-   * (FUN_0077EBA0), falling back to a plain `LookupRType` when the descriptor
-   * is not yet registered.
+   * Lazily resolves and caches the reflected pointer type for `CDecalHandle*` by driving the startup registrar
+   * `preregister_CDecalHandlePointerTypeStartup`.
    */
   gpg::RType* CDecalHandle::GetPointerType()
   {
@@ -75,9 +67,6 @@ namespace moho
     return cached;
   }
 
-  /**
-   * Address: 0x007788F0 (FUN_007788F0, Moho::CDecalHandle::CDecalHandle)
-   */
   CDecalHandle::CDecalHandle()
     : mListNode()
     , mInfo()
@@ -87,9 +76,6 @@ namespace moho
     , mCreatedAtTick(0)
   {}
 
-  /**
-   * Address: 0x00778980 (FUN_00778980, Moho::CDecalHandle::CDecalHandle)
-   */
   CDecalHandle::CDecalHandle(
     LuaPlus::LuaState* const state,
     const std::uint32_t objectId,
@@ -115,9 +101,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0077F1E0 (FUN_0077F1E0, Moho::CDecalHandle::MemberDeserialize)
-   *
-   * What it does:
    * Loads CScriptObject base lanes, then decal payload and decal visibility
    * tick fields from one archive stream.
    */
@@ -139,9 +122,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0077F280 (FUN_0077F280, Moho::CDecalHandle::MemberSerialize)
-   *
-   * What it does:
    * Saves CScriptObject base lanes, then serializes decal payload and decal
    * visibility/tick fields into one archive stream.
    */
@@ -159,26 +139,16 @@ namespace moho
     archive->WriteInt(static_cast<int>(mCreatedAtTick));
   }
 
-  /**
-   * Alias of FUN_007788B0 (non-canonical helper lane).
-   */
   gpg::RType* CDecalHandle::GetClass() const
   {
     return StaticGetClass();
   }
 
-  /**
-   * Address: 0x007788D0 (FUN_007788D0, Moho::CDecalHandle::GetDerivedObjectRef)
-   */
   gpg::RRef CDecalHandle::GetDerivedObjectRef()
   {
     return gpg::MakeSelfRef(this);
   }
 
-  /**
-   * Address: 0x00778B40 (FUN_00778B40, Moho::CDecalHandle::dtr)
-   * Address: 0x00778C10 (FUN_00778C10, Moho::CDecalHandle::~CDecalHandle body)
-   */
   CDecalHandle::~CDecalHandle() = default;
 
   CDecalHandle* CDecalHandle::FromListNode(

@@ -19,9 +19,6 @@ namespace
 
 namespace moho::math
 {
-  /**
-   * Address: 0x00474260 (FUN_00474260, Wm3::Sphere3f::MemberDeserialize)
-   */
   template <>
   void Sphere3<float>::MemberDeserialize(
     gpg::ReadArchive* archive
@@ -33,9 +30,6 @@ namespace moho::math
     archive->ReadFloat(&Radius);
   }
 
-  /**
-   * Address: 0x004742B0 (FUN_004742B0, Wm3::Sphere3f::MemberSerialize)
-   */
   template <>
   void Sphere3<float>::MemberSerialize(
     gpg::WriteArchive* archive
@@ -50,9 +44,6 @@ namespace moho::math
 
 namespace moho
 {
-  /**
-   * Address: 0x00473050 (FUN_00473050, Moho::Invalid<Wm3::Sphere3<float>>)
-   */
   template <>
   const moho::math::Sphere3f& Invalid<moho::math::Sphere3f>()
   {
@@ -86,23 +77,14 @@ namespace
 
 namespace moho
 {
-  /**
-   * Address: 0x004FE6D0 (FUN_004FE6D0, Moho::DColPrimSphereTypeInfo::dtr)
-   */
   DColPrimSphereTypeInfo::~DColPrimSphereTypeInfo() = default;
 
-  /**
-   * Address: 0x004FE6C0 (FUN_004FE6C0, Moho::DColPrimSphereTypeInfo::GetName)
-   */
   const char* DColPrimSphereTypeInfo::GetName() const
   {
     return "DColPrimSphere";
   }
 
   /**
-   * Address: 0x00500390 (FUN_00500390, Moho::DColPrimSphereTypeInfo::AddBase_CColPrimitiveBase)
-   *
-   * What it does:
    * Registers `CColPrimitiveBase` as this type's reflected base at offset 0 -
    * the primitive derives from it singly.
    */
@@ -116,9 +98,6 @@ namespace moho
     gpg::AddReflectedBaseType(typeInfo, gpg::RTypeOf<moho::CColPrimitiveBase>());
   }
 
-  /**
-   * Address: 0x004FE6A0 (FUN_004FE6A0, Moho::DColPrimSphereTypeInfo::Init)
-   */
   void DColPrimSphereTypeInfo::Init()
   {
     size_ = sizeof(CColPrimitive<moho::math::Sphere3f>);
@@ -128,10 +107,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x004FE640 (FUN_004FE640, preregister_DColPrimSphereTypeInfo)
-   * Address: 0x00BF1A40 (FUN_00BF1A40, atexit destructor of the DColPrimSphereTypeInfo object)
-   *
-   * What it does:
    * Constructs/preregisters the startup-owned `DColPrimSphereTypeInfo`
    * instance for `typeid(CColPrimitive<moho::math::Sphere3f>)`.
    */
@@ -143,9 +118,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00BC7550 (FUN_00BC7550, register_DColPrimSphereTypeInfo)
-   *
-   * What it does:
    * Installs the startup-owned `DColPrimSphereTypeInfo` instance.
    */
   void register_DColPrimSphereTypeInfo()
@@ -205,9 +177,6 @@ namespace moho
     result.SetUnowned(MakeDColPrimSphereRef(object), 0u);
   }
 
-  /**
-   * Address: 0x004FECF0 (FUN_004FECF0)
-   */
   void CColPrimitive<moho::math::Sphere3f>::MemberSaveConstructArgs(
     gpg::WriteArchive& archive,
     const int,
@@ -225,24 +194,13 @@ namespace moho
   }
 
   /**
-   * `gpg::SerSaveConstructHelper<CColPrimitive<moho::math::Sphere3f>>`, vtable 0x00E0D4DC.
-   *
-   * Address: 0x00BC7570 (FUN_00BC7570 -- constructs the global and registers its destructor.)
-   * Address: 0x00BF1AA0 (FUN_00BF1AA0 -- the global's destructor.)
-   * Address: 0x004FFA40 (FUN_004FFA40 -- `Init`.)
-   * Address: 0x004FEC50 (FUN_004FEC50 -- `SaveConstructArgs`, a forward to `MemberSaveConstructArgs`.)
+   * `gpg::SerSaveConstructHelper<CColPrimitive<moho::math::Sphere3f>>`.
    */
   struct DColPrimSphereSaveConstruct : gpg::SerSaveConstructHelper<CColPrimitive<moho::math::Sphere3f>>
   {};
 
   /**
-   * `gpg::SerConstructHelper<CColPrimitive<moho::math::Sphere3f>>`, vtable 0x00E0D4EC.
-   *
-   * Address: 0x00BC75A0 (FUN_00BC75A0 -- constructs the global and registers its destructor.)
-   * Address: 0x00BF1AD0 (FUN_00BF1AD0 -- the global's destructor.)
-   * Address: 0x004FFAC0 (FUN_004FFAC0 -- `Init`.)
-   * Address: 0x004FEE20 (FUN_004FEE20 -- `Construct`, `MemberConstruct` inlined.)
-   * Address: 0x00500430 (FUN_00500430 -- `Delete`.)
+   * `gpg::SerConstructHelper<CColPrimitive<moho::math::Sphere3f>>`.
    */
   struct DColPrimSphereConstruct : gpg::SerConstructHelper<CColPrimitive<moho::math::Sphere3f>>
   {};
@@ -250,23 +208,15 @@ namespace moho
 
 namespace
 {
-  // Address: 0x010A9C94 -- process-global `DColPrimSphereSaveConstruct` singleton.
   moho::DColPrimSphereSaveConstruct gDColPrimSphereSaveConstruct;
 
-  // Address: 0x010A9CA4 -- process-global `DColPrimSphereConstruct` singleton.
   moho::DColPrimSphereConstruct gDColPrimSphereConstruct;
 } // namespace
 
 namespace moho
 {
   /**
-   * `gpg::SerSaveLoadHelper<moho::math::Sphere3f>`, vtable 0x00E038FC.
-   *
-   * Address: 0x00BC4970 (FUN_00BC4970 -- constructs the global and registers its destructor.)
-   * Address: 0x00BEF780 (FUN_00BEF780 -- the global's destructor.)
-   * Address: 0x00473FF0 (FUN_00473FF0 -- `Init`.)
-   * Address: 0x004730E0 (FUN_004730E0 -- `Deserialize`, a forward to `MemberDeserialize`.)
-   * Address: 0x004730F0 (FUN_004730F0 -- `Serialize`, a forward to `MemberSerialize`.)
+   * `gpg::SerSaveLoadHelper<moho::math::Sphere3f>`.
    */
   struct Sphere3fSerializer : gpg::SerSaveLoadHelper<moho::math::Sphere3f>
   {};
@@ -274,20 +224,13 @@ namespace moho
 
 namespace
 {
-  // Address: 0x010A7C34 -- process-global `Sphere3fSerializer` singleton.
   moho::Sphere3fSerializer gSphere3fSerializer;
 } // namespace
 
 namespace moho
 {
   /**
-   * `gpg::SerSaveLoadHelper<CColPrimitive<moho::math::Sphere3f>>`, vtable 0x00E0D4FC.
-   *
-   * Address: 0x00BC75E0 (FUN_00BC75E0 -- constructs the global and registers its destructor.)
-   * Address: 0x00BF1B00 (FUN_00BF1B00 -- the global's destructor.)
-   * Address: 0x004FFB40 (FUN_004FFB40 -- `Init`.)
-   * Address: 0x004FEF40 (FUN_004FEF40 -- `Deserialize`, `MemberDeserialize` inlined.)
-   * Address: 0x004FEF50 (FUN_004FEF50 -- `Serialize`, `MemberSerialize` inlined.)
+   * `gpg::SerSaveLoadHelper<CColPrimitive<moho::math::Sphere3f>>`.
    */
   struct DColPrimSphereSerializer : gpg::SerSaveLoadHelper<CColPrimitive<moho::math::Sphere3f>>
   {};
@@ -295,6 +238,5 @@ namespace moho
 
 namespace
 {
-  // Address: 0x010A9D84 -- process-global `DColPrimSphereSerializer` singleton.
   moho::DColPrimSphereSerializer gDColPrimSphereSerializer;
 } // namespace

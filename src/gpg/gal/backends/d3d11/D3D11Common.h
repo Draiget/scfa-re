@@ -2,8 +2,8 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// FAF addition, not in the shipped binary: shared helpers of the Direct3D 11
-// gal backend. Error reporting and the gal <-> DXGI format tables live in
+// Added in our engine implementation: shared helpers of the Direct3D 11 gal
+// backend. Error reporting and the gal <-> DXGI format tables live in
 // backends/common and backends/dxgi, shared with the Direct3D 12 backend.
 
 #include <d3d11.h>

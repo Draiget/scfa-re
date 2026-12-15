@@ -20,17 +20,11 @@ namespace moho
   }
 
   /**
-   * Address: 0x00513DA0 (FUN_00513DA0, Moho::SNamedFootprintTypeInfo::dtr)
-   *
-   * What it does:
    * Releases the reflected field and base vector storage.
    */
   SNamedFootprintTypeInfo::~SNamedFootprintTypeInfo() = default;
 
   /**
-   * Address: 0x00513D90 (FUN_00513D90, Moho::SNamedFootprintTypeInfo::GetName)
-   *
-   * What it does:
    * Returns the reflected type label for `SNamedFootprint`.
    */
   const char* SNamedFootprintTypeInfo::GetName() const
@@ -39,9 +33,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00513D50 (FUN_00513D50, Moho::SNamedFootprintTypeInfo::Init)
-   *
-   * What it does:
    * Sets the reflected size, installs the base and fields, and finalizes the
    * type.
    */
@@ -54,11 +45,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00514680 (FUN_00514680)
-   *
-   * What it does:
    * Registers `SFootprint` as this type's reflected base at offset 0, looking
-   * its type up once into `SFootprint::sType` (0x010C6D94).
+   * its type up once into `SFootprint::sType`.
    */
   void SNamedFootprintTypeInfo::AddBase_SFootprint(
     gpg::RType* const typeInfo
@@ -73,12 +61,7 @@ namespace moho
   }
 
   /**
-   * Address: 0x00513E40 (the out-of-line copy, not an IDA function and with no references in the PE:
-   * `Init` 0x00513D50 inlines it)
-   *
-   * What it does:
-   * The `SFootprint` base, then `Name` (`AddField_string` 0x0050E1F0) and
-   * `Index` (`AddField_int` 0x004EDC10).
+   * The `SFootprint` base, then `Name` and `Index`.
    */
   void SNamedFootprintTypeInfo::AddFields(
     gpg::RType* const typeInfo
@@ -90,12 +73,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00513CF0 (FUN_00513CF0, preregister_SNamedFootprintTypeInfo)
-   * Address: 0x00BF2820 (FUN_00BF2820, atexit destructor of the SNamedFootprintTypeInfo object)
-   *
-   * What it does:
-   * Constructs the `SNamedFootprintTypeInfo` static at 0x010AA9A8, which
-   * preregisters it, and returns it.
+   * Constructs the `SNamedFootprintTypeInfo` static, which preregisters it, and
+   * returns it.
    */
   gpg::RType* preregister_SNamedFootprintTypeInfo()
   {
@@ -104,9 +83,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00BC8360 (FUN_00BC8360, register_SNamedFootprintTypeInfoStartup)
-   *
-   * What it does:
    * Preregisters `SNamedFootprint` RTTI.
    */
   void register_SNamedFootprintTypeInfoStartup()
@@ -115,13 +91,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x005149D0 (FUN_005149D0, preregister_SNamedFootprintListTypeInfo)
-   * Address: 0x00BF2910 (FUN_00BF2910, atexit destructor of the list type object)
-   *
-   * What it does:
-   * Constructs the `gpg::RListType<SNamedFootprint>` static at 0x011047E8,
-   * which preregisters it for `typeid(fa::list<SNamedFootprint>)`, and
-   * returns it.
+   * Constructs the `gpg::RListType<SNamedFootprint>` static, which preregisters
+   * it for `typeid(fa::list<SNamedFootprint>)`, and returns it.
    */
   gpg::RType* preregister_SNamedFootprintListTypeInfo()
   {
@@ -130,9 +101,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00BC83A0 (FUN_00BC83A0, register_SNamedFootprintListTypeInfoStartup)
-   *
-   * What it does:
    * Preregisters `fa::list<SNamedFootprint>` RTTI.
    */
   void register_SNamedFootprintListTypeInfoStartup()

@@ -1,6 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// FAF addition, not in the shipped binary: see EffectParameters.h.
+// Added in our engine implementation: see EffectParameters.h.
 
 #include "EffectParameters.h"
 
@@ -156,8 +156,9 @@ namespace gpg::gal::effects
     case ParameterClass::Vector: {
       // `columns` floats per element, as D3D9's SetFloatArray.
       const std::uint32_t columns = std::max<std::uint32_t>(description.columns, 1U);
-      // Engine change: float4 arrays are already this image's layout. The mesh effect's two bone
-      // palettes come through here for each batch, and word by word they were 6 % of a frame.
+      // Changed in our engine implementation: float4 arrays are already this image's layout. The
+      // mesh effect's two bone palettes come through here for each batch, and word by word they
+      // were 6 % of a frame.
       if (description.scalarType == ScalarType::Float && columns == 4U) {
         const std::size_t offset = target.slot->offset;
         if (offset < mImage.size()) {

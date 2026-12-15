@@ -16,9 +16,6 @@ namespace
 {
   using TypeInfo = moho::CUnitPodAssistTypeInfo;
 
-  /**
-   * Address: 0x00BFA200 (FUN_00BFA200, atexit destructor of the CUnitPodAssistTypeInfo object)
-   */
   [[nodiscard]] TypeInfo& AcquireTypeInfo()
   {
     static TypeInfo sInstance;
@@ -35,34 +32,19 @@ namespace
 
 namespace moho
 {
-  /**
-   * Address: 0x0061D5A0 (FUN_0061D5A0, sub_61D5A0)
-   */
   CUnitPodAssistTypeInfo::CUnitPodAssistTypeInfo()
     : gpg::RType()
   {
     gpg::PreRegisterRType(typeid(moho::CUnitPodAssist), this);
   }
 
-  /**
-   * Address: 0x0061D650 (FUN_0061D650, Moho::CUnitPodAssistTypeInfo::dtr)
-   */
   CUnitPodAssistTypeInfo::~CUnitPodAssistTypeInfo() = default;
 
-  /**
-   * Address: 0x0061D640 (FUN_0061D640, Moho::CUnitPodAssistTypeInfo::GetName: `mov eax, ... ; "CUnitPodAssist"`)
-   *
-   * Retail's name, without a namespace, so its saves load; saves from builds that said `moho::CUnitPodAssist` are read
-   * through `REF_CurrentTypeName`.
-   */
   const char* CUnitPodAssistTypeInfo::GetName() const
   {
     return "CUnitPodAssist";
   }
 
-  /**
-   * Address: 0x0061D600 (FUN_0061D600, Moho::CUnitPodAssistTypeInfo::Init)
-   */
   void CUnitPodAssistTypeInfo::Init()
   {
     size_ = sizeof(moho::CUnitPodAssist);
@@ -78,9 +60,6 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x0061E6F0 (FUN_0061E6F0, Moho::CUnitPodAssistTypeInfo::AddBase_CCommandTask)
-   */
   void __stdcall CUnitPodAssistTypeInfo::AddBase_CCommandTask(
     gpg::RType* const typeInfo
   )
@@ -88,18 +67,12 @@ namespace moho
     gpg::AddReflectedBase<moho::CCommandTask>(typeInfo);
   }
 
-  /**
-   * Address: 0x0061E5B0 (FUN_0061E5B0, Moho::CUnitPodAssistTypeInfo::NewRef)
-   */
   gpg::RRef CUnitPodAssistTypeInfo::NewRef()
   {
     auto* const object = new (std::nothrow) moho::CUnitPodAssist();
     return MakeCUnitPodAssistRef(object);
   }
 
-  /**
-   * Address: 0x0061E660 (FUN_0061E660, Moho::CUnitPodAssistTypeInfo::CtrRef)
-   */
   gpg::RRef CUnitPodAssistTypeInfo::CtrRef(
     void* const objectStorage
   )
@@ -109,9 +82,6 @@ namespace moho
     return MakeCUnitPodAssistRef(object);
   }
 
-  /**
-   * Address: 0x0061E640 (FUN_0061E640, Moho::CUnitPodAssistTypeInfo::Delete)
-   */
   void CUnitPodAssistTypeInfo::Delete(
     void* const objectStorage
   )
@@ -119,9 +89,6 @@ namespace moho
     delete static_cast<moho::CUnitPodAssist*>(objectStorage);
   }
 
-  /**
-   * Address: 0x0061E6E0 (FUN_0061E6E0, Moho::CUnitPodAssistTypeInfo::Destruct)
-   */
   void CUnitPodAssistTypeInfo::Destruct(
     void* const objectStorage
   )
@@ -134,9 +101,6 @@ namespace moho
     std::destroy_at(object);
   }
 
-  /**
-   * Address: 0x00BD1570 (FUN_00BD1570, sub_BD1570)
-   */
   void register_CUnitPodAssistTypeInfo()
   {
     (void)AcquireTypeInfo();

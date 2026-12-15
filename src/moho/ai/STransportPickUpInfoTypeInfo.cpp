@@ -23,9 +23,6 @@ namespace
 } // namespace
 
 /**
- * Address: 0x005E4520 (FUN_005E4520, ??0STransportPickUpInfoTypeInfo@Moho@@QAE@@Z)
- *
- * What it does:
  * Preregisters `STransportPickUpInfo` RTTI so lookup resolves to this type
  * helper.
  */
@@ -35,22 +32,13 @@ STransportPickUpInfoTypeInfo::STransportPickUpInfoTypeInfo()
   gpg::PreRegisterRType(typeid(STransportPickUpInfo), this);
 }
 
-/**
- * Address: 0x005E45B0 (FUN_005E45B0, scalar deleting thunk)
- */
 STransportPickUpInfoTypeInfo::~STransportPickUpInfoTypeInfo() = default;
 
-/**
- * Address: 0x005E45A0 (FUN_005E45A0, STransportPickUpInfoTypeInfo::GetName)
- */
 const char* STransportPickUpInfoTypeInfo::GetName() const
 {
   return "STransportPickUpInfo";
 }
 
-/**
- * Address: 0x005E4580 (FUN_005E4580, STransportPickUpInfoTypeInfo::Init)
- */
 void STransportPickUpInfoTypeInfo::Init()
 {
   size_ = sizeof(STransportPickUpInfo);
@@ -59,9 +47,6 @@ void STransportPickUpInfoTypeInfo::Init()
 }
 
 /**
- * Address: 0x00BCEE30 (FUN_00BCEE30, register_STransportPickUpInfoTypeInfo)
- *
- * What it does:
  * Registers `STransportPickUpInfo` type-info and installs process-exit
  * cleanup.
  */

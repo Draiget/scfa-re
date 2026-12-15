@@ -3,7 +3,7 @@
 // The network layer's small parts without a socket: moho/net/Common.h (the ping statistics, the names of player
 // states and protocols, dotted addresses), the peer features announcement and rejoin bookkeeping
 // (moho/net/PeerFeatures.h, issue #285) and the seat key that proves a rejoining player (moho/net/RejoinKey.h,
-// issue #275). Expectations for recovered functions are read from the retail function at the address named.
+// issue #275).
 
 #include "moho/net/CMessage.h"
 #include "moho/net/CMessageStream.h"
@@ -40,9 +40,10 @@ namespace
   }
 } // namespace
 
-// The ping ring (0x0048BEC0): 25 slots with one kept free, so it holds the newest 24 samples; Append returns 1 on
-// the write that wraps the ring. Median and jitter (0x0048BF00, 0x0048BF60) sort the held samples and take the
-// element at count / 2; jitter first takes each sample's distance from the center.
+// The ping ring: 25 slots with one kept free, so it holds the newest 24 samples;
+// Append returns 1 on the write that wraps the ring. Median and jitter sort the
+// held samples and take the element at count / 2; jitter first takes each sample's
+// distance from the center.
 TEST(
   NetCore,
   PingRingKeepsTheNewest24AndTakesTheMiddleElement
@@ -71,7 +72,7 @@ TEST(
   EXPECT_EQ(even.Jitter(25.0f), 15.0f); // 15 5 5 15 sorted 5 5 15 15, element 2
 }
 
-// The player state names (table at 0x00DFEB14); a value past them prints as a number (0x007C0560).
+// The player state names; a value past them prints as a number.
 TEST(
   NetCore,
   PlayerStateNames
@@ -88,7 +89,8 @@ TEST(
   EXPECT_EQ(StateName(static_cast<ENetworkPlayerState>(9)), "9");
 }
 
-// Protocol names both ways (0x0047EC90, 0x0047ED50): case-insensitive on the way in, domain_error for anything else.
+// Protocol names both ways: case-insensitive on the way in, domain_error for
+// anything else.
 TEST(
   NetCore,
   ProtocolNamesRoundTrip
@@ -105,7 +107,7 @@ TEST(
   EXPECT_THROW((void)moho::NET_GetProtocolName(static_cast<ENetProtocolType>(7)), std::domain_error);
 }
 
-// Dotted addresses (0x004801C0 "%d.%d.%d.%d", 0x00480200 folding each token in with acc << 8 | atoi).
+// Dotted addresses.
 TEST(
   NetCore,
   DottedAddressesRoundTrip

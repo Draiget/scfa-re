@@ -1,6 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// Engine addition (issue #480): the choice of the small control a finger's tap meant (src/platform/touch/TapTarget.h).
+// Added in our engine implementation (issue #480): the choice of the small control a finger's tap meant
+// (src/platform/touch/TapTarget.h).
 
 #include "platform/touch/TapTarget.h"
 

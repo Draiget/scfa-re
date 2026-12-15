@@ -11,7 +11,7 @@
 #include "moho/sim/SOCellPos.h"
 #include "moho/sim/SimDriver.h"
 
-// Engine addition, server mode: see CommandLaneApplier.h.
+// Added in our engine implementation, server mode: see CommandLaneApplier.h.
 
 namespace scfa::remote::client
 {

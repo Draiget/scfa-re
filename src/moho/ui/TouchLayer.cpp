@@ -1,8 +1,8 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// Engine addition (issue #480): the touch layer (TouchLayer.h, docs/TOUCH_CONTROLS.md "Fingers as a mouse", "Griff").
-// It works in the window's pixels; Griff measures its gestures in millimetres of the glass, from the screen's short
-// side the system gives (platform::window::touch::ScreenMillimetres).
+// Added in our engine implementation (issue #480): the touch layer (TouchLayer.h, docs/TOUCH_CONTROLS.md "Fingers as
+// a mouse", "Griff"). It works in the window's pixels; Griff measures its gestures in millimetres of the glass, from
+// the screen's short side the system gives (platform::window::touch::ScreenMillimetres).
 //
 // A finger on one of the pieces of Griff's that FAF's UI draws (Box, Plus, the undo's button, the draft's tick and
 // cross) is the piece's, never the map's: their boxes as FAF's UI placed them are the hit tests here. The engine's
@@ -662,8 +662,7 @@ namespace
     }
 
     /// A finger's place in the picture, with Griff never on its edge: FAF scrolls the view while its cursor is on the
-    /// window's edge pixel (ui_ScreenEdgeScrollView), where a mouse is pushed on purpose and a finger at the glass's
-    /// edge would hold it.
+    /// window's edge pixel (ui_ScreenEdgeScrollView).
     [[nodiscard]] int FingerX(
       const float x
     ) const
@@ -820,8 +819,7 @@ namespace
     }
 
     /// Griff's sizes in the picture's pixels, by which the engine places the handle, helps taps, picks units beside
-    /// them, stops the camera's glide and finds a deposit for the draft's extractor. The handle's are FAF's at the
-    /// HUD's factor, as FAF's UI draws it.
+    /// them, stops the camera's glide and finds a deposit for the draft's extractor.
     void SetGriff()
     {
       const double pixels = mPictureHeight / static_cast<double>(mScreenMm);
@@ -1202,8 +1200,7 @@ namespace
     }
 
     /// The handle as the last frame placed it, while a game's frames are read; while a stroke is drawn it stays where
-    /// the stroke began, and with the frames it goes (platform::touch::GriffHandle). With it the free map, and what the
-    /// stroke's end is on.
+    /// the stroke began, and with the frames it goes (platform::touch::GriffHandle).
     void ReadGriff()
     {
       if (mGriffPolling) {
@@ -1260,7 +1257,6 @@ namespace
 
     /// The stroke a finger draws (count 0: none), what lifting it now gives and the waypoints that would be ordered,
     /// for FAF's UI to draw as FAF's command graph will draw the route: where the stroke began, then each waypoint.
-    /// After the handle's rest (stroke::kDistribute) only where it began, for the label alone.
     void ShowStroke(
       const float* const xs,
       const float* const ys,
@@ -1311,8 +1307,7 @@ namespace
     }
 
     /// What the game said of Griff's taps, drags, orders and draft: the rail's buttons a Box tap or a tick used, the
-    /// tap ladder's answers, a drag it made a pan of, a group stored, an undo's record and its end. Its words FAF's UI
-    /// shows itself.
+    /// tap ladder's answers, a drag it made a pan of, a group stored, an undo's record and its end.
     void ReadGriffSaid()
     {
       for (const std::array<int, 3>& said : moho::griff::input::TakeSaid()) {
@@ -1388,8 +1383,7 @@ namespace
     }
 
     /// A drag as the wheel's notches where the finger came down, each a turn of its own, as FAF's UI and the launcher's
-    /// read any turn as one notch. The pointer goes again at once: it is gone in a scroll (PageInput.h), as what it was
-    /// over moves on.
+    /// read any turn as one notch.
     void TurnWheel(
       const float drag
     )
@@ -1986,9 +1980,7 @@ namespace
   }
 
   /// SDL makes no mouse of a finger while the layer takes fingers: its mouse's place and buttons would follow the first
-  /// finger, which the engine reads besides the events (the view's edge scroll, a mouse's held buttons), and a finger
-  /// lifted on the glass's edge scrolled the view on. With the layer off fingers are SDL's mouse, as on a desktop. On
-  /// the game's thread.
+  /// finger, which the engine reads besides the events (the view's edge scroll, a mouse's held buttons).
   void TouchMouseAsWanted()
   {
     static int said = -1;

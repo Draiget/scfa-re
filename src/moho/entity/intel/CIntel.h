@@ -46,29 +46,21 @@ namespace moho
 
   /**
    * Runtime intel manager owned by Entity at +0x1D8.
-   *
-   * Layout evidence:
-   * - CIntelTypeInfo::Init (0x0076E5B0) sets sizeof(CIntel)=0x30.
-   * - CIntel::WriteArchive (0x0076EAE0) serializes 9 handle pointers then
-   *   5 toggle-state pairs (present/enabled).
    */
   class CIntel
   {
   public:
-    SCFA_PART_SLAB_ALLOCATED // engine addition, sim_UnitParts
+    SCFA_PART_SLAB_ALLOCATED // Added in our engine implementation, sim_UnitParts
       static constexpr std::size_t kHandleCount = 9u;
 
     /**
-     * `CIntel::WriteArchive` (0x0076EB25) walks the toggle block as a flat run
-     * of five `{present, enabled}` pairs from +0x24, so the lanes are one
-     * array, not five unrelated members.
+     * `CIntel::WriteArchive` walks the toggle block as a flat run of five
+     * `{present, enabled}` pairs from +0x24, so the lanes are one array, not
+     * five unrelated members.
      */
     static constexpr std::size_t kToggleCount = 5u;
 
     /**
-     * Address: 0x00683170 (FUN_00683170)
-     *
-     * What it does:
      * Returns cached reflected type metadata for `CIntel`, resolving it
      * through RTTI lookup on first use.
      */
@@ -76,9 +68,6 @@ namespace moho
     static gpg::RType* sType;
 
     /**
-     * Address: 0x0076DED0 (FUN_0076DED0, Moho::CIntel::CIntel)
-     *
-     * What it does:
      * Initializes all intel handle slots to null and clears all
      * `{present,enabled}` toggle-state pairs.
      */
@@ -88,57 +77,35 @@ namespace moho
     ~CIntel();
 
     /**
-     * Address: 0x0076DAE0 (FUN_0076DAE0, Moho::CIntel::CIntel)
-     *
-     * What it does:
      * Initializes intel handles and toggle presence flags from
      * `RUnitBlueprintIntel` radii/booleans and owning recon/sim pointers.
      */
     CIntel(const RUnitBlueprintIntel* blueprintIntel, Sim* sim, CAiReconDBImpl* reconDB);
 
     /**
-     * Address: 0x0076E490 (FUN_0076E490, Moho::CIntel::ForceUpdate)
-     *
-     * Wm3::Vector3f *,int
-     *
-     * What it does:
      * Forces position refresh pass across all active intel handles.
      */
     void ForceUpdate(const moho::math::Vector3f& position, std::int32_t tick);
 
     /**
-     * Address: 0x0076E4C0 (FUN_0076E4C0, Moho::CIntel::Update)
-     *
-     * Wm3::Vector3f *,int
-     *
-     * What it does:
      * Updates armed intel handles against new position and updates
      * per-handle tick stamps.
      */
     void Update(const moho::math::Vector3f& position, std::int32_t tick);
 
     /**
-     * Address: 0x0076EA60 (FUN_0076EA60)
-     *
-     * What it does:
      * Reads all 9 intel-handle pointers and 5 toggle-state pairs from archive,
      * replacing any existing handle instances.
      */
     void MemberDeserialize(gpg::ReadArchive* archive);
 
     /**
-     * Address: 0x0076EAE0 (FUN_0076EAE0, Moho::CIntel::MemberSerialize)
-     *
-     * What it does:
      * Writes all 9 intel-handle pointers as owned tracked pointers and then
      * serializes 5 toggle-state `{present,enabled}` pairs.
      */
     void MemberSerialize(gpg::WriteArchive* archive) const;
 
     /**
-     * Address: 0x0076E010 (FUN_0076E010, Moho::CIntel::InitIntel)
-     *
-     * What it does:
      * Initializes or replaces one intel lane (vision/radar/sonar/omni/counter
      * fields/toggle lanes) against recon grids.
      */
@@ -148,33 +115,27 @@ namespace moho
 
   private:
     /**
-     * Address: 0x0076D800 (FUN_0076D800, Moho::CIntel::BoolFieldInit)
-     *
-     * What it does:
      * Clears one `{present,enabled}` toggle pair.
      */
     static void BoolFieldInit(CIntelToggleState* toggleState);
 
   public:
     // Indexed by EIntel: slot 0 is unused; Vision through CloakField occupy
-    // slots 1 through 8 (0x0076E096, 0x0068E1D1). Owned handles are destroyed
-    // in reverse array order, as in Entity's teardown at 0x006786E6.
+    // slots 1 through 8. Owned handles are destroyed in reverse array order, as
+    // in Entity's teardown.
     IntelHandle mIntelHandles[kHandleCount];
 
     /**
      * The five toggle lanes sit in `EIntel` order starting at `INTEL_Jammer`,
-     * so every indexed lane lookup in the binary is one address computation:
-     * `CIntel::InitIntel` (0x0076E3F9) stores the presence byte with
-     * `mov [ebp+ecx*2+12h], 1` and `cfunc_EntityEnableIntelL` (0x0068E1F1)
-     * stores the enabled byte with `mov [ecx+eax*2+13h], 1`, both indexed by
-     * the raw `EIntel` value. That pins Spoof(10) at +0x26 and Cloak(11) at
-     * +0x28, RadarStealth(12) at +0x2A and SonarStealth(13) at +0x2C.
+     * both indexed by the raw `EIntel` value. That pins Spoof(10) at +0x26 and
+     * Cloak(11) at +0x28, RadarStealth(12) at +0x2A and SonarStealth(13) at
+     * +0x2C.
      *
-     * The blueprint constructor (0x0076DAE0) writes the same lanes by name and
-     * agrees: `Cloak` (blueprint +0x16) lands at +0x28, `SpoofRadius.max`
-     * (+0x34) at +0x26, `RadarStealth` (+0x14) at +0x2A and `SonarStealth`
-     * (+0x15) at +0x2C. So does `ApplyReconCounters` (0x005CB460), which
-     * suppresses LOS from +0x28, radar from +0x2A and sonar from +0x2C.
+     * The blueprint constructor writes the same lanes by name and agrees:
+     * `Cloak` (blueprint +0x16) lands at +0x28, `SpoofRadius.max` (+0x34) at
+     * +0x26, `RadarStealth` (+0x14) at +0x2A and `SonarStealth` (+0x15) at
+     * +0x2C. So does `ApplyReconCounters`, which suppresses LOS from +0x28,
+     * radar from +0x2A and sonar from +0x2C.
      */
     union
     {
@@ -190,9 +151,9 @@ namespace moho
     };
 
 #if SCFA_ARCH_64BIT
-    /// Engine addition (sim_IntelSettledSkip): what the last ForceUpdate left. While the position stays bit-equal and
-    /// the tick is before `mSettledDue` (the first tick an enabled handle's periodic refresh comes due), ForceUpdate
-    /// would change nothing. Valid only while nothing else touched a handle.
+    /// Added in our engine implementation (sim_IntelSettledSkip): what the last ForceUpdate left. While the position
+    /// stays bit-equal and the tick is before `mSettledDue` (the first tick an enabled handle's periodic refresh
+    /// comes due), ForceUpdate would change nothing. Valid only while nothing else touched a handle.
     moho::math::Vector3f mSettledPos{};
     std::int32_t mSettledDue = 0;
     std::uint8_t mSettledValid = 0u;

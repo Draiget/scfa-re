@@ -17,9 +17,6 @@ namespace
 {
   using TypeInfo = moho::CUnitMobileBuildTaskTypeInfo;
 
-  /**
-   * Address: 0x00BF92D0 (FUN_00BF92D0, atexit destructor of the CUnitMobileBuildTaskTypeInfo object)
-   */
   [[nodiscard]] TypeInfo& AcquireTypeInfo()
   {
     static TypeInfo sInstance;
@@ -31,9 +28,6 @@ namespace
 namespace moho
 {
   /**
-   * Address: 0x005F68A0 (FUN_005F68A0, ??0CUnitMobileBuildTaskTypeInfo@Moho@@QAE@@Z)
-   *
-   * What it does:
    * Preregisters `CUnitMobileBuildTask` RTTI into the reflection lookup table.
    */
   CUnitMobileBuildTaskTypeInfo::CUnitMobileBuildTaskTypeInfo()
@@ -42,23 +36,14 @@ namespace moho
     gpg::PreRegisterRType(typeid(CUnitMobileBuildTask), this);
   }
 
-  /**
-   * Address: 0x005F6960 (FUN_005F6960, scalar deleting thunk)
-   */
   CUnitMobileBuildTaskTypeInfo::~CUnitMobileBuildTaskTypeInfo() = default;
 
-  /**
-   * Address: 0x005F6950 (FUN_005F6950)
-   */
   const char* CUnitMobileBuildTaskTypeInfo::GetName() const
   {
     return "CUnitMobileBuildTask";
   }
 
   /**
-   * Address: 0x005F6900 (FUN_005F6900)
-   *
-   * What it does:
    * Sets the reflected size (0xE8) and wires base/allocator callbacks.
    */
   void CUnitMobileBuildTaskTypeInfo::Init()
@@ -79,9 +64,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x005FCF00 (FUN_005FCF00, Moho::CUnitMobileBuildTaskTypeInfo::AddBase_CCommandTask)
-   *
-   * What it does:
    * Registers `CCommandTask` as the primary reflection base.
    */
   void __stdcall CUnitMobileBuildTaskTypeInfo::AddBase_CCommandTask(
@@ -92,9 +74,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x005FCF60 (FUN_005FCF60, Moho::CUnitMobileBuildTaskTypeInfo::AddBase_Listener_ECommandEvent)
-   *
-   * What it does:
    * Registers `Listener<ECommandEvent>` as the secondary reflection base at
    * offset `0x34`.
    */
@@ -108,9 +87,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x005FC120 (FUN_005FC120, Moho::CUnitMobileBuildTaskTypeInfo::NewRef)
-   *
-   * What it does:
    * Allocates one `CUnitMobileBuildTask` and returns its typed reflection
    * reference.
    */
@@ -123,9 +99,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x005FC1C0 (FUN_005FC1C0, Moho::CUnitMobileBuildTaskTypeInfo::CtrRef)
-   *
-   * What it does:
    * Constructs one `CUnitMobileBuildTask` in caller-provided storage and
    * returns its typed reflection reference.
    */
@@ -140,9 +113,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x005FC1A0 (FUN_005FC1A0, Moho::CUnitMobileBuildTaskTypeInfo::Delete)
-   *
-   * What it does:
    * Deletes one heap-owned `CUnitMobileBuildTask`.
    */
   void CUnitMobileBuildTaskTypeInfo::Delete(
@@ -153,9 +123,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x005FC230 (FUN_005FC230, Moho::CUnitMobileBuildTaskTypeInfo::Destruct)
-   *
-   * What it does:
    * Runs the non-deleting `CUnitMobileBuildTask` destructor body on placement
    * storage.
    */
@@ -166,9 +133,6 @@ namespace moho
     static_cast<CUnitMobileBuildTask*>(objectStorage)->~CUnitMobileBuildTask();
   }
 
-  /**
-   * Address: 0x00BCF870 (FUN_00BCF870, register_CUnitMobileBuildTaskTypeInfo)
-   */
   void register_CUnitMobileBuildTaskTypeInfo()
   {
     (void)AcquireTypeInfo();

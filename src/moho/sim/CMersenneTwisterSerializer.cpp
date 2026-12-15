@@ -16,9 +16,6 @@ namespace
   moho::CMersenneTwisterTypeInfo gCMersenneTwisterTypeInfo;
 
   /**
-   * Address: 0x00BC3300 (FUN_00BC3300, register_CMersenneTwisterTypeInfo)
-   *
-   * What it does:
    * Materializes the global reflection descriptor for `CMersenneTwister`.
    */
   struct CMersenneTwisterTypeInfoRegistration

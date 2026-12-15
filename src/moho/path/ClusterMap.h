@@ -6,7 +6,7 @@
 
 namespace moho
 {
-  // Compatibility shim: path-layer names map directly to recovered HaStar types.
+  // Compatibility shim: path-layer names map directly to HaStar types.
   using Cluster = gpg::HaStar::Cluster;
   using SubCluster = gpg::HaStar::Subcluster;
   using ClusterMap = gpg::HaStar::ClusterMap;

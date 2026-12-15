@@ -2,11 +2,12 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// Engine addition (in-game launcher plan, .plans/ingame-launcher, WP4-WP5): the in-game launcher's online service in
-// the game client. FAF's sign-in and lobby (scfa_online) and a match the launcher starts inside the running game: its
-// switches as runtime launch values (CFG_SetLaunchArgs), the launcher link side (GameLink), the replay relay, and the
-// way back to the launcher when the match ends. Nothing here runs, and nothing goes to the network, until the
-// launcher's Lua calls one of its functions (FafOnline_*), so a game another launcher started behaves as it always did.
+// Added in our engine implementation (in-game launcher plan, .plans/ingame-launcher, WP4-WP5): the in-game launcher's
+// online service in the game client. FAF's sign-in and lobby (scfa_online) and a match the launcher starts inside the
+// running game: its switches as runtime launch values (CFG_SetLaunchArgs), the launcher link side (GameLink), the
+// replay relay, and the way back to the launcher when the match ends. Nothing here runs, and nothing goes to the
+// network, until the launcher's Lua calls one of its functions (FafOnline_*), so a game another launcher started
+// behaves as it always did.
 
 #include <cstdint>
 #include <expected>
@@ -27,8 +28,7 @@ namespace moho
 
   /**
    * For ExitApplication. While a match the in-game launcher started runs, quitting ends that match and brings the
-   * player back to the launcher instead: in launcher mode a finished game never quits. True when it did, and the
-   * caller doesn't quit.
+   * player back to the launcher instead: in launcher mode a finished game never quits.
    */
   [[nodiscard]] bool ONLINE_ReturnToLauncherInsteadOfQuitting();
 
@@ -73,8 +73,7 @@ namespace moho
   [[nodiscard]] bool LIBRARY_HasMap(const std::string& folder);
   /**
    * Starts getting the map `folder` as FAF's client does before a game: a generated map (neroxis_map_generator_...) is
-   * made by FAF's map generator, any other downloads from FAF's content server (<content>/maps/<folder>.zip) into the
-   * vault's maps folder. The job's id for LIBRARY_PollJob, or why it can't start.
+   * made by FAF's map generator.
    */
   [[nodiscard]] std::expected<int, std::string> LIBRARY_FetchMap(const std::string& folder);
   /**

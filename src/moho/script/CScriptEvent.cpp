@@ -54,10 +54,6 @@ namespace
 {
 
   /**
-   * Address: 0x004CA110 (FUN_004CA110, CScriptEvent startup type-info pre-registration)
-   * Address: 0x00BF0B20 (FUN_00BF0B20, atexit destructor of the CScriptEventTypeInfo object)
-   *
-   * What it does:
    * Materializes the startup `CScriptEventTypeInfo` object and pre-registers
    * reflected metadata for `typeid(CScriptEvent)`.
    */
@@ -378,23 +374,16 @@ namespace
   constexpr const char* kIncorrectGameObjectTypeError =
     "Incorrect type of game object.  (Did you call with '.' instead of ':'?)";
 
-  /**
-   * Address: 0x004CB570 (FUN_004CB570, CScriptEventTypeInfo::newRefFunc_)
-   */
   [[nodiscard]]
   gpg::RRef CreateScriptEventRefOwned()
   {
     gpg::RRef out{};
-    // Binary: `operator new(0x44)`, which is sizeof(CScriptEvent) on x86.
     auto* const event = static_cast<CScriptEvent*>(::operator new(sizeof(CScriptEvent)));
     new (event) CScriptEvent();
     out = gpg::MakeRRef<moho::CScriptEvent>(event);
     return out;
   }
 
-  /**
-   * Address: 0x004CB5E0 (FUN_004CB5E0, CScriptEventTypeInfo::deleteFunc_)
-   */
   void DeleteScriptEventOwned(
     void* object
   )
@@ -402,9 +391,6 @@ namespace
     delete static_cast<CScriptEvent*>(object);
   }
 
-  /**
-   * Address: 0x004CB600 (FUN_004CB600, CScriptEventTypeInfo::ctorRefFunc_)
-   */
   [[nodiscard]]
   gpg::RRef ConstructScriptEventRefInPlace(
     void* objectStorage
@@ -419,9 +405,6 @@ namespace
     return out;
   }
 
-  /**
-   * Address: 0x004CB670 (FUN_004CB670, CScriptEventTypeInfo::dtrFunc_)
-   */
   void DestroyScriptEventInPlace(
     void* object
   )
@@ -433,9 +416,6 @@ namespace
   }
 
   /**
-   * Address: 0x004CB440 (FUN_004CB440, CScriptEventTypeInfo callback assignment A)
-   *
-   * What it does:
    * Assigns `newRefFunc_` and `ctorRefFunc_` callback lanes on one RType.
    */
   gpg::RType* ConfigureScriptEventRefCreateCallbacks(
@@ -448,9 +428,6 @@ namespace
   }
 
   /**
-   * Address: 0x004CB450 (FUN_004CB450, CScriptEventTypeInfo callback assignment B)
-   *
-   * What it does:
    * Assigns `deleteFunc_` and `dtrFunc_` callback lanes on one RType.
    */
   gpg::RType* ConfigureScriptEventRefDestroyCallbacks(
@@ -463,9 +440,6 @@ namespace
   }
 
   /**
-   * Address: 0x004CB050 (FUN_004CB050, CScriptEventTypeInfo callback assignment aggregate)
-   *
-   * What it does:
    * Assigns all reflection object-lifecycle callback lanes on one RType.
    */
   gpg::RType* ConfigureScriptEventRefCallbacks(
@@ -484,14 +458,8 @@ namespace moho
   gpg::RType* CScriptEvent::sType = nullptr;
 }
 
-/**
- * Address: 0x004C9420 (FUN_004C9420, ??0CScriptEvent@Moho@@QAE@@Z)
- */
 CScriptEvent::CScriptEvent() {}
 
-/**
- * Address: 0x006D30F0 (FUN_006D30F0, ??0CScriptEvent@Moho@@QAE@@Z_0)
- */
 CScriptEvent::CScriptEvent(
   const LuaPlus::LuaObject& scriptFactory
 )
@@ -499,23 +467,14 @@ CScriptEvent::CScriptEvent(
   , CScriptObject(scriptFactory, LuaPlus::LuaObject{}, LuaPlus::LuaObject{}, LuaPlus::LuaObject{})
 {}
 
-/**
- * Address: 0x004C94C0 (FUN_004C94C0, ??1CScriptEvent@Moho@@UAE@XZ)
- */
 CScriptEvent::~CScriptEvent() {}
 
-/**
- * Address: 0x004C93E0 (FUN_004C93E0, ?GetClass@CScriptEvent@Moho@@UBEPAVRType@gpg@@XZ)
- */
 gpg::RType* CScriptEvent::GetClass() const
 {
   return gpg::RTypeOf<CScriptEvent>();
 }
 
 /**
- * Address: 0x004C93C0 (FUN_004C93C0, Moho::CScriptEvent::StaticGetClass)
- *
- * What it does:
  * Lazily resolves the distinct event descriptor rather than its script-object base.
  */
 gpg::RType* CScriptEvent::StaticGetClass()
@@ -523,9 +482,6 @@ gpg::RType* CScriptEvent::StaticGetClass()
   return gpg::RTypeOf<CScriptEvent>();
 }
 
-/**
- * Address: 0x004C9400 (FUN_004C9400, ?GetDerivedObjectRef@CScriptEvent@Moho@@UAE?AVRRef@gpg@@XZ)
- */
 gpg::RRef CScriptEvent::GetDerivedObjectRef()
 {
   gpg::RRef out{};
@@ -533,9 +489,6 @@ gpg::RRef CScriptEvent::GetDerivedObjectRef()
   return out;
 }
 
-/**
- * Address: 0x004CB820 (FUN_004CB820, Moho::CScriptEvent::MemberDeserialize)
- */
 void CScriptEvent::MemberDeserialize(
   gpg::ReadArchive* const archive
 )
@@ -553,9 +506,6 @@ void CScriptEvent::MemberDeserialize(
   archive->Read(scriptObjectType, static_cast<CScriptObject*>(this), ownerRef);
 }
 
-/**
- * Address: 0x004CB8A0 (FUN_004CB8A0, Moho::CScriptEvent::MemberSerialize)
- */
 void CScriptEvent::MemberSerialize(
   gpg::WriteArchive* const archive
 ) const
@@ -573,9 +523,6 @@ void CScriptEvent::MemberSerialize(
   archive->Write(scriptObjectType, static_cast<const CScriptObject*>(this), ownerRef);
 }
 
-/**
- * Address: 0x004C8270 (FUN_004C8270, func_GetCObj_CScriptObject)
- */
 CScriptObject* moho::SCR_GetScriptObjectFromLuaObject(
   const LuaPlus::LuaObject& object
 )
@@ -596,9 +543,6 @@ CScriptObject** moho::SCR_FromLua_CScriptObject(
 }
 
 /**
- * Address: 0x004CBA60 (FUN_004CBA60, Moho::SCR_FromLua_CScriptEvent)
- *
- * What it does:
  * Converts one Lua `_c_object` payload to `CScriptEvent*` and raises Lua
  * errors for missing, destroyed, or type-mismatched game objects.
  */
@@ -629,9 +573,6 @@ CScriptEvent* moho::SCR_FromLua_CScriptEvent(
   return static_cast<CScriptEvent*>(upcast.mObj);
 }
 
-/**
- * Address: 0x005936C0 (FUN_005936C0, Moho::SCR_FromLua_Unit)
- */
 Unit* moho::SCR_FromLua_Unit(
   const LuaPlus::LuaObject& object
 )
@@ -660,9 +601,6 @@ Unit* moho::SCR_FromLua_Unit(
 }
 
 /**
- * Address: 0x00623FF0 (FUN_00623FF0, Moho::SCR_FromLua_CUnitScriptTask)
- *
- * What it does:
  * Converts one Lua `_c_object` payload to `CUnitScriptTask*` and raises Lua
  * errors for missing, destroyed, or type-mismatched game objects.
  */
@@ -694,9 +632,6 @@ CUnitScriptTask* moho::SCR_FromLua_CUnitScriptTask(
 }
 
 /**
- * Address: 0x00633220 (FUN_00633220, Moho::SCR_FromLua_UnitWeapon)
- *
- * What it does:
  * Converts one Lua `_c_object` payload to `UnitWeapon*` and raises Lua errors
  * for missing, destroyed, or type-mismatched game objects.
  */
@@ -726,7 +661,8 @@ UnitWeapon* moho::SCR_FromLua_UnitWeapon(
 
   {
 #if SCFA_ARCH_64BIT
-    // Engine addition (sim_PoseSleep): a script call on a weapon may change what its aim manipulator does.
+    // Added in our engine implementation (sim_PoseSleep): a script call on a weapon may change what its
+    // aim manipulator does.
     if (auto* const weapon = static_cast<UnitWeapon*>(upcast.mObj); weapon != nullptr && weapon->mUnit != nullptr) {
       POSE_WakeActor(weapon->mUnit->AniActor);
     }
@@ -736,12 +672,8 @@ UnitWeapon* moho::SCR_FromLua_UnitWeapon(
 }
 
 /**
- * Address: 0x006DD930 (FUN_006DD930, func_GetUnitWeaponOpt)
- *
- * What it does:
- * Converts one Lua `_c_object` payload to `UnitWeapon*`; raises Lua errors
- * for missing payload or wrong runtime type, and returns nullptr for
- * destroyed game objects.
+ * Converts one Lua `_c_object` payload to `UnitWeapon*`; raises Lua errors for missing payload or wrong runtime type,
+ * and returns nullptr for destroyed game objects.
  */
 UnitWeapon* moho::SCR_FromLua_UnitWeaponOpt(
   const LuaPlus::LuaObject& object,
@@ -770,9 +702,6 @@ UnitWeapon* moho::SCR_FromLua_UnitWeaponOpt(
 }
 
 /**
- * Address: 0x006332F0 (FUN_006332F0, Moho::SCR_FromLua_CAimManipulator)
- *
- * What it does:
  * Converts one Lua `_c_object` payload to `CAimManipulator*` and raises Lua
  * errors for missing, destroyed, or type-mismatched game objects.
  */
@@ -802,7 +731,8 @@ CAimManipulator* moho::SCR_FromLua_CAimManipulator(
 
   {
 #if SCFA_ARCH_64BIT
-    // Engine addition (sim_PoseSleep): a script call on a manipulator may change what its pose step does.
+    // Added in our engine implementation (sim_PoseSleep): a script call on a manipulator may change what
+    // its pose step does.
     if (auto* const manipulator = static_cast<CAimManipulator*>(upcast.mObj); manipulator != nullptr) {
       POSE_WakeActor(static_cast<IAniManipulator*>(manipulator)->mOwnerActor);
     }
@@ -812,9 +742,6 @@ CAimManipulator* moho::SCR_FromLua_CAimManipulator(
 }
 
 /**
- * Address: 0x00635390 (FUN_00635390, Moho::SCR_FromLua_CBoneEntityManipulator)
- *
- * What it does:
  * Converts one Lua `_c_object` payload to `CBoneEntityManipulator*` and raises
  * Lua errors for missing, destroyed, or type-mismatched game objects.
  */
@@ -845,7 +772,8 @@ CBoneEntityManipulator* moho::SCR_FromLua_CBoneEntityManipulator(
 
   {
 #if SCFA_ARCH_64BIT
-    // Engine addition (sim_PoseSleep): a script call on a manipulator may change what its pose step does.
+    // Added in our engine implementation (sim_PoseSleep): a script call on a manipulator may change what
+    // its pose step does.
     if (auto* const manipulator = static_cast<CBoneEntityManipulator*>(upcast.mObj); manipulator != nullptr) {
       POSE_WakeActor(static_cast<IAniManipulator*>(manipulator)->mOwnerActor);
     }
@@ -855,9 +783,6 @@ CBoneEntityManipulator* moho::SCR_FromLua_CBoneEntityManipulator(
 }
 
 /**
- * Address: 0x006371D0 (FUN_006371D0, Moho::SCR_FromLua_CBuilderArmManipulator)
- *
- * What it does:
  * Converts one Lua `_c_object` payload to `CBuilderArmManipulator*` and
  * raises Lua errors for missing, destroyed, or type-mismatched game objects.
  */
@@ -888,7 +813,8 @@ CBuilderArmManipulator* moho::SCR_FromLua_CBuilderArmManipulator(
 
   {
 #if SCFA_ARCH_64BIT
-    // Engine addition (sim_PoseSleep): a script call on a manipulator may change what its pose step does.
+    // Added in our engine implementation (sim_PoseSleep): a script call on a manipulator may change what
+    // its pose step does.
     if (auto* const manipulator = static_cast<CBuilderArmManipulator*>(upcast.mObj); manipulator != nullptr) {
       POSE_WakeActor(static_cast<IAniManipulator*>(manipulator)->mOwnerActor);
     }
@@ -898,9 +824,6 @@ CBuilderArmManipulator* moho::SCR_FromLua_CBuilderArmManipulator(
 }
 
 /**
- * Address: 0x00638AF0 (FUN_00638AF0, Moho::SCR_FromLua_CCollisionManipulator)
- *
- * What it does:
  * Converts one Lua `_c_object` payload to `CCollisionManipulator*` and raises
  * Lua errors for missing, destroyed, or type-mismatched game objects.
  */
@@ -930,7 +853,8 @@ CCollisionManipulator* moho::SCR_FromLua_CCollisionManipulator(
 
   {
 #if SCFA_ARCH_64BIT
-    // Engine addition (sim_PoseSleep): a script call on a manipulator may change what its pose step does.
+    // Added in our engine implementation (sim_PoseSleep): a script call on a manipulator may change what
+    // its pose step does.
     if (auto* const manipulator = static_cast<CCollisionManipulator*>(upcast.mObj); manipulator != nullptr) {
       POSE_WakeActor(static_cast<IAniManipulator*>(manipulator)->mOwnerActor);
     }
@@ -940,9 +864,6 @@ CCollisionManipulator* moho::SCR_FromLua_CCollisionManipulator(
 }
 
 /**
- * Address: 0x0063CDE0 (FUN_0063CDE0, Moho::SCR_FromLua_IAniManipulator)
- *
- * What it does:
  * Converts one Lua `_c_object` payload to `IAniManipulator*` and raises Lua
  * errors for missing, destroyed, or type-mismatched game objects.
  */
@@ -972,7 +893,8 @@ IAniManipulator* moho::SCR_FromLua_IAniManipulator(
 
   {
 #if SCFA_ARCH_64BIT
-    // Engine addition (sim_PoseSleep): a script call on a manipulator may change what its pose step does.
+    // Added in our engine implementation (sim_PoseSleep): a script call on a manipulator may change what
+    // its pose step does.
     if (auto* const manipulator = static_cast<IAniManipulator*>(upcast.mObj); manipulator != nullptr) {
       POSE_WakeActor(static_cast<IAniManipulator*>(manipulator)->mOwnerActor);
     }
@@ -982,12 +904,8 @@ IAniManipulator* moho::SCR_FromLua_IAniManipulator(
 }
 
 /**
- * Address: 0x0063CEB0 (FUN_0063CEB0, func_GetIAniManipulatorOpt)
- *
- * What it does:
- * Converts one Lua `_c_object` payload to `IAniManipulator*`; raises Lua
- * errors for missing payload or wrong runtime type, and returns nullptr for
- * destroyed game objects.
+ * Converts one Lua `_c_object` payload to `IAniManipulator*`; raises Lua errors for missing payload or wrong runtime
+ * type, and returns nullptr for destroyed game objects.
  */
 IAniManipulator* moho::SCR_FromLua_IAniManipulatorOpt(
   const LuaPlus::LuaObject& object,
@@ -1014,7 +932,8 @@ IAniManipulator* moho::SCR_FromLua_IAniManipulatorOpt(
 
   {
 #if SCFA_ARCH_64BIT
-    // Engine addition (sim_PoseSleep): a script call on a manipulator may change what its pose step does.
+    // Added in our engine implementation (sim_PoseSleep): a script call on a manipulator may change what
+    // its pose step does.
     if (auto* const manipulator = static_cast<IAniManipulator*>(upcast.mObj); manipulator != nullptr) {
       POSE_WakeActor(static_cast<IAniManipulator*>(manipulator)->mOwnerActor);
     }
@@ -1024,9 +943,6 @@ IAniManipulator* moho::SCR_FromLua_IAniManipulatorOpt(
 }
 
 /**
- * Address: 0x006585F0 (FUN_006585F0, Moho::SCR_FromLua_IEffect)
- *
- * What it does:
  * Converts one Lua `_c_object` payload to `IEffect*` and raises Lua errors
  * for missing, destroyed, or type-mismatched game objects.
  */
@@ -1058,12 +974,8 @@ IEffect* moho::SCR_FromLua_IEffect(
 }
 
 /**
- * Address: 0x00670F90 (FUN_00670F90, func_GetIEffectOpt)
- *
- * What it does:
- * Converts one Lua `_c_object` payload to `IEffect*`; raises Lua errors for
- * missing payload or wrong runtime type, and returns nullptr for destroyed
- * game objects.
+ * Converts one Lua `_c_object` payload to `IEffect*`; raises Lua errors for missing payload or wrong runtime type, and
+ * returns nullptr for destroyed game objects.
  */
 IEffect* moho::SCR_FromLua_IEffectOpt(
   const LuaPlus::LuaObject& object,
@@ -1092,12 +1004,8 @@ IEffect* moho::SCR_FromLua_IEffectOpt(
 }
 
 /**
- * Address: 0x00671050 (FUN_00671050, func_GetCDecalHandleOpt)
- *
- * What it does:
- * Converts one Lua `_c_object` payload to `CDecalHandle*`; raises Lua errors
- * for missing payload or wrong runtime type, and returns nullptr for
- * destroyed game objects.
+ * Converts one Lua `_c_object` payload to `CDecalHandle*`; raises Lua errors for missing payload or wrong runtime type,
+ * and returns nullptr for destroyed game objects.
  */
 CDecalHandle* moho::SCR_FromLua_CDecalHandleOpt(
   const LuaPlus::LuaObject& object,
@@ -1126,9 +1034,6 @@ CDecalHandle* moho::SCR_FromLua_CDecalHandleOpt(
 }
 
 /**
- * Address: 0x006423E0 (FUN_006423E0, Moho::SCR_FromLua_CAnimationManipulator)
- *
- * What it does:
  * Converts one Lua `_c_object` payload to `CAnimationManipulator*` and raises
  * Lua errors for missing, destroyed, or type-mismatched game objects.
  */
@@ -1159,7 +1064,8 @@ CAnimationManipulator* moho::SCR_FromLua_CAnimationManipulator(
 
   {
 #if SCFA_ARCH_64BIT
-    // Engine addition (sim_PoseSleep): a script call on a manipulator may change what its pose step does.
+    // Added in our engine implementation (sim_PoseSleep): a script call on a manipulator may change what
+    // its pose step does.
     if (auto* const manipulator = static_cast<CAnimationManipulator*>(upcast.mObj); manipulator != nullptr) {
       POSE_WakeActor(static_cast<IAniManipulator*>(manipulator)->mOwnerActor);
     }
@@ -1169,9 +1075,6 @@ CAnimationManipulator* moho::SCR_FromLua_CAnimationManipulator(
 }
 
 /**
- * Address: 0x00646900 (FUN_00646900, Moho::SCR_FromLua_CSlaveManipulator)
- *
- * What it does:
  * Converts one Lua `_c_object` payload to `CSlaveManipulator*` and raises Lua
  * errors for missing, destroyed, or type-mismatched game objects.
  */
@@ -1202,7 +1105,8 @@ CSlaveManipulator* moho::SCR_FromLua_CSlaveManipulator(
 
   {
 #if SCFA_ARCH_64BIT
-    // Engine addition (sim_PoseSleep): a script call on a manipulator may change what its pose step does.
+    // Added in our engine implementation (sim_PoseSleep): a script call on a manipulator may change what
+    // its pose step does.
     if (auto* const manipulator = static_cast<CSlaveManipulator*>(upcast.mObj); manipulator != nullptr) {
       POSE_WakeActor(static_cast<IAniManipulator*>(manipulator)->mOwnerActor);
     }
@@ -1212,9 +1116,6 @@ CSlaveManipulator* moho::SCR_FromLua_CSlaveManipulator(
 }
 
 /**
- * Address: 0x0064B3A0 (FUN_0064B3A0, Moho::SCR_FromLua_CThrustManipulator)
- *
- * What it does:
  * Converts one Lua `_c_object` payload to `CThrustManipulator*` and raises
  * Lua errors for missing, destroyed, or type-mismatched game objects.
  */
@@ -1245,7 +1146,8 @@ CThrustManipulator* moho::SCR_FromLua_CThrustManipulator(
 
   {
 #if SCFA_ARCH_64BIT
-    // Engine addition (sim_PoseSleep): a script call on a manipulator may change what its pose step does.
+    // Added in our engine implementation (sim_PoseSleep): a script call on a manipulator may change what
+    // its pose step does.
     if (auto* const manipulator = static_cast<CThrustManipulator*>(upcast.mObj); manipulator != nullptr) {
       POSE_WakeActor(static_cast<IAniManipulator*>(manipulator)->mOwnerActor);
     }
@@ -1255,9 +1157,6 @@ CThrustManipulator* moho::SCR_FromLua_CThrustManipulator(
 }
 
 /**
- * Address: 0x00648710 (FUN_00648710, Moho::SCR_FromLua_CSlideManipulator)
- *
- * What it does:
  * Converts one Lua `_c_object` payload to `CSlideManipulator*` and raises Lua
  * errors for missing, destroyed, or type-mismatched game objects.
  */
@@ -1288,7 +1187,8 @@ CSlideManipulator* moho::SCR_FromLua_CSlideManipulator(
 
   {
 #if SCFA_ARCH_64BIT
-    // Engine addition (sim_PoseSleep): a script call on a manipulator may change what its pose step does.
+    // Added in our engine implementation (sim_PoseSleep): a script call on a manipulator may change what
+    // its pose step does.
     if (auto* const manipulator = static_cast<CSlideManipulator*>(upcast.mObj); manipulator != nullptr) {
       POSE_WakeActor(static_cast<IAniManipulator*>(manipulator)->mOwnerActor);
     }
@@ -1298,9 +1198,6 @@ CSlideManipulator* moho::SCR_FromLua_CSlideManipulator(
 }
 
 /**
- * Address: 0x006755F0 (FUN_006755F0, Moho::SCR_FromLua_CollisionBeamEntity)
- *
- * What it does:
  * Converts one Lua `_c_object` payload to `CollisionBeamEntity*` and raises
  * Lua errors for missing, destroyed, or type-mismatched game objects.
  */
@@ -1333,9 +1230,6 @@ CollisionBeamEntity* moho::SCR_FromLua_CollisionBeamEntity(
 }
 
 /**
- * Address: 0x00695E00 (FUN_00695E00, Moho::SCR_FromLua_MotorFallDown)
- *
- * What it does:
  * Converts one Lua `_c_object` payload to `MotorFallDown*` and raises Lua
  * errors for missing, destroyed, or type-mismatched game objects.
  */
@@ -1367,9 +1261,6 @@ MotorFallDown* moho::SCR_FromLua_MotorFallDown(
 }
 
 /**
- * Address: 0x006F8E40 (FUN_006F8E40, Moho::SCR_FromLua_CUnitCommand)
- *
- * What it does:
  * Converts one Lua `_c_object` payload to `CUnitCommand*` and raises Lua
  * errors for missing, destroyed, or type-mismatched game objects.
  */
@@ -1401,12 +1292,8 @@ CUnitCommand* moho::SCR_FromLua_CUnitCommand(
 }
 
 /**
- * Address: 0x008AFCE0 (FUN_008AFCE0, func_GetHSoundOpt)
- *
- * What it does:
- * Converts one Lua `_c_object` payload to `HSound*`; raises Lua errors for
- * missing payload or wrong runtime type, and returns nullptr for destroyed
- * game objects.
+ * Converts one Lua `_c_object` payload to `HSound*`; raises Lua errors for missing payload or wrong runtime type, and
+ * returns nullptr for destroyed game objects.
  */
 HSound* moho::SCR_FromLua_HSoundOpt(
   const LuaPlus::LuaObject& object,
@@ -1435,9 +1322,6 @@ HSound* moho::SCR_FromLua_HSoundOpt(
 }
 
 /**
- * Address: 0x00762460 (FUN_00762460, Moho::SCR_FromLua_HSound)
- *
- * What it does:
  * Converts one Lua `_c_object` payload to `HSound*` and raises Lua errors for
  * missing, destroyed, or type-mismatched game objects.
  */
@@ -1469,9 +1353,6 @@ HSound* moho::SCR_FromLua_HSound(
 }
 
 /**
- * Address: 0x0073A830 (FUN_0073A830, Moho::SCR_FromLua_CDamage)
- *
- * What it does:
  * Converts one Lua `_c_object` payload to `CDamage*` and raises Lua errors
  * for missing, destroyed, or type-mismatched game objects.
  */
@@ -1504,9 +1385,6 @@ CDamage* moho::SCR_FromLua_CDamage(
 }
 
 /**
- * Address: 0x007B62C0 (FUN_007B62C0, Moho::SCR_FromLua_CPathDebugger)
- *
- * What it does:
  * Converts one Lua `_c_object` payload to `CPathDebugger*` and raises Lua
  * errors for missing, destroyed, or type-mismatched game objects.
  */
@@ -1538,9 +1416,6 @@ CPathDebugger* moho::SCR_FromLua_CPathDebugger(
 }
 
 /**
- * Address: 0x008C6220 (FUN_008C6220, Moho::SCR_FromLua_UserEntity)
- *
- * What it does:
  * Converts one Lua `_c_object` payload to `UserEntity*` and raises Lua errors
  * for missing, destroyed, or type-mismatched game objects.
  */
@@ -1572,9 +1447,6 @@ UserEntity* moho::SCR_FromLua_UserEntity(
 }
 
 /**
- * Address: 0x00822B80 (FUN_00822B80, Moho::SCR_FromLua_UserUnit)
- *
- * What it does:
  * Converts one Lua `_c_object` payload to `UserUnit*` and raises Lua errors
  * for missing, destroyed, or type-mismatched game objects.
  */
@@ -1606,9 +1478,6 @@ UserUnit* moho::SCR_FromLua_UserUnit(
 }
 
 /**
- * Address: 0x005930D0 (FUN_005930D0, Moho::SCR_FromLua_CAiBrain)
- *
- * What it does:
  * Converts one Lua `_c_object` payload to `CAiBrain*` and raises Lua errors
  * for missing, destroyed, or type-mismatched game objects.
  */
@@ -1640,9 +1509,6 @@ CAiBrain* moho::SCR_FromLua_CAiBrain(
 }
 
 /**
- * Address: 0x005DEF90 (FUN_005DEF90, Moho::SCR_FromLua_CAiAttackerImpl)
- *
- * What it does:
  * Converts one Lua `_c_object` payload to `CAiAttackerImpl*` and raises Lua
  * errors for missing, destroyed, or type-mismatched game objects.
  */
@@ -1674,9 +1540,6 @@ CAiAttackerImpl* moho::SCR_FromLua_CAiAttackerImpl(
 }
 
 /**
- * Address: 0x005BD320 (FUN_005BD320, Moho::SCR_FromLua_CAiPersonality)
- *
- * What it does:
  * Converts one Lua `_c_object` payload to `CAiPersonality*` and raises Lua
  * errors for missing, destroyed, or type-mismatched game objects.
  */
@@ -1708,9 +1571,6 @@ CAiPersonality* moho::SCR_FromLua_CAiPersonality(
 }
 
 /**
- * Address: 0x005A7F50 (FUN_005A7F50, Moho::SCR_FromLua_CAiNavigatorImpl)
- *
- * What it does:
  * Converts one Lua `_c_object` payload to `CAiNavigatorImpl*` and raises Lua
  * errors for missing, destroyed, or type-mismatched game objects.
  */
@@ -1742,12 +1602,8 @@ CAiNavigatorImpl* moho::SCR_FromLua_CAiNavigatorImpl(
 }
 
 /**
- * Address: 0x00593A30 (FUN_00593A30, func_GetCPlatoonOpt)
- *
- * What it does:
- * Converts one Lua `_c_object` payload to `CPlatoon*`; raises Lua errors for
- * missing payload or wrong runtime type, and returns nullptr for destroyed
- * game objects.
+ * Converts one Lua `_c_object` payload to `CPlatoon*`; raises Lua errors for missing payload or wrong runtime type, and
+ * returns nullptr for destroyed game objects.
  */
 CPlatoon* moho::SCR_FromLua_CPlatoonOpt(
   const LuaPlus::LuaObject& object,
@@ -1776,9 +1632,6 @@ CPlatoon* moho::SCR_FromLua_CPlatoonOpt(
 }
 
 /**
- * Address: 0x00593AF0 (FUN_00593AF0, Moho::SCR_FromLua_CPlatoon)
- *
- * What it does:
  * Converts one Lua `_c_object` payload to `CPlatoon*` and raises Lua errors
  * for missing, destroyed, or type-mismatched game objects.
  */
@@ -1810,9 +1663,6 @@ CPlatoon* moho::SCR_FromLua_CPlatoon(
 }
 
 /**
- * Address: 0x00786210 (FUN_00786210, Moho::SCR_FromLua_CMauiBorder)
- *
- * What it does:
  * Converts one Lua `_c_object` payload to `CMauiBorder*` and raises Lua
  * errors for missing, destroyed, or type-mismatched game objects.
  */
@@ -1845,9 +1695,6 @@ CMauiBorder* moho::SCR_FromLua_CMauiBorder(
 }
 
 /**
- * Address: 0x0079EB20 (FUN_0079EB20, Moho::SCR_FromLua_CMauiMesh)
- *
- * What it does:
  * Converts one Lua `_c_object` payload to `CMauiMesh*` and raises Lua errors
  * for missing, destroyed, or type-mismatched game objects.
  */
@@ -1880,9 +1727,6 @@ CMauiMesh* moho::SCR_FromLua_CMauiMesh(
 }
 
 /**
- * Address: 0x007CB4A0 (FUN_007CB4A0, Moho::SCR_FromLua_CDiscoveryService)
- *
- * What it does:
  * Converts one Lua `_c_object` payload to `CDiscoveryService*` and raises Lua
  * errors for missing, destroyed, or type-mismatched game objects.
  */
@@ -1915,12 +1759,8 @@ CDiscoveryService* moho::SCR_FromLua_CDiscoveryService(
 }
 
 /**
- * Address: 0x007CB570 (FUN_007CB570, func_GetCDiscoveryServiceOpt)
- *
- * What it does:
- * Converts one Lua `_c_object` payload to `CDiscoveryService*`; raises Lua
- * errors for missing payload or wrong runtime type, and returns nullptr for
- * destroyed game objects.
+ * Converts one Lua `_c_object` payload to `CDiscoveryService*`; raises Lua errors for missing payload or wrong runtime
+ * type, and returns nullptr for destroyed game objects.
  */
 CDiscoveryService* moho::SCR_FromLua_CDiscoveryServiceOpt(
   const LuaPlus::LuaObject& object,
@@ -1950,12 +1790,8 @@ CDiscoveryService* moho::SCR_FromLua_CDiscoveryServiceOpt(
 }
 
 /**
- * Address: 0x007CB720 (FUN_007CB720, func_GetCLobbyOpt)
- *
- * What it does:
- * Converts one Lua `_c_object` payload to `CMatchLobby*`; raises Lua errors for
- * missing payload or wrong runtime type, and returns nullptr for destroyed
- * game objects.
+ * Converts one Lua `_c_object` payload to `CMatchLobby*`; raises Lua errors for missing payload or wrong runtime type,
+ * and returns nullptr for destroyed game objects.
  */
 CMatchLobby* moho::SCR_FromLua_CMatchLobbyOpt(
   const LuaPlus::LuaObject& object,
@@ -1985,9 +1821,6 @@ CMatchLobby* moho::SCR_FromLua_CMatchLobbyOpt(
 }
 
 /**
- * Address: 0x007CB7E0 (FUN_007CB7E0, Moho::SCR_FromLua_CLobby)
- *
- * What it does:
  * Converts one Lua `_c_object` payload to `CMatchLobby*` and raises Lua errors
  * for missing, destroyed, or type-mismatched game objects.
  */
@@ -2020,9 +1853,6 @@ CMatchLobby* moho::SCR_FromLua_CMatchLobby(
 }
 
 /**
- * Address: 0x007B0E90 (FUN_007B0E90, Moho::SCR_FromLua_CameraImpl)
- *
- * What it does:
  * Converts one Lua `_c_object` payload to `CameraImpl*` and raises Lua errors
  * for missing, destroyed, or type-mismatched game objects.
  */
@@ -2054,9 +1884,6 @@ CameraImpl* moho::SCR_FromLua_CameraImpl(
 }
 
 /**
- * Address: 0x00873A70 (FUN_00873A70, Moho::SCR_FromLua_CUIWorldView)
- *
- * What it does:
  * Converts one Lua `_c_object` payload to `CUIWorldView*` and raises Lua
  * errors for missing, destroyed, or type-mismatched game objects.
  */
@@ -2094,9 +1921,6 @@ CUIWorldView* moho::SCR_FromLua_CUIWorldView(
 }
 
 /**
- * Address: 0x0086D900 (FUN_0086D900, Moho::SCR_FromLua_CUIWorldMesh)
- *
- * What it does:
  * Converts one Lua `_c_object` payload to `CUIWorldMesh*` and raises Lua
  * errors for missing, destroyed, or type-mismatched game objects.
  */
@@ -2129,9 +1953,6 @@ CUIWorldMesh* moho::SCR_FromLua_CUIWorldMesh(
 }
 
 /**
- * Address: 0x007989B0 (FUN_007989B0, Moho::SCR_FromLua_CMauiHistogram)
- *
- * What it does:
  * Converts one Lua `_c_object` payload to `CMauiHistogram*` and raises Lua
  * errors for missing, destroyed, or type-mismatched game objects.
  */
@@ -2164,9 +1985,6 @@ CMauiHistogram* moho::SCR_FromLua_CMauiHistogram(
 }
 
 /**
- * Address: 0x00851440 (FUN_00851440, Moho::SCR_FromLua_CUIMapPreview)
- *
- * What it does:
  * Converts one Lua `_c_object` payload to `CUIMapPreview*` and raises Lua
  * errors for missing, destroyed, or type-mismatched game objects.
  */
@@ -2199,9 +2017,6 @@ CUIMapPreview* moho::SCR_FromLua_CUIMapPreview(
 }
 
 /**
- * Address: 0x0078D9D0 (FUN_0078D9D0, Moho::SCR_FromLua_CMauiCursor)
- *
- * What it does:
  * Converts one Lua `_c_object` payload to `CMauiCursor*` and raises Lua
  * errors for missing, destroyed, or type-mismatched game objects.
  */
@@ -2234,9 +2049,6 @@ CMauiCursor* moho::SCR_FromLua_CMauiCursor(
 }
 
 /**
- * Address: 0x0079C9C0 (FUN_0079C9C0, Moho::SCR_FromLua_CMauiItemList)
- *
- * What it does:
  * Converts one Lua `_c_object` payload to `CMauiItemList*` and raises Lua
  * errors for missing, destroyed, or type-mismatched game objects.
  */
@@ -2268,9 +2080,6 @@ CMauiItemList* moho::SCR_FromLua_CMauiItemList(
 }
 
 /**
- * Address: 0x007A01A0 (FUN_007A01A0, Moho::SCR_FromLua_CMauiMovie)
- *
- * What it does:
  * Converts one Lua `_c_object` payload to `CMauiMovie*` and raises Lua
  * errors for missing, destroyed, or type-mismatched game objects.
  */
@@ -2303,9 +2112,6 @@ CMauiMovie* moho::SCR_FromLua_CMauiMovie(
 }
 
 /**
- * Address: 0x007A2760 (FUN_007A2760, Moho::SCR_FromLua_CMauiScrollbar)
- *
- * What it does:
  * Converts one Lua `_c_object` payload to `CMauiScrollbar*` and raises Lua
  * errors for missing, destroyed, or type-mismatched game objects.
  */
@@ -2338,9 +2144,6 @@ CMauiScrollbar* moho::SCR_FromLua_CMauiScrollbar(
 }
 
 /**
- * Address: 0x007A42E0 (FUN_007A42E0, Moho::SCR_FromLua_CMauiText)
- *
- * What it does:
  * Converts one Lua `_c_object` payload to `CMauiText*` and raises Lua
  * errors for missing, destroyed, or type-mismatched game objects.
  */
@@ -2373,9 +2176,6 @@ CMauiText* moho::SCR_FromLua_CMauiText(
 }
 
 /**
- * Address: 0x00783BA0 (FUN_00783BA0, Moho::SCR_FromLua_CMauiControl)
- *
- * What it does:
  * Converts one Lua `_c_object` payload to `CMauiControl*` and raises Lua
  * errors for missing, destroyed, or type-mismatched game objects.
  */
@@ -2408,9 +2208,6 @@ CMauiControl* moho::SCR_FromLua_CMauiControl(
 }
 
 /**
- * Address: 0x00795540 (FUN_00795540, Moho::SCR_FromLua_CMauiEdit)
- *
- * What it does:
  * Converts one Lua `_c_object` payload to `CMauiEdit*` and raises Lua
  * errors for missing, destroyed, or type-mismatched game objects.
  */
@@ -2443,9 +2240,6 @@ CMauiEdit* moho::SCR_FromLua_CMauiEdit(
 }
 
 /**
- * Address: 0x00783C70 (FUN_00783C70, Moho::SCR_FromLua_CMauiBitmap)
- *
- * What it does:
  * Converts one Lua `_c_object` payload to `CMauiBitmap*` and raises Lua
  * errors for missing, destroyed, or type-mismatched game objects.
  */
@@ -2478,9 +2272,6 @@ CMauiBitmap* moho::SCR_FromLua_CMauiBitmap(
 }
 
 /**
- * Address: 0x0078E7B0 (FUN_0078E7B0, Moho::SCR_FromLua_CMauiFrame)
- *
- * What it does:
  * Converts one Lua `_c_object` payload to `CMauiFrame*` and raises Lua
  * errors for missing, destroyed, or type-mismatched game objects.
  */
@@ -2513,9 +2304,6 @@ CMauiFrame* moho::SCR_FromLua_CMauiFrame(
 }
 
 /**
- * Address: 0x0078EA20 (FUN_0078EA20, Moho::SCR_FromLua_CMauiLuaDragger)
- *
- * What it does:
  * Converts one Lua `_c_object` payload to `CMauiLuaDragger*` and raises Lua
  * errors for missing, destroyed, or type-mismatched game objects.
  */
@@ -2547,9 +2335,6 @@ CMauiLuaDragger* moho::SCR_FromLua_CMauiLuaDragger(
   return static_cast<CMauiLuaDragger*>(upcast.mObj);
 }
 
-/**
- * Address: 0x005A8020 (FUN_005A8020, Moho::SCR_FromLua_Entity)
- */
 Entity* moho::SCR_FromLua_Entity(
   const LuaPlus::LuaObject& object,
   LuaPlus::LuaState* state
@@ -2583,12 +2368,8 @@ Entity* moho::SCR_FromLua_Entity(
 }
 
 /**
- * Address: 0x006208D0 (FUN_006208D0, func_GetEntityOpt)
- *
- * What it does:
- * Converts one Lua `_c_object` payload to `Entity*`; raises Lua errors for
- * missing payload or wrong runtime type, and returns nullptr for destroyed
- * game objects.
+ * Converts one Lua `_c_object` payload to `Entity*`; raises Lua errors for missing payload or wrong runtime type, and
+ * returns nullptr for destroyed game objects.
  */
 Entity* moho::SCR_FromLua_EntityOpt(
   const LuaPlus::LuaObject& object
@@ -2618,9 +2399,6 @@ Entity* moho::SCR_FromLua_EntityOpt(
 }
 
 /**
- * Address: 0x005C98E0 (FUN_005C98E0, Moho::SCR_FromLua_ReconBlip)
- *
- * What it does:
  * Converts one Lua `_c_object` payload to `ReconBlip*` and raises Lua
  * errors for missing, destroyed, or type-mismatched game objects.
  */
@@ -2652,9 +2430,6 @@ ReconBlip* moho::SCR_FromLua_ReconBlip(
 }
 
 /**
- * Address: 0x005E3800 (FUN_005E3800, Moho::SCR_FromLuaNoError_Entity)
- *
- * What it does:
  * Converts one Lua `_c_object` payload to `Entity*` without raising Lua
  * errors; returns nullptr for missing, destroyed, or type-mismatched values.
  */
@@ -2676,9 +2451,6 @@ Entity* moho::SCR_FromLuaNoError_Entity(
   return static_cast<Entity*>(upcast.mObj);
 }
 
-/**
- * Address: 0x006A44C0 (FUN_006A44C0, Moho::SCR_FromLua_Projectile)
- */
 Projectile* moho::SCR_FromLua_Projectile(
   const LuaPlus::LuaObject& object,
   LuaPlus::LuaState* state
@@ -2707,12 +2479,8 @@ Projectile* moho::SCR_FromLua_Projectile(
 }
 
 /**
- * Address: 0x006A4590 (FUN_006A4590, func_GetProjectileOpt)
- *
- * What it does:
- * Converts one Lua `_c_object` payload to `Projectile*`; raises Lua errors
- * for missing payload or wrong runtime type, and returns nullptr for
- * destroyed game objects.
+ * Converts one Lua `_c_object` payload to `Projectile*`; raises Lua errors for missing payload or wrong runtime type,
+ * and returns nullptr for destroyed game objects.
  */
 Projectile* moho::SCR_FromLua_ProjectileOpt(
   const LuaPlus::LuaObject& object,
@@ -2740,9 +2508,6 @@ Projectile* moho::SCR_FromLua_ProjectileOpt(
   return static_cast<Projectile*>(upcast.mObj);
 }
 
-/**
- * Address: 0x006FD1C0 (FUN_006FD1C0, Moho::SCR_FromLua_Prop)
- */
 Prop* moho::SCR_FromLua_Prop(
   const LuaPlus::LuaObject& object,
   LuaPlus::LuaState* const state
@@ -2770,9 +2535,6 @@ Prop* moho::SCR_FromLua_Prop(
   return static_cast<Prop*>(upcast.mObj);
 }
 
-/**
- * Alias of FUN_004C9030 (non-canonical helper lane).
- */
 gpg::RRef moho::SCR_MakeScriptObjectRef(
   CScriptObject* object
 )
@@ -2782,9 +2544,6 @@ gpg::RRef moho::SCR_MakeScriptObjectRef(
   return out;
 }
 
-/**
- * Address: 0x004CBE30 (FUN_004CBE30, func_UpCastCScriptEventUnsafe)
- */
 CScriptEvent* moho::SCR_UpCastScriptEventUnsafe(
   const gpg::RRef& source
 )
@@ -2793,9 +2552,6 @@ CScriptEvent* moho::SCR_UpCastScriptEventUnsafe(
   return static_cast<CScriptEvent*>(upcast.mObj);
 }
 
-/**
- * Address: 0x004CB980 (FUN_004CB980, sub_4CB980)
- */
 CScriptEvent* moho::SCR_GetScriptEventFromLuaObject(
   const LuaPlus::LuaObject& object
 )
@@ -2810,9 +2566,6 @@ CScriptEvent* moho::SCR_GetScriptEventFromLuaObject(
 }
 
 /**
- * Address: 0x00BC6220 (FUN_00BC6220, CScriptEvent startup type-info registration)
- *
- * What it does:
  * Pre-registers `CScriptEvent` reflected type descriptor.
  */
 void moho::register_CScriptEventTypeInfo()
@@ -2820,9 +2573,6 @@ void moho::register_CScriptEventTypeInfo()
   (void)PreRegisterCScriptEventTypeInfo();
 }
 
-/**
- * Address: 0x004CB760 (FUN_004CB760, Moho::CScriptEventTypeInfo::AddBase_CScriptObject)
- */
 void CScriptEventTypeInfo::AddBase_CScriptObject(
   gpg::RType* const typeInfo
 )
@@ -2831,9 +2581,6 @@ void CScriptEventTypeInfo::AddBase_CScriptObject(
   gpg::AddReflectedBaseType(typeInfo, scriptObjectType, gpg::BaseSubobjectOffset<CScriptEvent, CScriptObject>());
 }
 
-/**
- * Address: 0x004CB7C0 (FUN_004CB7C0, Moho::CScriptEventTypeInfo::AddBase_CTaskEvent)
- */
 void CScriptEventTypeInfo::AddBase_CTaskEvent(
   gpg::RType* const typeInfo
 )
@@ -2841,22 +2588,13 @@ void CScriptEventTypeInfo::AddBase_CTaskEvent(
   gpg::AddReflectedBase<CTaskEvent>(typeInfo);
 }
 
-/**
- * Address: 0x004CA1D0 (FUN_004CA1D0, scalar deleting destructor thunk)
- */
 CScriptEventTypeInfo::~CScriptEventTypeInfo() = default;
 
-/**
- * Address: 0x004CA1C0 (FUN_004CA1C0, ?GetName@CScriptEventTypeInfo@Moho@@UBEPBDXZ)
- */
 const char* CScriptEventTypeInfo::GetName() const
 {
   return "CScriptEvent";
 }
 
-/**
- * Address: 0x004CA170 (FUN_004CA170, ?Init@CScriptEventTypeInfo@Moho@@UAEXXZ)
- */
 void CScriptEventTypeInfo::Init()
 {
   size_ = sizeof(CScriptEvent);
@@ -2881,21 +2619,11 @@ GPG_PREREGISTER_INIT(
 
 namespace moho
 {
-  /**
-   * `gpg::SerSaveLoadHelper<CScriptEvent>`, vtable 0x00E099C8.
-   *
-   * Address: 0x00BC6240 (FUN_00BC6240 -- constructs the global and registers its destructor.)
-   * Address: 0x00BF0B80 (FUN_00BF0B80 -- the global's destructor.)
-   * Address: 0x004CB0A0 (FUN_004CB0A0 -- `Init`.)
-   * Address: 0x004CA280 (FUN_004CA280 -- `Deserialize`, a forward to `MemberDeserialize`.)
-   * Address: 0x004CA290 (FUN_004CA290 -- `Serialize`, a forward to `MemberSerialize`.)
-   */
   struct CScriptEventSerializer : gpg::SerSaveLoadHelper<CScriptEvent>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010A8D04 -- process-global `CScriptEventSerializer` singleton.
   moho::CScriptEventSerializer gCScriptEventSerializer;
 } // namespace

@@ -17,42 +17,16 @@ namespace gpg
   }
 
   /**
-   * Reflection for `boost::shared_ptr<T>`: the class template behind every
-   * `gpg::RSharedPointerType<T>` in the binary (`.?AU?$RSharedPointerType@...@gpg@@`,
-   * a struct over `RType`/`RObject` with an `RIndexed` base at +0x64). The
-   * 11-slot primary vtable overrides the destructor, `GetName`, `GetLexical`,
-   * `IsIndexed`, `IsPointer` and `Init`; the 4-slot `RIndexed` one overrides
-   * `SubscriptIndex` and `GetCount` and keeps the base `SetCount` and
-   * `AssignPointer`. `Init` sets only the size: a shared pointer is loaded and
-   * saved through the archive's pointer table (`ReadPointerShared`,
+   * The 11-slot primary vtable overrides the destructor, `GetName`,
+   * `GetLexical`, `IsIndexed`, `IsPointer` and `Init`; the 4-slot `RIndexed`
+   * one overrides `SubscriptIndex` and `GetCount` and keeps the base `SetCount`
+   * and `AssignPointer`. `Init` sets only the size: a shared pointer is loaded
+   * and saved through the archive's pointer table (`ReadPointerShared`,
    * `WritePointer`), never through this type.
    *
    * Constructing one preregisters it for `typeid(boost::shared_ptr<T>)`.
    *
-   * `RSharedPointerType<moho::CAniPose>`, vtables 0x00E188A0 / 0x00E188D0, the
-   * object at 0x01104D30:
-   *
-   * Address: 0x0055EB50 (FUN_0055EB50 -- the implicit scalar deleting destructor.)
-   * Address: 0x0055CE20 (FUN_0055CE20 -- `GetName`.)
-   * Address: 0x00BF54E0 (FUN_00BF54E0 -- the atexit destructor of that name string.)
-   * Address: 0x0055CED0 (FUN_0055CED0 -- `GetLexical`.)
-   * Address: 0x0055D050 (FUN_0055D050 -- `IsIndexed`.)
-   * Address: 0x0055D060 (FUN_0055D060 -- `IsPointer`.)
-   * Address: 0x0055CEC0 (FUN_0055CEC0 -- `Init`.)
-   * Address: 0x0055D080 (FUN_0055D080 -- `SubscriptIndex`.)
-   * Address: 0x0055D070 (FUN_0055D070 -- `GetCount`.)
-   *
-   * `RSharedPointerType<moho::STrigger>`, vtables 0x00E31134 / 0x00E31164:
-   *
-   * Address: 0x00713190 (FUN_00713190 -- the implicit scalar deleting destructor.)
-   * Address: 0x0070EA60 (FUN_0070EA60 -- `GetName`.)
-   * Address: 0x00BFF940 (FUN_00BFF940 -- the atexit destructor of that name string.)
-   * Address: 0x0070EB10 (FUN_0070EB10 -- `GetLexical`.)
-   * Address: 0x0070EC90 (FUN_0070EC90 -- `IsIndexed`.)
-   * Address: 0x0070ECA0 (FUN_0070ECA0 -- `IsPointer`.)
-   * Address: 0x0070EB00 (FUN_0070EB00 -- `Init`.)
-   * Address: 0x0070ECC0 (FUN_0070ECC0 -- `SubscriptIndex`.)
-   * Address: 0x0070ECB0 (FUN_0070ECB0 -- `GetCount`.)
+   * `RSharedPointerType<moho::CAniPose>`, the object:
    */
   template <class T>
   struct RSharedPointerType : RType, RIndexed
@@ -65,12 +39,7 @@ namespace gpg
     }
 
     /**
-     * What it does:
      * `shared_ptr<` + the pointee type's name + `>`, formatted once: the type name saved games carry.
-     *
-     * Engine change (#422): retail named it `boost::shared_ptr<...>`, the library it used. Saves written by the
-     * retail game and by earlier builds carry that name, and `REF_FindTypeNamed` still resolves it
-     * (`REF_CurrentTypeName`), so they keep loading; saves written now don't load in those builds.
      */
     [[nodiscard]] const char* GetName() const override
     {
@@ -79,7 +48,6 @@ namespace gpg
     }
 
     /**
-     * What it does:
      * `NULL` for an empty pointer, otherwise the pointee's lexical text in
      * brackets.
      */
@@ -111,7 +79,6 @@ namespace gpg
     }
 
     /**
-     * What it does:
      * The pointee as element 0; any other index trips the assert.
      */
     [[nodiscard]] RRef SubscriptIndex(
@@ -126,7 +93,6 @@ namespace gpg
     }
 
     /**
-     * What it does:
      * One element while the pointer is set.
      */
     [[nodiscard]] size_t GetCount(

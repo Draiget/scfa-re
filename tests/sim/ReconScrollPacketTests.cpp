@@ -193,8 +193,9 @@ namespace
   }
 } // namespace
 
-// Retail saves a blip's health twice and never its max health (0x005C8ED0 / 0x005C8DE0). A multiplayer save keeps the
-// max health, so a restored game shows enemy blips as the saved one did (issue #578).
+// Retail saves a blip's health twice and never its max health. A multiplayer save
+// keeps the max health, so a restored game shows enemy blips as the saved one did
+// (issue #578).
 TEST(
   Existing_ReconScrollPacket,
   ExactArchiveKeepsBlipMaxHealth
@@ -218,8 +219,9 @@ TEST(
   EXPECT_EQ(retail.mFractionComplete, 0.5f);
 }
 
-// A record with nothing to publish still holds what the blip last showed; retail saves only its flags (0x005C8F19), a
-// multiplayer save keeps the rest, so the restored blip shows the same health (issue #578).
+// A record with nothing to publish still holds what the blip last showed; retail saves only
+// its flags, a multiplayer save keeps the rest, so the restored blip shows the same health
+// (issue #578).
 TEST(
   Existing_ReconScrollPacket,
   ExactArchiveKeepsAFlushedBlipsValues

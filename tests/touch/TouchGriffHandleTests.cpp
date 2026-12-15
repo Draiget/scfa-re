@@ -1,7 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// Engine addition (issue #480): Griff's handle as the screen shows it (src/platform/touch/GriffHandle.h): the game's,
-// kept while a stroke is drawn, gone without a game's frames.
+// Added in our engine implementation (issue #480): Griff's handle as the screen shows it
+// (src/platform/touch/GriffHandle.h): the game's, kept while a stroke is drawn, gone without a game's frames.
 
 #include "platform/touch/GriffHandle.h"
 

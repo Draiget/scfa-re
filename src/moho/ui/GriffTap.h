@@ -2,12 +2,12 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// Engine addition (issue #480): what a tap of the touch scheme Griff (docs/TOUCH_CONTROLS.md, "Taps and the ladder")
-// uses: of the rail's buttons those its outcome used (the rail's rule, src/platform/touch/Rail.h), and FAF's reach for
-// a unit beside it as the console's text; what the tap on Griff's Esc, the cross, does; where a finger's drag on FAF's
-// UI presses nothing, and how a rest's ring shows what its drag gives; and when the pointer leaves after a lift that
-// Griff's Distribute orders holds the cursor for. The game decides a tap (src/moho/ui/Griff.cpp); here the rules
-// alone, for their tests (tests/touch/GriffTapTests.cpp).
+// Added in our engine implementation (issue #480): what a tap of the touch scheme Griff (docs/TOUCH_CONTROLS.md, "Taps
+// and the ladder") uses: of the rail's buttons those its outcome used (the rail's rule, src/platform/touch/Rail.h),
+// and FAF's reach for a unit beside it as the console's text; what the tap on Griff's Esc, the cross, does; where a
+// finger's drag on FAF's UI presses nothing, and how a rest's ring shows what its drag gives; and when the pointer
+// leaves after a lift that Griff's Distribute orders holds the cursor for. The game decides a tap
+// (src/moho/ui/Griff.cpp); here the rules alone, for their tests (tests/touch/GriffTapTests.cpp).
 
 #include <cstdint>
 #include <cstdio>
@@ -33,8 +33,7 @@ namespace moho::griff::tap
   };
 
   /// Which of the rail's buttons a tap that counted `rail` used: all that counted, as for any action, but Box only
-  /// where it took or let go a unit, so that it stays lit through anything else; Box's tap on nothing is no action and
-  /// uses none.
+  /// where it took or let go a unit, so that it stays lit through anything else.
   [[nodiscard]] constexpr int Used(
     const int rail,
     const Outcome outcome
@@ -78,15 +77,7 @@ namespace moho::griff::tap
   }
 
   /// Whether a finger's drag that starts on FAF's UI presses nothing where it came down (DragTask presses the left
-  /// button there, as a mouse's drag): where the press comes to a Checkbox of FAF's (maui/checkbox.lua), which acts on
-  /// the press, as the orders panel's buttons and toggles, the construction panel's tabs and the panels' collapse
-  /// arrows do. A thumb that slid from the orders panel onto the map fired the button it started on, Stop or a toggle,
-  /// which no mouse does by sliding, and a rest that reads a tooltip had no way off it that did nothing. A press goes
-  /// on from the control under the finger to its parents (CMauiControl::PostEvent), so a mark over a button that takes
-  /// hit tests of its own (an order toggle's ring, its question mark for a mixed selection) counts as the button. What
-  /// acts at the release or by its drag keeps its press: FAF's buttons (the build icons, the factory queue's reorder),
-  /// the minimap, windows, scroll bars, sliders. `parent` gives a control's parent, none above the root; `checkbox`
-  /// whether a control is a Checkbox.
+  /// button there, as a mouse's drag): where the press comes to a Checkbox of FAF's (maui/checkbox.lua).
   template <class Control, class Parent, class IsCheckbox>
   [[nodiscard]] bool DragPressesNothing(
     Control* control,

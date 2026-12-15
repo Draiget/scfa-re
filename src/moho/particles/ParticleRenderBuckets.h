@@ -20,7 +20,6 @@ namespace moho
   struct SWorldTrail;
 
   /**
-   * What it does:
    * One pooled trail-segment render buffer lane owned by `CWorldParticles`.
    */
   struct STrailSegmentBuffer
@@ -46,7 +45,6 @@ namespace moho
   SCFA_LAYOUT_ASSERT(sizeof(STrailSegmentBuffer) == 0x18, "STrailSegmentBuffer size must be 0x18");
 
   /**
-   * What it does:
    * One owner-pool RB-tree node lane for trail segment buffers, preserving the
    * original `left/parent/right + key + color/is-nil` shape.
    */
@@ -62,7 +60,6 @@ namespace moho
   SCFA_LAYOUT_ASSERT(sizeof(TrailSegmentPool) == 0x0C, "TrailSegmentPool size must be 0x0C");
 
   /**
-   * What it does:
    * One world-particle render bucket: everything that decides how a particle is
    * drawn (drag, both textures, technique tag, blend and z modes), the particles
    * waiting to be uploaded, and the work items currently drawing them.
@@ -70,21 +67,8 @@ namespace moho
   struct SParticleRenderBucket
   {
     /**
-     * Address: 0x00493AE0 (FUN_00493AE0, func_ParticleSelectTechnique2)
-     *
-     * IDA signature:
-     * void __thiscall sub_493AE0(SParticleRenderBucket *this);
-     *
-     * What it does:
-     * Publishes this bucket's drag flag and two textures to their shader
-     * variables, then selects `tag` + the blend-mode suffix as the active
-     * technique. Six suffixes here against the trail path's five: a particle
-     * bucket can also be `_REFRACT`.
-     *
-     * Reads `[this+0]`, `[this+4]`, `[this+0xC]`, `[this+0x14]` and
-     * `[this+0x30]` -- this object, not a copy of its prefix.
-     *
-     * Engine addition: `lowResolution` selects the `_LR` twin (ParticleLowRes.h).
+     * Publishes this bucket's drag flag and two textures to their shader variables, then selects `tag` + the blend-mode
+     * suffix as the active technique.
      */
     void SelectTechnique(bool lowResolution = false) const;
 
@@ -136,26 +120,14 @@ namespace moho
   SCFA_LAYOUT_ASSERT(sizeof(SParticleRenderBucket) == 0x5C, "SParticleRenderBucket size must be 0x5C");
 
   /**
-   * What it does:
    * One trail render bucket: the same, for trail ribbons -- no drag flag and no
    * z mode, and the pending lane holds `SWorldTrail` segments.
    */
   struct STrailRenderBucket
   {
     /**
-     * Address: 0x00494740 (FUN_00494740, func_ParticleSelectTechnique)
-     *
-     * IDA signature:
-     * void __thiscall sub_494740(STrailRenderBucket *this);
-     *
-     * What it does:
-     * Publishes this bucket's two textures to their shader variables, then
-     * selects `tag` + the blend-mode suffix as the active technique. Same body
-     * as the particle bucket's, without the drag flag and without `_REFRACT`.
-     *
-     * Reads `[this+0]`, `[this+8]`, `[this+0x10]` and `[this+0x2C]`;
-     * `RenderTrailBucket` reaches it as `mov ecx, edi; call 0x494740` at
-     * 0x0049488F, `edi` being the bucket itself.
+     * Publishes this bucket's two textures to their shader variables, then selects `tag` + the blend-mode suffix as the
+     * active technique. Same body as the particle bucket's, without the drag flag and without `_REFRACT`.
      */
     void SelectTechnique() const;
 
@@ -198,9 +170,6 @@ namespace moho
   SCFA_LAYOUT_ASSERT(sizeof(STrailRenderBucket) == 0x58, "STrailRenderBucket size must be 0x58");
 
   /**
-   * Address: 0x00493480 (FUN_00493480, sub_493480)
-   *
-   * What it does:
    * Initializes one particle render bucket key/runtime lane from one world
    * particle payload and stores owner context.
    */
@@ -211,9 +180,6 @@ namespace moho
   );
 
   /**
-   * Address: 0x00494140 (FUN_00494140, sub_494140)
-   *
-   * What it does:
    * Initializes one trail render bucket key/runtime lane from one trail payload
    * and stores owner context.
    */
@@ -221,24 +187,21 @@ namespace moho
   InitializeTrailRenderBucketFromTrail(STrailRenderBucket& bucket, const SWorldTrail& trail, CWorldParticles* owner);
 
   /**
-   * Address: 0x00493C30 (FUN_00493C30, func_RenderParticle2)
-   *
-   * What it does:
    * Selects the particle technique, then renders active particle work items in
    * reverse order when the current bucket is allowed to draw.
    */
   bool RenderParticleBucket(SParticleRenderBucket& bucket, float frameValue, bool onlyTLight);
 
   /**
-   * Engine addition (the low-resolution particle path, ParticleLowRes.h): the first half of `RenderParticleBucket` -
-   * drops expired work items and uploads the pending particles. True when the bucket has something to draw.
+   * Added in our engine implementation (the low-resolution particle path, ParticleLowRes.h): the first half of
+   * `RenderParticleBucket` - drops expired work items and uploads the pending particles.
    */
   bool PrepareParticleBucket(SParticleRenderBucket& bucket, float frameValue);
 
   /**
-   * Engine addition: how the particle path of the low-resolution target (ParticleLowRes.h) sees a draw. The estimate
-   * that decides whether a pooled particle buffer holds large quads only routes draws; the vertex shader classifies
-   * every quad exactly, so a wrong estimate costs time, never pixels.
+   * Added in our engine implementation: how the particle path of the low-resolution target (ParticleLowRes.h) sees a
+   * draw. The estimate that decides whether a pooled particle buffer holds large quads only routes draws; the vertex
+   * shader classifies every quad exactly, so a wrong estimate costs time, never pixels.
    */
   enum class ParticleDrawPass
   {
@@ -270,15 +233,15 @@ namespace moho
     float bottom = -1.0e30f;
   };
 
-  /** Engine addition: the second half of `RenderParticleBucket` - selects the technique and draws the prepared bucket.
+  /**
+   * Added in our engine implementation: the second half of `RenderParticleBucket` - selects the technique and draws
+   * the prepared bucket.
    */
   void DrawParticleBucket(SParticleRenderBucket& bucket, ParticleDrawPass pass);
 
   /**
-   * Engine addition: adds to `stats` the large quads of the prepared bucket's live particles at `time` (tick plus the
-   * frame's fraction), worked out on the CPU from the vertex shader's own inputs (which the upload kept), and marks
-   * each pooled buffer that has any for DrawParticleBucket. Only an estimate of what the shader will classify as large,
-   * to decide whether the extra passes pay.
+   * Added in our engine implementation: adds to `stats` the large quads of the prepared bucket's live particles at
+   * `time` (tick plus the frame's fraction).
    */
   void ParticleBucketLargeStats(
     const SParticleRenderBucket& bucket,
@@ -287,13 +250,13 @@ namespace moho
     LargeQuadStats& stats
   );
 
-  /** Engine addition: drops the per-particle copies the estimate above reads (the estimate is no longer made). */
+  /**
+   * Added in our engine implementation: drops the per-particle copies the estimate above reads (the estimate
+   * is no longer made).
+   */
   void ReleaseParticleEstimates();
 
   /**
-   * Address: 0x00493DA0 (FUN_00493DA0, sub_493DA0)
-   *
-   * What it does:
    * Uploads a bounded batch of pending trail payloads into one trail work-item
    * instance stream for the current frame.
    */
@@ -304,81 +267,54 @@ namespace moho
   );
 
   /**
-   * Address: 0x00494480 (FUN_00494480, sub_494480)
-   *
-   * What it does:
    * Advances active trail work items to the target frame and compacts the
    * active lane while recycling expired entries.
    */
   void PruneExpiredTrailBucketWorkItems(STrailRenderBucket& bucket, float frameValue);
 
   /**
-   * Address: 0x004945C0 (FUN_004945C0, sub_4945C0)
-   *
-   * What it does:
    * Ensures active trail work items exist for pending trail payloads and uploads
    * data batches until payload is consumed or pool capacity is exhausted.
    */
   bool EnsureAndFillTrailBucketWorkItems(STrailRenderBucket& bucket, float frameDelta);
 
   /**
-   * Address: 0x00494850 (FUN_00494850, func_RenderParticle)
-   *
-   * What it does:
    * Selects the trail technique, then renders active trail work items in order
    * when the current bucket is allowed to draw.
    */
   bool RenderTrailBucket(STrailRenderBucket& bucket, float frameValue, bool onlyTLight);
 
   /**
-   * Address: 0x00493720 (FUN_00493720, sub_493720)
-   *
-   * What it does:
    * Returns active particle work-item buffers to the owner pool and destroys
    * the work-item objects.
    */
   void RecycleAndDestroyParticleBucketWorkItems(SParticleRenderBucket& bucket);
 
   /**
-   * Address: 0x00493620 (FUN_00493620, sub_493620)
-   *
-   * What it does:
    * Releases one particle render bucket runtime lane including key state,
    * pending payload lanes, and active work-item lanes.
    */
   void DestroyParticleRenderBucket(SParticleRenderBucket& bucket);
 
   /**
-   * Address: 0x004943E0 (FUN_004943E0, sub_4943E0)
-   *
-   * What it does:
    * Returns active trail work-item segment buffers to the owner pool and
    * destroys the work-item objects.
    */
   void RecycleAndDestroyTrailBucketWorkItems(STrailRenderBucket& bucket);
 
   /**
-   * Address: 0x004942E0 (FUN_004942E0, sub_4942E0)
-   *
-   * What it does:
    * Releases one trail render bucket runtime lane including key state,
    * pending trail payload lanes, and active work-item lanes.
    */
   void DestroyTrailRenderBucket(STrailRenderBucket& bucket);
 
   /**
-   * Address: 0x004937E0 (FUN_004937E0, sub_4937E0)
-   *
-   * What it does:
    * Advances active particle work items to the target frame and compacts the
    * active lane while recycling expired entries.
    */
   void PruneExpiredParticleBucketWorkItems(SParticleRenderBucket& bucket, float frameValue);
 
   /**
-   * Address: 0x00493940 (FUN_00493940, sub_493940)
-   *
-   * What it does:
    * Ensures active work items exist for pending particle payload and uploads
    * data batches until payload is consumed or pool capacity is exhausted.
    */

@@ -17,7 +17,7 @@
 #include "moho/sim/Sim.h"
 #include "moho/sim/SimEditorHook.h"
 
-// Engine addition, server mode: see ReplaySyncWriters.h.
+// Added in our engine implementation, server mode: see ReplaySyncWriters.h.
 
 namespace scfa::headless
 {
@@ -125,10 +125,8 @@ end
     }
 
     /**
-     * Plan WPR.41: on the sim's thread at the start of each beat (`moho::gSimBeforeBeat`), once the sim's `Sync`
-     * table exists: the recorder goes into the sim's Lua state. An init form in the "Sim" set never ran: the sim's
-     * state is the rules' (RRuleGameRules.cpp), which runs the "Core" set only, so every run printed "hook never
-     * installed" (Linux and Windows, 2026-12-07). Writes made before the first beat (session setup) are not seen.
+     * Plan WPR.41: on the sim's thread at the start of each beat (`moho::gSimBeforeBeat`), once the sim's `Sync` table
+     * exists: the recorder goes into the sim's Lua state.
      */
     void InstallBeforeBeat(
       moho::Sim& sim

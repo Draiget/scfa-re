@@ -2,8 +2,8 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// FAF addition, not in the shipped binary: `ren_UsedTextureTable` (gpg::gal::gUsedTextureTable). Shared by the
-// Direct3D 12 and Vulkan BindPass.
+// Added in our engine implementation: `ren_UsedTextureTable`
+// (gpg::gal::gUsedTextureTable). Shared by the Direct3D 12 and Vulkan BindPass.
 
 #include <cstddef>
 #include <cstdint>
@@ -14,9 +14,7 @@
 
 namespace gpg::gal
 {
-  /// The texture registers a bound pass's shaders read; all of them when a stage is missing or unknown. A
-  /// tessellated pass's hull and domain shaders count too: the terrain's domain shader samples albedo layers its
-  /// pixel shader doesn't, and leaving them out kept a table with old bindings for them.
+  /// The texture registers a bound pass's shaders read; all of them when a stage is missing or unknown.
   [[nodiscard]] inline std::uint64_t PassTextureSlots(
     const effects::CompiledEntry* const vertex,
     const effects::CompiledEntry* const pixel,
@@ -39,9 +37,7 @@ namespace gpg::gal
 
   /**
    * Whether the effect's texture table still holds every binding the pass reads: for each register in `used`, the
-   * binding the effect has now is the one `kept` recorded when the table was built. A slot the table recorded as
-   * empty while the effect binds something (a view of the wrong kind, a pass sampling its own target) counts as
-   * changed, which only rebuilds the table as before.
+   * binding the effect has now is the one `kept` recorded when the table was built.
    */
   [[nodiscard]] inline bool UsedTextureBindingsKept(
     const effects::EffectProgram& program,

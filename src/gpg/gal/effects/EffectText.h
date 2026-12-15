@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// FAF addition, not in the shipped binary.
+// Added in our engine implementation.
 //
 // Text helpers shared by the effect parser (EffectDescription) and the HLSL
 // generator (ModernHlsl). Both work on preprocessed effect source, where the
@@ -37,10 +37,8 @@ namespace gpg::gal::effects::text
   [[nodiscard]] std::vector<float> ParseNumbers(std::string_view text);
 
   /**
-   * Evaluates a constant expression of numbers (decimal, hex, true/false)
-   * with + - * / % | & ^ ~ << >> and parentheses, as the effect compiler
-   * folds `int renderStage = 0x01 + 0x02 + 0x10 + 0x04;`. False when the
-   * text is not such an expression.
+   * Evaluates a constant expression of numbers (decimal, hex, true/false) with + - * / % | & ^ ~ << >> and parentheses,
+   * as the effect compiler folds `int renderStage = 0x01 + 0x02 + 0x10 + 0x04;`.
    */
   [[nodiscard]] bool EvaluateConstant(std::string_view text, double& value);
 

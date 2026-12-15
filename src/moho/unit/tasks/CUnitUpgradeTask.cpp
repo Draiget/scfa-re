@@ -51,9 +51,6 @@ namespace
 namespace moho
 {
   /**
-   * Address: 0x005FEBC0 (FUN_005FEBC0)
-   *
-   * What it does:
    * Deserializes upgrade-task runtime state (base command-task lane, target
    * blueprint pointer, build-helper lane, and upgraded-unit weak pointer).
    */
@@ -87,9 +84,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x005FEC90 (FUN_005FEC90)
-   *
-   * What it does:
    * Serializes upgrade-task runtime state (base command-task lane, target
    * blueprint pointer, build-helper lane, and upgraded-unit weak pointer).
    */
@@ -120,9 +114,6 @@ namespace moho
     }
   }
 
-  /**
-   * Address: 0x005F83D0 (FUN_005F83D0, ??0CUnitUpgradeTask@Moho@@QAE@@Z)
-   */
   CUnitUpgradeTask::CUnitUpgradeTask()
     : CCommandTask()
     , mToBlueprint(nullptr)
@@ -130,9 +121,6 @@ namespace moho
     , mUpgradedUnit{}
   {}
 
-  /**
-   * Address: 0x005F8420 (FUN_005F8420, ??0CUnitUpgradeTask@Moho@@QAE@@Z_0)
-   */
   CUnitUpgradeTask::CUnitUpgradeTask(
     CCommandTask* const dispatchTask,
     const RUnitBlueprint* const toBlueprint
@@ -149,13 +137,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x005F84C0 (FUN_005F84C0, ??1CUnitUpgradeTask@Moho@@QAE@@Z)
-   * Address: 0x005F8660 (FUN_005F8660, scalar-deleting destructor,
-   * VTABLE_CONFIRMED via `??_7CUnitUpgradeTask@Moho@@6B@`)
-   *
-   * The scalar-deleting wrapper is ordinary C++ `delete` semantics
-   * (`~CUnitUpgradeTask(); if (deleteFlag & 1) operator delete(this);`), not
-   * modeled as a separate function.
+   * The scalar-deleting wrapper is ordinary C++ `delete` semantics (`~CUnitUpgradeTask(); if (deleteFlag & 1) operator
+   * delete(this);`), not modeled as a separate function.
    */
   CUnitUpgradeTask::~CUnitUpgradeTask()
   {
@@ -169,7 +152,7 @@ namespace moho
       SIM_SharedWrite(mUnit->mUnitVarDat.mUnitStates, mUnit->mUnitVarDat.mUnitStates & ~kUpgradeOwnerLowMask);
       SIM_SharedWrite(mUnit->mUnitVarDat.mUnitStates, mUnit->mUnitVarDat.mUnitStates & ~kUpgradeOwnerHighMask);
 #if SCFA_ARCH_64BIT && !SCFA_RETAIL_LAYOUT
-      SIM_NoteUnitCostState(mUnit); // engine addition (sim_SubsetUnitCap)
+      SIM_NoteUnitCostState(mUnit); // Added in our engine implementation (sim_SubsetUnitCap)
 #endif
       mUnit->mUnitVarDat.mWorkProgress = 0.0f;
     }
@@ -190,10 +173,9 @@ namespace moho
       }
     } else {
       if (upgradedUnit != nullptr) {
-        // 0x005F85D5 releases the cancelled unit's ground occupancy right here,
-        // before the owner re-occupies the same cells below. Leaving it to the
-        // unit's destructor (run at the next entity purge) cleared those cells
-        // after the owner had marked them, so the owner vanished from the grid.
+        // Leaving it to the unit's destructor (run at the next entity purge)
+        // cleared those cells after the owner had marked them, so the owner
+        // vanished from the grid.
         upgradedUnit->ReleaseOccupyGround();
         upgradedUnit->Destroy();
       }
@@ -202,8 +184,6 @@ namespace moho
         mUnit->ExecuteOccupyGround();
       }
 
-      // 0x005F85FE OnStopBuild(false) runs before 0x005F8606 resets the
-      // selection inheritor to 0xF0000000.
       mBuildHelper.OnStopBuild(false);
       if (mUnit != nullptr) {
         mUnit->mUnitVarDat.mSelectionInheritorId = static_cast<EntId>(ToRaw(EEntityIdSentinel::Invalid));
@@ -216,19 +196,13 @@ namespace moho
     mUpgradedUnit.UnlinkFromOwnerChain();
   }
 
-  /**
-   * Address: 0x005F8890 (FUN_005F8890, Moho::CUnitUpgradeTask::TaskTick)
-   */
   int CUnitUpgradeTask::TaskTick()
   {
     auto finishOrContinueBuild = [this]() -> int {
       Unit* const focusUnit = mBuildHelper.mFocus.GetObjectPtr();
 
-      // FAF Binary Patch (non-1:1 with original binary):
-      // Retail code reaches 0x005F8B20 and reads a vtable through a decoded
-      // weak-focus pointer without guarding sentinel/cleared lanes. Under the
-      // restricted-upgrade path (notably restricted mex tier-up), this can
-      // become a null-vtable dereference and CTD.
+      // Under the restricted-upgrade path (notably restricted mex tier-up),
+      // this can become a null-vtable dereference and CTD.
       // Fixed behavior: resolve `WeakPtr<Unit>` first and bail out on null.
       // Related: https://github.com/FAForever/FA-Binary-Patches/issues/125
       if (focusUnit == nullptr || focusUnit->IsDead()) {
@@ -276,26 +250,15 @@ namespace moho
     }
 
     // The upgraded unit is constructed at the upgrading unit's own position,
-    // unshifted. 0x005F89EF..0x005F8A11 calls `GetPosition` (vtable slot 5) a
-    // second time and hands that pointer straight to
-    // `SUnitConstructionParams` as `pos`:
+    // unshifted.
     //
-    //   0x005F89FE  mov   edx, [eax+14h]   ; Entity::GetPosition
-    //   0x005F8A02  call  edx
-    //   0x005F8A08  mov   ecx, eax         ; -> the ctor's `pos` argument
-    //
-    // The half-footprint subtraction at 0x005F8977..0x005F89B6 belongs to two
-    // `fistp` conversions into stack slots at `esp+0x10` and `esp+0x18` - the
-    // footprint-origin cell of the *old* unit. `params` starts at `esp+0x2C`
-    // (0x005F8A33, `lea edx, [esp+2Ch]`), so neither slot is part of it, and
-    // nothing in the function ever reads either one back: they are dead
-    // stores. Feeding that shifted vector to the constructor instead spawned
-    // every upgrade half its own footprint toward -X/-Z - up and to the left
-    // on screen - so the upgrade's placement mesh sat beside the structure it
-    // was replacing and read as a second, duplicated building.
+    // Feeding that shifted vector to the constructor instead spawned every
+    // upgrade half its own footprint toward -X/-Z - up and to the left on
+    // screen - so the upgrade's placement mesh sat beside the structure it was
+    // replacing and read as a second, duplicated building.
     SIM_SharedWrite(mUnit->mUnitVarDat.mUnitStates, mUnit->mUnitVarDat.mUnitStates | kUpgradeOwnerHighMask);
 #if SCFA_ARCH_64BIT && !SCFA_RETAIL_LAYOUT
-    SIM_NoteUnitCostState(mUnit); // engine addition (sim_SubsetUnitCap)
+    SIM_NoteUnitCostState(mUnit); // Added in our engine implementation (sim_SubsetUnitCap)
 #endif
 
     SUnitConstructionParams params(
@@ -306,13 +269,13 @@ namespace moho
       mUnit,
       ReadInstaBuildFlag(mSim)
     );
-    // 0x005F8A11-0x005F8A39: nothing touches `params` between the ctor
-    // (mUseLayerOverride = 0, mFixElevation = layer != 0, mComplete = insta
-    // build) and Unit::Unit, so the ctor's own values stand.
+    // Nothing touches `params` between the ctor (mUseLayerOverride = 0,
+    // mFixElevation = layer != 0, mComplete = insta build) and Unit::Unit, so
+    // the ctor's own values stand.
 
-    // 0x005F8A16..0x005F8A39: `operator new(0x6A8)` + `Unit::Unit(params)`
-    // (0x006A53F0) directly -- no `Sim::CreateUnit` unit-cap gate, so an
-    // upgrade always proceeds even when the army is at its cap.
+    // `operator new(0x6A8)` + `Unit::Unit(params)` directly -- no
+    // `Sim::CreateUnit` unit-cap gate, so an upgrade always proceeds even when
+    // the army is at its cap.
     Unit* const upgradedUnit = new Unit(params);
 
     mUpgradedUnit.ResetFromObject(upgradedUnit);
@@ -329,7 +292,6 @@ namespace moho
 
     if (upgradedUnit->mUnitVarDat.mFireState != mUnit->mUnitVarDat.mFireState) {
       upgradedUnit->mUnitVarDat.mFireState = mUnit->mUnitVarDat.mFireState;
-      // 0x005F8AC0: `mov byte [unit+0xA2], 1` = Entity(+8).mVarDat(+0x78).mRequestRefreshUI(+0x22).
       upgradedUnit->mVarDat.mRequestRefreshUI = 1;
     }
 
@@ -342,9 +304,6 @@ namespace moho
     return finishOrContinueBuild();
   }
 
-  /**
-   * Address: 0x005F8B80 (FUN_005F8B80, ??2CUnitUpgradeTask@Moho@@QAE@@Z_0)
-   */
   CUnitUpgradeTask* CUnitUpgradeTask::Create(
     CCommandTask* const dispatchTask,
     const RUnitBlueprint* const toBlueprint
@@ -362,21 +321,11 @@ namespace moho
 
 namespace moho
 {
-  /**
-   * `gpg::SerSaveLoadHelper<CUnitUpgradeTask>`, vtable 0x00E1FA78.
-   *
-   * Address: 0x00BCF8F0 (FUN_00BCF8F0 -- constructs the global and registers its destructor.)
-   * Address: 0x00BF93C0 (FUN_00BF93C0 -- the global's destructor.)
-   * Address: 0x005FBC90 (FUN_005FBC90 -- `Init`.)
-   * Address: 0x005F87E0 (FUN_005F87E0 -- `Deserialize`, a forward to `MemberDeserialize`.)
-   * Address: 0x005F87F0 (FUN_005F87F0 -- `Serialize`, a forward to `MemberSerialize`.)
-   */
   struct CUnitUpgradeTaskSerializer : gpg::SerSaveLoadHelper<CUnitUpgradeTask>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010B0CEC -- process-global `CUnitUpgradeTaskSerializer` singleton.
   moho::CUnitUpgradeTaskSerializer gCUnitUpgradeTaskSerializer;
 } // namespace

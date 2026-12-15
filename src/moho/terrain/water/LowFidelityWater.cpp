@@ -77,14 +77,6 @@ namespace moho
   } // namespace
 
   /**
-   * Address: 0x0080F970 (??1LowFidelityWater@Moho@@QAE@@Z)
-   * Address: 0x008101C0 (FUN_008101C0, vtable-slot-0 scalar deleting
-   * destructor: tail-calls the body below then conditionally frees the
-   * object -- ordinary C++ `delete` semantics, not modeled as a separate
-   * function here)
-   * Mangled: ??1LowFidelityWater@Moho@@QAE@@Z
-   *
-   * What it does:
    * Releases retained low-fidelity render sheets and clears the bound
    * terrain-resource lane.
    */
@@ -94,14 +86,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0080FA10 (FUN_0080FA10)
-   *
-   * IWldTerrainRes *
-   *
-   * IDA signature:
-   * char __thiscall Moho::LowFidelityWater::InitVerts(float *this, int terrainRes);
-   *
-   * What it does:
    * Rebuilds one low-fidelity water quad vertex/index-sheet pair from the
    * current terrain map dimensions and water elevation.
    */
@@ -166,9 +150,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0080FC40 (FUN_0080FC40)
-   *
-   * What it does:
    * Releases retained low-fidelity water vertex/index sheet ownership and
    * clears the bound terrain-resource lane.
    */
@@ -184,9 +165,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0080FC70 (FUN_0080FC70)
-   *
-   * What it does:
    * No-op water alpha-mask lane retained for low-fidelity slot parity.
    */
   bool LowFidelityWater::RenderWaterLayerAlphaMask(
@@ -197,12 +175,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x0080FC80 (FUN_0080FC80, Moho::LowFidelityWater::Func3)
-   *
-   * What it does:
-   * Binds `water2/TWater`, updates water shader uniforms from camera/properties,
-   * binds the normal maps and the water map (as UtilityTextureC), and draws the
-   * retained water sheet.
+   * Binds `water2/TWater`, updates water shader uniforms from camera/properties, binds the normal maps and the water
+   * map (as UtilityTextureC), and draws the retained water sheet.
    */
   bool LowFidelityWater::RenderWaterSurface(
     const std::int32_t tick,
@@ -258,15 +232,15 @@ namespace moho
     BindTextureShaderVar(GetWater2NormalMap2ShaderVar(), shaderProperties->GetNormalMap(2));
     BindTextureShaderVar(GetWater2NormalMap3ShaderVar(), shaderProperties->GetNormalMap(3));
 
-    // The water map goes to `UtilityTextureC` (shader var 0x010C1350, registered by
-    // FUN_00BE3500): the low/medium water shaders read their depth mask and wave-crest
-    // alpha from UtilitySamplerC. Bound to FresnelLookup, which they never sample, the
-    // water drew transparent and without wave crests.
+    // The water map goes to `UtilityTextureC`: the low/medium water shaders read their
+    // depth mask and wave-crest alpha from UtilitySamplerC. Bound to FresnelLookup,
+    // which they never sample, the water drew transparent and without wave crests.
     IWldTerrainRes* const terrainRes = mTerrainRes;
     BindTextureShaderVar(GetWater2UtilityTextureCShaderVar(), terrainRes->GetWaterMap());
 
     std::int32_t primitiveType = 4;
-    // Engine addition (water bodies): each water at its own level.
+    // Added in our engine implementation (water bodies): each water at its own
+    // level.
     water::BindRiverFlow(terrainRes);
     if (const auto* const levels = WaterBodySurfaces::For(terrainRes); levels != nullptr) {
       bool drawn = true;

@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// Engine addition, not in the shipped binary: `ren_Info` / `ren_InfoDump`.
+// Added in our engine implementation: `ren_Info` / `ren_InfoDump`.
 //
 // One text block about the running renderer: the gal backend, its adapter,
 // driver and feature level, video memory and its budget, the swap chains,

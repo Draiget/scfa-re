@@ -55,171 +55,77 @@ namespace gpg
     class VertexBuffer;
     class VertexFormat;
 
-    /**
-     * VFTABLE: 0x00D4340C
-     * COL:  0x00E50F78
-     * Source hints:
-     *  - c:\work\rts\main\code\src\libs\gpggal\DeviceD3D10.cpp
-     * Log/code strings:
-     *  - unknown error
-     */
     class DeviceD3D10 : public Device
     {
     public:
       /**
-       * Address: 0x00900450 (FUN_00900450)
-       * Address: 0x009005E0 (FUN_009005E0, slot 0: the scalar deleting destructor)
-       *
-       * What it does:
        * Releases the device objects and unloads the D3D10 modules, then
        * destroys the members.
        */
       ~DeviceD3D10() override;
       /**
-       * Address: 0x008F86B0
-       * Slot: 1
-       * Demangled: gpg::gal::DeviceD3D10::GetLog
-       *
-       * What it does:
        * Returns the retained device log-storage lane at `this+0x50`.
        */
       void* GetLog() override;
       /**
-       * Address: 0x008F86C0
-       * Slot: 2
-       * Demangled: gpg::gal::DeviceD3D10::GetDeviceContext
-       *
-       * What it does:
        * Returns the retained device-context pointer lane at `this+0x60`.
        */
       DeviceContext* GetDeviceContext() override;
       /**
-       * Address: 0x008F86D0
-       * Slot: 3
-       * Demangled: gpg::gal::DeviceD3D10::GetCurThreadId
-       *
-       * What it does:
        * Returns the current thread-id lane stored at `this+0x4C`.
        */
       int GetCurThreadId() override;
-      /**
-       * Address: 0x008F86E0
-       * Slot: 4
-       * Demangled: gpg::gal::DeviceD3D10::Func1
-       *
-       * What it does:
-       * Preserves the binary no-op slot body.
-       */
       void Func1() const override;
-      /**
-       * Address: 0x008F86F0
-       * Slot: 5
-       * Demangled: gpg::gal::DeviceD3D10::GetModesForAdapter
-       *
-       * What it does:
-       * Empty in the shipped binary (`ret 8`); FAF fills it from the enumerated
-       * R8G8B8A8_UNORM modes, as the D3D9 backend does.
-       */
       void GetModesForAdapter(fa::vector<HeadAdapterMode>& outModes, int adapterIndex) override;
       /**
-       * Address: 0x008FAB80
-       * Slot: 7
-       *
-       * What it does:
        * Returns head `headIndex`'s output context from `mHeadOutputContexts`.
        */
       OutputContext* GetHeadOutputContext(unsigned int headIndex) override;
       /**
-       * Address: 0x008FAC50
-       * Slot: 6
-       *
-       * What it does:
        * The const overload of slot 7.
        */
       const OutputContext* GetHeadOutputContext(unsigned int headIndex) const override;
       /**
-       * Address: 0x008FA220
-       * Slot: 8
-       *
-       * What it does:
        * Returns the device's pipeline state.
        */
       std::shared_ptr<PipelineState> GetPipelineState() override;
       /**
-       * Address: 0x008FEA00 (FUN_008FEA00)
-       * Slot: 9
-       * Demangled: gpg::gal::DeviceD3D10::CreateEffect
-       *
-       * What it does:
-       * Compiles the context's source with the D3D10 state macros added and
-       * wraps the result in an `EffectD3D10`, constructed straight into the
-       * caller's return slot.
+       * Compiles the context's source with the D3D10 state macros added and wraps the result in an `EffectD3D10`,
+       * constructed straight into the caller's return slot.
        */
       std::shared_ptr<Effect> CreateEffect(const EffectContext& context) override;
       /**
-       * Address: 0x008FAD20 (FUN_008FAD20)
-       * Slot: 10
-       *
-       * What it does:
        * Creates one texture with its shader-resource view and wraps both in a
        * `TextureD3D10`.
        */
       std::shared_ptr<Texture> CreateTexture(const TextureContext* context) override;
       /**
-       * Address: 0x008FB1D0 (FUN_008FB1D0)
-       * Slot: 11
-       *
-       * What it does:
        * Creates one render-target texture with its RTV/SRV pair and wraps them
        * in a `RenderTargetD3D10`.
        */
       std::shared_ptr<RenderTarget> CreateRenderTarget(const RenderTargetContext* context) override;
       /**
-       * Address: 0x008FA6B0 (FUN_008FA6B0)
-       * Slot: 12
-       *
-       * What it does:
        * Returns an empty `CubeRenderTargetD3D10`; D3D10 has no cube targets.
        */
       std::shared_ptr<CubeRenderTarget> CreateCubeRenderTarget(const CubeRenderTargetContext* context) override;
       /**
-       * Address: 0x008FB570 (FUN_008FB570)
-       * Slot: 13
-       *
-       * What it does:
        * Creates one depth texture with its DSV (and SRV when sampleable) and
        * wraps them in a `DepthStencilTargetD3D10`.
        */
       std::shared_ptr<DepthStencilTarget> CreateDepthStencilTarget(const DepthStencilTargetContext* context) override;
       /**
-       * Address: 0x008FE220 (FUN_008FE220)
-       * Slot: 14
-       *
-       * What it does:
        * Builds the input layout for gal vertex format `formatToken`.
        */
       std::shared_ptr<VertexFormat> CreateVertexFormat(std::uint32_t formatToken) override;
       /**
-       * Address: 0x008FB8D0 (FUN_008FB8D0)
-       * Slot: 15
-       *
-       * What it does:
        * Creates one GPU vertex buffer and its staging buffer.
        */
       std::shared_ptr<VertexBuffer> CreateVertexBuffer(const VertexBufferContext* context) override;
       /**
-       * Address: 0x008FBB60 (FUN_008FBB60)
-       * Slot: 16
-       *
-       * What it does:
        * Creates one GPU index buffer and its staging buffer.
        */
       std::shared_ptr<IndexBuffer> CreateIndexBuffer(const IndexBufferContext* context) override;
       /**
-       * Address: 0x008FC540
-       * Slot: 17
-       *
-       * What it does:
        * Copies one colour target's texture into `destination` with a native
        * `CopyResource`.
        */
@@ -228,10 +134,6 @@ namespace gpg
         const std::shared_ptr<Texture>& destination
       ) override;
       /**
-       * Address: 0x008FC290
-       * Slot: 18
-       *
-       * What it does:
        * Copies directly when source and destination match in size and format;
        * otherwise draws the source into the destination through the RTT effect.
        */
@@ -242,13 +144,8 @@ namespace gpg
         const RECT* destinationRect
       ) override;
       /**
-       * Address: 0x008FBDF0
-       * Slot: 19
-       *
-       * What it does:
-       * Copies directly when the two textures match in size and format;
-       * otherwise round-trips the source through an encoded blob. Only the
-       * destination rectangle's top-left corner is used.
+       * Copies directly when the two textures match in size and format; otherwise round-trips the source through an
+       * encoded blob. Only the destination rectangle's top-left corner is used.
        */
       void UpdateSurface(
         const std::shared_ptr<Texture>& source,
@@ -257,19 +154,11 @@ namespace gpg
         const RECT* destinationRect
       ) override;
       /**
-       * Address: 0x008F8700
-       * Slot: 20
-       *
-       * What it does:
        * D3D10 cannot save a cube target (`ret 8`).
        */
       void
       SaveCubeRenderTarget(const std::shared_ptr<CubeRenderTarget>& cubeTarget, const fa::string& filePath) override;
       /**
-       * Address: 0x008FC9B0
-       * Slot: 21
-       *
-       * What it does:
        * Writes one colour target's texture to `filePath` in image format
        * `fileFormat`.
        */
@@ -279,10 +168,6 @@ namespace gpg
         int fileFormat
       ) override;
       /**
-       * Address: 0x008FC6B0
-       * Slot: 22
-       *
-       * What it does:
        * Encodes one texture to `filePath`, or into `outBuffer` when it is
        * non-null.
        */
@@ -293,11 +178,6 @@ namespace gpg
         gpg::MemBuffer<char>* outBuffer
       ) override;
       /**
-       * Address: 0x008FCAC0
-       * Slot: 23
-       * Demangled: gpg::gal::DeviceD3D10::GetTexture2D
-       *
-       * What it does:
        * Decodes one texture resource from in-memory bytes and exports mapped blocks
        * into caller `MemBuffer`, writing decoded width/height lanes.
        */
@@ -309,130 +189,54 @@ namespace gpg
         int* outHeight
       ) override;
       /**
-       * Address: 0x008FA260
-       * Slot: 24
-       * Demangled: gpg::gal::DeviceD3D10::Func7
-       *
-       * What it does:
        * Resets caller weak-handle output lane and consumes one temporary shared-handle
        * argument by value.
        */
       std::weak_ptr<void>*
       Func7(std::weak_ptr<void>* outWeakHandle, std::shared_ptr<void> temporarySharedHandle) override;
       /**
-       * Address: 0x008F8710
-       * Slot: 26
-       *
-       * What it does:
        * Nothing: D3D10 has no device reset (`ret 4`).
        */
       void Reset(DeviceContext* context) override;
       /**
-       * Address: 0x008F8720
-       * Slot: 25
-       *
-       * What it does:
        * Nothing, for the same reason.
        */
       void Reset() override;
-      /**
-       * Address: 0x008F8730
-       * Slot: 27
-       * Demangled: gpg::gal::DeviceD3D10::TestCooperativeLevel
-       */
       int TestCooperativeLevel() override;
-      /**
-       * Address: 0x008F8740
-       * Slot: 28
-       * Demangled: gpg::gal::DeviceD3D10::BeginScene
-       */
       void BeginScene() override;
-      /**
-       * Address: 0x008F8750
-       * Slot: 29
-       * Demangled: gpg::gal::DeviceD3D10::EndScene
-       */
       void EndScene() override;
       /**
-       * Address: 0x008FCEA0
-       * Slot: 30
-       * Demangled: gpg::gal::DeviceD3D10::Present
-       *
-       * What it does:
        * Presents each retained swapchain and throws on first failing HRESULT.
        */
       void Present() override;
       /**
-       * Address: 0x008F8760
-       * Slot: 31
-       * Demangled: gpg::gal::DeviceD3D10::SetCursor
-       *
-       * CursorContext const *
-       *
-       * What it does:
        * Delegates cursor rebuild/apply state to the retained `CursorD3D10` lane
        * at `this+0x11C`.
        */
       void SetCursor(const CursorContext* context) override;
       /**
-       * Address: 0x008F8770
-       * Slot: 32
-       * Demangled: gpg::gal::DeviceD3D10::InitCursor
-       *
-       * What it does:
        * Delegates cursor initialization validation to the retained
        * `CursorD3D10` lane at `this+0x11C`.
        */
       void InitCursor() override;
-      /**
-       * Address: 0x008F8780
-       * Slot: 33
-       * Demangled: gpg::gal::DeviceD3D10::ShowCursor
-       *
-       * bool
-       *
-       * What it does:
-       * Delegates native cursor show/hide loop control to the retained
-       * `CursorD3D10` lane at `this+0x11C`.
-       */
+      /** bool Delegates native cursor show/hide loop control to the retained `CursorD3D10` lane at `this+0x11C`. */
       int ShowCursor(bool show) override;
       /**
-       * Address: 0x008F8790
-       * Slot: 34
-       * Demangled: gpg::gal::DeviceD3D10::SetViewport
-       *
-       * What it does:
        * Binds one native viewport using caller-provided D3D10 viewport payload.
        */
       void SetViewport(const D3DVIEWPORT9* viewport) override;
       /**
-       * Address: 0x008F87F0
-       * Slot: 35
-       * Demangled: gpg::gal::DeviceD3D10::GetViewport
-       *
-       * What it does:
        * Reads one native viewport and copies it into caller-provided payload.
        */
       void GetViewport(D3DVIEWPORT9* outViewport) override;
       /**
-       * Address: 0x008F94B0
-       * Slot: 36
-       * Demangled: gpg::gal::DeviceD3D10::ClearTarget
-       *
-       * What it does:
-       * `Device::ClearTarget` (the base copy of the context), then binds its
-       * render-target and depth-stencil views. Slot 37 (`GetContext`) is the
-       * base's own body in this vtable too.
+       * `Device::ClearTarget` (the base copy of the context), then binds its render-target and depth-stencil views.
+       * Slot 37 (`GetContext`) is the base's own body in this vtable too.
        */
       void ClearTarget(const OutputContext* context) override;
       /**
-       * Address: 0x008F9510
-       * Slot: 38
-       * Demangled: gpg::gal::DeviceD3D10::Clear
-       *
        * bool,bool,bool,uint32_t,float,int
        *
-       * What it does:
        * Clears the bound colour and/or depth-stencil views.
        */
       void Clear(
@@ -444,27 +248,14 @@ namespace gpg
         int stencil
       ) override;
       /**
-       * Address: 0x008F95F0
-       * Slot: 39
-       * Demangled: gpg::gal::DeviceD3D10::ClearTextures
-       *
-       * What it does:
-       * Tail-calls the pipeline state's `ClearTextures` (0x009022E0).
+       * Tail-calls the pipeline state's `ClearTextures`.
        */
       void ClearTextures() override;
       /**
-       * Address: 0x008F9600
-       * Slot: 40
-       *
-       * What it does:
        * Binds `vertexFormat`'s input layout.
        */
       void SetVertexDeclaration(std::shared_ptr<VertexFormat> vertexFormat) override;
       /**
-       * Address: 0x008F9690
-       * Slot: 41
-       *
-       * What it does:
        * Binds one vertex stream and records its frequency.
        */
       void SetVertexBuffer(
@@ -474,194 +265,98 @@ namespace gpg
         int startVertex
       ) override;
       /**
-       * Address: 0x008F9760
-       * Slot: 42
-       *
-       * What it does:
        * Binds `indexBuffer` as the index source.
        */
       void SetBufferIndices(std::shared_ptr<IndexBuffer> indexBuffer) override;
-      /**
-       * Address: 0x008FE6D0
-       * Slot: 43
-       * Demangled: gpg::gal::DeviceD3D10::SetFogState
-       *
-       * What it does:
-       * Preserves the binary no-op fog-state slot.
-       */
       void SetFogState(bool enable, const Matrix* projection, float fogStart, float fogEnd, int fogColor) override;
-      /**
-       * Address: 0x008FE6E0
-       * Slot: 44
-       * Demangled: gpg::gal::DeviceD3D10::SetWireframeState
-       *
-       * What it does:
-       * Empty in the shipped binary; FAF records the toggle for the passes that
-       * follow.
-       */
       void SetWireframeState(bool enabled) override;
-      /**
-       * Address: 0x008FE6F0
-       * Slot: 45
-       * Demangled: gpg::gal::DeviceD3D10::SetColorWriteState
-       *
-       * What it does:
-       * Empty in the shipped binary; FAF records the D3D9 backend's mask for the
-       * passes that follow.
-       */
       void SetColorWriteState(bool writeColor, bool writeAlpha) override;
       /**
-       * Address: 0x008FD0A0
-       * Slot: 46
-       * Demangled: gpg::gal::DeviceD3D10::DrawIndexedPrimitive
-       *
-       * What it does:
        * Applies topology mapping and dispatches indexed draw or indexed-instanced draw.
        */
       void DrawIndexedPrimitive(const DrawIndexedContext* context) override;
       /**
-       * Address: 0x008FCF90
-       * Slot: 47
-       * Demangled: gpg::gal::DeviceD3D10::DrawPrimitive
-       *
-       * What it does:
        * Applies topology mapping and dispatches draw or draw-instanced.
        */
       void DrawPrimitive(const DrawContext* context) override;
       /**
-       * Address: 0x008F9810
-       * Slot: 48
-       * Demangled: gpg::gal::DeviceD3D10::BeginTechnique
-       *
-       * What it does:
-       * Tail-calls the pipeline state's `BeginTechnique` (0x00902320).
+       * Tail-calls the pipeline state's `BeginTechnique`.
        */
       void BeginTechnique() override;
       /**
-       * Address: 0x008F9820
-       * Slot: 49
-       * Demangled: gpg::gal::DeviceD3D10::EndTechnique
-       *
-       * What it does:
-       * Tail-calls the pipeline state's (empty) `EndTechnique` (0x00902360).
+       * Tail-calls the pipeline state's (empty) `EndTechnique`.
        */
       void EndTechnique() override;
 
       /**
-       * Address: 0x008FD2E0 (FUN_008FD2E0)
-       *
-       * What it does:
        * Dynamically resolves required D3D10/D3DX10/DXGI module exports used by
        * backend startup.
        */
       void DynamicLink();
 
       /**
-       * Address: 0x00900A70 (FUN_00900A70)
-       *
-       * What it does:
        * Enumerates DXGI adapters, probes adapter output mode caches, and stores
        * valid adapters into the backend adapter list.
        */
       int SetupDXGIDevice();
 
       /**
-       * Address: 0x008FDB80 (FUN_008FDB80)
-       *
-       * What it does:
        * Builds RTT helper effect/state resources (effect, technique, quad VB,
        * and input layout) used by stretch-rect paths.
        */
       void SetUpRTT();
 
       /**
-       * Address: 0x008FF5B0 (FUN_008FF5B0)
-       *
-       * What it does:
        * Copies the requested device context into runtime, validates requested
        * head count, and populates per-head format/sample capability lanes.
        */
       std::uint32_t CheckAvailableFormats(DeviceContext* context);
 
       /**
-       * FAF addition, not in the shipped binary.
-       *
-       * What it does:
-       * Reports whether vertex shaders can read a texture of gal format
-       * `textureFormat`. Direct3D 10 has no per-stage texture caps, so any
-       * format a shader can sample as a 2D texture qualifies.
+       * Reports whether vertex shaders can read a texture of gal format `textureFormat`. Direct3D 10 has no per-stage
+       * texture caps, so any format a shader can sample as a 2D texture qualifies. Added in our engine implementation.
        */
       [[nodiscard]] bool SupportsVertexTextureFormat(std::uint32_t textureFormat);
 
       /**
-       * Address: 0x008FD500 (FUN_008FD500)
-       *
-       * What it does:
        * Creates per-head backbuffer render/depth target wrappers and stores
        * them in the runtime output-context array.
        */
       void CreateRenderTargets();
 
       /**
-       * Address: 0x00900B30 (FUN_00900B30)
-       *
-       * What it does:
-       * Executes full D3D10 startup setup chain for one requested device
-       * context (dynamic link, DXGI/device/swapchain/effects/state/capability
-       * initialization).
+       * Executes full D3D10 startup setup chain for one requested device context (dynamic link,
+       * DXGI/device/swapchain/effects/state/capability initialization).
        */
       void Setup(DeviceContext* context);
 
       /**
-       * Address: 0x008FE5D0 (FUN_008FE5D0)
-       *
-       * What it does:
-       * Builds the output context, zeroes the module/export/COM lanes, builds
-       * the embedded device context with no heads and arms the cursor. The
-       * member initializers below are that body; `func_CreateDeviceD3D`
-       * (0x008E6B60) allocates 0x128 bytes and runs it.
+       * Builds the output context, zeroes the module/export/COM lanes, builds the embedded device context with no heads
+       * and arms the cursor.
        */
       DeviceD3D10();
 
       /**
-       * Address: 0x009001B0 (FUN_009001B0)
-       *
-       * What it does:
-       * Releases everything `Setup` built - head targets, swap chains,
-       * adapters, pipeline state, the factory, the device, the two helper
-       * effects and the RTT quad - empties the context and the log, and unloads
-       * dxgi.dll, d3dx10.dll and d3d10.dll in that order. The destructor's body.
+       * Releases everything `Setup` built - head targets, swap chains, adapters, pipeline state, the factory, the
+       * device, the two helper effects and the RTT quad - empties the context and the log, and unloads dxgi.dll.
        */
       void Shutdown();
 
       /**
-       * Address: 0x008F8920 (FUN_008F8920)
-       *
-       * What it does:
-       * Draws `source` into `destination`, a `width` x `height` target, with
-       * the RTT effect's fullscreen strip, then restores the viewport and the
-       * render targets it found bound. `StretchRect` falls back to it when the
-       * two targets differ in size or format. The views `OMGetRenderTargets`
-       * hands back are never released - the binary leaks one reference each.
+       * Draws `source` into `destination`, a `width` x `height` target, with the RTT effect's fullscreen strip, then
+       * restores the viewport and the render targets it found bound.
        */
       void
       StretchRectBlit(UINT width, UINT height, ID3D10RenderTargetView* destination, ID3D10ShaderResourceView* source);
 
       /**
-       * Address: 0x008F8860 (FUN_008F8860)
-       *
-       * What it does:
-       * `D3D10CreateBlob` through the linked export (`mov eax,[ecx+0x34]; jmp
-       * eax` - the call's own arguments go straight through).
+       * `D3D10CreateBlob` through the linked export (the call's own arguments
+       * go straight through).
        */
       HRESULT CreateBlob(SIZE_T size, ID3D10Blob** outBlob);
 
       /**
-       * Address: 0x008F8880 (FUN_008F8880)
-       *
-       * What it does:
-       * `D3DX10SaveTextureToMemory` through the linked export
-       * (`mov ecx,[ecx+0x44]; jmp ecx`).
+       * `D3DX10SaveTextureToMemory` through the linked export.
        */
       HRESULT SaveTextureToMemory(ID3D10Resource* texture, D3DX10_IMAGE_FILE_FORMAT format, ID3D10Blob** outBlob);
 
@@ -702,9 +397,9 @@ namespace gpg
         HRESULT(WINAPI*)(ID3D10Resource* texture, D3DX10_IMAGE_FILE_FORMAT format, ID3D10Blob** outBlob);
       using CreateDXGIFactoryFn = decltype(&::CreateDXGIFactory);
 
-      // Layout recovered from the constructor at 0x008FE5D0 and the 0x128-byte
-      // allocation in `func_CreateDeviceD3D`. Each lane is named for what the
-      // code that fills it stores there, not for what an overlay called it.
+      // Layout from the constructor and the 0x128-byte allocation in
+      // `func_CreateDeviceD3D`. Each lane is named for what the code that fills
+      // it stores there, not for what an overlay called it.
       HMODULE mD3D10Module = nullptr;                                           // +0x24  LoadLibraryA("d3d10.dll")
       HMODULE mD3DX10Module = nullptr;                                          // +0x28  LoadLibraryA("d3dx10.dll")
       HMODULE mDXGIModule = nullptr;                                            // +0x2C  LoadLibraryA("dxgi.dll")

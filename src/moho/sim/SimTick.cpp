@@ -61,14 +61,8 @@ namespace
   constexpr EntId kUnsetExtraUnitDataOwnerId = static_cast<EntId>(0xF0000000u);
 
   /**
-   * Address: 0x00528180 (FUN_00528180)
-   *
-   * What it does:
-   * Updates one MD5 context with a nullable C-string lane, hashing either the
-   * source text including terminator or the literal `"<NULL>"` fallback.
-   *
-   * Templated on the byte sink so `Sim::UpdateChecksum` can feed it through
-   * its `MD5UpdateBatch`; the bytes handed to `Update` are unchanged.
+   * Updates one MD5 context with a nullable C-string lane, hashing either the source text including terminator or the
+   * literal `"<NULL>"` fallback.
    */
   template <class TChecksumSink>
   void UpdateChecksumWithNullableCString(
@@ -162,12 +156,8 @@ namespace
   }
 
   /**
-   * Engine addition (`sim_ParallelCoords`): the coordinate pass over `mCoordEntities` with each
-   * entity's own half (`Entity::AdvanceCoordsOwn`: transform copies, position history, collision
-   * primitive and bounds) on the sim workers, then the shared half (`AdvanceCoordsShared`: grid
-   * relink, intel rasters, list link) on the sim thread in list order. No entity's own half reads
-   * another entity or anything the shared halves write, so the result is the serial loop's.
-   * Returns false (nothing done) when the serial loop should run.
+   * Added in our engine implementation (`sim_ParallelCoords`): the coordinate pass over `mCoordEntities` with each
+   * entity's own half (`Entity::AdvanceCoordsOwn`: transform copies, position history, collision primitive and bounds).
    */
   bool AdvanceCoordsParallel(
     Sim& sim
@@ -219,11 +209,8 @@ namespace
   }
 
   /**
-   * Engine addition (`sim_ParallelUnitSyncRefresh`): `Unit::RefreshSyncBlock` for every unit the
-   * sync walk is about to reach, on the sim workers, before the walk. The walk reaches every entity
-   * it starts with (an entity's Sync unlinks only itself), the refresh reads nothing the walk writes
-   * and writes only the unit's own block, which only the unit's own SyncInterface reads, and the
-   * walk's own refresh then finds nothing left to do. So the packet is the serial one.
+   * Added in our engine implementation (`sim_ParallelUnitSyncRefresh`): `Unit::RefreshSyncBlock` for every unit the
+   * sync walk is about to reach, on the sim workers, before the walk.
    */
   bool RefreshUnitSyncBlocksParallel(
     std::vector<Unit*>& units
@@ -271,9 +258,8 @@ namespace
 #endif
 
   /**
-   * Engine addition (`sim_ParallelSyncWalk`): fills `sSyncWalk` with the entities the sync walk will reach, the units'
-   * and hidden blips' own part of it done on the workers. An entity's Sync reads no other entity's visibility, request
-   * flag or published ids, so doing these parts first changes no record.
+   * Added in our engine implementation (`sim_ParallelSyncWalk`): fills `sSyncWalk` with the entities the sync walk will
+   * reach, the units' and hidden blips' own part of it done on the workers.
    */
   void PrepareSyncWalkParallel()
   {
@@ -318,14 +304,8 @@ namespace
   }
 
   /**
-   * Address: 0x00747954..0x007479C8 (inside FUN_007474B0, Moho::Sim::Sync)
-   *
-   * What it does:
-   * Publishes how many entities the beat's sync walk visited. The stat handle
-   * is looked up once and cached in a file static, released to zero on first
-   * acquisition, and the count is then stored through `StatItem::SetInt` -
-   * which is the interlocked compare-exchange loop on `mPrimaryValueBits`
-   * (+0x24) the binary open-codes here.
+   * Publishes how many entities the beat's sync walk visited. The stat handle is looked up once and cached in a file
+   * static, released to zero on first acquisition, and the count is then stored through `StatItem::SetInt`.
    */
   void StoreSyncEntityCountStat(
     const std::int32_t syncedEntityCount
@@ -365,41 +345,31 @@ namespace
 } // namespace
 
 /**
- * Address: 0x007474B0 (FUN_007474B0)
- *
- * What it does:
  * Produces one sync packet from current Sim state and requested filter values.
- *
- * Recovery status:
- * Partial lift. Keeps filter-transfer behavior and minimal beat packet publication
- * so CSimDriver queue/event flow stays consistent while full body recovery is pending.
  */
 void Sim::Sync(
   const SSyncFilter& filter,
   SSyncData*& outSyncData
 )
 {
-  // 0x007474EC..0x00747506: the focus army is compared BEFORE the incoming
-  // filter is adopted - `a3a[0] = mFocusArmy != v4` reads the old value off
-  // `mSyncfilter` and the new one off the argument, then `SSyncFilter::
-  // SSyncFilter(&this->mSyncfilter, that)` overwrites it. Copying first would
-  // make the two always equal and the flag permanently false.
+  // The focus army is compared BEFORE the incoming filter is adopted -
+  // `a3a[0] = mFocusArmy != v4` reads the old value off `mSyncfilter` and the
+  // new one off the argument, then
+  // `SSyncFilter:: SSyncFilter(&this->mSyncfilter, that)` overwrites it.
+  // Copying first would make the two always equal and the flag permanently
+  // false.
   const std::int32_t previousFocusArmy = mSyncFilter.focusArmy;
   mSyncFilter.CopyFrom(filter);
   const bool focusArmyChanged = previousFocusArmy != filter.focusArmy;
 
   if (focusArmyChanged) {
-    // 0x00747512..0x00747560: Lua is told about the switch with 1-based army
-    // indices, except that "no focus army" stays -1 rather than becoming 0.
+    // Lua is told about the switch with 1-based army indices, except that "no
+    // focus army" stays -1 rather than becoming 0.
     const auto toLuaArmyIndex = [](const std::int32_t index) {
       return index == -1 ? -1 : index + 1;
     };
-    // Argument order is (new, old): ground truth computes `v6` from the
-    // incoming filter and `v5` from the old value and calls `Call_Int2(v6, v5)`,
-    // matching `function NoteFocusArmyChanged(new, old)` in lua/SimSync.lua.
     // A script failure, or a missing global (LuaFunction's own "call" type
-    // error), is logged rather than propagated (FuncInfo 0x00F1A0CC,
-    // std::exception handler 0x00747574).
+    // error), is logged rather than propagated (FuncInfo 0x00F1A0CC).
     try {
       const LuaPlus::LuaFunction<> noteFocusArmyChanged(mLuaState->GetGlobal("NoteFocusArmyChanged"));
       noteFocusArmyChanged.Call_Int2(toLuaArmyIndex(filter.focusArmy), toLuaArmyIndex(previousFocusArmy));
@@ -410,7 +380,6 @@ void Sim::Sync(
 
   delete outSyncData;
   outSyncData = new SSyncData{};
-  // 0x00747605: pre-size the packet from the previous beat's.
   outSyncData->ReserveSizes(mSyncSizes);
   // The four scalars the client reads its clocks off. Without `mCurTick` the
   // session's `mGameTick` never moves, which is what froze the game clock.
@@ -419,98 +388,79 @@ void Sim::Sync(
   outSyncData->mAdvanced = mAdvancedThisTick;
   outSyncData->mFocusArmy = mSyncFilter.focusArmy;
 
-  // 0x007479C6..0x007479FC. The camera-follow records the beat accumulated are
-  // handed to the packet by SWAPPING the two vectors, not by copying: the sim
-  // comes back owning whatever storage the previous packet had, which is how
-  // the lane re-uses its allocation every beat. The decompile shows this as
-  // three pointer exchanges because MSVC inlined `std::vector::swap`.
+  // The camera-follow records the beat accumulated are handed to the packet by
+  // SWAPPING the two vectors, not by copying: the sim comes back owning
+  // whatever storage the previous packet had, which is how the lane re-uses its
+  // allocation every beat.
   //
-  // `Sim.h`'s note on this member has been saying "the beat-copy site that
-  // drains this lane into `mFollowCameras` is not yet recovered" -- this is
-  // that site. `CWldSession::DoBeat` already replays the packet side through
+  // `CWldSession::DoBeat` already replays the packet side through
   // `CameraImpl::CameraFollow`, so until now it replayed an always-empty lane.
-  // 0x00747693..0x007476DB. The particle buffer is *handed over*, not shared:
-  // the packet takes the pointer and the sim is left with none, so the next
-  // beat starts a fresh buffer. The decompile spells this out as a raw px copy,
-  // an add-ref on the incoming control block, a weak_release of the outgoing
-  // one, and then `[ebx+994h] = 0` / `[ebx+998h] = 0` with a full release --
-  // which is an assignment followed by a reset.
+  // The particle buffer is *handed over*, not shared: the packet takes the
+  // pointer and the sim is left with none, so the next beat starts a fresh
+  // buffer.
   outSyncData->mParticleBuffer = mParticleBuffer;
   mParticleBuffer.reset();
 
-  // 0x007476EF: the decal buffer publishes both of its lanes in one call --
-  // visible decals into `mAddDecals`, pending hide ids into `mRemoveDecals` --
-  // by swapping, same as the lanes below. `CDecalBuffer::SwapVectors`
-  // (0x00779BB0) was recovered with no caller anywhere in the tree; this is it,
-  // and `CWldSession::DoBeat` already feeds both lanes to
-  // `CDecalManager::AddDecals` / `RemoveDecals`.
+  // The decal buffer publishes both of its lanes in one call -- visible decals
+  // into `mAddDecals`, pending hide ids into `mRemoveDecals` -- by swapping,
+  // same as the lanes below.
   if (mDecalBuffer != nullptr) {
     mDecalBuffer->SwapVectors(&outSyncData->mAddDecals, &outSyncData->mRemoveDecals);
   }
 
-  // 0x00747700..0x00747724: the camera-shake requests the beat accumulated,
-  // swapped over like the lanes below. `Sim::mSyncCamShake` (Sim+0x09C8) was
-  // declared `fa::vector<void*> mSyncSerializeGroup1` and had no users at
-  // all; the `ShakeCamera` Lua binding reached the same storage through a
+  // The camera-shake requests the beat accumulated, swapped over like the lanes
+  // below. `Sim::mSyncCamShake` (Sim+0x09C8) was declared
+  // `fa::vector<void*> mSyncSerializeGroup1` and had no users at all; the
+  // `ShakeCamera` Lua binding reached the same storage through a
   // `reinterpret_cast<the deleted owner-overlay*>(sim)` whose
   // `pad_0000[0x09C8]` pinned the offset. Both sides are `SCamShakeParams` now.
   mSyncCamShake.swap(outSyncData->mCamShakeParams);
 
-  // 0x00747740..0x00747782: the map rectangles flattened this beat.
-  // `[ebx+9FCh/0A00h/0A04h]` is `mCachedMapRects` (Sim+0x09F8) against
-  // `[eax+234h/238h/23Ch]`, `SSyncData::mPlayableRectUpdates` (+0x230); both
-  // are already `fa::vector<gpg::Rect2i>`. `FlattenMapRect` pushes each
-  // clamped rect into this vector and into `mLoadedMapRects`, and only this
-  // one is drained -- the loaded run is the cumulative record that stays.
+  // The map rectangles flattened this beat. `FlattenMapRect` pushes each
+  // clamped rect into this vector and into `mLoadedMapRects`, and only this one
+  // is drained -- the loaded run is the cumulative record that stays.
   mCachedMapRects.swap(outSyncData->mPlayableRectUpdates);
 
-  // 0x007480A4..0x007480EC: the beat's accumulated print lines.
-  // `[esi+0A1Ch/0A20h/0A24h]` is `mPrintField` (Sim+0x0A18) against
-  // `[eax+288h/28Ch/290h]`, `SSyncData::mPrintField` (+0x284); both are
-  // `fa::vector<fa::string>`. `Sim::Printf` appends into the sim side
-  // every time sim script writes a line, and nothing was carrying them across.
+  // `Sim::Printf` appends into the sim side every time sim script writes a
+  // line, and nothing was carrying them across.
   mPrintField.swap(outSyncData->mPrintField);
 
-  // 0x007480EE..0x00748136: the two debug canvases, published by shared
-  // ownership rather than swapped. Wired by offset, because the names on the
-  // two sides do not line up and only the offsets are provable:
+  // The two debug canvases, published by shared ownership rather than swapped.
+  // Wired by offset, because the names on the two sides do not line up and only
+  // the offsets are provable:
   //
   //   [esi+974h] -> [ebx+2A4h]   mDebugCanvas2 -> SSyncData::mTickDebugCanvas
   //   [esi+96Ch] -> [ebx+2ACh]   mDebugCanvas1 -> SSyncData::mBeatDebugCanvas
   //
-  // `Sim+0x096C` is pinned by `GetDebugCanvas` (FUN_00746720), whose whole body
-  // is `add edi, 96Ch` then a lazy `new CDebugCanvas`; that is the canvas sim
-  // script draws into. `AdvanceBeat` rolls it into `mDebugCanvas2` and clears
-  // slot 1, so slot 2 holds the finished beat. The crossing is what the binary
-  // does; the packet-side field names are recovered guesses and are left alone.
+  // `Sim+0x096C` is pinned by `GetDebugCanvas`; that is the canvas sim script
+  // draws into. `AdvanceBeat` rolls it into `mDebugCanvas2` and clears slot 1,
+  // so slot 2 holds the finished beat.
   outSyncData->mTickDebugCanvas = mDebugCanvas2;
   outSyncData->mBeatDebugCanvas = mDebugCanvas1;
 
   mSyncSerializeGroup0.swap(outSyncData->mFollowCameras);
 
-  // 0x00747A16..0x00747A58, the same swap idiom for the per-beat extra-unit-data
-  // records: Sim+0x0A28 (`[ebx+0A2Ch/0A30h/0A34h]`) against SSyncData+0x294
-  // (`[eax+298h/29Ch/2A0h]`). `CWldSession::DoBeat` copies the packet side
+  // , the same swap idiom for the per-beat extra-unit-data records: Sim+0x0A28
+  // against SSyncData+0x294. `CWldSession::DoBeat` copies the packet side
   // wholesale onto `CWldSession::mSyncExtraUnitData`, so this lane was being
   // copied every beat and had never been filled.
   mSyncSerializeGroup2.swap(outSyncData->mSyncExtraUnitData);
 
-  // 0x00747A60 and 0x00747AAA, the last two of the four. Both were blocked on
-  // the same duplicate-layout problem until SimDriver.h took ownership of
-  // SUpgradeNotifyPair and SEntityPoseUpdateEntry: a three-pointer swap is only
-  // well-formed between identical types.
+  // Both were blocked on the same duplicate-layout problem until SimDriver.h
+  // took ownership of SUpgradeNotifyPair and SEntityPoseUpdateEntry: a
+  // three-pointer swap is only well-formed between identical types.
   mAllyUpgradeNotifications.swap(outSyncData->mAllyUpgradeNotifications);
   mPendingPoseCopies.swap(outSyncData->mPoseUpdates);
 
-  // 0x00747635..0x0074764C: hand the beat's queued audio requests to the
-  // packet and reset the sim-side queue back to its inline storage. Without
-  // this the packet's audio lane stayed empty for every beat, so nothing the
-  // sim played ever reached `CUserSoundManager::UpdateSoundRequests`.
+  // Hand the beat's queued audio requests to the packet and reset the sim-side
+  // queue back to its inline storage. Without this the packet's audio lane
+  // stayed empty for every beat, so nothing the sim played ever reached
+  // `CUserSoundManager::UpdateSoundRequests`.
   if (mSoundManager != nullptr) {
     mSoundManager->DrainRequests(outSyncData->mAudioRequests);
   }
 
-  // 0x00747A54: the army roster is published exactly once, on the first sync.
+  // The army roster is published exactly once, on the first sync.
   // `CWldSession::DoBeat` turns each entry into a `UserArmy` and files it by
   // army index, so until this runs the client's army run stays all-null and
   // anything reading it - `GetArmiesTable`, `IsObserver`, the score and
@@ -524,8 +474,8 @@ void Sim::Sync(
     mDidSync = true;
   }
 
-  // 0x00747AE9: the variable half goes out every beat, positionally - the Nth
-  // record belongs to the Nth army, which is how `DoBeat` reads it back.
+  // The variable half goes out every beat, positionally - the Nth record
+  // belongs to the Nth army, which is how `DoBeat` reads it back.
   {
     const std::size_t armyCount = mArmiesList.size();
     outSyncData->mArmyUpdates.resize(armyCount);
@@ -534,25 +484,22 @@ void Sim::Sync(
     }
   }
 
-  // 0x007478A4..0x00747952: publish every entity that needs it into the packet.
-  // This is what turns sim entities into client-side ones at all: `Entity::Sync`
-  // calls `CreateInterface` the first time it sees an entity whose interface is
-  // not yet created, and that is the only producer of `mNewEntities` /
-  // `mNewUnits`. Without this walk the packet's entity lanes are empty forever,
-  // so `CWldSession::DoBeat` never constructs a `UserEntity`/`UserUnit`,
-  // `UserArmy::mAvatars` stays empty, and `GetArmyAvatars` returns nothing.
+  // Publish every entity that needs it into the packet. This is what turns sim
+  // entities into client-side ones at all: `Entity::Sync` calls `CreateInterface`
+  // the first time it sees an entity whose interface is not yet created, and that is
+  // the only producer of `mNewEntities` / `mNewUnits`. Without this walk the
+  // packet's entity lanes are empty forever, so `CWldSession::DoBeat` never
+  // constructs a `UserEntity`/`UserUnit`, `UserArmy::mAvatars` stays empty, and
+  // `GetArmyAvatars` returns nothing.
   //
-  // Two lanes, selected by whether the focus army just changed:
-  //   changed -> every unit in the DB is resynced, because visibility is
-  //              computed against the focus army and all of it just became
-  //              stale (0x007478C2 walks `mEntityDB->mAllUnits`);
-  //   otherwise -> only the dirty run threaded through the entities' dirty-list node
-  //              (0x0074791E walks `mCoordEntities`).
+  // Two lanes, selected by whether the focus army just changed: changed -> every
+  // unit in the DB is resynced, because visibility is computed against the focus
+  // army and all of it just became stale; otherwise -> only the dirty run threaded
+  // through the entities' dirty-list node.
   //
-  // Both dispatch the same virtual, vtable slot 12 (`mov eax, [edx+30h]`), and
-  // both count into `Sync_Entity_Count`. The incremental walk advances to the
-  // successor BEFORE dispatching (`mov esi, [esi+4]` precedes the call),
-  // because `Entity::Sync` unlinks the node it was reached through.
+  // Both dispatch the same virtual, vtable slot 12, and both count into
+  // `Sync_Entity_Count`. The incremental walk advances to the successor BEFORE
+  // dispatching, because `Entity::Sync` unlinks the node it was reached through.
   std::int32_t syncedEntityCount = 0;
   // sim_ParallelSync: the walk leaves the allocation-free half of each unit-update copy to
   // workers, which finish it before anything else touches the packet.
@@ -630,8 +577,6 @@ void Sim::Sync(
   CSyncObserver* const observer = sSyncObserver;
 #endif
   if (focusArmyChanged) {
-    // 0x007478AA..0x0074791A walks the entity DB's whole id map -- every
-    // entity, not only units -- and dispatches Sync on each node's value.
     // That also drains the dirty list for props, projectiles and script
     // entities; walking units only left those linked into the next beat, so a
     // replay viewer switching focus army changed the sim checksum.
@@ -764,10 +709,8 @@ void Sim::Sync(
     outSyncData->mSubmitArmyStats.assign_owned(std::string_view(armyStatsXml.data(), armyStatsXml.size()));
   }
 
-  // 0x00747AF2..0x00747B0C: drain the entity DB's pending-destroy queue, then
-  // publish the command DB's per-beat events. Ground truth runs these back to
-  // back with `forceRefresh` = the same focus-army-changed byte that selected
-  // the entity walk above:
+  // Drain the entity DB's pending-destroy queue, then publish the command DB's
+  // per-beat events.
   //
   //     mov  eax, [ebx+984h]   ; mEntityDB
   //     call EntityDB::Purge
@@ -775,11 +718,6 @@ void Sim::Sync(
   //     mov  edx, [ebp+a3]     ; forceRefresh
   //     mov  eax, [ebx+988h]   ; mCommandDb  (NOT +0x984 - adjacent to it)
   //     call CCommandDB::PublishSyncData
-  //
-  // `EntityDB::Purge` (0x00684560) has exactly one caller in the binary and
-  // this is it, so nothing destroyed the queued entities before this; and
-  // `PublishSyncData` had no source-level caller at all, so per-command sync
-  // events never reached the client.
   if (mEntityDB != nullptr) {
     mEntityDB->Purge();
   }
@@ -787,7 +725,8 @@ void Sim::Sync(
     mCommandDB->PublishSyncData(outSyncData, focusArmyChanged);
   }
 #if SCFA_SERVER_MODE
-  // Engine addition (plan WP5.14): a server's views take the beat's command records from here. Only read.
+  // Added in our engine implementation (plan WP5.14): a server's views take the beat's command records
+  // from here. Only read.
   {
     const std::lock_guard<std::mutex> commandsLock(sSyncObserverLock);
     if (sSyncObserver != nullptr) {
@@ -796,10 +735,6 @@ void Sim::Sync(
   }
 #endif
 
-  // 0x00747B23 onward: republish the per-beat state Lua reads off the global
-  // `Sync` table. lua/SimSync.lua consumes these every beat; nothing wrote
-  // them, so the table's pause and cheater lanes were permanently stale.
-  //
   //     LuaState::GetGlobal(mLuaState, &syncTable, "Sync");
   //     if (mPausedBy == -1) { SetNil("PausedBy"); SetNil("TimeoutsRemaining"); }
   //     else { SetInteger("PausedBy", mPausedBy + 1);
@@ -826,11 +761,8 @@ void Sim::Sync(
         }
       }
 
-      // 0x00747B8x..: the focused army's stat tree goes out as `__ArmyStats`
-      // with the current tick stamped on it. Ground truth reads the root item
-      // as `*(StatItem **)(v68 + 4)` off the CArmyStats - that is
-      // `Stats<CArmyStatItem>::mItem` (+0x04, asserted in Stats.h), and
-      // CArmyStatItem derives from StatItem, so the read is a plain upcast.
+      // ..: the focused army's stat tree goes out as `__ArmyStats` with the
+      // current tick stamped on it.
       if (mSyncArmy > -1 && static_cast<std::size_t>(mSyncArmy) < mArmiesList.size()) {
         if (CArmyImpl* const syncArmy = mArmiesList[static_cast<std::size_t>(mSyncArmy)]; syncArmy != nullptr) {
           if (CArmyStats* const armyStats = syncArmy->GetArmyStats(); armyStats != nullptr) {
@@ -856,11 +788,10 @@ void Sim::Sync(
       }
     }
 
-    // 0x00747BF1..0x00747C3x: flatten the table just written into the beat's
-    // packet. This is the sim -> UI data channel - everything set on `Sync`
-    // above only reaches the client because it is serialised here, so a beat
-    // that skips this step publishes an empty payload no matter what the
-    // table holds.
+    // Flatten the table just written into the beat's packet. This is the sim ->
+    // UI data channel - everything set on `Sync` above only reaches the client
+    // because it is serialised here, so a beat that skips this step publishes
+    // an empty payload no matter what the table holds.
     //
     //     v79 = new MemBufferStream(256);
     //     if (v79 != dataPtr->mStream && dataPtr->mStream)
@@ -868,11 +799,11 @@ void Sim::Sync(
     //     dataPtr->mStream = v79;
     //     SCR_ToByteStream(&syncTable, dataPtr->mStream);
     //
-    // The serialisation runs on the same object the setters above wrote, and
-    // is not guarded by the table check: a non-table `Sync` still emits its
-    // tagged payload. The previous stream is released only when it is not the
-    // one being installed; the packet is freshly built each beat so it is
-    // normally null, but that is the shape the binary has.
+    // The serialisation runs on the same object the setters above wrote, and is
+    // not guarded by the table check: a non-table `Sync` still emits its tagged
+    // payload. The previous stream is released only when it is not the one
+    // being installed; the packet is freshly built each beat so it is normally
+    // null.
 #if SCFA_SERVER_MODE
     if (sSyncRouting != nullptr) {
       sSyncRouting->OnSyncTable(*this, syncTable, *outSyncData);
@@ -886,8 +817,8 @@ void Sim::Sync(
 
     (void)syncTable.ToByteStream(*outSyncData->mStream);
 
-    // 0x00747E9F-0x00747EAE: the table is emptied the instant it has been
-    // published, by running the sim-side Lua helper.
+    // The table is emptied the instant it has been published, by running the
+    // sim-side Lua helper.
     //
     //     *(_DWORD *)esp = "ResetSyncTable()";
     //     SCR_LuaDoString(this->mLuaState, ...);
@@ -908,11 +839,11 @@ void Sim::Sync(
     mDesyncs.swap(outSyncData->mDesyncs);
   }
 
-  // 0x0074820x onward: the remaining per-beat packet fields. `CWldSession::
-  // DoBeat` reads every one of these each beat -- `mPausedBy` into
-  // `mSessionPauseStateA`, `mFogOfWar` into `ren_FogOfWar`, `mSimResources`
-  // through `ReseatSharedLane` -- but nothing here wrote them, so they were
-  // pinned at their default-constructed values for the whole session.
+  // `CWldSession:: DoBeat` reads every one of these each beat -- `mPausedBy`
+  // into `mSessionPauseStateA`, `mFogOfWar` into `ren_FogOfWar`,
+  // `mSimResources` through `ReseatSharedLane` -- but nothing here wrote them,
+  // so they were pinned at their default-constructed values for the whole
+  // session.
   //
   //     (*dataPtr)->mPausedBy = this->mPausedBy;
   //     (*dataPtr)->mGameOver = this->mGameOver;
@@ -926,8 +857,7 @@ void Sim::Sync(
   outSyncData->mGameOver = mGameOver;
 
   // Fog of war is read off the FIRST army only, not the focused one, and is
-  // false when there are no armies at all. `GetReconDB` is the virtual at
-  // vtable +0x20 that the binary dispatches through.
+  // false when there are no armies at all.
   bool fogOfWar = false;
   if (!mArmiesList.empty()) {
     if (CArmyImpl* const firstArmy = mArmiesList[0]; firstArmy != nullptr) {
@@ -938,24 +868,19 @@ void Sim::Sync(
   }
   outSyncData->mFogOfWar = fogOfWar;
 
-  // The terrain the client renders. `sub_743180` in the decompile is the
-  // shared_ptr copy the compiler materialises for the assignment's right-hand
-  // side; the body after it is the inlined `operator=`. `DoBeat` feeds this
-  // straight to `terrainRes->SyncTerrain(beat.mTerrainUpdate.get())`, so leaving
-  // it unset handed the terrain renderer a null height field every beat.
+  // The terrain the client renders. `DoBeat` feeds this straight to
+  // `terrainRes->SyncTerrain(beat.mTerrainUpdate.get())`, so leaving it unset
+  // handed the terrain renderer a null height field every beat.
   if (mMapData != nullptr) {
     outSyncData->mTerrainUpdate = mMapData->mHeightField;
   }
 
-  // The decompiled body here is the inlined `shared_ptr::operator=` -- copy the
-  // pointer, add a reference to the incoming control block, release the
-  // outgoing one, which is boost::shared_ptr's assignment here.
   outSyncData->mSimResources = mSimResources;
 
-  // 0x0074820E..0x00748310: close this beat's checksum. On a checksum beat
-  // (the same `sim_ChecksumPeriod` test `AdvanceBeat` used to feed `mContext`)
-  // the digest goes into the 128-beat ring and the context restarts; any other
-  // beat stores a zero digest, which `SimDriver` treats as "nothing to send".
+  // Close this beat's checksum. On a checksum beat (the same
+  // `sim_ChecksumPeriod` test `AdvanceBeat` used to feed `mContext`) the digest
+  // goes into the 128-beat ring and the context restarts; any other beat stores
+  // a zero digest, which `SimDriver` treats as "nothing to send".
   // `VerifyChecksum` compares every peer's report against this ring.
   const std::uint32_t beat = mCurBeat;
   gpg::MD5Digest& beatHash = mSimHashes[beat & 0x7Fu];
@@ -968,22 +893,21 @@ void Sim::Sync(
   }
   Logf("beat %d final checksum: %s\n", static_cast<int>(beat), beatHash.ToString().c_str());
 
-  // 0x00748311..0x00748336: the beat is published, so retire it. The
-  // advanced-this-tick latch is consumed with it, and the game-over flag the
-  // rules layer raised becomes the one the client is told about.
+  // The beat is published, so retire it. The advanced-this-tick latch is
+  // consumed with it, and the game-over flag the rules layer raised becomes the
+  // one the client is told about.
   mDidProcess = false;
   ++mCurBeat;
   FlushLog();
   mAdvancedThisTick = false;
   mGameOver = mGameEnded;
 
-  // 0x00748341: remember this packet's sizes for the next beat's reserve.
+  // Remember this packet's sizes for the next beat's reserve.
   mSyncSizes = outSyncData->GetSizes();
 }
 namespace
 {
   /**
-   * What it does:
    * Collects consecutive checksum byte spans bound for one `gpg::MD5Context`
    * and hands them to `MD5Context::Update` in large runs.
    *
@@ -1049,17 +973,15 @@ namespace
 } // namespace
 
 /**
- * Address: 0x0074A640 (FUN_0074A640, sub_74A640)
- *
- * What it does:
  * Rebuilds the per-beat simulation checksum digest.
  */
 void Sim::UpdateChecksum()
 {
-  // Engine addition (issue #216): read once; the binary tested `mLog` at each line.
+  // Added in our engine implementation (issue #216): read once.
   const bool syncLog = IsSyncLogOn();
-  // Engine addition (sim_DesyncDump): the hashed values, framed, also go into the desync recorder's
-  // memory ring (CDesyncRecorder::StateTap documents the records); copied, nothing formatted.
+  // Added in our engine implementation (sim_DesyncDump): the hashed values, framed, also go into
+  // the desync recorder's memory ring (CDesyncRecorder::StateTap documents the records); copied,
+  // nothing formatted.
   CDesyncRecorder* const recorder = CDesyncRecorder::For(this);
   std::string* const stateTap = recorder != nullptr ? recorder->StateTap() : nullptr;
   const auto tap = [stateTap](const void* const data, const std::size_t size) {
@@ -1095,10 +1017,10 @@ void Sim::UpdateChecksum()
       Logf("    mReclaimed=%.1f,%.1f\n", economy.mReclaimed.ENERGY, economy.mReclaimed.MASS);
       Logf("    mLastUseRequested=%.1f,%.1f\n", economy.mLastUseRequested.ENERGY, economy.mLastUseRequested.MASS);
       Logf("    mLastUseActual=%.1f,%.1f\n", economy.mLastUseActual.ENERGY, economy.mLastUseActual.MASS);
-      // 0x0074A780: one line per resource, index first; the binary's format is
-      // "%I64" with no conversion letter, so the shipped trace prints nothing
-      // after '='. Engine addition (dedicated-server plan WPL.21): that text is
-      // written out here, since glibc's printf prints a malformed "%I64" as it is.
+      // One line per resource, index first, so the shipped trace prints nothing
+      // after '='. Added in our engine implementation (dedicated-server plan
+      // WPL.21): that text is written out here, since glibc's printf prints a
+      // malformed "%I64" as it is.
       for (int resource = 0; resource < 2; ++resource) {
         Logf("    mMaxStorage[%d]=\n", resource);
       }
@@ -1234,7 +1156,8 @@ bool Sim::IsSyncLogOn() const noexcept
 
 namespace
 {
-  // Engine addition, not in the binary: the recon phase of AdvanceBeat on CSimWorkerPool.
+  // Added in our engine implementation: the recon phase of AdvanceBeat on
+  // CSimWorkerPool.
   constexpr std::size_t kMaxParallelReconArmies = 32u;
 
   // One fixup list per army slot; static so that no worker allocates (see SRefreshFixups).
@@ -1377,9 +1300,8 @@ namespace
     ApplyReconFixups(*sReconOverlap.mSim, 0u, sReconOverlap.mEnd);
   }
 
-  /// The heavy tick's Lua is about to call `function` (null: collect garbage). The Lua libraries
-  /// touch only Lua values and ReconBlip:GetSource only reads the blip, so those calls keep the
-  /// overlap; anything else may reach what the refreshes read, so they finish first.
+  /// The heavy tick's Lua is about to call `function` (null: collect garbage). The Lua libraries touch only Lua values
+  /// and ReconBlip:GetSource only reads the blip, so those calls keep the overlap.
   void ReconOverlapGate(
     const LuaCFunctionPtr function
   )
@@ -1391,18 +1313,7 @@ namespace
     FinishReconOverlap();
   }
 
-  /// The serial loop refreshes every army except `mCurTick % armyCount`, which runs ReconTick
-  /// instead, in army order. ReconTick calls Lua, so it stays on this thread between the two
-  /// parallel groups: armies before it see the state before it, armies after it the state after.
-  ///
-  /// sim_ReconOverlap: the armies before it are refreshed next to it instead of before it. Its own
-  /// C++ writes nothing a refresh reads (its army's recon slots, its maps, grids, blip creation,
-  /// queued blip destroys, the checksum), and a refresh writes only its army's slots, so the two
-  /// commute. Its Lua could change what a refresh reads only through an engine C function, and
-  /// the call gate finishes the refreshes before any such call or collection runs.
-  ///
-  /// sim_ReconQueryCache: the same job also computes its main loop's unit queries ahead (chunks
-  /// after the armies), and the gate stops serving them the same way.
+  /// The serial loop refreshes every army except `mCurTick % armyCount`, which runs ReconTick instead, in army order.
   void RunReconPhaseParallel(
     Sim& sim
   )
@@ -1475,10 +1386,12 @@ namespace
   }
 } // namespace
 
-// Engine addition (moho/sim/SimEditorHook.h): the map editor's per-beat hook, never set in the game.
+// Added in our engine implementation (moho/sim/SimEditorHook.h): the map editor's per-beat hook,
+// never set in the game.
 std::atomic<moho::SimBeforeBeatHook> moho::gSimBeforeBeat{nullptr};
 
-// Engine addition (moho/sim/SimBeatTimes.h): per-beat times for headless --tick-times.
+// Added in our engine implementation (moho/sim/SimBeatTimes.h): per-beat times for
+// headless --tick-times.
 namespace
 {
   std::atomic<bool> gBeatTimesOn{false};
@@ -1528,29 +1441,17 @@ void moho::SIM_BeatTimeEnd(
 }
 
 /**
- * Address: 0x00749F40 (FUN_00749F40)
- *
- * int
- *
- * IDA signature:
- * void __thiscall Moho::Sim::AdvanceBeat(Moho::Sim *this, int amt);
- *
- * What it does:
- * Advances one simulation beat: updates rules/lua hooks, ticks armies/tasks,
- * advances coord entities, drains deferred destroys, and runs periodic
- * checksum/GC maintenance.
- *
- * Recovery status:
- * Partial high-fidelity lift. Core beat staging is restored, with one
- * additional sync-filter packing pass still tracked for follow-up evidence.
+ * int Advances one simulation beat: updates rules/lua hooks, ticks armies/tasks, advances coord entities, drains
+ * deferred destroys, and runs periodic checksum/GC maintenance.
  */
 void Sim::AdvanceBeat(
   const int amt
 )
 {
-  (void)amt; // Binary implementation does not consume this parameter at 0x00749F40.
+  (void)amt; // Binary implementation does not consume this parameter.
 
-  // Engine addition (SimBeatTimes.h, headless --tick-times): this beat's time on the sim thread, when a tool asks.
+  // Added in our engine implementation (SimBeatTimes.h, headless --tick-times): this beat's time on the sim
+  // thread, when a tool asks.
   struct SBeatTimeScope
   {
     std::uint64_t mBegin = SIM_BeatTimeBegin();
@@ -1560,10 +1461,11 @@ void Sim::AdvanceBeat(
     }
   } beatTimeScope;
 
-  CPartSlab::ResetThread(); // engine addition (sim_UnitParts): no part scope a script error left open lives on
+  CPartSlab::ResetThread(); // Added in our engine implementation (sim_UnitParts): no part scope a script error left
+                            // open lives on
 
-  // Engine addition: the map editor's edits into its solo play, between beats (null in the game). Read once: the
-  // editor may clear it from its own thread at any time.
+  // Added in our engine implementation: the map editor's edits into its solo play, between beats (null in the
+  // game). Read once: the editor may clear it from its own thread at any time.
   if (const SimBeforeBeatHook beforeBeat = gSimBeforeBeat.load(std::memory_order_acquire); beforeBeat != nullptr) {
     beforeBeat(*this);
   }
@@ -1589,9 +1491,9 @@ void Sim::AdvanceBeat(
     }
 
 #if SCFA_ARCH_64BIT
-    // Engine addition (sim_UnitFlagLists): only the units that added to their accumulators since the last tick, not
-    // every unit. Each clear writes only its own unit, so their order does not matter; dead units keep theirs, as
-    // below.
+    // Added in our engine implementation (sim_UnitFlagLists): only the units that added to their accumulators since
+    // the last tick, not every unit. Each clear writes only its own unit, so their order does not matter; dead
+    // units keep theirs, as below.
     const bool flagLists = sim_UnitFlagLists && mUnitFlagListsValid;
     if (flagLists) {
       for (Unit* const unit : mBeatAccumulated) {
@@ -1626,8 +1528,9 @@ void Sim::AdvanceBeat(
 
     {
       SCFA_PROFILE_ZONE_NAMED("Sim::ArmiesTick");
-      GATHER_PrepareTargets(*this); // engine addition, sim_ParallelTargetGather
-      // Engine addition (sim_ParallelPath, PathAhead.h): the armies' path searches run ahead on the sim workers.
+      GATHER_PrepareTargets(*this); // Added in our engine implementation, sim_ParallelTargetGather
+      // Added in our engine implementation (sim_ParallelPath, PathAhead.h): the armies' path searches run ahead
+      // on the sim workers.
       PATH_BeginArmiesPhase(*this);
       struct SPathAheadEnd
       {
@@ -1645,8 +1548,6 @@ void Sim::AdvanceBeat(
       }
     }
 
-    // 0x0074A10A / 0x0074A115 / 0x0074A120: `lea ecx,[ebp+958h]`, `[ebp+944h]`,
-    // `[ebp+930h]`, each followed by `call 0x409AC0` (CTaskStage::UserFrame).
     // Stage B (unit command threads) runs first and stage A (entity TaskTick /
     // MotionTick) last, so a goal set by a command task is acted on by motion
     // within the same beat. Ticking A first reversed that and let the air
@@ -1664,10 +1565,10 @@ void Sim::AdvanceBeat(
       }
       {
         SCFA_PROFILE_ZONE_NAMED("Sim::TaskStageA");
-        MOTION_PrepareStage(*this); // engine addition, sim_MotionPrepass
+        MOTION_PrepareStage(*this); // Added in our engine implementation, sim_MotionPrepass
         TickTaskStage(&mTaskStageA);
         MOTION_EndStage();
-        POSE_FinishStage(); // engine addition (sim_ParallelPose): every queued pose update done here
+        POSE_FinishStage(); // Added in our engine implementation (sim_ParallelPose): every queued pose update done here
       }
     }
     {
@@ -1741,14 +1642,12 @@ void Sim::AdvanceBeat(
       }
     }
 
-    // Sync-filter extra-data packing pass. Every id in the outgoing sync
-    // filter that still resolves to a live unit contributes one record.
-    // `push_back(SExtraUnitData())` is `fa::vector<SExtraUnitData>::
-    // push_back` (FUN_0074C160, Vector.h) -- the `.asm`-confirmed shape:
-    // the record is copy-constructed in (default `pairs`, zero tag) and
-    // then filled in place through the returned `back()` reference, so its
-    // inline pair storage is anchored inside the vector element rather
-    // than aliasing a temporary that could be relocated by a later grow.
+    // Sync-filter extra-data packing pass. Every id in the outgoing sync filter
+    // that still resolves to a live unit contributes one record.
+    // `push_back(SExtraUnitData())` is `fa::vector<SExtraUnitData>:: push_back`
+    // (Vector.h), so its inline pair storage is anchored inside the vector
+    // element rather than aliasing a temporary that could be relocated by a
+    // later grow.
     SCFA_PROFILE_ZONE_NAMED("Sim::ExtraUnitData");
     mSyncFilter.maskA.ForEachValue([this](const unsigned int entityId) {
       Entity* const entity = mEntityDB->FindEntityById(entityId);
@@ -1792,11 +1691,10 @@ void Sim::AdvanceBeat(
   const int checksumPeriod = ReadSimConVarInt(this, &gSimConVar_sim_ChecksumPeriod, 1);
   if (checksumPeriod > 0 && (mCurBeat % static_cast<uint32_t>(checksumPeriod)) == 0u) {
     SCFA_PROFILE_ZONE_NAMED("Sim::Checksum");
-    SIM_ApplyDesyncTestNudge(*this); // engine addition (issue #216), test only, off by default
+    SIM_ApplyDesyncTestNudge(*this); // Added in our engine implementation (issue #216), test only, off by default
     UpdateChecksum();
   }
 
-  // 0x0074A5A2: forward from the head's +0x04 slot.
   for (RDebugOverlay* const overlay : mDebugOverlays.owners()) {
     TickDebugOverlay(overlay, this);
   }

@@ -1,7 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// Engine addition (issue #480): Griff's draft as the screen shows it (src/platform/touch/Draft.h): what the game's
-// numbers say, and which plan a finger is on.
+// Added in our engine implementation (issue #480): Griff's draft as the screen shows it
+// (src/platform/touch/Draft.h): what the game's numbers say, and which plan a finger is on.
 
 #include <array>
 #include <cmath>

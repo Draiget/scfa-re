@@ -1,7 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// gpg::AStarOpenHeap (src/gpg/core/algorithms/AStarSearch.h) against the binary's swap-based heap
-// (0x00768FF0 push, 0x007697E0 pop, 0x00769060 re-prioritise, sifts 0x00769600 / 0x007696A0), copied here as it was.
 // The path search's order of expansion, and so every path, rests on the heap leaving each entry and handle in the
 // same slot, ties included, so the check is slot for slot after every operation.
 
@@ -20,7 +18,6 @@ namespace
   using Heap = gpg::AStarOpenHeap<moho::SOCellPos>;
   using Node = Heap::node_type;
 
-  /// The binary's heap: every sift step swaps two slots and repoints both handles.
   struct ReferenceHeap
   {
     struct Entry
@@ -264,7 +261,6 @@ TEST(
   SwitchedOffRunsTheSwapHeap
 )
 {
-  // sim_PathFastSearch 0: the binary's swap sifts, which must match the reference as well.
   gpg::gAStarFastSearch = false;
   for (unsigned seed = 300; seed <= 310; ++seed) {
     RunSeeded(seed, 4, 3000);
@@ -277,8 +273,7 @@ TEST(
   SwitchFlippedBetweenOperationsKeepsTheBinarysSlots
 )
 {
-  // Each operation leaves the same slots and handles either way, so a search that changes forms part way through
-  // still matches the binary's heap.
+  // Each operation leaves the same slots and handles either way.
   for (unsigned seed = 400; seed <= 420; ++seed) {
     RunSeeded(seed, 4, 3000, true);
   }

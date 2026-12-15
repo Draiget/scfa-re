@@ -15,14 +15,10 @@ namespace moho
 {
   namespace
   {
-    // 0x007FF7D0 -- MSVC's emission of `IRenTerrain::IRenTerrain()` -- is
-    // documented on `TerrainCommon::TerrainCommon` (TerrainCommon.cpp), the one
-    // source construct it belongs to. It used to be modelled here as
-    // `InitializeIRenTerrainVTableReturnLane` over an `IRenTerrain`
-    // layout stand-in, whose vtable pointer was forged by taking the vptr of an
-    // unrelated local probe class -- so had anything ever called it, it would
-    // have installed the wrong vtable. Nothing did: the lane was
-    // `[[maybe_unused]]` and the token has no callers in the binary.
+    // It used to be modelled here as `InitializeIRenTerrainVTableReturnLane`
+    // over an `IRenTerrain` layout stand-in, whose vtable pointer was forged by
+    // taking the vptr of an unrelated local probe class -- so had anything ever
+    // called it, it would have installed the wrong vtable.
 
     template <typename T>
     [[nodiscard]] TerrainCommon* AllocateTerrainNoThrow()
@@ -37,10 +33,6 @@ namespace moho
   } // namespace
 
   /**
-   * Address: 0x00809DA0 (?Create@IRenTerrain@Moho@@SAPAV12@XZ)
-   * Mangled: ?Create@IRenTerrain@Moho@@SAPAV12@XZ
-   *
-   * What it does:
    * Allocates one terrain renderer variant from `graphics_Fidelity`,
    * logs the selected fidelity path, and returns the constructed base pointer.
    */
@@ -67,9 +59,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x007FF8B0 (FUN_007FF8B0, ??3IRenTerrain@Moho@@QAE@@Z)
-   *
-   * What it does:
    * Runs the IRenTerrain destructor lane and conditionally frees the object
    * storage when the delete flag requests heap release.
    */

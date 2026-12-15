@@ -17,9 +17,6 @@ namespace
 {
   using TypeInfo = moho::CUnitTeleportTaskTypeInfo;
 
-  /**
-   * Address: 0x00BF9C00 (FUN_00BF9C00, atexit destructor of the CUnitTeleportTaskTypeInfo object)
-   */
   [[nodiscard]] TypeInfo& AcquireTypeInfo()
   {
     static TypeInfo sInstance;
@@ -38,34 +35,19 @@ namespace
 
 namespace moho
 {
-  /**
-   * Address: 0x0060A8B0 (FUN_0060A8B0)
-   */
   CUnitTeleportTaskTypeInfo::CUnitTeleportTaskTypeInfo()
     : gpg::RType()
   {
     gpg::PreRegisterRType(typeid(moho::CUnitTeleportTask), this);
   }
 
-  /**
-   * Address: 0x0060A960 (FUN_0060A960, scalar deleting thunk)
-   */
   CUnitTeleportTaskTypeInfo::~CUnitTeleportTaskTypeInfo() = default;
 
-  /**
-   * Address: 0x0060A950 (FUN_0060A950: `mov eax, ... ; "CUnitTeleportTask"`)
-   *
-   * Retail's name, without a namespace, so its saves load; saves from builds that said `moho::CUnitTeleportTask` are
-   * read through `REF_CurrentTypeName`.
-   */
   const char* CUnitTeleportTaskTypeInfo::GetName() const
   {
     return "CUnitTeleportTask";
   }
 
-  /**
-   * Address: 0x0060A910 (FUN_0060A910)
-   */
   void CUnitTeleportTaskTypeInfo::Init()
   {
     size_ = sizeof(moho::CUnitTeleportTask);
@@ -81,9 +63,6 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x0060C510 (FUN_0060C510, Moho::CUnitTeleportTaskTypeInfo::AddBase_CCommandTask)
-   */
   void __stdcall CUnitTeleportTaskTypeInfo::AddBase_CCommandTask(
     gpg::RType* const typeInfo
   )
@@ -91,9 +70,6 @@ namespace moho
     gpg::AddReflectedBase<moho::CCommandTask>(typeInfo);
   }
 
-  /**
-   * Address: 0x0060BF50 (FUN_0060BF50, Moho::CUnitTeleportTaskTypeInfo::NewRef)
-   */
   gpg::RRef CUnitTeleportTaskTypeInfo::NewRef()
   {
     auto* const object = new (std::nothrow) moho::CUnitTeleportTask();
@@ -101,9 +77,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0060C010 (FUN_0060C010, Moho::CUnitTeleportTaskTypeInfo::CtrRef)
-   *
-   * What it does:
    * Placement-constructs one teleport-task runtime lane in caller storage and
    * returns typed reflection reference.
    */
@@ -115,9 +88,6 @@ namespace moho
     return MakeCUnitTeleportTaskRef(object);
   }
 
-  /**
-   * Address: 0x0060BFF0 (FUN_0060BFF0, Moho::CUnitTeleportTaskTypeInfo::Delete)
-   */
   void CUnitTeleportTaskTypeInfo::Delete(
     void* const objectStorage
   )
@@ -125,9 +95,6 @@ namespace moho
     delete static_cast<moho::CUnitTeleportTask*>(objectStorage);
   }
 
-  /**
-   * Address: 0x0060C0A0 (FUN_0060C0A0, Moho::CUnitTeleportTaskTypeInfo::Destruct)
-   */
   void CUnitTeleportTaskTypeInfo::Destruct(
     void* const objectStorage
   )
@@ -140,9 +107,6 @@ namespace moho
     std::destroy_at(object);
   }
 
-  /**
-   * Address: 0x00BD0630 (FUN_00BD0630, register_CUnitTeleportTaskTypeInfo)
-   */
   void register_CUnitTeleportTaskTypeInfo()
   {
     (void)AcquireTypeInfo();

@@ -27,10 +27,10 @@ namespace moho
   namespace
   {
     /**
-     * Engine addition: the game version a session runs as. 0 follows the session (the recorded
-     * version for a replay, the game data's version for everything else); any other value is
-     * used instead. Read when a session begins. In a multiplayer game every client must use the
-     * same value.
+     * Added in our engine implementation: the game version a session runs as. 0 follows the
+     * session (the recorded version for a replay, the game data's version for everything else);
+     * any other value is used instead. Read when a session begins. In a multiplayer game every
+     * client must use the same value.
      */
     int sim_FafGameVersion = 0;
 
@@ -54,9 +54,10 @@ namespace moho
     int sim_FixRivers = -1;
 
     /**
-     * Engine addition (experimental flow-field pathing): the player's choice for the next game they set up. Read
-     * when a lobby or a single-player game starts; the lobby announces it (docs/PEER_FEATURES.md) and refuses to
-     * start a game with players who chose otherwise. Local, never read by the sim: the launch carries the choice.
+     * Added in our engine implementation (experimental flow-field pathing): the player's choice for the next game
+     * they set up. Read when a lobby or a single-player game starts; the lobby announces it
+     * (docs/PEER_FEATURES.md) and refuses to start a game with players who chose otherwise. Local, never read by
+     * the sim: the launch carries the choice.
      */
     int path_FlowField = 0;
 
@@ -317,7 +318,8 @@ namespace moho
       }
     }
     gScfaSessionSimFixes = fixes;
-    // Engine addition (flow-field pathing): the crowd rules' records belong to one game.
+    // Added in our engine implementation (flow-field pathing): the crowd rules' records
+    // belong to one game.
     NAV_ResetSession();
 
     gpg::Logf(

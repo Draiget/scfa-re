@@ -27,9 +27,6 @@ namespace
   }
 
   /**
-   * Address: 0x00403720 (FUN_00403720, sub_403720)
-   *
-   * What it does:
    * Returns `{set, value}` when `value` is currently set; otherwise advances to
    * the next set bit and returns that index pair.
    */
@@ -56,9 +53,6 @@ namespace
 } // namespace
 
 /**
- * Address: 0x00403CB0 (FUN_00403CB0, struct_sim_subres3::struct_sim_subres3)
- *
- * What it does:
  * Copies one BVIntSet snapshot into the tail slot and advances `mEnd` modulo 100.
  */
 void SimSubRes2::PushSnapshot(
@@ -72,9 +66,6 @@ void SimSubRes2::PushSnapshot(
 }
 
 /**
- * Address: 0x00403D20 (FUN_00403D20, sub_403D20)
- *
- * What it does:
  * Releases heap storage from the oldest slot (if any) and advances `mStart` modulo 100.
  */
 void SimSubRes2::PopOldest()
@@ -84,9 +75,6 @@ void SimSubRes2::PopOldest()
 }
 
 /**
- * Address: 0x00403E70 (FUN_00403E70, struct_CyclicBuffer100_BVIntSet::struct_CyclicBuffer100_BVIntSet)
- *
- * What it does:
  * Drains all active history slots and resets the ring indices to empty state.
  */
 void SimSubRes2::Reset()
@@ -99,20 +87,6 @@ void SimSubRes2::Reset()
   mEnd = 0;
 }
 
-/**
- * Address: 0x00687AF0 (FUN_00687AF0)
- *
- * IDA signature:
- * int __stdcall sub_687AF0(int source); // this in EAX, `ret 4`
- *
- * What it does:
- * Copy assignment of the 100-slot history ring: `cmp esi, ebp` skips a
- * self-assignment; otherwise `Reset` (0x00403E70) drains this ring and each
- * of `other`'s live snapshots, `mStart` up to `mEnd` modulo 100, is pushed
- * back through `PushSnapshot` (0x00403CB0). The binary copy sits in
- * EntityDb's address range because `IdPool`'s implicit copy (0x00686DF0,
- * the `map<uint, IdPool>` node build) is its first user.
- */
 SimSubRes2& SimSubRes2::operator=(
   const SimSubRes2& other
 )
@@ -127,9 +101,6 @@ SimSubRes2& SimSubRes2::operator=(
 }
 
 /**
- * Address: 0x00403920 (FUN_00403920, Moho::IdPool::IdPool)
- *
- * What it does:
  * Initializes the released-id bitset and seeds the recycle-history ring.
  */
 IdPool::IdPool()
@@ -143,9 +114,6 @@ IdPool::IdPool()
 }
 
 /**
- * Address: 0x004039F0 (FUN_004039F0, sub_4039F0)
- *
- * What it does:
  * Queues one released low-id bit into the current recycle-history tail bucket.
  */
 BVIntSetAddResult IdPool::QueueReleasedLowId(
@@ -157,15 +125,13 @@ BVIntSetAddResult IdPool::QueueReleasedLowId(
 }
 
 /**
- * Address: 0x00403A30 (FUN_00403A30, Moho::IdPool::Update)
- *
- * What it does:
  * Advances the 100-slot recycle ring, merges the oldest slot into released ids,
  * and backtracks the next-low-id cursor when necessary.
  */
 void IdPool::Update()
 {
-  // Engine addition (replay keyframes): the opening sync of a restored sim closes no beat of the game.
+  // Added in our engine implementation (replay keyframes): the opening sync of a restored sim closes
+  // no beat of the game.
   if (gSimKeyframeRestoring.load(std::memory_order_relaxed)) {
     return;
   }
@@ -199,9 +165,6 @@ void IdPool::Update()
 }
 
 /**
- * Address: 0x00404390 (FUN_00404390, Moho::IdPool::MemberDeserialize)
- *
- * What it does:
  * Reads the next low-id cursor and released-id set from archive.
  */
 void IdPool::MemberDeserialize(
@@ -214,7 +177,8 @@ void IdPool::MemberDeserialize(
 
   archive->Read(gpg::CachedLookup<BVIntSet>(BVIntSet::sType), &mReleasedLows, NullOwnerRef());
 
-  // Engine addition (replay keyframes): the recycle ring as it was, see MemberSerialize.
+  // Added in our engine implementation (replay keyframes): the recycle ring as it was,
+  // see MemberSerialize.
   if (gSimExactArchive.load(std::memory_order_relaxed)) {
     std::uint32_t slots = 0;
     archive->ReadUInt(&slots);
@@ -228,18 +192,15 @@ void IdPool::MemberDeserialize(
 }
 
 /**
- * Address: 0x00404410 (FUN_00404410, Moho::IdPool::MemberSerialize)
- *
- * What it does:
  * Compacts the released-id set with the recycle ring and writes it to archive.
  */
 void IdPool::MemberSerialize(
   gpg::WriteArchive* const archive
 ) const
 {
-  // Engine addition (replay keyframes): a retail save hands every id the ring still holds back to
-  // the free set, so after a load they are reused up to 100 beats sooner than in the game that
-  // saved. A keyframe keeps the cursor, the free set and the ring exactly.
+  // Added in our engine implementation (replay keyframes): a retail save hands every id the ring
+  // still holds back to the free set, so after a load they are reused up to 100 beats sooner than
+  // in the game that saved. A keyframe keeps the cursor, the free set and the ring exactly.
   if (gSimExactArchive.load(std::memory_order_relaxed)) {
     archive->WriteInt(mNextLowId);
     archive->Write(gpg::CachedLookup<BVIntSet>(BVIntSet::sType), &mReleasedLows, NullOwnerRef());
@@ -285,21 +246,11 @@ void IdPool::MemberSerialize(
 
 namespace moho
 {
-  /**
-   * `gpg::SerSaveLoadHelper<IdPool>`, vtable 0x00DFFFE8.
-   *
-   * Address: 0x00BC2DA0 (FUN_00BC2DA0 -- constructs the global and registers its destructor.)
-   * Address: 0x00BEE060 (FUN_00BEE060 -- the global's destructor.)
-   * Address: 0x00403DC0 (FUN_00403DC0 -- `Init`.)
-   * Address: 0x00403B90 (FUN_00403B90 -- `Deserialize`, a forward to `MemberDeserialize`.)
-   * Address: 0x00403BA0 (FUN_00403BA0 -- `Serialize`, a forward to `MemberSerialize`.)
-   */
   struct IdPoolSerializer : gpg::SerSaveLoadHelper<IdPool>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010A6584 -- process-global `IdPoolSerializer` singleton.
   moho::IdPoolSerializer gIdPoolSerializer;
 } // namespace

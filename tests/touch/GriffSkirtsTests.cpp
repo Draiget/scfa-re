@@ -1,6 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// Engine addition (issue #480): the ground buildings take beside the touch scheme Griff's draft
+// Added in our engine implementation (issue #480): the ground buildings take beside the touch scheme Griff's draft
 // (src/moho/ui/GriffSkirts.h): which colour a structure's skirt shows and which of the draft's buildings it lights, by
 // the rule FAF's build mode has for its build drag's meshes (CUIWorldView.cpp DrawBuildDragAdjacencyHighlights).
 // Whether a building gains adjacency from a structure is the engine's (AreSkirtsAdjacent and FAF's

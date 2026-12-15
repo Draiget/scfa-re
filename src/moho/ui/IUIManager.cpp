@@ -82,9 +82,6 @@ namespace
 } // namespace
 
 /**
- * Address: 0x0084C930 (FUN_0084C930)
- *
- * What it does:
  * Creates singleton UI manager instance on first request.
  */
 moho::CUIManager* moho::IUIManager::Create()
@@ -93,7 +90,6 @@ moho::CUIManager* moho::IUIManager::Create()
     return g_UIManager;
   }
 
-  // Binary: `operator new(0x78)`, which is sizeof(CUIManager) on x86.
   auto* const created = static_cast<CUIManager*>(::operator new(sizeof(CUIManager)));
   new (created) CUIManager();
   g_UIManager = created;
@@ -101,9 +97,6 @@ moho::CUIManager* moho::IUIManager::Create()
 }
 
 /**
- * Address: 0x0084C5E0 (FUN_0084C5E0)
- *
- * What it does:
  * Ensures singleton creation and runs `IUIManager::Init`.
  */
 void moho::UI_Init()
@@ -115,9 +108,6 @@ void moho::UI_Init()
 }
 
 /**
- * Address: 0x0084C620 (FUN_0084C620)
- *
- * What it does:
  * Tears down and deletes the singleton UI manager instance.
  */
 void moho::UI_Exit()
@@ -138,9 +128,6 @@ moho::IUIManager* moho::UI_GetManager()
 }
 
 /**
- * Address: 0x0084C680 (FUN_0084C680)
- *
- * What it does:
  * Returns the global UI-manager singleton lane.
  */
 moho::CUIManager* moho::GetUiManagerGlobalLaneA() noexcept
@@ -149,18 +136,11 @@ moho::CUIManager* moho::GetUiManagerGlobalLaneA() noexcept
 }
 
 /**
- * Address: 0x00833C20 (FUN_00833C20, Moho::UICommandModeData::UICommandModeData)
- * Mangled: ??0UICommandModeData@Moho@@QAE@XZ
- *
- * What it does:
  * Default-constructs command-mode name and payload Lua-object lanes.
  */
 moho::UICommandModeData::UICommandModeData() = default;
 
 /**
- * Address: 0x0083DF60 (FUN_0083DF60, ??0UICommandModeData@Moho@@QAE@ABU01@@Z)
- *
- * What it does:
  * Copy-constructs command-mode name and payload Lua-object lanes.
  */
 moho::UICommandModeData::UICommandModeData(
@@ -171,17 +151,11 @@ moho::UICommandModeData::UICommandModeData(
 {}
 
 /**
- * Address: 0x0081F700 (FUN_0081F700, ??1UICommandModeData@Moho@@QAE@XZ)
- *
- * What it does:
  * Releases one payload Lua object and one command-mode text lane.
  */
 moho::UICommandModeData::~UICommandModeData() = default;
 
 /**
- * Address: 0x0083D140 (FUN_0083D140, ?UI_StartFrontEnd@Moho@@YA_NXZ)
- *
- * What it does:
  * Rebinds the UI manager to the user Lua state and runs
  * `/lua/ui/uimain.lua:StartFrontEndUI()`.
  */
@@ -193,17 +167,14 @@ bool moho::UI_StartFrontEnd()
 }
 
 /**
- * Address: 0x0083CE20 (FUN_0083CE20, ?UI_StartSplashScreens@Moho@@YA_NXZ)
- *
- * What it does:
  * Rebinds UI to the user Lua state and runs
  * `/lua/ui/uimain.lua:StartSplashScreen()`.
  */
 bool moho::UI_StartSplashScreens()
 {
-  // Engine addition: the logo and intro movies play only when asked for, with /movies or the preference movie.nologo
-  // set to false; otherwise the game opens on the main menu, as uimain's splash does itself for movie.nologo or
-  // /nomovie (it calls EngineStartFrontEndUI, which is UI_StartFrontEnd). Retail plays them unless told not to.
+  // Added in our engine implementation: the logo and intro movies play only when asked for, with /movies or the
+  // preference movie.nologo set to false; otherwise the game opens on the main menu, as uimain's splash does itself
+  // for movie.nologo or /nomovie (it calls EngineStartFrontEndUI, which is UI_StartFrontEnd).
   if (!CFG_GetArgOption("/movies", 0, nullptr)) {
     bool play = false;
     if (IUserPrefs* const preferences = USER_GetPreferences(); preferences != nullptr) {
@@ -220,9 +191,6 @@ bool moho::UI_StartSplashScreens()
 }
 
 /**
- * Address: 0x0083E9A0 (FUN_0083E9A0, sub_83E9A0)
- *
- * What it does:
  * When UI state is `UIS_game`, builds one modifiers table and invokes
  * `/lua/ui/game/chat.lua:ActivateChat(modifiers)`.
  */
@@ -265,15 +233,8 @@ void moho::UI_ActivateChat(
 }
 
 /**
- * Address: 0x0083EBC0 (FUN_0083EBC0, func_ReceiveChat)
- *
- * What it does:
  * Decodes one serialized Lua payload from network chat bytes and invokes
  * `/lua/ui/game/gamemain.lua:ReceiveChat(senderName, payloadObject)`.
- *
- * Signature correction: void return and `data` by const reference, per the
- * ReceiveChat `boost::bind` chain's manager RTTI -- see the declaration in
- * `UiRuntimeTypes.h` for the full citation and the `gpg::StrArg` gap note.
  */
 void moho::func_ReceiveChat(
   const fa::string& senderName,
@@ -289,9 +250,9 @@ void moho::func_ReceiveChat(
   gpg::BinaryReader reader(&stream);
   LuaPlus::LuaObject payloadObject{};
 
-  // Engine addition, not in the binary: the payload is any bytes a peer sent
-  // as chat. The decode throws on a truncated or malformed payload, and here
-  // it ran outside the handler below, on the main thread; such a message is
+  // Added in our engine implementation: the payload is any bytes a peer sent as
+  // chat. The decode throws on a truncated or malformed payload, and here it
+  // ran outside the handler below, on the main thread; such a message is
   // dropped with a warning instead.
   try {
     payloadObject.SCR_FromByteStream(payloadObject, state, &reader);
@@ -322,9 +283,6 @@ void moho::func_ReceiveChat(
 }
 
 /**
- * Address: 0x0083CF20 (FUN_0083CF20, func_StartHostLobbyUI)
- *
- * What it does:
  * Rebinds UI to the user Lua state and runs
  * `/lua/ui/uimain.lua:StartHostLobbyUI(...)`.
  */
@@ -352,9 +310,6 @@ bool moho::UI_StartHostLobbyUI(
 }
 
 /**
- * Address: 0x0083D030 (FUN_0083D030, func_StartJoinLobbyUI)
- *
- * What it does:
  * Rebinds UI to the user Lua state and runs
  * `/lua/ui/uimain.lua:StartJoinLobbyUI(...)`.
  */
@@ -374,13 +329,11 @@ bool moho::UI_StartJoinLobbyUI(
 }
 
 /**
- * Address: 0x0083D240 (FUN_0083D240, func_StartGameUI)
- *
- * What it does:
  * Rebinds UI to the provided Lua state and runs
  * `/lua/ui/uimain.lua:StartGameUI()`.
  */
-void (*moho::gUIBeforeStartGameUI)(LuaPlus::LuaState* state) = nullptr; // engine addition, IUIManager.h
+void (*moho::gUIBeforeStartGameUI)(LuaPlus::LuaState* state) =
+  nullptr; // Added in our engine implementation, IUIManager.h
 
 bool moho::UI_StartGameUI(
   LuaPlus::LuaState* const state
@@ -397,9 +350,6 @@ bool moho::UI_StartGameUI(
 }
 
 /**
- * Address: 0x0083D340 (FUN_0083D340, Moho::ShowEscapeDialog)
- *
- * What it does:
  * Imports `uimain.lua`, resolves `ShowEscapeDialog`, and dispatches one bool
  * argument to the Lua callback.
  */
@@ -413,8 +363,7 @@ bool moho::ShowEscapeDialog(
     return true;
   }
 
-  // A script error is logged and answers false (runtime_error, handler
-  // 0x0083D3EA, continuation 0x0083D408 `xor al, al`).
+  // A script error is logged and answers false (runtime_error).
   try {
     const LuaPlus::LuaObject uiMainModule = SCR_Import(state, "/lua/ui/uimain.lua");
     const LuaPlus::LuaObject showEscapeDialogObj = uiMainModule["ShowEscapeDialog"];
@@ -428,9 +377,6 @@ bool moho::ShowEscapeDialog(
 }
 
 /**
- * Address: 0x0083D420 (FUN_0083D420, func_UpdateDisconnectDialogCallback)
- *
- * What it does:
  * Imports `uimain.lua`, resolves `UpdateDisconnectDialog`, and invokes the
  * callback with no parameters.
  */
@@ -442,8 +388,7 @@ bool moho::UI_UpdateDisconnectDialogCallback()
     return true;
   }
 
-  // A script error is logged and answers false (runtime_error, handler
-  // 0x0083D4C6).
+  // A script error is logged and answers false (runtime_error).
   try {
     const LuaPlus::LuaObject uiMainModule = SCR_Import(state, "/lua/ui/uimain.lua");
     const LuaPlus::LuaObject updateDisconnectDialogObj = uiMainModule["UpdateDisconnectDialog"];
@@ -457,7 +402,7 @@ bool moho::UI_UpdateDisconnectDialogCallback()
 }
 
 /**
- * Engine addition (issue #190): see the header.
+ * Added in our engine implementation (issue #190): see the header.
  */
 void moho::UI_NoteServerGameQuiet(
   const bool quiet
@@ -482,18 +427,8 @@ void moho::UI_NoteServerGameQuiet(
 }
 
 /**
- * Address: 0x0083DDA0 (FUN_0083DDA0, ?UI_GetCommandMode@Moho@@YA?AUUICommandModeData@1@XZ)
- *
- * IDA signature:
- * UICommandModeData* __cdecl Moho::UI_GetCommandMode(UICommandModeData* out);
- *
- * What it does:
- * Default-constructs `outCommandModeData`, imports
- * `/lua/ui/game/commandmode.lua`, and calls `GetCommandMode()` through the
- * active UI manager Lua state. When the Lua function returns a table whose
- * first element is a string, the string is stored as the mode name; when its
- * second element is a table, it is captured as the payload. Missing fields
- * leave the corresponding default-constructed lane untouched.
+ * Default-constructs `outCommandModeData`, imports `/lua/ui/game/commandmode.lua`, and calls `GetCommandMode()` through
+ * the active UI manager Lua state.
  */
 void moho::UI_GetCommandMode(
   UICommandModeData& outCommandModeData
@@ -508,8 +443,7 @@ void moho::UI_GetCommandMode(
     return;
   }
 
-  // A script error is logged and leaves the default mode (runtime_error,
-  // handler 0x0083DF3A, continuation 0x0083DF26 returns the out-parameter).
+  // A script error is logged and leaves the default mode (runtime_error).
   try {
     const LuaPlus::LuaObject commandModeModule = SCR_Import(state, "/lua/ui/game/commandmode.lua");
     const LuaPlus::LuaObject getCommandModeObj = commandModeModule["GetCommandMode"];
@@ -536,9 +470,6 @@ void moho::UI_GetCommandMode(
 }
 
 /**
- * Address: 0x0083DF90 (FUN_0083DF90, ?UI_StartCommandMode@Moho@@YAXABUUICommandModeData@1@@Z)
- *
- * What it does:
  * Invokes `/lua/ui/game/commandmode.lua:StartCommandMode(modeName, payload)`.
  */
 void moho::UI_StartCommandMode(
@@ -567,9 +498,6 @@ void moho::UI_StartCommandMode(
 }
 
 /**
- * Address: 0x0083E080 (FUN_0083E080, ?UI_EndCommandMode@Moho@@YAXXZ)
- *
- * What it does:
  * Invokes `/lua/ui/game/commandmode.lua:EndCommandMode()` through the active
  * UI Lua state.
  */
@@ -595,9 +523,6 @@ void moho::UI_EndCommandMode()
 }
 
 /**
- * Address: 0x0083ECF0 (FUN_0083ECF0, func_StartCursorText)
- *
- * What it does:
  * Invokes `/lua/ui/uimain.lua:StartCursorText(x, y, text, color, duration, anchorToCursor)`.
  */
 void moho::UI_StartCursorText(
@@ -632,10 +557,6 @@ void moho::UI_StartCursorText(
 }
 
 /**
- * Address: 0x0083D500 (FUN_0083D500,
- * ?UI_ShowDesyncDialog@Moho@@YAXHABV?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@std@@@Z)
- *
- * What it does:
  * Builds one Lua table from desync payload strings and invokes
  * `/lua/ui/uimain.lua:ShowDesyncDialog(sessionTick, payloadTable)`.
  */

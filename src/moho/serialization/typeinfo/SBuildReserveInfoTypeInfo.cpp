@@ -11,9 +11,6 @@ namespace
 {
   bool gSBuildReserveInfoTypeInfoPreregistered = false;
 
-  /**
-   * Address: 0x00BF61D0 (FUN_00BF61D0, atexit destructor of the SBuildReserveInfoTypeInfo object)
-   */
   [[nodiscard]] moho::SBuildReserveInfoTypeInfo* AcquireSBuildReserveInfoTypeInfo()
   {
     static moho::SBuildReserveInfoTypeInfo sInstance;
@@ -33,22 +30,13 @@ namespace
 
 namespace moho
 {
-  /**
-   * Address: 0x005799C0 (FUN_005799C0, scalar deleting dtor lane)
-   */
   SBuildReserveInfoTypeInfo::~SBuildReserveInfoTypeInfo() = default;
 
-  /**
-   * Address: 0x005799B0 (FUN_005799B0, Moho::SBuildReserveInfoTypeInfo::GetName)
-   */
   const char* SBuildReserveInfoTypeInfo::GetName() const
   {
     return "SBuildReserveInfo";
   }
 
-  /**
-   * Address: 0x00579990 (FUN_00579990, Moho::SBuildReserveInfoTypeInfo::Init)
-   */
   void SBuildReserveInfoTypeInfo::Init()
   {
     size_ = sizeof(SBuildReserveInfo);
@@ -57,9 +45,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00579930 (FUN_00579930, preregister_SBuildReserveInfoTypeInfo)
-   *
-   * What it does:
    * Constructs startup-owned `SBuildReserveInfoTypeInfo` storage and preregisters RTTI.
    */
   gpg::RType* preregister_SBuildReserveInfoTypeInfo()
@@ -75,9 +60,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00BCB370 (FUN_00BCB370, register_SBuildReserveInfoTypeInfoStartup)
-   *
-   * What it does:
    * Runs preregistration for `SBuildReserveInfoTypeInfo`.
    */
   void register_SBuildReserveInfoTypeInfoStartup()

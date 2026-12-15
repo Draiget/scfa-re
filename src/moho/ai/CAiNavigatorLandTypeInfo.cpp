@@ -13,9 +13,6 @@ using namespace moho;
 
 namespace
 {
-  /**
-   * Address: 0x00BF6E20 (FUN_00BF6E20, atexit destructor of the CAiNavigatorLandTypeInfo object)
-   */
   [[nodiscard]] CAiNavigatorLandTypeInfo* AcquireCAiNavigatorLandTypeInfo()
   {
     static CAiNavigatorLandTypeInfo sInstance;
@@ -23,9 +20,6 @@ namespace
   }
 
   /**
-   * Address: 0x005A7D90 (FUN_005A7D90)
-   *
-   * What it does:
    * Adds the reflected `CAiNavigatorImpl` base entry to the land navigator
    * RTTI node.
    */
@@ -39,9 +33,6 @@ namespace
 } // namespace
 
 /**
- * Address: 0x005A4560 (FUN_005A4560, ctor)
- *
- * What it does:
  * Preregisters `CAiNavigatorLand` RTTI so lookup resolves to this type helper.
  */
 CAiNavigatorLandTypeInfo::CAiNavigatorLandTypeInfo()
@@ -49,22 +40,13 @@ CAiNavigatorLandTypeInfo::CAiNavigatorLandTypeInfo()
   gpg::PreRegisterRType(typeid(CAiNavigatorLand), this);
 }
 
-/**
- * Address: 0x005A45F0 (FUN_005A45F0, scalar deleting thunk)
- */
 CAiNavigatorLandTypeInfo::~CAiNavigatorLandTypeInfo() = default;
 
-/**
- * Address: 0x005A45E0 (FUN_005A45E0, ?GetName@CAiNavigatorLandTypeInfo@Moho@@UBEPBDXZ)
- */
 const char* CAiNavigatorLandTypeInfo::GetName() const
 {
   return "CAiNavigatorLand";
 }
 
-/**
- * Address: 0x005A45C0 (FUN_005A45C0, ?Init@CAiNavigatorLandTypeInfo@Moho@@UAEXXZ)
- */
 void CAiNavigatorLandTypeInfo::Init()
 {
   size_ = sizeof(CAiNavigatorLand);
@@ -76,9 +58,6 @@ void CAiNavigatorLandTypeInfo::Init()
 }
 
 /**
- * Address: 0x00BCC780 (FUN_00BCC780)
- *
- * What it does:
  * Constructs startup-owned `CAiNavigatorLandTypeInfo` storage and installs
  * process-exit cleanup.
  */

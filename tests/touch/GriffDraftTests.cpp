@@ -1,10 +1,10 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// Engine addition (issue #480): the touch scheme Griff's draft (src/moho/ui/GriffDraft.h): where a plan lands, the
-// ground plans take, the line from the newest plan, the move of the whole draft and its limit, and the pixel a
-// building's click goes to. Buildings as FAF's UEF ones: the power generator (a cell, its skirt 2 by 2 about it), the
-// mass extractor (the same, on a mass deposit), the land factory (5 cells, its skirt 8 by 8), the wall (a cell, its
-// skirt the cell); FAF drags each (DRAGBUILD).
+// Added in our engine implementation (issue #480): the touch scheme Griff's draft (src/moho/ui/GriffDraft.h): where a
+// plan lands, the ground plans take, the line from the newest plan, the move of the whole draft and its limit, and
+// the pixel a building's click goes to. Buildings as FAF's UEF ones: the power generator (a cell, its skirt 2 by 2
+// about it), the mass extractor (the same, on a mass deposit), the land factory (5 cells, its skirt 8 by 8), the wall
+// (a cell, its skirt the cell); FAF drags each (DRAGBUILD).
 
 #include <algorithm>
 #include <cmath>
@@ -128,11 +128,7 @@ namespace
     return draft;
   }
 
-  /// The places FAF's build drag goes through for a click (src/moho/ui/CUIWorldViewEvents.cpp), each ordered where
-  /// FAF's own check lets it: UIBuildDragger starts where FAF's ghost put the building at the press (`ghost`: for a
-  /// deposit's building the middle of the deposit's cell it snapped to) and, for a building FAF drags, as every mass
-  /// extractor, ends at the surface point under the release (`under`, ReleaseDrag); IssueBuildDragOrders rounds both to
-  /// the footprint's first cell and steps from one to the other by the larger skirt (InitBuildDragStepState).
+  /// The places FAF's build drag goes through for a click (src/moho/ui/CUIWorldViewEvents.cpp).
   std::vector<Place> FafDrag(
     const Building& building,
     const Place& ghost,

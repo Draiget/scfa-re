@@ -295,7 +295,7 @@ namespace
           }
           break;
         case 9:
-          // AddAll replaces the contents (0x0057EB00).
+          // AddAll replaces the contents.
           v.AddAll(&other);
           ref = otherRef;
           break;
@@ -603,13 +603,13 @@ TEST(
   EXPECT_EQ(heap.Capacity(), 4u);
 }
 
-// Bug: FastVectorN's move constructor and move assignment (engine additions; C++03 had no move)
-// take a heap source's buffer without writing the inline capacity header into the target's
-// inline storage, as every other way off the inline storage does (SaveInlineCapacity_). The next
-// ResetStorageToInline, ResetFrom or copy assignment then restores a capacity read from whatever
-// that storage holds, and later pushes write past it. Minimal input: a FastVectorN<int, 4> with
-// {7} takes `= std::move(x)` from one holding 5 elements; after ResetStorageToInline its
-// capacity is 7, not 4.
+// Bug: FastVectorN's move constructor and move assignment (additions made in our engine
+// implementation; C++03 had no move) take a heap source's buffer without writing the inline
+// capacity header into the target's inline storage, as every other way off the inline storage
+// does (SaveInlineCapacity_). The next ResetStorageToInline, ResetFrom or copy assignment then
+// restores a capacity read from whatever that storage holds, and later pushes write past it.
+// Minimal input: a FastVectorN<int, 4> with {7} takes `= std::move(x)` from one holding 5
+// elements; after ResetStorageToInline its capacity is 7, not 4.
 TEST(
   GpgFastVectorN,
   DISABLED_MoveFromAHeapSourceKeepsTheInlineCapacity

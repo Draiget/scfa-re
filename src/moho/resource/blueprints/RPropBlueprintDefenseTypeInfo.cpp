@@ -13,9 +13,6 @@ namespace
 {
   using TypeInfo = moho::RPropBlueprintDefenseTypeInfo;
 
-  /**
-   * Address: 0x00BF3030 (FUN_00BF3030, atexit destructor of the TypeInfo object)
-   */
   [[nodiscard]] TypeInfo& AcquireRPropBlueprintDefenseTypeInfo()
   {
     static TypeInfo sInstance;
@@ -26,31 +23,19 @@ namespace
 
 namespace moho
 {
-  /**
-   * Address: 0x0051D5F0 (FUN_0051D5F0)
-   */
   RPropBlueprintDefenseTypeInfo::RPropBlueprintDefenseTypeInfo()
     : gpg::RType()
   {
     gpg::PreRegisterRType(typeid(RPropBlueprintDefense), this);
   }
 
-  /**
-   * Address: 0x0051D6C0 (FUN_0051D6C0, Moho::RPropBlueprintDefenseTypeInfo::dtr)
-   */
   RPropBlueprintDefenseTypeInfo::~RPropBlueprintDefenseTypeInfo() = default;
 
-  /**
-   * Address: 0x0051D6B0 (FUN_0051D6B0, Moho::RPropBlueprintDefenseTypeInfo::GetName)
-   */
   const char* RPropBlueprintDefenseTypeInfo::GetName() const
   {
     return "RPropBlueprintDefense";
   }
 
-  /**
-   * Address: 0x0051D650 (FUN_0051D650, Moho::RPropBlueprintDefenseTypeInfo::Init)
-   */
   void RPropBlueprintDefenseTypeInfo::Init()
   {
     size_ = sizeof(RPropBlueprintDefense);
@@ -60,9 +45,6 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x00BC87D0 (FUN_00BC87D0)
-   */
   void register_RPropBlueprintDefenseTypeInfo()
   {
     (void)AcquireRPropBlueprintDefenseTypeInfo();

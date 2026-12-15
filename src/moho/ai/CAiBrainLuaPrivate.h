@@ -30,8 +30,8 @@ namespace
   //                wrong and is the reason it is gone. See
   //                `cfunc_CAiBrainGetPlatoonsListL` below for the asm.
   //
-  // The two counting helpers are `CPlatoon::CountUnits()`
-  // (0x00725840), the same loop with the same per-squad `end_ - start_`.
+  // The two counting helpers are `CPlatoon::CountUnits()`, the same loop with
+  // the same per-squad `end_ - start_`.
 
   [[nodiscard]] gpg::RRef MakeEconResourceRef(
     moho::EEconResource* const resource

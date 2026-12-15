@@ -17,27 +17,18 @@ namespace moho
 
   /**
    * Address evidence:
-   * - typeinfo size/version at 0x00880170 (FUN_00880170, size 0x58, version 3)
-   * - save/load callbacks at 0x00883280 / 0x008831C0
-   * - ctor/dtor helper chain at 0x00880580 / 0x008805E0
+   * - typeinfo size/version (size 0x58, version 3)
    *
-   * What it is:
    * Saved-game header payload persisted ahead of body archive data.
    */
   struct SSavedGameHeader
   {
     /**
-     * Address: 0x00883280 (FUN_00883280)
-     *
-     * What it does:
      * Saves this object's members.
      */
     void MemberSerialize(gpg::WriteArchive* archive, int version, const gpg::RRef& ownerRef) const;
 
     /**
-     * Address: 0x008831C0 (FUN_008831C0)
-     *
-     * What it does:
      * Loads this object's members.
      */
     void MemberDeserialize(gpg::ReadArchive* archive, int version, const gpg::RRef& ownerRef);
@@ -47,9 +38,6 @@ namespace moho
     [[nodiscard]] static gpg::RType* StaticGetClass();
 
     /**
-     * Address: 0x00880580 (FUN_00880580)
-     *
-     * What it does:
      * Initializes header defaults (`mVersion = 0x14`) and clears payload fields.
      */
     SSavedGameHeader();
@@ -58,9 +46,6 @@ namespace moho
     SSavedGameHeader& operator=(const SSavedGameHeader& other);
 
     /**
-     * Address: 0x008805E0 (FUN_008805E0)
-     *
-     * What it does:
      * Releases launch-info shared handle and clears owned fields.
      */
     ~SSavedGameHeader();
@@ -93,14 +78,8 @@ namespace moho
   class SSavedGameHeaderTypeInfo final : public gpg::RType
   {
   public:
-    /**
-     * Address: 0x008801A0 (FUN_008801A0)
-     */
     [[nodiscard]] const char* GetName() const override;
 
-    /**
-     * Address: 0x00880170 (FUN_00880170)
-     */
     void Init() override;
   };
 

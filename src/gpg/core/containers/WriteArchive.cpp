@@ -71,19 +71,12 @@ namespace
     {}
 
     /**
-     * Address: 0x009391E0 (FUN_009391E0, ??1TextWriteArchive@@QAE@@Z)
-     * Address: 0x00939260 (FUN_00939260, scalar deleting destructor thunk)
-     *
-     * What it does:
      * Releases stream shared-owner state and tears down `WriteArchive` base
      * bookkeeping.
      */
     ~TextWriteArchive() override = default;
 
     /**
-     * Address: 0x0093E8E0 (FUN_0093E8E0, TextWriteArchive::WriteBytes)
-     *
-     * What it does:
      * Writes one byte span as grouped lowercase hex pairs (`32` bytes per line,
      * extra separator after every fourth byte).
      */
@@ -122,9 +115,6 @@ namespace
     }
 
     /**
-     * Address: 0x0093EB60 (FUN_0093EB60, TextWriteArchive::WriteString)
-     *
-     * What it does:
      * Writes one quoted, escaped text lane (`\\n`, `\\t`, `\\\"`, `\\\\`, octal
      * escapes for non-printable bytes), then terminates the record with newline.
      */
@@ -164,9 +154,6 @@ namespace
       mStream->put('\n');
     }
 
-    /**
-     * Address: 0x0093EB40 (FUN_0093EB40, TextWriteArchive::WriteFloat)
-     */
     void WriteFloat(
       float value
     ) override
@@ -174,9 +161,6 @@ namespace
       WriteScalarWithTrailingSpace(value);
     }
 
-    /**
-     * Address: 0x0093EB20 (FUN_0093EB20, TextWriteArchive::WriteUInt64)
-     */
     void WriteUInt64(
       uint64_t value
     ) override
@@ -184,9 +168,6 @@ namespace
       WriteScalarWithTrailingSpace(static_cast<unsigned long long>(value));
     }
 
-    /**
-     * Address: 0x0093EB00 (FUN_0093EB00, TextWriteArchive::WriteInt64)
-     */
     void WriteInt64(
       int64_t value
     ) override
@@ -194,9 +175,6 @@ namespace
       WriteScalarWithTrailingSpace(static_cast<long long>(value));
     }
 
-    /**
-     * Address: 0x0093EAE0 (FUN_0093EAE0, TextWriteArchive::WriteULong)
-     */
     void WriteULong(
       unsigned long value
     ) override
@@ -204,9 +182,6 @@ namespace
       WriteScalarWithTrailingSpace(value);
     }
 
-    /**
-     * Address: 0x0093EAC0 (FUN_0093EAC0, TextWriteArchive::WriteLong)
-     */
     void WriteLong(
       long value
     ) override
@@ -214,9 +189,6 @@ namespace
       WriteScalarWithTrailingSpace(value);
     }
 
-    /**
-     * Address: 0x0093EAA0 (FUN_0093EAA0, TextWriteArchive::WriteUInt)
-     */
     void WriteUInt(
       unsigned int value
     ) override
@@ -224,9 +196,6 @@ namespace
       WriteScalarWithTrailingSpace(value);
     }
 
-    /**
-     * Address: 0x0093EA80 (FUN_0093EA80, TextWriteArchive::WriteInt)
-     */
     void WriteInt(
       int value
     ) override
@@ -234,9 +203,6 @@ namespace
       WriteScalarWithTrailingSpace(value);
     }
 
-    /**
-     * Address: 0x0093EA60 (FUN_0093EA60, TextWriteArchive::WriteUShort)
-     */
     void WriteUShort(
       unsigned short value
     ) override
@@ -244,9 +210,6 @@ namespace
       WriteScalarWithTrailingSpace(value);
     }
 
-    /**
-     * Address: 0x0093EA40 (FUN_0093EA40, TextWriteArchive::WriteShort)
-     */
     void WriteShort(
       short value
     ) override
@@ -254,9 +217,6 @@ namespace
       WriteScalarWithTrailingSpace(value);
     }
 
-    /**
-     * Address: 0x0093EA20 (FUN_0093EA20, TextWriteArchive::WriteUByte)
-     */
     void WriteUByte(
       unsigned __int8 value
     ) override
@@ -264,9 +224,6 @@ namespace
       WriteScalarWithTrailingSpace(static_cast<int>(value));
     }
 
-    /**
-     * Address: 0x0093EA00 (FUN_0093EA00, TextWriteArchive::WriteByte)
-     */
     void WriteByte(
       __int8 value
     ) override
@@ -274,9 +231,6 @@ namespace
       WriteScalarWithTrailingSpace(static_cast<int>(value));
     }
 
-    /**
-     * Address: 0x0093E9E0 (FUN_0093E9E0, TextWriteArchive::WriteBool)
-     */
     void WriteBool(
       bool value
     ) override
@@ -285,17 +239,7 @@ namespace
     }
 
     /**
-     * Address: 0x0093B960 (FUN_0093B960, TextWriteArchive::WriteToken)
-     *
-     * What it does:
      * Writes one textual marker byte (`}N0*{`) and appends a separator space.
-     *
-     * Note: every `mStream->put(...)` call compiles down to
-     * `std::basic_ostream<char, char_traits<char>>::put(char)` at
-     * `0x008CCE10` (FUN_008CCE10), which is the shared CRT stream-put body
-     * consumed by every `TextWriteArchive::Write*` lane in this TU.
-     *
-     * Address: 0x008CCE10 (FUN_008CCE10, the shared CRT stream-put body cited above)
      */
     void WriteMarker(
       int marker
@@ -320,10 +264,10 @@ namespace
     std::ostream* mStream;                      // +0x28
   };
 
-  // `CreateTextWriteArchive` (0x00939280) allocates 0x2C and writes [esi+20h],
-  // [esi+24h], [esi+28h] -- the same three offsets as the binary archive. This
-  // class already carried the shared-owner + raw-duplicate pair; the assert is
-  // what pins the base at 0x20 from a second, independent site.
+  // `CreateTextWriteArchive` allocates 0x2C and writes [esi+20h], [esi+24h],
+  // [esi+28h]. This class already carried the shared-owner + raw-duplicate
+  // pair; the assert is what pins the base at 0x20 from a second, independent
+  // site.
 
   class BinaryWriteArchive final : public gpg::WriteArchive
   {
@@ -336,18 +280,12 @@ namespace
     {}
 
     /**
-     * Address: 0x009046C0 (FUN_009046C0)
-     *
-     * What it does:
      * Runs non-deleting teardown for one binary-write archive lane, releasing
      * file shared-owner state before base `WriteArchive` destruction.
      */
     ~BinaryWriteArchive() override = default;
 
     /**
-     * Address: 0x00904A60 (FUN_00904A60, BinaryWriteArchive::WriteBytes)
-     *
-     * What it does:
      * Writes one raw byte lane (`fwrite(bytes, byteCount, 1, stream)`) and
      * throws `SerializationError("nowrite")` when the stream write fails.
      */
@@ -362,9 +300,6 @@ namespace
     }
 
     /**
-     * Address: 0x00905AC0 (FUN_00905AC0, BinaryWriteArchive::WriteString)
-     *
-     * What it does:
      * Writes one length-prefixed string lane to the archive stream and throws
      * `SerializationError("nowrite")` when either write fails.
      */
@@ -385,9 +320,6 @@ namespace
     }
 
     /**
-     * Address: 0x00905A80 (FUN_00905A80, BinaryWriteArchive::WriteFloat)
-     *
-     * What it does:
      * Writes one 32-bit float lane and throws `SerializationError("nowrite")`
      * when the stream write fails.
      */
@@ -399,9 +331,6 @@ namespace
     }
 
     /**
-     * Address: 0x00905A40 (FUN_00905A40, BinaryWriteArchive::WriteUInt64)
-     *
-     * What it does:
      * Writes one 64-bit unsigned lane and throws `SerializationError("nowrite")`
      * when the stream write fails.
      */
@@ -413,9 +342,6 @@ namespace
     }
 
     /**
-     * Address: 0x00905A00 (FUN_00905A00, BinaryWriteArchive::WriteInt64)
-     *
-     * What it does:
      * Writes one 64-bit signed lane and throws `SerializationError("nowrite")`
      * when the stream write fails.
      */
@@ -427,9 +353,6 @@ namespace
     }
 
     /**
-     * Address: 0x009059C0 (FUN_009059C0, BinaryWriteArchive::WriteULong)
-     *
-     * What it does:
      * Writes one unsigned long lane and throws `SerializationError("nowrite")`
      * when the stream write fails.
      */
@@ -441,9 +364,6 @@ namespace
     }
 
     /**
-     * Address: 0x00905980 (FUN_00905980, BinaryWriteArchive::WriteLong)
-     *
-     * What it does:
      * Writes one signed long lane and throws `SerializationError("nowrite")`
      * when the stream write fails.
      */
@@ -455,9 +375,6 @@ namespace
     }
 
     /**
-     * Address: 0x00905940 (FUN_00905940, BinaryWriteArchive::WriteUInt)
-     *
-     * What it does:
      * Writes one 32-bit unsigned lane and throws `SerializationError("nowrite")`
      * when the stream write fails.
      */
@@ -469,9 +386,6 @@ namespace
     }
 
     /**
-     * Address: 0x00905900 (FUN_00905900, BinaryWriteArchive::WriteInt)
-     *
-     * What it does:
      * Writes one 32-bit signed lane and throws `SerializationError("nowrite")`
      * when the stream write fails.
      */
@@ -483,9 +397,6 @@ namespace
     }
 
     /**
-     * Address: 0x009058C0 (FUN_009058C0, BinaryWriteArchive::WriteUShort)
-     *
-     * What it does:
      * Writes one unsigned 16-bit lane and throws `SerializationError("nowrite")`
      * when the stream write fails.
      */
@@ -497,9 +408,6 @@ namespace
     }
 
     /**
-     * Address: 0x00905880 (FUN_00905880, BinaryWriteArchive::WriteShort)
-     *
-     * What it does:
      * Writes one signed 16-bit lane and throws `SerializationError("nowrite")`
      * when the stream write fails.
      */
@@ -511,9 +419,6 @@ namespace
     }
 
     /**
-     * Address: 0x00905840 (FUN_00905840, BinaryWriteArchive::WriteUByte)
-     *
-     * What it does:
      * Writes one unsigned byte lane and throws `SerializationError("nowrite")`
      * when the stream write fails.
      */
@@ -525,9 +430,6 @@ namespace
     }
 
     /**
-     * Address: 0x00905800 (FUN_00905800, BinaryWriteArchive::WriteByte)
-     *
-     * What it does:
      * Writes one signed byte lane and throws `SerializationError("nowrite")`
      * when the stream write fails.
      */
@@ -539,9 +441,6 @@ namespace
     }
 
     /**
-     * Address: 0x009057C0 (FUN_009057C0, BinaryWriteArchive::WriteBool)
-     *
-     * What it does:
      * Writes one boolean lane as one byte and throws
      * `SerializationError("nowrite")` when the stream write fails.
      */
@@ -553,12 +452,8 @@ namespace
     }
 
     /**
-     * Address: 0x00905B60 (FUN_00905B60, BinaryWriteArchive::WriteToken)
-     *
-     * What it does:
-     * Writes one lexical archive marker byte (`}N0*{`) mapped from one
-     * runtime `ArchiveToken` ordinal lane and throws `SerializationError("nowrite")`
-     * when the marker write fails.
+     * Writes one lexical archive marker byte (`}N0*{`) mapped from one runtime `ArchiveToken` ordinal lane and throws
+     * `SerializationError("nowrite")` when the marker write fails.
      */
     void WriteMarker(
       int marker
@@ -572,12 +467,8 @@ namespace
     }
 
     /**
-     * What it does:
      * Writes one raw scalar span to the archive's stream, throwing
-     * `SerializationError("nowrite")` when the write comes up short. This is
-     * the shared body behind the compatibility lanes at 0x00905200-0x00905500,
-     * each of which is `fwrite(buffer, <width>, 1, this->file)` against the
-     * duplicate handle at +0x28.
+     * `SerializationError("nowrite")` when the write comes up short.
      */
     void WriteScalarLane(
       const void* const buffer,
@@ -602,18 +493,17 @@ namespace
     }
 
   private:
-    // `gpg::CreateBinaryWriteArchive` (0x00904740) allocates 0x2C and sets the
-    // shared owner's `px`/`pn.pi_` pair at +0x20/+0x24 and then a plain
-    // duplicate of the same handle at +0x28. Every write slot uses the
-    // duplicate: `BinaryWriteArchive::WriteBytes` (0x00904A60) decompiles as
-    // `fwrite(Buffer, ElementSize, 1u, *(this + 10))` on a `FILE**`, and
-    // 10 * 4 == 0x28. Carrying it is what makes this class 0x2C, not 0x28.
+    // `gpg::CreateBinaryWriteArchive` allocates 0x2C and sets the shared
+    // owner's `px`/`pn.pi_` pair at +0x20/+0x24 and then a plain duplicate of
+    // the same handle at +0x28. Carrying it is what makes this class 0x2C, not
+    // 0x28.
     std::shared_ptr<std::FILE> mFile;   // +0x20
     std::FILE* mCachedFile = nullptr;   // +0x28
   };
 
   /**
-   * Engine addition, see `CreateFastBinaryWriteArchive`. Each value has the width `BinaryWriteArchive` gives it.
+   * Added in our engine implementation, see `CreateFastBinaryWriteArchive`. Each value has the width
+   * `BinaryWriteArchive` gives it.
    */
   class FastBinaryWriteArchive final : public gpg::WriteArchive
   {
@@ -814,30 +704,8 @@ namespace
 } // namespace
 
 /**
- * Address: 0x00953BE0 (FUN_00953BE0, ??0WriteArchive@gpg@@QAE@@Z)
- *
- * What it does:
  * Initializes write-archive map bookkeeping and refreshes global serializer
  * helper registrations used by reflection save lanes.
- *
- * `mRefCounts()` below reaches the checked node-allocate-and-default-init
- * emission for `std::map<const RType*, int>` (24-byte node, isNil@+0x15,
- * matching the sibling destroy_subtree cited on EndSection's
- * `mRefCounts.clear()`):
- * Address: 0x00950540 (FUN_00950540, allocates 0x18=24 bytes, sets
- * color@+0x14=1/isNil@+0x15=0; the caller then promotes isNil to 1 and
- * self-links to form the empty-tree sentinel head, mirroring the pattern
- * already documented on CAiFormationInstance.cpp's
- * InitializeDefaultFormationLaneEntry for a different hand-rolled tree)
- *
- * `mObjRefs()` below reaches the same checked node-allocate-and-default-init
- * emission for `std::map<const void*, TrackedPointerRecord>` (40-byte node,
- * isNil@+0x25, same shape as `mRefCounts`'s sentinel allocator above, just
- * sized for the wider `TrackedPointerRecord` value):
- * Address: 0x009505D0 (FUN_009505D0, allocates 0x28=40 bytes, zeroes the
- * pair<key,value> payload at +0x00/+0x04/+0x08, sets color@+0x24=1/
- * isNil@+0x25=0; the caller then promotes isNil to 1 and self-links to form
- * the empty-tree sentinel head, identical pattern to FUN_00950540 above)
  */
 WriteArchive::WriteArchive()
   : mRefCounts()
@@ -847,19 +715,11 @@ WriteArchive::WriteArchive()
 }
 
 /**
- * Address: 0x00953150 (FUN_00953150, ??1WriteArchive@gpg@@UAE@XZ)
- * Address: 0x00953C80 (FUN_00953C80, scalar deleting destructor thunk)
- *
- * What it does:
- * Destroys write-archive bookkeeping state. Binary body is the compiler-emitted
- * defaulted destructor (sets vtable + member subobject teardown).
+ * Destroys write-archive bookkeeping state.
  */
 WriteArchive::~WriteArchive() = default;
 
 /**
- * Address: 0x0040F970 (FUN_0040F970, gpg::WriteArchive::WriteValue)
- *
- * What it does:
  * Reads one numeric lane from a legacy value payload and forwards it to
  * `WriteFloat`.
  */
@@ -874,9 +734,6 @@ WriteArchive* WriteArchive::WriteValue(
 }
 
 /**
- * Address: 0x0090B380 (FUN_0090B380, gpg::WriteArchive::WriteTThread)
- *
- * What it does:
  * Wraps one Lua `lua_State*` pointer lane into an `RRef` and forwards it as
  * one unowned tracked pointer entry with caller-provided owner context.
  */
@@ -892,9 +749,6 @@ WriteArchive* WriteArchive::WriteTThread(
 }
 
 /**
- * Address: 0x00920870 (FUN_00920870, gpg::WriteArchive::WriteTString)
- *
- * What it does:
  * Wraps one Lua `TString*` pointer lane into an `RRef` and forwards it as one
  * unowned tracked pointer entry with caller-provided owner context.
  */
@@ -910,9 +764,6 @@ WriteArchive* WriteArchive::WriteTString(
 }
 
 /**
- * Address: 0x009208B0 (FUN_009208B0, gpg::WriteArchive::WriteTTable)
- *
- * What it does:
  * Wraps one Lua `Table*` pointer lane into an `RRef` and forwards it as one
  * unowned tracked pointer entry with caller-provided owner context.
  */
@@ -928,9 +779,6 @@ WriteArchive* WriteArchive::WriteTTable(
 }
 
 /**
- * Address: 0x009208F0 (FUN_009208F0, gpg::WriteArchive::WriteFunction)
- *
- * What it does:
  * Wraps one Lua `LClosure*` pointer lane into an `RRef` and forwards it as
  * one unowned tracked pointer entry with caller-provided owner context.
  */
@@ -946,9 +794,6 @@ WriteArchive* WriteArchive::WriteFunction(
 }
 
 /**
- * Address: 0x00920930 (FUN_00920930, gpg::WriteArchive::WriteUserdata)
- *
- * What it does:
  * Wraps one Lua `Udata*` pointer lane into an `RRef` and forwards it as one
  * unowned tracked pointer entry with caller-provided owner context.
  */
@@ -964,9 +809,6 @@ WriteArchive* WriteArchive::WriteUserdata(
 }
 
 /**
- * Address: 0x00921240 (FUN_00921240, gpg::WriteArchive::WriteCFunction)
- *
- * What it does:
  * Wraps one Lua `CClosure*` pointer lane into an `RRef` and forwards it as
  * one unowned tracked pointer entry with caller-provided owner context.
  */
@@ -982,10 +824,6 @@ WriteArchive* WriteArchive::WriteCFunction(
 }
 
 /**
- * Address: 0x00953200 (FUN_00953200)
- * Demangled: gpg::WriteArchive::WriteRefCounts
- *
- * What it does:
  * Emits a type-handle table reference or introduces a new type handle.
  */
 void WriteArchive::WriteRefCounts(
@@ -1006,11 +844,6 @@ void WriteArchive::WriteRefCounts(
 }
 
 /**
- * Address: 0x00953CA0 (FUN_00953CA0)
- * Demangled: public: void __thiscall gpg::WriteArchive::Write(class gpg::RType const *,void const *,class gpg::RRef
- * const &)
- *
- * What it does:
  * Writes one typed object payload using reflection serializer callbacks.
  */
 void WriteArchive::Write(
@@ -1040,10 +873,6 @@ void WriteArchive::Write(
 }
 
 /**
- * Address: 0x009523F0 (FUN_009523F0)
- * Demangled: public: class gpg::WriteArchive & __thiscall gpg::WriteArchive::PreCreatedPtr(class gpg::RRef const &)
- *
- * What it does:
  * Pre-registers one non-null object pointer into the tracked-pointer map so
  * nested writes can emit `ExistingPointer` references to that object.
  */
@@ -1074,37 +903,8 @@ WriteArchive& WriteArchive::PreCreatedPtr(
 }
 
 /**
- * Address: 0x009510B0 (FUN_009510B0)
- * Demangled: public: virtual void __thiscall gpg::WriteArchive::EndSection(bool)
- *
- * What it does:
- * Finalizes section ownership checks and clears pointer/type bookkeeping.
- *
- * `mRefCounts.clear()` below reaches a node-teardown emission for
- * `std::map<const RType*, int>` (pair<RType*,int>=8 bytes, node isNil@
- * +0x0D+8=+0x15):
- * Address: 0x00950380 (FUN_00950380, isNil@+0x15) -- a recursive-right/
- * iterative-left subtree teardown (matches `destroy_subtree` in
- * RbTree.h: `destroy_subtree(n->right); n = n->left; free_node(...)`).
- *
- * `mObjRefs.clear()` below reaches the sibling teardown emission for
- * `std::map<const void*, TrackedPointerRecord>` (40-byte value_type,
- * isNil@+0x25 = 0x0D + 0x28):
- * Address: 0x009503E0 (FUN_009503E0, isNil@+0x25) -- identical
- * recursive-right/iterative-left `destroy_subtree` shape to FUN_00950380
- * above, just sized for the wider value. No inlined value-destructor work
- * precedes `operator delete`, so `TrackedPointerRecord` is trivially
- * destructible. Also self-recursive (right-child call) and called from
- * FUN_00952300 (this map's `~map()`/`erase(begin(),end())` body, reached
- * implicitly through `WriteArchive::~WriteArchive() = default`'s
- * compiler-generated member teardown and through `WriteArchive::WriteArchive`'s
- * own EH cleanup funclet on the `SerHelperBase::InitNewHelpers()` throw
- * path above -- no hand-written call corresponds to either, matching the
- * "compiler-emitted glue is not source at all" case for member dtor
- * chaining).
- *
- * Address: 0x00952300 (FUN_00952300, mObjRefs's `~map()`/`erase(begin(),end())`
- * body described above)
+ * Finalizes section ownership checks and clears pointer/type bookkeeping. iterative-left subtree teardown (matches
+ * `destroy_subtree` in RbTree.h: `destroy_subtree(n->right); n = n->left; free_node(...)`).
  */
 void WriteArchive::EndSection(
   const bool skipOwnershipValidation
@@ -1141,10 +941,6 @@ void WriteArchive::EndSection(
 }
 
 /**
- * Address: 0x0094EA20 (FUN_0094EA20)
- * Demangled: public: virtual void __thiscall gpg::WriteArchive::Close(void)
- *
- * What it does:
  * Closes active archive section by delegating to EndSection(false).
  */
 void WriteArchive::Close()
@@ -1153,15 +949,8 @@ void WriteArchive::Close()
 }
 
 /**
- * Address: 0x00904740 (FUN_00904740,
- * ?CreateBinaryWriteArchive@gpg@@YAPAVWriteArchive@1@ABV?$shared_ptr@U_iobuf@@@boost@@@Z)
- *
- * What it does:
  * Allocates one file-backed concrete `WriteArchive` (BinaryWriteArchive) bound
- * to the given stdio stream for save/load serializers. The binary performs no
- * validity check on the stream: it allocates with non-throwing new (returning
- * null on allocation failure) and constructs unconditionally -- matching the
- * sibling CreateTextWriteArchive.
+ * to the given stdio stream for save/load serializers.
  */
 WriteArchive* gpg::CreateBinaryWriteArchive(
   const std::shared_ptr<std::FILE>& file
@@ -1185,10 +974,6 @@ WriteArchive* gpg::CreateFastBinaryWriteArchive(
 }
 
 /**
- * Address: 0x00939280 (FUN_00939280,
- * ?CreateTextWriteArchive@gpg@@YAPAVWriteArchive@1@ABV?$shared_ptr@V?$basic_ostream@DU?$char_traits@D@std@@@std@@@boost@@@Z_0)
- *
- * What it does:
  * Creates one text-backed concrete `WriteArchive` bound to an output stream.
  */
 WriteArchive* gpg::CreateTextWriteArchive(

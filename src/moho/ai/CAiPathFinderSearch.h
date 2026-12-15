@@ -5,8 +5,7 @@
 /**
  * The tests `PathQueue` asks a `CAiPathFinder` about on every edge it looks at: in bounds, distance estimate, goal
  * cell, rect worth searching. The virtual overrides in CAiPathFinder.cpp are these functions; defining them here lets
- * the path queue call them directly and the compiler inline them (engine addition, same answers as the binary's
- * functions whose addresses each one names).
+ * the path queue call them directly and the compiler inline them (added in our engine implementation).
  *
  * Included by CAiPathFinder.cpp and the path queue only: it needs the sim's map for the playable rect.
  */
@@ -70,12 +69,7 @@ namespace moho
   }
 
   /**
-   * Inlined block from FUN_005AA860: test the recent search rectangles.
-   *
-   * 0x005AA886..0x005AA8A5 skip an entry only when one rect lies wholly past
-   * the other's far edge (`history.x1 < rect.x0`, ...), so rects that merely
-   * share an edge still count. Both rects must then be non-empty
-   * (0x005AA8A7..0x005AA8B6, `FUN_00416F40` = `Rect2i::IsEmpty` on the entry).
+   * Both rects must then be non-empty.
    */
   inline bool CAiPathFinder::RectHistoryIntersects(
     const gpg::Rect2i& rect
@@ -92,12 +86,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x005AA680 (FUN_005AA680, `IsInBounds`)
-   *
-   * What it does:
-   * Admits an edge purely on where it lands: neither the source cell nor the
-   * running cost is consulted, so the path queue may ask before it works the
-   * cost out.
+   * Admits an edge purely on where it lands: neither the source cell nor the running cost is consulted, so the path
+   * queue may ask before it works the cost out.
    */
   inline bool CAiPathFinder::SearchInBounds(
     const SOCellPos& toCell
@@ -141,9 +131,6 @@ namespace moho
     return z0 <= (z - margin) && (x + margin) <= x1 && (z + margin) <= z1;
   }
 
-  /**
-   * Address: 0x005AA590 (FUN_005AA590, `GetHeuristicCost`)
-   */
   inline float CAiPathFinder::SearchHeuristic(
     const SOCellPos& cellPos
   ) const
@@ -161,9 +148,6 @@ namespace moho
     return ComputeOctileDistanceCore(adx, adz) * 1.01f;
   }
 
-  /**
-   * Address: 0x005AA960 (FUN_005AA960, `IsGoalCandidateCell`)
-   */
   inline bool CAiPathFinder::SearchIsGoalCell(
     const SOCellPos& cellPos
   ) const
@@ -180,9 +164,6 @@ namespace moho
     return static_cast<int>(cellPos.z) < inner.z0 || inner.z1 <= static_cast<int>(cellPos.z);
   }
 
-  /**
-   * Address: 0x005AA860 (FUN_005AA860, `ShouldSearchRect`)
-   */
   inline bool CAiPathFinder::SearchWantsRect(
     const gpg::Rect2i& rect
   ) const
@@ -192,25 +173,18 @@ namespace moho
     }
 
     // Both of the first two tests fall THROUGH to the goal test when they fail -
-    // neither one is the whole answer. 0x005AA860 threads them that way: the
-    // `mSearchType == 0` / probe arm at 0x005AA8D5 jumps to the goal arm at
-    // 0x005AA8F0 on each of its four misses (0x005AA8DF, 0x005AA8E4, 0x005AA8E9)
-    // and only returns true at 0x005AA8EE, and the history walk likewise drops
-    // into 0x005AA8F0 once it runs off the end of the ring (0x005AA8C7).
+    // neither one is the whole answer.
     //
     // Returning the anchor test's result directly - which is what this did -
     // meant that on an idle-type search, which is what every *initial* path
-    // request is (`BeginThinking` sets `mPathRequestMode = 0`, confirmed at
-    // 0x005ADBAB), level-0 refinement was permitted only on the unit's own cell
-    // and never anywhere near the goal. The search then had no way to finish: it
-    // flooded the cluster graph and ran the open set dry short of the goal
-    // (measured: 81 level-0 expansions against 11610 cluster edges, failing 8.9
-    // cells out). The unit followed the partial path into whatever stood in the
-    // way and wedged there.
+    // request is (`BeginThinking` sets `mPathRequestMode = 0`), level-0
+    // refinement was permitted only on the unit's own cell and never anywhere
+    // near the goal. The search then had no way to finish: it flooded the
+    // cluster graph and ran the open set dry short of the goal (measured: 81
+    // level-0 expansions against 11610 cluster edges, failing 8.9 cells out).
+    // The unit followed the partial path into whatever stood in the way and
+    // wedged there.
     if (mSearchType == AIPATHSEARCH_None || mUseGoalBoundaryProbe != 0u) {
-      // 0x005AA8D5 reads the anchor with `movzx`: the uint16 lanes widen
-      // unsigned, so they are compared as they are rather than through the
-      // signed SOCellPos (which made 0x8000..0xFFFF negative).
       const int anchorX = static_cast<int>(mAnchorCell.x);
       const int anchorZ = static_cast<int>(mAnchorCell.z);
       if (rect.x0 <= anchorX && anchorX < rect.x1 && rect.z0 <= anchorZ && anchorZ < rect.z1) {
@@ -225,8 +199,8 @@ namespace moho
       return false;
     }
 
-    // 0x005AA917 / 0x005AA91B: a degenerate goal rectangle answers false rather
-    // than falling into the inner-rect comparison.
+    // A degenerate goal rectangle answers false rather than falling into the
+    // inner-rect comparison.
     if (!IsStrictRect(goalOuter)) {
       return false;
     }

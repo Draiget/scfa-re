@@ -9,9 +9,6 @@
 
 namespace gpg
 {
-  /**
-   * Address: 0x008D81F0 (FUN_008D81F0, ??0BitArray2D@gpg@@QAE@XZ)
-   */
   BitArray2D::BitArray2D()
     : ptr(nullptr)
     , size(0)
@@ -19,9 +16,6 @@ namespace gpg
     , height(0)
   {}
 
-  /**
-   * Address: 0x008D82F0 (FUN_008D82F0, ??0BitArray2D@gpg@@QAE@II@Z_0)
-   */
   BitArray2D::BitArray2D(
     const unsigned int newWidth,
     const unsigned int newHeight
@@ -34,9 +28,6 @@ namespace gpg
     Reset(newWidth, newHeight);
   }
 
-  /**
-   * Address: 0x008D8320 (FUN_008D8320, ??0BitArray2D@gpg@@QAE@ABV01@@Z_0)
-   */
   BitArray2D::BitArray2D(
     const BitArray2D& other
   )
@@ -52,18 +43,12 @@ namespace gpg
     }
   }
 
-  /**
-   * Address: 0x008D8200 (FUN_008D8200, ??1BitArray2D@gpg@@QAE@XZ)
-   */
   BitArray2D::~BitArray2D()
   {
     operator delete(ptr);
   }
 
   /**
-   * Address: 0x0077FF50 (FUN_0077FF50)
-   *
-   * What it does:
    * Executes one `BitArray2D` scalar-delete lane by destroying the object and
    * then releasing its storage via global `operator delete`.
    */
@@ -76,9 +61,6 @@ namespace gpg
     return bitArray;
   }
 
-  /**
-   * Address: 0x008D8210 (FUN_008D8210, ?Reset@BitArray2D@gpg@@QAEXII@Z)
-   */
   void BitArray2D::Reset(
     const unsigned int newWidth,
     const unsigned int newHeight
@@ -105,9 +87,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x00720550 (FUN_00720550)
-   *
-   * What it does:
    * Fills `rect` (x1/z1 exclusive) through the five-argument form.
    */
   void BitArray2D::FillRect(
@@ -118,9 +97,6 @@ namespace gpg
     FillRect(rect.x0, rect.z0, rect.x1 - rect.x0, rect.z1 - rect.z0, fill);
   }
 
-  /**
-   * Address: 0x008D8370 (FUN_008D8370, ?FillRect@BitArray2D@gpg@@QAEXHHHH_N@Z)
-   */
   void BitArray2D::FillRect(
     int x0,
     int z0,
@@ -178,9 +154,6 @@ namespace gpg
     }
   }
 
-  /**
-   * Address: 0x008D8270 (FUN_008D8270, ?AnyBitSet@BitArray2D@gpg@@QBE_NPAH0PAI@Z)
-   */
   bool BitArray2D::AnyBitSet(
     unsigned int* storeWidth,
     unsigned int* storeHeight,
@@ -226,9 +199,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x008E3380 (FUN_008E3380)
-   *
-   * What it does:
    * Clears one packed bit at `(x,z)` and returns the modified backing word lane.
    */
   int32_t* BitArray2D::ClearBitAndReturnWord(
@@ -243,9 +213,6 @@ namespace gpg
     return word;
   }
 
-  /**
-   * Address: 0x008D8460 (FUN_008D8460, ?GetRectOr@BitArray2D@gpg@@QBE_NHHHH_N@Z)
-   */
   bool BitArray2D::GetRectOr(
     int x0,
     int z0,
@@ -303,9 +270,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x00720580 (FUN_00720580, gpg::BitArray2D::GetRectNeg)
-   *
-   * What it does:
    * Adapts one `Rect2i` lane into `GetRectOr` with strict negative-range
    * handling enabled.
    */
@@ -317,9 +281,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x00720510 (FUN_00720510)
-   *
-   * What it does:
    * Returns true when the queried bit is set or the coordinates fall outside
    * the logical width/height.
    */

@@ -92,9 +92,6 @@ namespace
   }
 
   /**
-   * Address: 0x00411500 (FUN_00411500, func_FileWildMatch)
-   *
-   * What it does:
    * Performs recursive wildcard matching with `*` and `?`, using case-folded
    * character comparison.
    */
@@ -247,16 +244,14 @@ namespace
     }
     return locked;
 #else
-    // Engine addition (dedicated-server plan WPL.5): POSIX has no sharing violations to wait out.
+    // Added in our engine implementation (dedicated-server plan WPL.5): POSIX has no sharing
+    // violations to wait out.
     (void)event;
     return false;
 #endif
   }
 
   /**
-   * Address: 0x00463220 (FUN_00463220, disk-watch singleton init helper)
-   *
-   * What it does:
    * Lazily creates the process-wide CDiskWatch singleton and registers reset
    * cleanup with `atexit`.
    */
@@ -272,9 +267,6 @@ namespace
   }
 } // namespace
 
-/**
- * Address: 0x00411320 (?FILE_Wild@Moho@@YA_NVStrArg@gpg@@0_ND@Z)
- */
 bool moho::FILE_Wild(
   const gpg::StrArg path,
   const gpg::StrArg pattern,
@@ -317,9 +309,6 @@ bool moho::FILE_Wild(
   return false;
 }
 
-/**
- * Address: 0x00461EF0 (FUN_00461EF0, ??0CDiskDirWatch@Moho@@QAE@PAVCDiskWatch@1@VStrArg@gpg@@@Z)
- */
 CDiskDirWatch::CDiskDirWatch(
   CDiskWatch* const owner,
   const gpg::StrArg directoryPath
@@ -355,15 +344,12 @@ CDiskDirWatch::CDiskDirWatch(
   gpg::Logf("Watching directory \"%s\"", directoryPath != nullptr ? directoryPath : "");
   DoRead();
 #else
-  // Engine addition (dedicated-server plan WPL.5): directories are not watched on POSIX; the
-  // handle stays invalid, so CDiskWatch::AddDirectory reports the directory as not added.
+  // Added in our engine implementation (dedicated-server plan WPL.5): directories are not watched on POSIX; the handle
+  // stays invalid, so CDiskWatch::AddDirectory reports the directory as not added.
   gpg::Warnf("CDiskWatch(\"%s\") failed: directory watching is not available on this platform", watchPath);
 #endif
 }
 
-/**
- * Address: 0x00462020 (FUN_00462020, ??1CDiskDirWatch@Moho@@QAE@XZ)
- */
 CDiskDirWatch::~CDiskDirWatch()
 {
 #if SCFA_PLATFORM_WINDOWS
@@ -380,9 +366,6 @@ CDiskDirWatch::~CDiskDirWatch()
 }
 
 /**
- * Address: 0x00462700 (FUN_00462700, ?DoRead@CDiskDirWatch@Moho@@AAEXXZ)
- *
- * What it does:
  * Resets the overlapped state and schedules one asynchronous
  * `ReadDirectoryChangesW` pass for this watched directory.
  */
@@ -418,9 +401,6 @@ void CDiskDirWatch::DoRead()
 }
 
 /**
- * Address: 0x004620B0 (FUN_004620B0, ?Update@CDiskDirWatch@Moho@@QAEXXZ)
- *
- * What it does:
  * Drains completed directory-change reads into pending events, re-arms
  * asynchronous reads, and dispatches settled events to watch listeners.
  */
@@ -499,9 +479,6 @@ bool CDiskDirWatch::HasValidHandle() const
   return static_cast<HANDLE>(mDirectoryHandle) != INVALID_HANDLE_VALUE;
 }
 
-/**
- * Address: 0x00461B10 (FUN_00461B10, ??0CDiskWatchListener@Moho@@QAE@VStrArg@gpg@@@Z)
- */
 CDiskWatchListener::CDiskWatchListener(
   const gpg::StrArg patterns
 )
@@ -515,9 +492,6 @@ CDiskWatchListener::CDiskWatchListener(
   }
 }
 
-/**
- * Address: 0x00461C30 (FUN_00461C30, ??1CDiskWatchListener@Moho@@QAE@XZ)
- */
 CDiskWatchListener::~CDiskWatchListener()
 {
   if (mWatch != nullptr) {
@@ -527,9 +501,6 @@ CDiskWatchListener::~CDiskWatchListener()
   mEvents.clear();
 }
 
-/**
- * Address: 0x00461DC0 (FUN_00461DC0, ?OnEvent@CDiskWatchListener@Moho@@EAEXABUSDiskWatchEvent@2@@Z)
- */
 void CDiskWatchListener::OnEvent(
   const SDiskWatchEvent& event
 )
@@ -539,9 +510,6 @@ void CDiskWatchListener::OnEvent(
   }
 }
 
-/**
- * Address: 0x00461D00 (FUN_00461D00, ?FilterEvent@CDiskWatchListener@Moho@@UAE_NABUSDiskWatchEvent@2@@Z)
- */
 bool CDiskWatchListener::FilterEvent(
   const SDiskWatchEvent& event
 )
@@ -559,9 +527,6 @@ bool CDiskWatchListener::FilterEvent(
   return false;
 }
 
-/**
- * Address: 0x00461DF0 (FUN_00461DF0, ?OnDiskWatchEvent@CDiskWatchListener@Moho@@UAEXABUSDiskWatchEvent@2@@Z)
- */
 void CDiskWatchListener::OnDiskWatchEvent(
   const SDiskWatchEvent& event
 )
@@ -569,9 +534,6 @@ void CDiskWatchListener::OnDiskWatchEvent(
   mEvents.push_back(event);
 }
 
-/**
- * Address: 0x00461E90 (FUN_00461E90, ?AnyChangesPending@CDiskWatchListener@Moho@@QAE_NXZ)
- */
 bool CDiskWatchListener::AnyChangesPending()
 {
   if (mWatch == nullptr) {
@@ -584,10 +546,6 @@ bool CDiskWatchListener::AnyChangesPending()
   return pending;
 }
 
-/**
- * Address: 0x00461E00 (FUN_00461E00,
- * ?CopyAndClearPendingChanges@CDiskWatchListener@Moho@@QAE?AV?$vector@USDiskWatchEvent@Moho@@V?$allocator@USDiskWatchEvent@Moho@@@std@@@std@@XZ)
- */
 void CDiskWatchListener::CopyAndClearPendingChanges(
   fa::vector<SDiskWatchEvent>& outEvents
 )
@@ -604,9 +562,6 @@ void CDiskWatchListener::CopyAndClearPendingChanges(
   gpg::core::func_UnlockShared(&mWatch->mLock);
 }
 
-/**
- * Address: 0x004627C0 (FUN_004627C0, ??0CDiskWatch@Moho@@QAE@XZ)
- */
 CDiskWatch::CDiskWatch()
   : mListeners()
   , mUnknown08(nullptr)
@@ -618,13 +573,8 @@ CDiskWatch::CDiskWatch()
 }
 
 /**
- * Address: 0x004628C0 (FUN_004628C0, ??1CDiskWatch@Moho@@QAE@XZ)
- *
- * What it does:
- * Deletes every watched directory. The rest is member teardown: the map
- * (0x0046292B), the lock (0x00462952) and the listener ring head
- * (0x00462957). Listeners are not visited; each one still names this watch
- * and removes itself in its own destructor, so they must be gone first.
+ * Deletes every watched directory. The rest is member teardown: the map, the lock and the listener ring head. Listeners
+ * are not visited; each one still names this watch and removes itself in its own destructor.
  */
 CDiskWatch::~CDiskWatch()
 {
@@ -633,9 +583,6 @@ CDiskWatch::~CDiskWatch()
   }
 }
 
-/**
- * Address: 0x00462A30 (FUN_00462A30, ?AddListener@CDiskWatch@Moho@@QAEXPAVCDiskWatchListener@2@@Z)
- */
 void CDiskWatch::AddListener(
   CDiskWatchListener* const listener
 )
@@ -646,9 +593,6 @@ void CDiskWatch::AddListener(
   gpg::core::func_UnlockShared(&mLock);
 }
 
-/**
- * Address: 0x00462A80 (FUN_00462A80, ?RemoveListener@CDiskWatch@Moho@@QAEXPAVCDiskWatchListener@2@@Z)
- */
 void CDiskWatch::RemoveListener(
   CDiskWatchListener* const listener
 )
@@ -659,9 +603,6 @@ void CDiskWatch::RemoveListener(
   gpg::core::func_UnlockShared(&mLock);
 }
 
-/**
- * Address: 0x00462AC0 (FUN_00462AC0, ?AddDirectory@CDiskWatch@Moho@@QAE_NVStrArg@gpg@@@Z)
- */
 bool CDiskWatch::AddDirectory(
   const gpg::StrArg directoryPath
 )
@@ -696,9 +637,6 @@ bool CDiskWatch::AddDirectory(
   return true;
 }
 
-/**
- * Address: 0x00462DD0 (FUN_00462DD0, ?RemoveDirectoryW@CDiskWatch@Moho@@QAE_NVStrArg@gpg@@@Z)
- */
 bool CDiskWatch::RemoveDirectoryW(
   const gpg::StrArg directoryPath
 )
@@ -721,9 +659,6 @@ bool CDiskWatch::RemoveDirectoryW(
   return true;
 }
 
-/**
- * Address: 0x00462F80 (?EnablePrivileges@CDiskWatch@Moho@@ABE_NXZ)
- */
 bool CDiskWatch::EnablePrivileges() const
 {
   fa::vector<fa::string> privilegeNames{};
@@ -745,10 +680,6 @@ bool CDiskWatch::EnablePrivileges() const
   return allPrivilegesEnabled;
 }
 
-/**
- * Address: 0x00463180 (FUN_00463180,
- * ?EnablePrivilege@CDiskWatch@Moho@@ABE_NABV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@_N@Z)
- */
 bool CDiskWatch::EnablePrivilege(
   const fa::string& privilegeName,
   const bool enable
@@ -775,16 +706,14 @@ bool CDiskWatch::EnablePrivilege(
   (void)::CloseHandle(tokenHandle);
   return success;
 #else
-  // Engine addition (dedicated-server plan WPL.5): POSIX has no process privileges to enable.
+  // Added in our engine implementation (dedicated-server plan WPL.5): POSIX has no process
+  // privileges to enable.
   (void)privilegeName;
   (void)enable;
   return true;
 #endif
 }
 
-/**
- * Address: 0x004629B0 (FUN_004629B0, ?WatchQuery@CDiskWatch@Moho@@QAEXXZ)
- */
 void CDiskWatch::WatchQuery()
 {
   gpg::core::func_LockShared(&mLock);
@@ -821,9 +750,6 @@ void moho::DISK_NotifyChanged(
   gpg::core::func_UnlockShared(&gDiskWatch->mLock);
 }
 
-/**
- * Address: 0x004632B0 (?DISK_AddWatchDirectory@Moho@@YA_NVStrArg@gpg@@@Z)
- */
 bool moho::DISK_AddWatchDirectory(
   const gpg::StrArg directoryPath
 )
@@ -836,9 +762,6 @@ bool moho::DISK_AddWatchDirectory(
   return gDiskWatch->AddDirectory(directoryPath);
 }
 
-/**
- * Address: 0x004632E0 (FUN_004632E0, ?DISK_RemoveWatchDirectory@Moho@@YA_NVStrArg@gpg@@@Z)
- */
 bool moho::DISK_RemoveWatchDirectory(
   const gpg::StrArg directoryPath
 )
@@ -851,9 +774,6 @@ bool moho::DISK_RemoveWatchDirectory(
   return gDiskWatch->RemoveDirectoryW(directoryPath);
 }
 
-/**
- * Address: 0x00463310 (?DISK_AddWatchListener@Moho@@YAXPAVCDiskWatchListener@1@@Z)
- */
 void moho::DISK_AddWatchListener(
   CDiskWatchListener* const listener
 )
@@ -866,9 +786,6 @@ void moho::DISK_AddWatchListener(
   gDiskWatch->AddListener(listener);
 }
 
-/**
- * Address: 0x00463340 (?DISK_RemoveWatchListener@Moho@@YAXPAVCDiskWatchListener@1@@Z)
- */
 void moho::DISK_RemoveWatchListener(
   CDiskWatchListener* const listener
 )
@@ -881,9 +798,6 @@ void moho::DISK_RemoveWatchListener(
   gDiskWatch->RemoveListener(listener);
 }
 
-/**
- * Address: 0x004633A0 (FUN_004633A0, ?DISK_UpdateWatcher@Moho@@YAXXZ)
- */
 void moho::DISK_UpdateWatcher()
 {
   EnsureDiskWatchInitialized();
@@ -892,9 +806,6 @@ void moho::DISK_UpdateWatcher()
   }
 }
 
-/**
- * Address: 0x004633D0 (?DISK_ResetWatch@Moho@@YAXXZ)
- */
 void moho::DISK_ResetWatch()
 {
   std::lock_guard<std::mutex> lock(gDiskWatchInitMutex);

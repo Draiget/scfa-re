@@ -78,30 +78,22 @@ namespace
 namespace moho
 {
   /**
-   * Address: 0x00557DB0 (FUN_00557DB0, preregister_EntIdTypeInfo)
-   *
-   * What it does:
    * Constructs/preregisters RTTI metadata for `EntId`.
    */
   gpg::RType* preregister_EntIdTypeInfo()
   {
     static EntIdTypeInfo typeInfo;
-    // 0x00557DE4 pushes `??_R0?AVEntId@Moho@@@8` — the descriptor for the
-    // *class* `Moho::EntId`, which is a different `type_info` from `int`'s.
     // Keying this on `typeid(std::int32_t)` instead made it race `intTypeInfo`
     // (RIntegerTypes.cpp) for the one `typeid(int)` slot in the first-wins
     // preregistration map, and win it: every reflected `int` field in the
     // engine then resolved to this descriptor, which has no `SetLexical`, so
-    // `SCR_LuaBuildObject` rejected every integer blueprint value with
-    // "Invalid value for EntId at 0x…" and left the field at its default.
+    // `SCR_LuaBuildObject` rejected every integer blueprint value with "Invalid
+    // value for EntId at 0x…" and left the field at its default.
     gpg::PreRegisterRType(typeid(EntIdValue), &typeInfo);
     return &typeInfo;
   }
 
   /**
-   * Address: 0x0055AFE0 (FUN_0055AFE0, preregister_SSTITargetTypeInfo)
-   *
-   * What it does:
    * Constructs/preregisters RTTI metadata for `SSTITarget`.
    */
   gpg::RType* preregister_SSTITargetTypeInfo()
@@ -112,9 +104,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0055B3A0 (FUN_0055B3A0, Moho::SSTITarget::MemberDeserialize)
-   *
-   * What it does:
    * Reads target-kind enum, then conditionally deserializes either entity-id
    * payload or ground-position payload.
    */
@@ -147,9 +136,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0055B460 (FUN_0055B460, Moho::SSTITarget::MemberSerialize)
-   *
-   * What it does:
    * Writes target-kind enum, then conditionally serializes either entity-id
    * payload or ground-position payload.
    */
@@ -209,21 +195,11 @@ GPG_PREREGISTER_INIT(
 
 namespace moho
 {
-  /**
-   * `gpg::SerSaveLoadHelper<SSTITarget>`, vtable 0x00E18080.
-   *
-   * Address: 0x00BCA310 (FUN_00BCA310 -- constructs the global and registers its destructor.)
-   * Address: 0x00BF5170 (FUN_00BF5170 -- the global's destructor.)
-   * Address: 0x0055B2A0 (FUN_0055B2A0 -- `Init`.)
-   * Address: 0x0055B120 (FUN_0055B120 -- `Deserialize`, a forward to `MemberDeserialize`.)
-   * Address: 0x0055B130 (FUN_0055B130 -- `Serialize`, a forward to `MemberSerialize`.)
-   */
   struct SSTITargetSerializer : gpg::SerSaveLoadHelper<SSTITarget>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010ACA0C -- process-global `SSTITargetSerializer` singleton.
   moho::SSTITargetSerializer gSSTITargetSerializer;
 } // namespace

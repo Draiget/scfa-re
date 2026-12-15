@@ -8,9 +8,6 @@
 
 namespace
 {
-  /**
-   * Address: 0x00C09370 (FUN_00C09370, atexit destructor of the boolTypeInfo object)
-   */
   [[nodiscard]] boolTypeInfo& Acquire()
   {
     static boolTypeInfo sInstance;
@@ -28,9 +25,6 @@ namespace
 } // namespace
 
 /**
- * Address: 0x008DEEF0 (FUN_008DEEF0, ?SetLexical@RBoolType@@UBE_N...)
- *
- * What it does:
  * Parses "0"/"false"/"no" as false and "1"/"true"/"yes" as true
  * (case-insensitive). Returns true on success.
  */
@@ -52,9 +46,6 @@ bool RBoolType::SetLexical(
 }
 
 /**
- * Address: 0x008DEF90 (FUN_008DEF90, ?GetLexical@RBoolType@@UBE...)
- *
- * What it does:
  * Returns "true" or "false" based on the bool value referenced by ref.mObj.
  */
 fa::string RBoolType::GetLexical(
@@ -67,9 +58,6 @@ fa::string RBoolType::GetLexical(
 
 RBoolType::~RBoolType() = default;
 
-/**
- * Address: 0x008E02B0 (FUN_008E02B0, ??0boolTypeInfo@@QAE@@Z)
- */
 boolTypeInfo::boolTypeInfo()
   : RBoolType()
 {
@@ -78,16 +66,12 @@ boolTypeInfo::boolTypeInfo()
 
 boolTypeInfo::~boolTypeInfo() = default;
 
-/** Address: 0x008E0320 */
 const char* boolTypeInfo::GetName() const
 {
   return "bool";
 }
 
 /**
- * Address: 0x008E0330
- *
- * What it does:
  * Sets size = 1 and finalizes.
  */
 void boolTypeInfo::Init()
@@ -97,9 +81,6 @@ void boolTypeInfo::Init()
   Finish();
 }
 
-/**
- * Address: 0x00BE9920 (FUN_00BE9920, register_boolTypeInfo)
- */
 void register_boolTypeInfoStartup()
 {
   (void)Acquire();

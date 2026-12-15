@@ -1,6 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// Engine addition, not in the shipped binary: the switch for the flat A* node table (AStarSearch.h).
+// Added in our engine implementation: the switch for the flat A* node table
+// (AStarSearch.h).
 
 #include "gpg/core/algorithms/AStarSearch.h"
 #include "platform/EnvNames.h"

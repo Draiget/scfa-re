@@ -12,16 +12,10 @@ namespace moho::resource_reflection
   [[nodiscard]] gpg::RType* ResolveISimResourcesType();
   [[nodiscard]] gpg::RType* ResolveIResourcesType();
   /**
-   * Address: 0x004441C0 (FUN_004441C0)
-   *
-   * What it does:
    * Returns cached `RD3DTextureResource` reflected type, resolving it lazily.
    */
   [[nodiscard]] gpg::RType* ResolveRD3DTextureResourceType();
   /**
-   * Address: 0x00444200 (FUN_00444200)
-   *
-   * What it does:
    * Returns cached `ID3DTextureSheet` reflected type, resolving it lazily.
    */
   [[nodiscard]] gpg::RType* ResolveID3DTextureSheetType();

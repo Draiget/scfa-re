@@ -16,9 +16,6 @@ using namespace moho;
 
 namespace
 {
-  /**
-   * Address: 0x00BF74E0 (FUN_00BF74E0, atexit destructor of the CAiPathSplineTypeInfo object)
-   */
   [[nodiscard]] CAiPathSplineTypeInfo* AcquireCAiPathSplineTypeInfo()
   {
     static CAiPathSplineTypeInfo sInstance;
@@ -26,9 +23,6 @@ namespace
   }
 
   /**
-   * Address: 0x005B2340 (FUN_005B2340, preregister_CAiPathSplineTypeInfo)
-   *
-   * What it does:
    * Constructs and preregisters startup RTTI descriptor for `CAiPathSpline`.
    */
   [[nodiscard]] gpg::RType* preregister_CAiPathSplineTypeInfo()
@@ -39,9 +33,6 @@ namespace
   }
 
   /**
-   * Address: 0x005B52A0 (FUN_005B52A0, Moho::CAiPathSpline::operator new)
-   *
-   * What it does:
    * Allocates and default-constructs one `CAiPathSpline`, then returns the
    * typed reflection reference used by RTTI new-ref lanes.
    */
@@ -54,13 +45,8 @@ namespace
   }
 
   /**
-   * Address: 0x005B52F0 (FUN_005B52F0)
-   *
-   * What it does:
-   * Destroys one heap-owned `CAiPathSpline` and frees its storage. Installed
-   * as `deleteFunc_` by the lifecycle-callbacks helper. The compiler-generated
-   * `delete` lowering chains through `~CAiPathSpline()` to release the inline
-   * fastvector lanes before `operator delete`.
+   * Destroys one heap-owned `CAiPathSpline` and frees its storage. Installed as `deleteFunc_` by the
+   * lifecycle-callbacks helper.
    */
   void DeleteAiPathSplineOwned(
     void* object
@@ -70,12 +56,8 @@ namespace
   }
 
   /**
-   * Address: 0x005B5350 (FUN_005B5350)
-   *
-   * What it does:
-   * Placement-constructs one `CAiPathSpline` over caller-provided storage and
-   * wraps it in a typed `gpg::RRef` lane. Installed as `ctorRefFunc_` by the
-   * lifecycle-callbacks helper.
+   * Placement-constructs one `CAiPathSpline` over caller-provided storage and wraps it in a typed `gpg::RRef` lane.
+   * Installed as `ctorRefFunc_` by the lifecycle-callbacks helper.
    */
   [[nodiscard]] gpg::RRef ConstructAiPathSplineRefInPlace(
     void* objectStorage
@@ -86,13 +68,8 @@ namespace
   }
 
   /**
-   * Address: 0x005B5390 (FUN_005B5390)
-   *
-   * What it does:
-   * Runs the `CAiPathSpline` destructor in place over caller-provided storage
-   * without freeing it. Installed as `dtrFunc_` by the lifecycle-callbacks
-   * helper. The compiler-generated destructor body releases inline fastvector
-   * lanes (matching the binary's manual cleanup of the embedded vectors).
+   * Runs the `CAiPathSpline` destructor in place over caller-provided storage without freeing it. Installed as
+   * `dtrFunc_` by the lifecycle-callbacks helper.
    */
   void DestroyAiPathSplineInPlace(
     void* object
@@ -105,12 +82,8 @@ namespace
   }
 
   /**
-   * Address: 0x005B4890 (FUN_005B4890)
-   *
-   * What it does:
-   * Assigns `CAiPathSpline` lifecycle callback lanes (`newRefFunc_`,
-   * `deleteFunc_`, `ctorRefFunc_`, `dtrFunc_`) on one reflected type
-   * descriptor and returns the same descriptor pointer.
+   * Assigns `CAiPathSpline` lifecycle callback lanes (`newRefFunc_`, `deleteFunc_`, `ctorRefFunc_`, `dtrFunc_`) on one
+   * reflected type descriptor and returns the same descriptor pointer.
    */
   [[nodiscard]] CAiPathSplineTypeInfo* ConfigureCAiPathSplineTypeInfoLifecycleCallbacks(
     CAiPathSplineTypeInfo* const typeInfo
@@ -129,22 +102,13 @@ namespace
 
 } // namespace
 
-/**
- * Address: 0x005B23F0 (FUN_005B23F0, scalar deleting thunk)
- */
 CAiPathSplineTypeInfo::~CAiPathSplineTypeInfo() = default;
 
-/**
- * Address: 0x005B23E0 (FUN_005B23E0, ?GetName@CAiPathSplineTypeInfo@Moho@@UBEPBDXZ)
- */
 const char* CAiPathSplineTypeInfo::GetName() const
 {
   return "CAiPathSpline";
 }
 
-/**
- * Address: 0x005B23A0 (FUN_005B23A0, ?Init@CAiPathSplineTypeInfo@Moho@@UAEXXZ)
- */
 void CAiPathSplineTypeInfo::Init()
 {
   size_ = sizeof(CAiPathSpline);
@@ -154,9 +118,6 @@ void CAiPathSplineTypeInfo::Init()
 }
 
 /**
- * Address: 0x00BCD330 (FUN_00BCD330, register_CAiPathSplineTypeInfo)
- *
- * What it does:
  * Constructs/preregisters startup RTTI descriptor for `CAiPathSpline` and
  * installs process-exit cleanup.
  */

@@ -39,8 +39,7 @@ namespace moho
   namespace
   {
     // Round a skirt-rect (Rect2f) outward by 1 into an ogrid cell rect:
-    // floor(low-1) / ceil(high+1). Mirrors the frndint sequences in FUN_0062B200
-    // (exactly floor/ceil after the +/-1 bias).
+    // floor(low-1) / ceil(high+1).
     [[nodiscard]] gpg::Rect2i SkirtRectToCellRect(
       const gpg::Rect2f& skirt
     ) noexcept
@@ -53,8 +52,7 @@ namespace moho
       return out;
     }
 
-    // Footprint cell rect centered on `posXZ`, truncating to int16 as the binary's
-    // WORD casts do. Mirrors FUN_0062B200 0x62B64B..0x62B6DB.
+    // Footprint cell rect centered on `posXZ`.
     [[nodiscard]] gpg::Rect2i FootprintCellRect(
       const RUnitBlueprint& blueprint,
       const SCoordsVec2& posXZ
@@ -76,20 +74,8 @@ namespace moho
   } // namespace
 
   /**
-   * Address: 0x0062B200 (FUN_0062B200, func_TryBuildStructureAt)
-   *
-   * IDA signature:
-   * bool __usercall func_TryBuildStructureAt@<al>(Moho::SCoordsVec2 *tryPos@<ebx>,
-   *   Moho::RUnitBlueprint *bp@<edi>, Moho::Sim *sim, int border, char wholeMap,
-   *   char doCoerce, char useSkirt);
-   *
-   * What it does:
-   * Validates one structure footprint placement around `tryPos` against map bounds
-   * (STIMap::IsWithin) and occupancy (func_LocationIsFree; and, when `doCoerce`, the
-   * coerced footprint/skirt cell rect via Sim::LocationIsFree). If the initial cell is
-   * out of bounds or occupied, spirals outward over an expanding square ring (up to
-   * 900 probes) for the first in-bounds, free cell, writing the resolved position
-   * (from the occupancy result) back into `tryPos`. Returns true on a valid placement.
+   * Validates one structure footprint placement around `tryPos` against map bounds (STIMap::IsWithin) and occupancy
+   * (func_LocationIsFree; and, when `doCoerce`, the coerced footprint/skirt cell rect via Sim::LocationIsFree).
    */
   [[nodiscard]] bool TryBuildStructureAt(
     SCoordsVec2* const tryPos,
@@ -264,9 +250,6 @@ namespace moho
   gpg::RType* CUnitTeleportTask::sType = nullptr;
 
   /**
-   * Address: 0x005E2340 (FUN_005E2340, CUnitCallTeleport::BuildGroundTeleportTarget)
-   *
-   * What it does:
    * Builds one ground-target payload from world position, clears entity-link
    * lanes, and resets target-point/mobile flags.
    */
@@ -284,9 +267,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006013D0 (FUN_006013D0, Moho::CUnitCallTeleport::TaskTick)
-   *
-   * What it does:
    * Runs teleport-call state transitions between pickup staging, attach move,
    * and teleport-task spawn while keeping O-grid occupancy state.
    */
@@ -395,9 +375,6 @@ namespace moho
     }
   }
 
-  /**
-   * Address: 0x00600E90 (FUN_00600E90, ??0CUnitCallTeleport@Moho@@QAE@@Z)
-   */
   CUnitCallTeleport::CUnitCallTeleport(
     CCommandTask* const parentTask,
     Unit* const targetUnit
@@ -414,16 +391,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00600EF0 (FUN_00600EF0, Moho::CUnitCallTeleport::~CUnitCallTeleport)
-   * Address: 0x00601070 (FUN_00601070, vtable-slot-2 scalar deleting
-   * destructor: tail-calls the body below then conditionally frees the
-   * object -- ordinary C++ `delete` semantics, not modeled as a separate
-   * function here)
-   *
-   * What it does:
-   * Clears call-teleport state flags on the owner unit, removes transport
-   * waiting/pickup links when needed, publishes dispatch result, and unlinks
-   * the weak transport-unit lane.
+   * Clears call-teleport state flags on the owner unit, removes transport waiting/pickup links when needed, publishes
+   * dispatch result, and unlinks the weak transport-unit lane.
    */
   CUnitCallTeleport::~CUnitCallTeleport()
   {
@@ -454,9 +423,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0060AAC0 (FUN_0060AAC0, Moho::CUnitTeleportTask::operator new)
-   *
-   * What it does:
    * Allocates one teleport execution task and forwards constructor arguments
    * into in-place construction.
    */
@@ -481,10 +447,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0060BF8A-0x0060BFA9 (inlined into
-   * `CUnitTeleportTaskTypeInfo::NewRef`, 0x0060BF50)
-   *
-   * What it does:
    * Default-constructs one teleport task for the reflection factory.
    */
   CUnitTeleportTask::CUnitTeleportTask()
@@ -497,9 +459,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0060AB20 (FUN_0060AB20, Moho::CUnitTeleportTask::CUnitTeleportTask)
-   *
-   * What it does:
    * Initializes one teleport execution task with copied target payload,
    * weak-linked beacon lane, and source orientation snapshot.
    */
@@ -520,13 +479,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0060AEC0 (FUN_0060AEC0, Moho::CUnitTeleportTask::~CUnitTeleportTask)
-   * Address: 0x0060A890 (FUN_0060A890, vtable-slot-2 scalar deleting
-   * destructor: tail-calls the body below then conditionally frees the
-   * object -- ordinary C++ `delete` semantics, not modeled as a separate
-   * function here)
-   *
-   * What it does:
    * Clears unit teleport state, publishes dispatch result, restores motion
    * collision processing, and unlinks beacon weak references.
    */
@@ -549,19 +501,15 @@ namespace moho
   }
 
   /**
-   * Address: 0x0060AC00 (FUN_0060AC00, Moho::CUnitTeleportTask::TaskTick)
-   *
-   * What it does:
-   * Runs teleport execution state transitions, validating beacon readiness,
-   * reserving teleport placement viability, and dispatching script callback
-   * payloads for teleport application.
+   * Runs teleport execution state transitions, validating beacon readiness, reserving teleport placement viability, and
+   * dispatching script callback payloads for teleport application.
    */
   int CUnitTeleportTask::Execute()
   {
     if (mTaskState != TASKSTATE_Preparing) {
       if (mTaskState == TASKSTATE_Waiting) {
         Unit* const beaconUnit = mTeleportBeaconUnit.GetObjectPtr();
-        // 0x0060AC7A: the second test is IUnit slot 11 (`DestroyQueued`).
+        // The second test is IUnit slot 11 (`DestroyQueued`).
         if (beaconUnit != nullptr && !beaconUnit->IsDead() && !beaconUnit->DestroyQueued()) {
           const bool readyForFinalize = (mUnit == beaconUnit) || (beaconUnit->AiTransport == nullptr) ||
             beaconUnit->AiTransport->TransportIsTeleportBeaconReady();
@@ -617,21 +565,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x0060D270 (FUN_0060D270, Moho::CUnitTeleportTask::MemberDeserialize)
-   *
-   * IDA signature:
-   * void __usercall sub_60D270(int a1@<eax>, gpg::ReadArchive *a2@<edi>);
-   *
-   * What it does:
-   * Loads teleport-execution task state from an archive in binary lane order:
-   *   1. base `CCommandTask` subobject (by reflected type).
-   *   2. `CAiTarget mTarget` slot at +0x30 (by reflected type).
-   *   3. `WeakPtr<Unit> mTeleportBeaconUnit` slot at +0x50 (by reflected type).
-   *   4. `moho::math::Quaternionf mOrientation` slot at +0x58 (by reflected type).
-   *
-   * The release binary additionally exposes linker-emitted calling-convention
-   * trampolines (`FUN_0060C570`, `FUN_0060AA10`) that forward unmodified to
-   * this body for cross-TU references; no separate source is emitted.
+   * Loads teleport-execution task state from an archive in binary lane order: 1. base `CCommandTask` subobject (by
+   * reflected type). 2. `CAiTarget mTarget` slot at +0x30 (by reflected type). 3.
    */
   void CUnitTeleportTask::MemberDeserialize(
     gpg::ReadArchive* const archive
@@ -649,21 +584,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x0060D350 (FUN_0060D350, Moho::CUnitTeleportTask::MemberSerialize)
-   *
-   * IDA signature:
-   * void __usercall sub_60D350(int a1@<eax>, gpg::WriteArchive *a2@<edi>);
-   *
-   * What it does:
-   * Writes teleport-execution task state to an archive in binary lane order:
-   *   1. base `CCommandTask` subobject (by reflected type).
-   *   2. `CAiTarget mTarget` slot at +0x30 (by reflected type).
-   *   3. `WeakPtr<Unit> mTeleportBeaconUnit` slot at +0x50 (by reflected type).
-   *   4. `moho::math::Quaternionf mOrientation` slot at +0x58 (by reflected type).
-   *
-   * The release binary additionally exposes linker-emitted calling-convention
-   * trampolines (`FUN_0060C9A0`, `FUN_0060AA20`) that forward unmodified to
-   * this body for cross-TU references; no separate source is emitted.
+   * Writes teleport-execution task state to an archive in binary lane order: 1. base `CCommandTask` subobject (by
+   * reflected type). 2. `CAiTarget mTarget` slot at +0x30 (by reflected type). 3.
    */
   void CUnitTeleportTask::MemberSerialize(
     gpg::WriteArchive* const archive
@@ -681,9 +603,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00603CD0 (FUN_00603CD0)
-   *
-   * What it does:
    * Loads base command-task state plus teleport-task weak-unit and status
    * flags from archive data.
    */
@@ -706,9 +625,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00603D60 (FUN_00603D60)
-   *
-   * What it does:
    * Saves base command-task state plus teleport-task weak-unit and status
    * flags into archive data.
    */
@@ -732,20 +648,7 @@ namespace moho
 
   namespace
   {
-    // Address: 0x00BD0650 (FUN_00BD0650, register_CUnitTeleportTaskSerializer)
     // -- MSVC's own compiler-generated dynamic initializer for this global
-    // runs the real `gpg::SerSaveLoadHelper<CUnitTeleportTask>` ctor chain
-    // (self-links into `sNewHelpers`, binds `mLoadCallback`/`mSaveCallback`
-    // to the template's `Deserialize`/`Serialize` -- the real compiled
-    // bodies at 0x0060AA10/0x0060AA20 that supersede the previous
-    // hand-written `CUnitTeleportTaskSerializerLoad`/`Save` mis-attribution
-    // -- then installs first the base template's vtable, then this derived
-    // class's own; the intermediate base-vtable write is elided by the
-    // compiler since it is immediately overwritten) and registers the atexit
-    // dtor (0x00BF9C60, ResetLinks()-shaped unlink-then-self-link body).
-    // `FUN_0060AA90` is a duplicate-emission twin of that exact unlink/reset
-    // lane (same `ResetLinks()` shape, folded to a separate address); it has
-    // no distinct source-level body of its own.
     CUnitTeleportTaskSerializer gCUnitTeleportTaskSerializer;
 
     struct CUnitTeleportTaskSerializerBootstrap
@@ -760,14 +663,8 @@ namespace moho
   } // namespace
 
   /**
-   * Address: 0x00BD0650 (FUN_00BD0650, register_CUnitTeleportTaskSerializer)
-   *
-   * What it does:
-   * Forces this translation unit's global `CUnitTeleportTaskSerializer`
-   * instance to link into the reflection bootstrap sequence. See the Doxygen
-   * comment on the declaration (CUnitCallTeleport.h) and on
-   * `gCUnitTeleportTaskSerializer` above for why this function's body has no
-   * field-setting logic of its own.
+   * Forces this translation unit's global `CUnitTeleportTaskSerializer` instance to link into the reflection bootstrap
+   * sequence.
    */
   void register_CUnitTeleportTaskSerializer()
   {
@@ -782,25 +679,11 @@ namespace gpg
 
 namespace moho
 {
-  /**
-   * `gpg::SerSaveLoadHelper<CUnitCallTeleport>`, vtable 0x00E1FDA8.
-   *
-   * Address: 0x00BCFD20 (FUN_00BCFD20 -- constructs the global and registers its destructor.)
-   * Address: 0x00BF9740 (FUN_00BF9740 -- the global's destructor.)
-   * Address: 0x00602F00 (FUN_00602F00 -- an unreferenced copy of `Deserialize`.)
-   * Address: 0x00602F10 (FUN_00602F10 -- an unreferenced copy of `Serialize`.)
-   * Address: 0x00603190 (FUN_00603190 -- an unreferenced copy of `Deserialize`.)
-   * Address: 0x006031A0 (FUN_006031A0 -- an unreferenced copy of `Serialize`.)
-   * Address: 0x00602530 (FUN_00602530 -- `Init`.)
-   * Address: 0x006011F0 (FUN_006011F0 -- `Deserialize`, a forward to `MemberDeserialize`.)
-   * Address: 0x00601200 (FUN_00601200 -- `Serialize`, a forward to `MemberSerialize`.)
-   */
   struct CUnitCallTeleportSerializer : gpg::SerSaveLoadHelper<CUnitCallTeleport>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010B0EF8 -- process-global `CUnitCallTeleportSerializer` singleton.
   moho::CUnitCallTeleportSerializer gCUnitCallTeleportSerializer;
 } // namespace

@@ -15,7 +15,7 @@
 #include "remote/ViewLanes.h"
 #include "remote/wire/BitStream.h"
 
-// Engine addition, server mode: see ReplayPoseDump.h.
+// Added in our engine implementation, server mode: see ReplayPoseDump.h.
 
 namespace scfa::headless
 {

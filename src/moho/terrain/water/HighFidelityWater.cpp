@@ -162,9 +162,6 @@ namespace moho
     }
 
     /**
-     * Address: 0x00810EF0 (sub_810EF0)
-     *
-     * What it does:
      * Builds one 128x128 two-lane Fresnel lookup texture from the supplied
      * water shader scalars and returns one retained sheet handle.
      */
@@ -213,8 +210,9 @@ namespace moho
       return lookupTexture;
     }
 
-    // Engine addition (ren_WaterDetail): water_hd.fx's noise texture (`WaterHdNoise`), 256x256 8-bit RGBA, the
-    // format the terrain's noise fill uses. One per process, released with the Fresnel lookup texture in Destroy().
+    // Added in our engine implementation (ren_WaterDetail): water_hd.fx's noise texture (`WaterHdNoise`), 256x256
+    // 8-bit RGBA, the format the terrain's noise fill uses. One per process, released with the Fresnel lookup
+    // texture in Destroy().
     constexpr int kWaterHdNoiseTextureSize = 256;
     constexpr int kWaterHdNoiseTextureFormat = 2;
     std::shared_ptr<ID3DTextureSheet> sWaterHdNoiseTexture{};
@@ -233,10 +231,8 @@ namespace moho
     }
 
     /**
-     * Engine addition (ren_WaterDetail): fills the tiling noise texture water_hd.fx reads for its caustics,
-     * sparkles and foam, four independent random bytes per texel from a fixed hash of the texel's index (the same
-     * pattern on every machine). The shader reads it with filtering at a smoothstep-remapped position, which gives
-     * the smooth value noise that hashing four lattice corners per pixel gave, for one texture read.
+     * Added in our engine implementation (ren_WaterDetail): fills the tiling noise texture water_hd.fx reads for its
+     * caustics, sparkles and foam.
      */
     [[nodiscard]] std::shared_ptr<ID3DTextureSheet> BuildWaterHdNoiseTexture()
     {
@@ -271,9 +267,6 @@ namespace moho
     }
 
     /**
-     * Address: 0x00810EA0 (sub_810EA0)
-     *
-     * What it does:
      * Updates the shared `water2` world-to-view and projection matrix lanes
      * from the active camera.
      */
@@ -287,18 +280,11 @@ namespace moho
   } // namespace
 
   /**
-   * Address: 0x008101E0 (??0HighFidelityWater@Moho@@QAE@@Z)
-   * Mangled: ??0HighFidelityWater@Moho@@QAE@@Z
-   *
-   * What it does:
    * Initializes high-fidelity water runtime lanes to an empty state.
    */
   HighFidelityWater::HighFidelityWater() = default;
 
   /**
-   * Address: 0x00810300 (FUN_00810300, Moho::HighFidelityWater::InitVerts)
-   *
-   * What it does:
    * Builds one high-fidelity water quad vertex/index-sheet pair from the
    * current terrain map extents and water elevation.
    */
@@ -362,17 +348,14 @@ namespace moho
   }
 
   /**
-   * Address: 0x00810540 (FUN_00810540, Moho::HighFidelityWater::Func1)
-   * Mangled: ?Func1@HighFidelityWater@Moho@@QAEXXZ
-   *
-   * What it does:
    * Clears the cached runtime state used by the high-fidelity water render
    * path, including both shared texture handles and owned render sheets.
    */
   void HighFidelityWater::Destroy()
   {
     mFresnelLookupTexture.reset();
-    // Engine addition (ren_WaterDetail): rebuilt on the next detailed-water draw.
+    // Added in our engine implementation (ren_WaterDetail): rebuilt on the next
+    // detailed-water draw.
     sWaterHdNoiseTexture.reset();
     DeleteOwned(gGridVertexSheet);
     DeleteOwned(gGridIndexSheet);
@@ -383,9 +366,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x008105E0 (FUN_008105E0, Moho::HighFidelityWater::Func2)
-   *
-   * What it does:
    * Binds `water2/TWaterLayAlphaMask`, updates camera matrices, binds utility
    * texture C from the terrain resource, and renders the cached water quad.
    */
@@ -405,9 +385,9 @@ namespace moho
     GetWater2UtilityTextureCShaderVar().GetTexture(utilityTexture);
 
     std::int32_t primitiveType = kTriangleListPrimitiveToken;
-    // Engine addition (water bodies): the mask is laid at each water's own level. FAF (banks): the mask of a lake or
-    // a river is the depth test alone, so its edge is where the surface meets the ground (docs/WATER_SIMULATION.md,
-    // "Banks"); the sea's is the shipped one.
+    // Added in our engine implementation (water bodies): the mask is laid at each water's own level. FAF (banks):
+    // the mask of a lake or a river is the depth test alone, so its edge is where the surface meets the ground
+    // (docs/WATER_SIMULATION.md, "Banks"); the sea's is the shipped one.
     if (const auto* const levels = WaterBodySurfaces::For(terrainRes); levels != nullptr) {
       bool drawn = true;
       for (const WaterBodySurfaces::Level& level : *levels) {
@@ -424,12 +404,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x008106D0 (FUN_008106D0, Moho::HighFidelityWater::Func3)
-   *
-   * What it does:
-   * Binds `water2/TWater`, updates water uniforms/textures from camera and
-   * runtime shader properties, refreshes cached Fresnel lookup state when the
-   * controlling lanes change, and draws the high-fidelity water sheet.
+   * Binds `water2/TWater`, updates water uniforms/textures from camera and runtime shader properties, refreshes cached
+   * Fresnel lookup state when the controlling lanes change, and draws the high-fidelity water sheet.
    */
   bool HighFidelityWater::RenderWaterSurface(
     const std::int32_t tick,
@@ -514,8 +490,9 @@ namespace moho
     };
     SetShaderVarMem(GetWater2SunColorShaderVar(), 3U, sunColor);
     GetWater2SunGlowShaderVar().SetFloat(shaderState.mSunGlow);
-    // Engine addition (ren_WaterDetail): which water the pass draws; the effect has the switch only where
-    // water_hd.fx is appended (Direct3D 12 and Vulkan), elsewhere this does nothing.
+    // Added in our engine implementation (ren_WaterDetail): which water the pass draws; the effect has
+    // the switch only where water_hd.fx is appended (Direct3D 12 and Vulkan), elsewhere this does
+    // nothing.
     GetWater2WaterHdEnabledShaderVar().SetFloat(ren_WaterDetail ? 1.0f : 0.0f);
     if (ren_WaterDetail && GetWater2WaterHdNoiseShaderVar().Exists()) {
       if (!sWaterHdNoiseTexture) {
@@ -524,7 +501,6 @@ namespace moho
       BindTextureShaderVar(GetWater2WaterHdNoiseShaderVar(), sWaterHdNoiseTexture);
     }
 
-    // 0x00810D6C: `mov eax, [sWldMap]`, the map the renderer draws (a session's, or the map editor's).
     IWldTerrainRes* const terrainRes = REN_GetTerrainRes();
     const CHeightField* const heightField = terrainRes->mMap->mHeightField.get();
     const float terrainScale[4] = {
@@ -543,8 +519,9 @@ namespace moho
     // (docs/WATER_SIMULATION.md, "Water bodies").
     const WaterExtents2D gridExtents = GetWaterMapExtents(*mTerrainRes);
     const bool projectedGrid = water::BindWaterGrid(*camera, gridExtents.x, gridExtents.z) && EnsureWaterGrid();
-    // Engine addition (water bodies): each water at its own level. Only the sea samples the
-    // planar reflection, which is mirrored at the sea; a body samples its own (see ReflectionFor).
+    // Added in our engine implementation (water bodies): each water at its own level. Only the sea
+    // samples the planar reflection, which is mirrored at the sea; a body samples its own (see
+    // ReflectionFor).
     water::BindRiverFlow(mTerrainRes);
     if (const auto* const levels = WaterBodySurfaces::For(mTerrainRes); levels != nullptr) {
       bool drawn = true;
@@ -603,14 +580,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00810220 (??1HighFidelityWater@Moho@@QAE@@Z)
-   * Address: 0x00811100 (FUN_00811100, vtable-slot-2 scalar deleting
-   * destructor: tail-calls the body below then conditionally frees the
-   * object -- ordinary C++ `delete` semantics, not modeled as a separate
-   * function here)
-   * Mangled: ??1HighFidelityWater@Moho@@QAE@@Z
-   *
-   * What it does:
    * Releases retained shared-owner lanes, destroys owned render sheets, and
    * clears the bound terrain-resource lane.
    */

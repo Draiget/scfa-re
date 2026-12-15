@@ -1,7 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// Engine addition (issue #480): Griff's undo as its button shows it (src/platform/touch/Undo.h): 3 s after an order,
-// one level, a tap once, the waiting mark.
+// Added in our engine implementation (issue #480): Griff's undo as its button shows it (src/platform/touch/Undo.h):
+// 3 s after an order, one level, a tap once, the waiting mark.
 
 #include <cmath>
 

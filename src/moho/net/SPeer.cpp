@@ -13,11 +13,6 @@
 namespace moho
 {
   /**
-   * Address: 0x007C05C0 (FUN_007C05C0)
-   *
-   * fa::string const &,int,unsigned long,unsigned short,INetConnection *,ENetworkPlayerState
-   *
-   * What it does:
    * Initializes peer identity/address fields and sentinel ids used by command/client mapping paths.
    */
   SPeer::SPeer(
@@ -41,19 +36,12 @@ namespace moho
   {}
 
   /**
-   * Address: 0x007C1340 (FUN_007C1340)
-   *
-   * What it does:
-   * Destroys `establishedUids`, then `playerName`, then unlinks the peer
-   * through its `TDatListItem` base (inlined at 0x007C13AE). There is no
+   * Destroys `establishedUids`, then `playerName`, then unlinks the peer through its `TDatListItem` base. There is no
    * hand-written body; all three are member and base destruction.
    */
   SPeer::~SPeer() = default;
 
   /**
-   * Address: 0x007C0690 (FUN_007C0690)
-   *
-   * What it does:
    * Formats this peer into `"name" [host:port, uid=n]`.
    */
   fa::string SPeer::ToString() const
@@ -63,11 +51,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x007C2950 (FUN_007C2950)
-   *
-   * LuaPlus::LuaState *,SPeer const *
-   *
-   * What it does:
    * Builds the Lua peer descriptor including command-link/ping metadata.
    */
   LuaPlus::LuaObject SPeer::ToLua(
@@ -105,11 +88,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x007C8070 (FUN_007C8070)
-   *
-   * INetConnection *
-   *
-   * What it does:
    * Serializes this peer as `LOBMSG_NewPeer` and writes it to `connection`.
    */
   void SPeer::SendInfoTo(
@@ -123,8 +101,7 @@ namespace moho
     CMessage msg(EMatchLobbyMsg::LOBMSG_NewPeer);
     CMessageStream stream(msg, CMessageStream::Access::kReadWrite);
     stream.Write(playerName);
-    // 4 bytes (0x007C81CD), the Windows game's u_long. LP64 POSIX's has 8, and a receiver that reads the binary's 4
-    // would take their upper half for the port.
+    // 4 bytes, the Windows game's u_long.
     stream.Write(static_cast<std::uint32_t>(address));
     stream.Write(port);
     stream.Write(uid);

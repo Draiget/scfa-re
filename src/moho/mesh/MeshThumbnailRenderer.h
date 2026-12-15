@@ -42,26 +42,16 @@ namespace moho
   {
   public:
     /**
-     * Address: 0x007EA920 (FUN_007EA920)
-     *
-     * What it does:
      * Initializes thumbnail renderer resources and both intrusive request queues.
      */
     MeshThumbnailRenderer();
 
     /**
-     * Address: 0x007EA9C0 (FUN_007EA9C0)
-     * Deleting thunk: 0x007EA9A0 (FUN_007EA9A0)
-     *
-     * What it does:
      * Releases render-target state and tears down pending/completed request queues.
      */
     virtual ~MeshThumbnailRenderer();
 
     /**
-     * Address: 0x007EAE40 (FUN_007EAE40)
-     *
-     * What it does:
      * Assigns one monotonic request id, snapshots request payload, and pushes it
      * onto the pending thumbnail queue.
      */
@@ -75,9 +65,6 @@ namespace moho
     );
 
     /**
-     * Address: 0x007EB150 (FUN_007EB150)
-     *
-     * What it does:
      * Builds a mesh instance from blueprint input, derives one thumbnail camera
      * transform, then forwards to prepared-request enqueue.
      */
@@ -91,39 +78,21 @@ namespace moho
     );
 
     /**
-     * Address: 0x007EB6B0 (FUN_007EB6B0)
-     *
-     * What it does:
      * Processes all currently pending requests and moves successfully rendered
      * entries to the completed queue.
      */
     void ProcessPendingRequests();
 
-    /**
-     * Address: 0x007EAD80 (FUN_007EAD80)
-     *
-     * What it does:
-     * Releases render-target/depth-stencil ownership and marks targets as
-     * uninitialized. Public because `WRenViewport::D3DWindowOnDeviceExit`
-     * (0x007F70F0, at `+0x340`) calls it directly: these are default-pool
-     * surfaces and every one of them has to be gone before
-     * `IDirect3DDevice9::Reset` runs.
-     */
+    /** Releases render-target/depth-stencil ownership and marks targets as uninitialized. */
     void ReleaseTargets();
 
   private:
     /**
-     * Address: 0x007EAAF0 (FUN_007EAAF0)
-     *
-     * What it does:
      * Lazily initializes thumbnail texture/render-target/depth-stencil resources.
      */
     void EnsureTargets();
 
     /**
-     * Address: 0x007EB740 (FUN_007EB740)
-     *
-     * What it does:
      * Renders one queued thumbnail entry and writes it into the destination texture sheet.
      */
     [[nodiscard]] bool RenderThumbnail(MeshThumbnail& request);
@@ -143,12 +112,6 @@ namespace moho
   };
 
   /**
-   * Address: 0x007FA620 (FUN_007FA620,
-   * ?REN_RequestThumbnail@Moho@@YAIPBVRMeshBlueprint@1@ABV?$Quaternion@M@Wm3@@IABV?$Vector3@M@4@V?$shared_ptr@VID3DTextureSheet@Moho@@@boost@@ABV?$Rect2@M@gpg@@@Z)
-   * Mangled:
-   * ?REN_RequestThumbnail@Moho@@YAIPBVRMeshBlueprint@1@ABV?$Quaternion@M@Wm3@@IABV?$Vector3@M@4@V?$shared_ptr@VID3DTextureSheet@Moho@@@boost@@ABV?$Rect2@M@gpg@@@Z
-   *
-   * What it does:
    * Forwards one thumbnail request into the active global viewport renderer queue.
    */
   [[nodiscard]] std::uint32_t REN_RequestThumbnail(

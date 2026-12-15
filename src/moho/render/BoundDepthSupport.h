@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// FAF addition, not in the shipped binary.
+// Added in our engine implementation.
 //
 // The screen passes that rebuild positions from the scene depth (ren_Ao, ren_DynamicLights, ren_Atmosphere, ren_Taa,
 // ren_RayBounce) read it through `GpuBindings::readBoundDepth`, which only Direct3D 12 and Vulkan provide (their

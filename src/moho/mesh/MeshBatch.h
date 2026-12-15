@@ -28,34 +28,21 @@ namespace moho
    * Base mesh batch interface/state shared by software/hardware batch implementations.
    *
    * Address evidence:
-   * - 0x007E6DA0 (FUN_007E6DA0, Moho::MeshBatchInit)
-   * - 0x007E6E30 (FUN_007E6E30, complete destructor body)
-   * - 0x007E6E10 (FUN_007E6E10, deleting destructor thunk)
    */
   class MeshBatch
   {
   public:
     /**
-     * Address: 0x007E6DA0 (FUN_007E6DA0, Moho::MeshBatchInit)
-     *
-     * What it does:
      * Initializes base batch state, counters, remap storage and resource handles.
      */
     MeshBatch();
 
     /**
-     * Address: 0x007E6E10 (FUN_007E6E10, deleting destructor thunk)
-     * Address: 0x007E6E30 (FUN_007E6E30, complete dtor)
-     *
-     * What it does:
      * Releases batch handles/remap buffers and base resource ownership.
      */
     virtual ~MeshBatch();
 
     /**
-     * Address: 0x007E6F60 (FUN_007E6F60, Moho::MeshBatch::Initialize)
-     *
-     * What it does:
      * Seeds per-batch metadata from mesh/resource input and prepares remap state.
      */
     virtual void Initialize(
@@ -65,25 +52,13 @@ namespace moho
       std::shared_ptr<RScmResource> currentResource
     );
 
-    /**
-     * Address: 0x007E6F40 (FUN_007E6F40, ?GetBoneCount@MeshBatch@Moho@@UBEHXZ)
-     */
     [[nodiscard]] virtual std::int32_t GetBoneCount() const;
 
-    /**
-     * Address: 0x007E6F50 (FUN_007E6F50, ?GetAttachCount@MeshBatch@Moho@@UBEHXZ)
-     */
     [[nodiscard]] virtual std::int32_t GetAttachCount() const;
 
     /**
-     * Address: 0x007E72D0 (FUN_007E72D0,
-     * ?Render@MeshBatch@Moho@@UAEXABV?$vector@PAVMeshInstance@Moho@@V?$allocator@PAVMeshInstance@Moho@@@std@@@std@@_N@Z)
-     *
-     * What it does:
-     * Dispatches instance rendering in derived-defined batch slices.
-     *
-     * `reflectedOnly` is the reflection pass: when set, `FillBatch` packs only
-     * instances whose `MeshInstance::isReflected` flag is still on.
+     * Dispatches instance rendering in derived-defined batch slices. `reflectedOnly` is the reflection pass: when set,
+     * `FillBatch` packs only instances whose `MeshInstance::isReflected` flag is still on.
      */
     virtual void Render(const fa::vector<MeshInstance*>& meshInstances, bool reflectedOnly);
 
@@ -134,13 +109,10 @@ namespace moho
   /**
    * Hardware (GPU-instanced) mesh batch backend.
    *
-   * VTABLE: 0x00E3F558 (`??_7HardwareMeshBatch@Moho@@6B@`), byte-verified from
-   * bin/2025.7.1/ForgedAlliance.exe. 10 slots; overrides slot 0 (dtor,
-   * 0x007E8B70), slot 1 (`Initialize`, 0x007E7540), slot 5 (`PrepareBatch`,
-   * 0x007E7D00), slot 6 (`BindBuffers`, 0x007E7E30), slot 7 (`EndBatch`,
-   * 0x007E8B60), slot 8 (`DrawBatch`, 0x007E89E0) and slot 9 (`FillBatch`,
-   * 0x007E7EA0); inherits slots 2/3/4 (`GetBoneCount`/`GetAttachCount`/
-   * `Render`) from `MeshBatch`.
+   * 10 slots; overrides slot 0 (dtor), slot 1 (`Initialize`), slot 5
+   * (`PrepareBatch`), slot 6 (`BindBuffers`), slot 7 (`EndBatch`), slot 8
+   * (`DrawBatch`) and slot 9 (`FillBatch`); inherits slots 2/3/4
+   * (`GetBoneCount`/`GetAttachCount`/ `Render`) from `MeshBatch`.
    *
    * Layout (complete-object size 0x68 = base 0x54 + 0x14):
    *   - `+0x44` / `+0x4C` are the base's vertex format and static index
@@ -149,26 +121,15 @@ namespace moho
    *   - `+0x5C` dynamic (per-instance) vertex buffer.
    *   - `+0x64` CPU scratch buffer for per-instance vertex staging.
    *
-   * Field offsets/types byte-verified from the construction path (`FUN_007E7350`
-   * / `FUN_007E7540`) and the batch-draw path (`FUN_007E7D00`).
+   * Field offsets/types byte-verified from the construction path and the
+   * batch-draw path.
    */
   class HardwareMeshBatch : public MeshBatch
   {
   public:
     /**
-     * Address: 0x007E7350 (FUN_007E7350)
-     *
-     * IDA signature:
-     * Moho::HardwareMeshBatch* __userpurge Moho::HardwareMeshBatchInit@<eax>(
-     *   HardwareMeshBatch* batch, int lod, int remap,
-     *   boost::shared_ptr<RScmResource> referenceResource,
-     *   boost::shared_ptr<RScmResource> currentResource);
-     *
-     * What it does:
-     * Base `MeshBatch` construction, this class's vptr, the derived buffer
-     * handles and scratch pointer null, then `Initialize` with the two
-     * by-value resources to build the GPU buffers. `BuildHardwareMeshBatchForLod`
-     * (0x007E8C70) reaches it as `new HardwareMeshBatch(...)`.
+     * Base `MeshBatch` construction, this class's vptr, the derived buffer handles and scratch pointer null, then
+     * `Initialize` with the two by-value resources to build the GPU buffers.
      */
     HardwareMeshBatch(
       const MeshLOD* lod,
@@ -178,35 +139,14 @@ namespace moho
     );
 
     /**
-     * Address: 0x007E8B70 (FUN_007E8B70, deleting destructor lane; slot 0 of
-     * `??_7HardwareMeshBatch@Moho@@6B@`, VTABLE_CONFIRMED via the vtable's data
-     * xref to this address)
-     * Address: 0x007E7480 (FUN_007E7480, non-deleting destructor body)
-     *
-     * What it does:
-     * Destroys one `HardwareMeshBatch`: releases this batch's own GPU
-     * resources through `ReleaseGpuResources`, then - implicitly, via the
-     * per-member and base-class teardown the compiler inserts after this
-     * body - the base `MeshBatch` resources (`mCurrentResource`,
-     * `mBoneRemapIndices`).
+     * Destroys one `HardwareMeshBatch`: releases this batch's own GPU resources through `ReleaseGpuResources`, then -
+     * implicitly, via the per-member and base-class teardown the compiler inserts after this body.
      */
     ~HardwareMeshBatch() override;
 
     /**
-     * Address: 0x007E7540 (FUN_007E7540, slot 1 override,
-     * ?Initialize@HardwareMeshBatch@Moho@@ (IDA: Func1))
-     *
-     * IDA signature:
-     * int __thiscall Moho::HardwareMeshBatch::Func1(HardwareMeshBatch* this,
-     *   int lod, int remap, boost::shared_ptr<RScmResource> referenceResource,
-     *   boost::shared_ptr<RScmResource> currentResource);
-     *
-     * What it does:
-     * Runs base `MeshBatch::Initialize` to seed counters from the mesh
-     * resource, then builds the GPU static index buffer (verbatim copy of the
-     * SCM 16-bit index data), the GPU vertex declaration, and the static
-     * vertex buffer whose contents are streamed one vertex at a time through
-     * the active hardware vertex formatter.
+     * Runs base `MeshBatch::Initialize` to seed counters from the mesh resource, then builds the GPU static index
+     * buffer (verbatim copy of the SCM 16-bit index data), the GPU vertex declaration.
      */
     void Initialize(
       const MeshLOD* lod,
@@ -216,25 +156,17 @@ namespace moho
     ) override;
 
     // --- Concrete backend slot overrides (bodies out of this pass's scope) ---
-    /** Address: 0x007E7D00 (FUN_007E7D00, slot 5). */
     void PrepareBatch(std::int32_t instanceCount) override;
-    /** Address: 0x007E7E30 (FUN_007E7E30, slot 6). */
     void BindBuffers() override;
-    /** Address: 0x007E8B60 (FUN_007E8B60, slot 7). */
     void EndBatch() override;
-    /** Address: 0x007E89E0 (FUN_007E89E0, slot 8). */
     void DrawBatch(std::int32_t packedCount) override;
     /**
-     * Address: 0x007E7EA0 (FUN_007E7EA0, slot 9).
-     *
-     * Packs one draw call's worth of per-instance vertex records out of
-     * `[current, end)`, fills the global GPU skinning palettes for skinned
-     * batches, uploads the run into the dynamic vertex buffer and returns how
-     * many instances it packed. See the definition for the full behaviour.
+     * Packs one draw call's worth of per-instance vertex records out of `[current, end)`, fills the global GPU skinning
+     * palettes for skinned batches.
      */
     std::int32_t FillBatch(MeshInstance**& current, MeshInstance** end, bool reflectedOnly) override;
 
-    // --- FAF additions, not in the shipped binary ---------------------------
+    // --- Additions made in our engine implementation ---------------------------
     //
     // The bone palette texture: when the mesh effect is compiled with
     // FAF_BONE_TEXTURE it reads the skinning palette from a vertex texture
@@ -256,36 +188,21 @@ namespace moho
     static void UploadBonePalettes();
 
     /**
-     * Releases the default-pool resources all hardware batches share - the
-     * bone palette texture and the per-instance ring buffer - ahead of a
-     * device reset or shutdown. Both are rebuilt on first use.
+     * Releases the default-pool resources all hardware batches share - the bone palette texture and the per-instance
+     * ring buffer - ahead of a device reset or shutdown. Both are rebuilt on first use.
      */
     static void ReleaseSharedBuffers();
 
   private:
     /**
-     * FAF addition. How many instances one draw may carry: the budget
-     * `Initialize` derived, or, for a skinned batch reading the bone palette
-     * texture, the device's primitive cap.
+     * Added in our engine implementation. How many instances one draw may carry: the budget `Initialize` derived, or,
+     * for a skinned batch reading the bone palette texture, the device's primitive cap.
      */
     [[nodiscard]] std::int32_t InstanceCap(bool boneTexture) const;
 
     /**
-     * Address: 0x007E7BE0 (FUN_007E7BE0)
-     *
-     * IDA signature:
-     * void __usercall sub_7E7BE0(HardwareMeshBatch* this@<esi>);
-     *
-     * What it does:
-     * Releases every GPU-resource handle this batch owns - the base batch's
-     * index buffer and vertex declaration handles, and this batch's own
-     * static and dynamic vertex buffers - then frees the CPU scratch mirror
-     * used to stage per-instance vertex data. Also resets the base
-     * `MeshBatch` counters this batch derives during `Initialize`
-     * (`mVertexCount`, `mIndexCount`, `mBoneCount`, `mAttachCount`,
-     * `mMaxInstancesPerDraw`, `mActiveInstanceBudget`) back to zero;
-     * `mTriangleCount` is left untouched, matching the binary exactly. Called
-     * once, from the destructor.
+     * Releases every GPU-resource handle this batch owns - the base batch's index buffer and vertex declaration
+     * handles, and this batch's own static and dynamic vertex buffers.
      */
     void ReleaseGpuResources() noexcept;
 

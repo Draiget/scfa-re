@@ -3,9 +3,6 @@
 #include "moho/lua/SCR_FromLua.h"
 
 /**
- * Address: 0x004D0A50 (FUN_004D0A50, Moho::SCR_FromLuaCopy<gpg::Rect2<float>>)
- *
- * What it does:
  * Reads Lua hash keys `x0`,`y0`,`x1`,`y1` and returns one copied `Rect2f`
  * (`y*` lanes map onto `z*` rectangle fields).
  */
@@ -32,9 +29,6 @@ gpg::Rect2<float> moho::SCR_FromLuaCopy<gpg::Rect2<float>>(
 }
 
 /**
- * Address: 0x004D0B60 (FUN_004D0B60, Moho::SCR_FromLuaCopy<gpg::Rect2<int>>)
- *
- * What it does:
  * Reads Lua hash keys `x0`,`y0`,`x1`,`y1` and returns one copied `Rect2i`
  * (`y*` lanes map onto `z*` rectangle fields).
  */
@@ -61,9 +55,6 @@ gpg::Rect2<int> moho::SCR_FromLuaCopy<gpg::Rect2<int>>(
 }
 
 /**
- * Address: 0x004CFBD0 (FUN_004CFBD0, Moho::SCR_FromLuaCopy<Wm3::Quaternion<float>>)
- *
- * What it does:
  * Reads Lua vector table entries `[1]`, `[2]`, `[3]`, `[4]` and returns one
  * copied quaternion where slots map to `(x,y,z,w)`.
  */
@@ -90,9 +81,6 @@ moho::math::Quaternion<float> moho::SCR_FromLuaCopy<moho::math::Quaternion<float
 }
 
 /**
- * Address: 0x004CFD70 (FUN_004CFD70, Moho::SCR_FromLuaCopy<Wm3::Vector2<float>>)
- *
- * What it does:
  * Reads Lua vector table entries `[1]`, `[2]` as `(x,y)` and returns one
  * copied `moho::math::Vector2f`.
  */
@@ -113,9 +101,6 @@ moho::math::Vector2<float> moho::SCR_FromLuaCopy<moho::math::Vector2<float>>(
 }
 
 /**
- * Address: 0x004D0080 (FUN_004D0080, Moho::SCR_FromLuaCopy<Wm3::Vector3<float>>)
- *
- * What it does:
  * Reads Lua vector table entries `[1]`, `[2]`, `[3]` as `(x,y,z)` and
  * returns one copied `moho::math::Vector3f`.
  */
@@ -139,9 +124,6 @@ moho::math::Vector3<float> moho::SCR_FromLuaCopy<moho::math::Vector3<float>>(
 }
 
 /**
- * Address: 0x004D0430 (FUN_004D0430, Moho::SCR_FromLuaCopy<Moho::SPointVector>)
- *
- * What it does:
  * Reads Lua hash keys `px`,`py`,`pz`,`vx`,`vy`,`vz` into one copied
  * `SPointVector` payload.
  */

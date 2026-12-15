@@ -1,7 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// Engine addition (dedicated-server plan WPL.4, WPR.11): the client's and the headless
-// terrain resource, compared on real maps.
+// Added in our engine implementation (dedicated-server plan WPL.4, WPR.11): the client's and
+// the headless terrain resource, compared on real maps.
 //
 // A map without a client loads into the headless terrain resource
 // (moho/sim/WldTerrainResHeadless.cpp), which reads the terrain payload of a `.scmap` without

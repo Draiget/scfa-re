@@ -14,9 +14,6 @@
 namespace
 {
   /**
-   * Address: 0x00607D80 (FUN_00607D80, Moho::CUnitCarrierLaunchTypeInfo::Delete)
-   *
-   * What it does:
    * Deletes one heap-owned `CUnitCarrierLaunch` instance.
    */
   void DeleteCUnitCarrierLaunchOwned(
@@ -27,9 +24,6 @@ namespace
   }
 
   /**
-   * Address: 0x00607E10 (FUN_00607E10, Moho::CUnitCarrierLaunchTypeInfo::Destruct)
-   *
-   * What it does:
    * Executes one in-place `CUnitCarrierLaunch` destructor lane.
    */
   void DestroyCUnitCarrierLaunchInPlace(
@@ -43,9 +37,6 @@ namespace
 namespace moho
 {
   /**
-   * Address: 0x00607F20 (FUN_00607F20, Moho::CUnitCarrierLaunchTypeInfo::AddBase_CCommandTask)
-   *
-   * What it does:
    * Registers `CCommandTask` as this type's reflected base at offset 0.
    */
   void CUnitCarrierLaunchTypeInfo::AddBase_CCommandTask(
@@ -60,10 +51,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00607470 (FUN_00607470, preregister_CUnitCarrierLaunchTypeInfo)
-   * Address: 0x00BF99F0 (FUN_00BF99F0, atexit destructor of the CUnitCarrierLaunchTypeInfo object)
-   *
-   * What it does:
    * Constructs/preregisters the startup `CUnitCarrierLaunchTypeInfo`
    * reflection lane.
    */
@@ -95,9 +82,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00607D00 (FUN_00607D00, Moho::CUnitCarrierLaunchTypeInfo::NewRef)
-   *
-   * What it does:
    * Allocates one `CUnitCarrierLaunch` and returns a typed reflection ref.
    */
   gpg::RRef CUnitCarrierLaunchTypeInfo::NewRef()
@@ -109,9 +93,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00607DA0 (FUN_00607DA0, Moho::CUnitCarrierLaunchTypeInfo::CtrRef)
-   *
-   * What it does:
    * Placement-constructs one `CUnitCarrierLaunch` in caller storage and
    * returns a typed reflection ref.
    */

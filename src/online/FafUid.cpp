@@ -1,6 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2026 Draiget and contributors. Source-available; see LICENSE.
-// Engine addition (issue #542): the lobby's unique_id, see FafUid.h.
+// Added in our engine implementation (issue #542): the lobby's unique_id, see
+// FafUid.h.
 
 #include "online/FafUid.h"
 
@@ -25,9 +26,8 @@ namespace scfa::online
   namespace
   {
     /**
-     * The code point at `at` in UTF-8 `text`, moving `at` to its last byte, as jsoncpp 1.9 reads it for its \u
-     * escapes: a sequence cut short by the end, an overlong one or a surrogate is U+FFFD (the continuation bytes
-     * aren't checked, as jsoncpp doesn't), and a short one at the end doesn't move.
+     * The code point at `at` in UTF-8 `text`, moving `at` to its last byte, as jsoncpp 1.9 reads it for its \u escapes:
+     * a sequence cut short by the end.
      */
     unsigned ReadCodePoint(
       const std::string_view text,

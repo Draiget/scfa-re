@@ -15,17 +15,11 @@ namespace moho
     HANDLE* cap;   // capacity end
 
     /**
-     * Address: 0x00414750 (FUN_00414750)
-     *
-     * What it does:
      * Resets begin/end/capacity pointers to an empty-vector state.
      */
     void reset() noexcept;
 
     /**
-     * Address: 0x004147B0 (FUN_004147B0)
-     *
-     * What it does:
      * Returns the current number of stored HANDLE entries.
      */
     [[nodiscard]] size_t size() const noexcept;
@@ -33,8 +27,6 @@ namespace moho
     [[nodiscard]] size_t capacity() const noexcept;
 
     /**
-     * Address: 0x00414A00
-     *
      * Insert `count` copies of *value at position `pos` (vector::insert fill).
      * Only the first three fields (begin/end/cap) are used here.
      */
@@ -45,43 +37,29 @@ namespace moho
   class CWaitHandleSet
   {
   public:
-    /**
-     * Address: 0x00414220
-     */
     CWaitHandleSet();
 
     /**
-     * Address: 0x00414300 (FUN_00414300)
-     *
-     * What it does:
      * Tears down runtime wait-handle storage and closes the wake event.
      */
     ~CWaitHandleSet();
 
     /**
-     * Address: 0x004143C0
-     *
      * @param handle
      */
     void AddHandle(HANDLE handle);
 
     /**
-     * Address: 0x004144D0
-     *
      * @param handle
      */
     void RemoveHandle(HANDLE handle);
 
     /**
-     * Address: 0x004145E0 (FUN_004145E0)
-     *
      * Wait for either a registered handle or window messages.
      */
     void MsgWaitEx(DWORD timeoutMs);
 
     /**
-     * Alias of FUN_004145E0 (non-canonical helper lane).
-     *
      * Compatibility wrapper retained while callsites migrate to MsgWaitEx naming.
      */
     void Wait(DWORD timeoutMs);

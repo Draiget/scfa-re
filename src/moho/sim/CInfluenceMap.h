@@ -55,14 +55,11 @@ namespace moho
 
   /**
    * 16-byte threat-sample record filled by
-   * `CInfluenceMap::GetThreatsAroundPosition` (FUN_007171D0) and consumed by
-   * the `cfunc_CAiBrainGetThreatsAroundPositionL` Lua worker (FUN_00590C80).
+   * `CInfluenceMap::GetThreatsAroundPosition` and consumed by the
+   * `cfunc_CAiBrainGetThreatsAroundPositionL` Lua worker.
    *
-   * The binary builds each record on the stack as `{worldX, 0.0f, worldZ,
-   * threat}` and pushes it onto a `fa::vector<SPositionThreat>` (16-byte
-   * stride, `push_back` = FUN_00718A40). The `y` lane is written as `0.0f` and
-   * is unused by the worker, which reads only `x` (+0x00), `z` (+0x08), and
-   * `threat` (+0x0C).
+   * The `y` lane is written as `0.0f` and is unused by the worker, which reads
+   * only `x` (+0x00), `z` (+0x08), and `threat` (+0x0C).
    */
   struct SPositionThreat
   {
@@ -79,10 +76,10 @@ namespace moho
     [[nodiscard]] static gpg::RType* StaticGetClass();
 
     // Lane order is `EThreatType - 1` (Overall/OverallNotAssigned share +0x00):
-    // GetThreat (0x00715750) and AssignThreatAtPosition (0x00716B00) jump
-    // tables index type 2 -> +0x04, 3 -> +0x08, 5 -> +0x10, 6 -> +0x14, and
-    // Update (0x00716776..0x0071682A) writes every structure into +0x04,
-    // non-mex structures also into +0x08, land units into +0x10, fliers +0x14.
+    // GetThreat and AssignThreatAtPosition jump tables index type 2 -> +0x04, 3
+    // -> +0x08, 5 -> +0x10, 6 -> +0x14, and Update writes every structure into
+    // +0x04, non-mex structures also into +0x08, land units into +0x10, fliers
+    // +0x14.
     float overallInfluence;          // +0x00
     float influenceStructures;       // +0x04
     float influenceStructuresNotMex; // +0x08
@@ -98,7 +95,7 @@ namespace moho
     float economyInfluence;          // +0x30
     float unknownInfluence;          // +0x34
 
-    /** The fourteen fields in declaration order, for the archive (0x00717AF0 / 0x00717B00). */
+    /** The fourteen fields in declaration order, for the archive. */
     [[nodiscard]] std::array<float*, 14> Fields() noexcept;
 
     void Clear() noexcept;
@@ -107,34 +104,22 @@ namespace moho
     [[nodiscard]] float ValueByType(EThreatType threatType) const noexcept;
 
     /**
-     * Address: 0x00717AF0 (FUN_00717AF0, Moho::SThreatSerializer::Deserialize)
-     *
-     * What it does:
      * Reads one 14-float `SThreat` record from archive.
      */
     void MemberDeserialize(gpg::ReadArchive* archive);
 
     /**
-     * Address: 0x00717B00 (FUN_00717B00, Moho::SThreatSerializer::Serialize)
-     *
-     * What it does:
      * Writes one 14-float `SThreat` record to archive.
      */
     void MemberSerialize(gpg::WriteArchive* archive) const;
   };
 
   /**
-   * Address: 0x0071E760 (FUN_0071E760, func_VectorCpy_SThreat)
-   *
-   * What it does:
    * Copies one `SThreat` value into `count` consecutive destination slots.
    */
   void CopySThreatValueRange(SThreat* destination, std::uint32_t count, const SThreat* source) noexcept;
 
   /**
-   * Address: 0x0071F6A0 (FUN_0071F6A0, func_VectorMemCpy_SThreat)
-   *
-   * What it does:
    * Copies one contiguous `SThreat` source range `[sourceBegin, sourceEnd)`
    * into destination storage and returns one-past the last destination slot.
    */
@@ -144,17 +129,11 @@ namespace moho
   struct InfluenceMapEntry
   {
     /**
-     * Address: 0x0071CC30 (FUN_0071CC30)
-     *
-     * What it does:
      * Saves this object's members.
      */
     void MemberSerialize(gpg::WriteArchive* archive, int version, const gpg::RRef& ownerRef) const;
 
     /**
-     * Address: 0x0071CB20 (FUN_0071CB20)
-     *
-     * What it does:
      * Loads this object's members.
      */
     void MemberDeserialize(gpg::ReadArchive* archive, int version, const gpg::RRef& ownerRef);
@@ -178,17 +157,11 @@ namespace moho
   {
   public:
     /**
-     * Address: 0x0071D010 (FUN_0071D010)
-     *
-     * What it does:
      * Saves this object's members.
      */
     void MemberSerialize(gpg::WriteArchive* archive, int version, const gpg::RRef& ownerRef) const;
 
     /**
-     * Address: 0x0071CF30 (FUN_0071CF30)
-     *
-     * What it does:
      * Loads this object's members.
      */
     void MemberDeserialize(gpg::ReadArchive* archive, int version, const gpg::RRef& ownerRef);
@@ -197,48 +170,27 @@ namespace moho
     [[nodiscard]] static gpg::RType* StaticGetClass();
 
     /**
-     * Address: 0x00715030 (FUN_00715030, ??0InfluenceGrid@Moho@@QAE@@Z)
-     *
-     * What it does:
      * Initializes per-cell influence storage and zeroes aggregated threat lanes.
      */
     InfluenceGrid();
 
     /**
-     * Address: 0x0071C150 (FUN_0071C150, Moho::InfluenceGrid::Cpy)
-     *
-     * IDA signature:
-     * Moho::InfluenceGrid *__stdcall Moho::InfluenceGrid::Cpy(
-     *     Moho::InfluenceGrid *dst, Moho::InfluenceGrid *src);
-     *
-     * What it does:
-     * Copy-constructs one grid: builds a sentinel-only `entries` header and
-     * clones every `InfluenceMapEntry` node from `other`, copy-constructs the
-     * per-army `threats` vector, then copies the aggregate `threat`/`decay`
-     * lanes.
+     * Copy-constructs one grid: builds a sentinel-only `entries` header and clones every `InfluenceMapEntry` node from
+     * `other`, copy-constructs the per-army `threats` vector, then copies the aggregate `threat`/`decay` lanes.
      */
     InfluenceGrid(const InfluenceGrid& other);
 
     /**
-     * Address: 0x00716350 (FUN_00716350, ??1InfluenceGrid@Moho@@QAE@@Z)
-     *
-     * What it does:
      * Releases per-cell entry map and per-army threat vector storage.
      */
     ~InfluenceGrid();
 
     /**
-     * Address: 0x00715750 (FUN_00715750, ?GetThreat@InfluenceGrid@Moho@@QBEMW4EThreatType@2@H@Z)
-     *
-     * What it does:
      * Returns this cell's accumulated threat for one lane with optional army filter.
      */
     [[nodiscard]] float GetThreat(EThreatType threatType, int army) const;
 
     /**
-     * Address: 0x00715130 (FUN_00715130, ?DecayInfluence@InfluenceGrid@Moho@@QAEPAV12@XZ)
-     *
-     * What it does:
      * Applies per-lane decay to shared threat lanes and recomputes overall.
      */
     void DecayInfluence();
@@ -251,8 +203,9 @@ namespace moho
 
   public:
 #if SCFA_ARCH_64BIT
-    // Engine change (64-bit): the blips in key order in one array, so the per-update walk and the blip lookups read
-    // consecutive memory instead of a tree node per blip. Saved through the tree form (same stream).
+    // Changed in our engine implementation (64-bit): the blips in key order in one array, so the per-update walk
+    // and the blip lookups read consecutive memory instead of a tree node per blip. Saved through the tree form
+    // (same stream).
     gpg::core::SortedVectorMap<std::uint32_t, InfluenceMapEntry> entries;
 #else
     fa::map<std::uint32_t, InfluenceMapEntry> entries; // +0x00
@@ -266,17 +219,11 @@ namespace moho
   {
   public:
     /**
-     * Address: 0x0071F400 (FUN_0071F400)
-     *
-     * What it does:
      * Saves this object's members.
      */
     void MemberSerialize(gpg::WriteArchive* archive, int version, const gpg::RRef& ownerRef);
 
     /**
-     * Address: 0x0071F330 (FUN_0071F330)
-     *
-     * What it does:
      * Loads this object's members.
      */
     void MemberDeserialize(gpg::ReadArchive* archive, int version, const gpg::RRef& ownerRef);
@@ -285,26 +232,17 @@ namespace moho
     [[nodiscard]] static gpg::RType* StaticGetClass();
 
     /**
-     * Address: 0x00715BC0 (FUN_00715BC0, ??0CInfluenceMap@Moho@@QAE@XZ)
-     *
-     * What it does:
      * Initializes empty influence-map storage for serializer construct paths.
      */
     CInfluenceMap();
 
     /**
-     * Address: 0x00716140 (FUN_00716140, ??0CInfluenceMap@Moho@@QAE@Z)
-     *
-     * What it does:
      * Binds owner army/sim, computes influence grid dimensions, and initializes
      * one InfluenceGrid per map cell.
      */
     CInfluenceMap(std::int32_t gridSize, Sim* sim, CArmyImpl* army);
 
     /**
-     * Address: 0x00717670 (FUN_00717670)
-     *
-     * What it does:
      * Builds a new `CInfluenceMap` for an archive load and hands it back unowned; its
      * members are loaded over it afterwards.
      */
@@ -312,26 +250,16 @@ namespace moho
     MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
 
     /**
-     * Address: 0x007163A0 (FUN_007163A0, ??1CInfluenceMap@Moho@@QAE@Z)
-     *
-     * What it does:
      * Releases id->cell lookup and per-cell influence grid storage.
      */
     ~CInfluenceMap();
 
     /**
-     * Address: 0x00715C60 (FUN_00715C60, ?VectorToCoords@CInfluenceMap@Moho@@AAEHPAV?$Vector3@M@Wm3@@@Z)
-     *
-     * What it does:
      * Converts world position to clamped influence-grid linear cell index.
      */
     [[nodiscard]] std::int32_t VectorToCoords(const moho::math::Vector3f& pos) const;
 
     /**
-     * Address: 0x00715F30 (FUN_00715F30,
-     * ?UpdateBlipPosition@CInfluenceMap@Moho@@QAEXHABV?$Vector3@M@Wm3@@PBVRUnitBlueprint@2@@Z)
-     *
-     * What it does:
      * Updates one blip's influence-entry cell, refreshing strength/position when
      * unchanged or re-inserting into a new cell when moved.
      */
@@ -342,19 +270,12 @@ namespace moho
     );
 
     /**
-     * Address: 0x00715FF0 (FUN_00715FF0, ?GetThreatRect@CInfluenceMap@Moho@@QBEMHHH_W4EThreatType@2@H@Z)
-     *
-     * What it does:
      * Sums threat over a square neighborhood around `(x, z)` with optional
      * playable-rect restriction.
      */
     [[nodiscard]] float GetThreatRect(int x, int z, int radius, bool onMap, EThreatType threatType, int army) const;
 
     /**
-     * Address: 0x00716E60 (FUN_00716E60,
-     * ?GetThreatBetweenPositions@CInfluenceMap@Moho@@QBEMABV?$Vector3@M@Wm3@@0_W4EThreatType@2@H@Z)
-     *
-     * What it does:
      * Samples threat along a grid-aligned path between two world positions.
      */
     [[nodiscard]] float GetThreatBetweenPositions(
@@ -366,19 +287,8 @@ namespace moho
     ) const;
 
     /**
-     * Address: 0x007171D0 (FUN_007171D0,
-     * ?GetThreatsAroundPosition@CInfluenceMap@Moho@@QBE?AV?$vector@USPositionThreat@Moho@@V?$allocator@USPositionThreat@Moho@@@std@@@std@@ABV?$Vector3@M@Wm3@@HH_NW4EThreatType@2@H@Z)
-     *
-     * What it does:
-     * Fills `out` with one `SPositionThreat` record per grid cell within `ring`
-     * whose per-type threat is strictly positive, then returns `&out`.
-     *
-     * NOTE: signature corrected from the mis-recovered `LuaObject*` form. The
-     * binary fills a `fa::vector<SPositionThreat>` (element built as
-     * `{worldX, 0.0f, worldZ, threat}`, pushed via FUN_00718A40); it does NOT
-     * build a Lua table. The only caller,
-     * `cfunc_CAiBrainGetThreatsAroundPositionL` (FUN_00590C80), builds the Lua
-     * table from that vector.
+     * Fills `out` with one `SPositionThreat` record per grid cell within `ring` whose per-type threat is strictly
+     * positive, then returns `&out`. NOTE: signature corrected from the mis-`LuaObject*` form.
      */
     fa::vector<SPositionThreat>* GetThreatsAroundPosition(
       fa::vector<SPositionThreat>& out,
@@ -390,24 +300,13 @@ namespace moho
     ) const;
 
     /**
-     * Address: 0x00716480 (FUN_00716480, ?Update@CInfluenceMap@Moho@@QAEXXZ)
-     *
-     * What it does:
      * Decays/refreshes cell entry strengths and rebuilds per-army threat lanes.
      */
     void Update();
 
     /**
-     * Address: 0x00716B00 (FUN_00716B00,
-     * ?AssignThreatAtPosition@CInfluenceMap@Moho@@QAEXABV?$Vector3@M@Wm3@@W4EThreatType@2@MM@Z)
-     *
-     * What it does:
-     * Adds `assignedThreat` to the per-type threat lane of the cell
-     * containing `position`, then writes the resulting accumulated
-     * threat multiplied by `assignedDecay` into the matching decay
-     * lane. When `assignedDecay` is negative the binary substitutes a
-     * default `0.01` rate. `THREATTYPE_Overall` and `THREATTYPE_Unknown`
-     * both map to the cell's `unknownInfluence` lane in the binary.
+     * Adds `assignedThreat` to the per-type threat lane of the cell containing `position`, then writes the resulting
+     * accumulated threat multiplied by `assignedDecay` into the matching decay lane.
      */
     void AssignThreatAtPosition(
       const moho::math::Vector3f& position,
@@ -417,15 +316,8 @@ namespace moho
     );
 
     /**
-     * Address: 0x00716FC0 (FUN_00716FC0,
-     * ?GetHighestThreatPosition@CInfluenceMap@Moho@@QBE?AV?$Vector3@M@Wm3@@AAMHHW4EThreatType@2@H@Z)
-     *
-     * What it does:
-     * Scans the influence grid (optionally restricted to the playable
-     * map rect / a single army) for the cell with the highest threat
-     * value of the requested type within `radius` steps and returns
-     * the cell's world-space center. The corresponding peak threat
-     * value is written to `outThreat`.
+     * Scans the influence grid (optionally restricted to the playable map rect / a single army) for the cell with the
+     * highest threat value of the requested type within `radius` steps and returns the cell's world-space center.
      */
     moho::math::Vector3f* GetHighestThreatPosition(
       moho::math::Vector3f* outPosition,
@@ -444,8 +336,8 @@ namespace moho
     void UpsertBlipCell(std::uint32_t blipId, std::int32_t cellIndex);
     void RemoveBlipCell(std::uint32_t blipId);
 #if SCFA_ARCH_64BIT
-    /// Engine addition (sim_ThreatBlipIndex): what `mBlipCells` holds for a blip. The entry itself is found in that
-    /// cell's sorted array: entries move when their cell changes.
+    /// Added in our engine implementation (sim_ThreatBlipIndex): what `mBlipCells` holds for a blip. The entry
+    /// itself is found in that cell's sorted array: entries move when their cell changes.
     struct SBlipIndexValue
     {
       std::int32_t mCell = 0;
@@ -456,14 +348,8 @@ namespace moho
 
   public:
     /**
-     * Address: 0x00715D10 (FUN_00715D10, Moho::CInfluenceMap::InsertEntry)
-     *
-     * What it does:
-     * Builds one per-blip influence entry at `position`, inserts/updates it in
-     * the owning cell lane, and stores the blip-to-cell lookup mapping.
-     *
-     * Public because `CAiReconDBImpl::GenerateNewBlips` calls it directly on
-     * the recon DB's `mIMap` (0x005C0BD0).
+     * Builds one per-blip influence entry at `position`, inserts/updates it in the owning cell lane, and stores the
+     * blip-to-cell lookup mapping.
      */
     void InsertEntry(std::uint32_t blipId, const moho::math::Vector3f& position, const RUnitBlueprint* sourceBlueprint);
 
@@ -472,19 +358,8 @@ namespace moho
 
   public:
     /**
-     * Address: 0x00715EB0 (FUN_00715EB0, Moho::CInfluenceMap::RemoveEntry)
-     *
-     * What it does:
-     * Removes one blip entry from the owning influence cell and drops the
-     * corresponding blip-to-cell index lane.
-     *
-     * Public because `CAiReconDBImpl::ReconTick` calls it directly on the
-     * recon DB's `mIMap` when a blip is retired (0x005C0D9F and 0x005C0F8A).
-     * Note that the IDA database labels this address
-     * `?CheckIntelEvents@CAiReconDBImpl@Moho@@QAEXPAVReconBlip@2@HH@Z`, which
-     * is wrong -- the body walks `mMapEntries` and `InfluenceGrid`, and the
-     * real `CAiReconDBImpl::CheckIntelEvents` is a different function at
-     * 0x005C0890. The `Q` in that mangling does confirm public access.
+     * Removes one blip entry from the owning influence cell and drops the corresponding blip-to-cell index lane. Public
+     * because `CAiReconDBImpl::ReconTick` calls it directly on the recon DB's `mIMap` when a blip is retired.
      */
     void RemoveEntry(std::uint32_t blipId);
 
@@ -496,22 +371,25 @@ namespace moho
     BlipCellMap mBlipCells;                // +0x14
     fa::vector<InfluenceGrid> mMapEntries; // +0x20
 #if SCFA_ARCH_64BIT
-    /// Engine addition (sim_ThreatBlipIndex): `mBlipCells` again as a flat table, with each blip's entry node, so a
-    /// blip's position update finds its entry without walking two trees. Built from the trees on first use and after
-    /// a load (`mBlipIndexValid`), then kept in step by every change to `mBlipCells`. The trees stay what is saved and
-    /// walked; tree nodes don't move, so the entry pointers hold until the entry is erased, which always drops the
-    /// blip's `mBlipCells` record too.
+    /// Added in our engine implementation (sim_ThreatBlipIndex): `mBlipCells` again as a flat table, with each blip's
+    /// entry node, so a blip's position update finds its entry without walking two trees. Built from the trees on
+    /// first use and after a load (`mBlipIndexValid`), then kept in step by every change to `mBlipCells`. The trees
+    /// stay what is saved and walked; tree nodes don't move, so the entry pointers hold until the entry is erased,
+    /// which always drops the blip's `mBlipCells` record too.
     gpg::core::FlatGenerationMap<SBlipIndexValue> mBlipIndex{8};
     bool mBlipIndexValid = false;
-    /// Engine addition (sim_ThreatZeroCells): 1 for a cell whose per-army threat rows `Update` left all zero; the next
-    /// `Update` need not clear them again. Only `Update` writes those rows; empty after construction or a load.
+    /// Added in our engine implementation (sim_ThreatZeroCells): 1 for a cell whose per-army threat rows `Update`
+    /// left all zero; the next `Update` need not clear them again. Only `Update` writes those rows; empty after
+    /// construction or a load.
     std::vector<std::uint8_t> mCellThreatsZero;
 #endif
   };
 
-  /// Engine addition: see `CInfluenceMap::mBlipIndex` (64-bit).
+  /// Added in our engine implementation: see `CInfluenceMap::mBlipIndex`
+  /// (64-bit).
   extern bool sim_ThreatBlipIndex;
-  /// Engine addition: see `CInfluenceMap::mCellThreatsZero` (64-bit).
+  /// Added in our engine implementation: see `CInfluenceMap::mCellThreatsZero`
+  /// (64-bit).
   extern bool sim_ThreatZeroCells;
 
   SCFA_LAYOUT_ASSERT(sizeof(SThreat) == 0x38, "SThreat size must be 0x38");

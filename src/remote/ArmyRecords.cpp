@@ -5,7 +5,7 @@
 #include "moho/sim/CSimArmyEconomyInfo.h"
 #include "moho/sim/SSTIArmyVariableData.h"
 
-// Engine addition, server mode: see ArmyRecords.h.
+// Added in our engine implementation, server mode: see ArmyRecords.h.
 
 namespace scfa::remote
 {

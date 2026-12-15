@@ -2,9 +2,9 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// Engine addition (issue #480): what the touch scheme Griff shows that the touch layer and the game know of
-// (docs/TOUCH_CONTROLS.md "Griff", src/moho/ui/GriffShown.cpp): the numbers of each piece, which FAF's UI draws in
-// FAF's look each frame (data/scfa/modules/lua/ui/griff/griffmap.lua, Griff_Shown).
+// Added in our engine implementation (issue #480): what the touch scheme Griff shows that the touch layer and the
+// game know of (docs/TOUCH_CONTROLS.md "Griff", src/moho/ui/GriffShown.cpp): the numbers of each piece, which
+// FAF's UI draws in FAF's look each frame (data/scfa/modules/lua/ui/griff/griffmap.lua, Griff_Shown).
 
 #include <vector>
 

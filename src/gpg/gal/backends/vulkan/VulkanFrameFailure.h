@@ -1,9 +1,9 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// FAF addition: what DeviceVulkan::CheckFrame makes of the result of a call a frame stands on (getting, beginning,
-// ending, submitting or waiting for a command buffer, and an acquire or a present that answers
-// VK_ERROR_DEVICE_LOST), apart from the call that ends the program, so that tests/vulkan/FrameFailureTests.cpp
-// checks it without a device.
+// Added in our engine implementation: what DeviceVulkan::CheckFrame makes of the result of a call a frame stands
+// on (getting, beginning, ending, submitting or waiting for a command buffer, and an acquire or a present that
+// answers VK_ERROR_DEVICE_LOST), apart from the call that ends the program, so that
+// tests/vulkan/FrameFailureTests.cpp checks it without a device.
 #pragma once
 
 #include <cstdint>
@@ -24,9 +24,7 @@ namespace gpg::gal::vulkan
 
   /**
    * After Setup a failure ends the program, as Direct3D 12 does on a removal (DeviceD3D12::CheckDeviceHresult): a
-   * thrown error would reach CD3DDevice::Paint, which goes on with the next frame as after a lost Direct3D 9
-   * device, which a reset brings back. A VkDevice comes back from none, and the next frame would record into a
-   * command buffer in no state to take commands. During Setup it throws, as CheckVk does.
+   * thrown error would reach CD3DDevice::Paint, which goes on with the next frame as after a lost Direct3D 9 device.
    */
   inline FrameFailure JudgeFrameResult(
     const VkResult result,

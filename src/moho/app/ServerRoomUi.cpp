@@ -43,7 +43,7 @@
 #include "remote/net/GameLinks.h"
 #include "remote/net/RoomSignals.h"
 
-// Engine addition, server mode: see ServerRoomUi.h.
+// Added in our engine implementation, server mode: see ServerRoomUi.h.
 
 namespace
 {
@@ -72,7 +72,7 @@ namespace
   // launch came first and the launcher never heard `Launching`).
   std::vector<SLauncherMessage> sForLauncher;
   constexpr std::size_t kMaxForLauncher = 64;
-  bool sInGameLauncherOwns = false; // engine addition: SERVERROOM_StartForLauncher
+  bool sInGameLauncherOwns = false; // Added in our engine implementation: SERVERROOM_StartForLauncher
 
   bool net_ServerGames = true;
   moho::TConVar<bool> gTConVar_net_ServerGames(
@@ -133,7 +133,8 @@ namespace
   }
 
   class CServerRoomTask;
-  // Engine addition (in-game launcher): the session's lobby task, deleted when the session ends (SERVERROOM_End).
+  // Added in our engine implementation (in-game launcher): the session's lobby task, deleted when the session
+  // ends (SERVERROOM_End).
   CServerRoomTask* sLobbyTask = nullptr;
 
   class CServerRoomTask final : public moho::CPullTask<CServerRoomTask>
@@ -179,9 +180,7 @@ namespace
 
   /**
    * SCFA_SERVER_TEST_LOBBY=<launch after s>:<leave after s> (a test hook, unset for players): a game started with
-   * /connectserver plays its server lobby unattended. A joining player presses Ready every 3 s; the hosting player
-   * presses Launch from <launch after> seconds on, every 10 s while the server refuses it (it does while too few
-   * players are in); <leave after> seconds into the game it quits. Each press is logged.
+   * /connectserver plays its server lobby unattended.
    */
   void CServerRoomTask::TestLobby()
   {
@@ -302,7 +301,7 @@ namespace
       delete mLobby;
       mLobby = nullptr;
     }
-    // As `CLauncherLink::CreateLobby` (0x007B7DE0): the user state to the UI manager, the lobby UI state, then
+    // As `CLauncherLink::CreateLobby`: the user state to the UI manager, the lobby UI state, then
     // onlineprovider.lua's `CreateLobby(autolaunch, "UDP", port, name, uid, natTraversal, hasSupcom)`.
     LuaPlus::LuaState* const state = moho::USER_GetLuaState();
     moho::sUIState = moho::UIS_lobby;
@@ -438,7 +437,7 @@ namespace
       CreateLobby(signal);
       mHostUid = scfa::remote::ServerSessionUid();
       gpg::Logf("SERVER LOBBY: hosting, map \"%s\".", signal.text.c_str());
-      // As `CLauncherLink::HostGame` (0x007B81D0): `HostGame(gameName, scenarioFile)`.
+      // As `CLauncherLink::HostGame`: `HostGame(gameName, scenarioFile)`.
       LuaPlus::LuaFunction<void> hostGame(LobbyMethod("HostGame"));
       hostGame("ServerGame", signal.text.c_str());
       return;
@@ -449,7 +448,8 @@ namespace
       const std::string address = AddressText(signal.uid);
       const std::string uidText = std::to_string(signal.uid);
       gpg::Logf("SERVER LOBBY: joining \"%s\" (uid %d) at %s.", signal.text.c_str(), signal.uid, address.c_str());
-      // As `CLauncherLink::JoinGame` (0x007B83C0): `JoinGame(hostAddress, false, hostName, hostUid)`.
+      // As `CLauncherLink::JoinGame`:
+      // `JoinGame(hostAddress, false, hostName, hostUid)`.
       LuaPlus::LuaFunction<void> joinGame(LobbyMethod("JoinGame"));
       joinGame(address.c_str(), false, signal.text.c_str(), uidText.c_str());
       return;
@@ -458,7 +458,7 @@ namespace
       const std::string address = AddressText(signal.uid);
       const std::string uidText = std::to_string(signal.uid);
       gpg::Logf("SERVER LOBBY: peer \"%s\" (uid %d) at %s.", signal.name.c_str(), signal.uid, address.c_str());
-      // As `CLauncherLink::ConnectToPeer` (0x007B85A0).
+      // As `CLauncherLink::ConnectToPeer`.
       LuaPlus::LuaFunction<void> connectToPeer(LobbyMethod("ConnectToPeer"));
       connectToPeer(address.c_str(), signal.name.c_str(), uidText.c_str());
       return;
@@ -490,8 +490,8 @@ namespace
         scfa::remote::EndServerLobbyPeer(signal.uid);
         return;
       }
-      // As `CLauncherLink::DisconnectFromPeer` (0x007B8780). `CMatchLobby::PeerDisconnected` ends the connection
-      // itself; ending it here as well would hand `CMatchLobby::Reconnect` a connection it no longer knows.
+      // As `CLauncherLink::DisconnectFromPeer`. `CMatchLobby::PeerDisconnected` ends the connection itself;
+      // ending it here as well would hand `CMatchLobby::Reconnect` a connection it no longer knows.
       const std::string uidText = std::to_string(signal.uid);
       LuaPlus::LuaFunction<void> disconnectFromPeer(LobbyMethod("DisconnectFromPeer"));
       disconnectFromPeer(uidText.c_str());
@@ -509,8 +509,9 @@ bool moho::SERVERROOM_Start()
   if (state == nullptr || uiManager == nullptr || !uiManager->SetNewLuaState(state)) {
     return false;
   }
-  // Engine addition: a game the in-game launcher joined shows the launcher's waiting window again, in the same place,
-  // until the lobby screen opens (launcher.lua's ShowServerJoinScreen), instead of FAF's empty front end.
+  // Added in our engine implementation: a game the in-game launcher joined shows the launcher's waiting window again,
+  // in the same place, until the lobby screen opens (launcher.lua's ShowServerJoinScreen), instead of FAF's empty
+  // front end.
   if (
     sInGameLauncherOwns &&
     SCR_LuaDoString(

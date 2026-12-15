@@ -43,31 +43,19 @@ namespace moho
     return sType;
   }
 
-  /**
-   * Address: 0x0052B5E0 (FUN_0052B5E0, Moho::RRuleGameRulesImplTypeInfo::RRuleGameRulesImplTypeInfo)
-   */
   RRuleGameRulesImplTypeInfo::RRuleGameRulesImplTypeInfo()
     : gpg::RType()
   {
     gpg::PreRegisterRType(typeid(RRuleGameRulesImpl), this);
   }
 
-  /**
-   * Address: 0x0052B670 (FUN_0052B670)
-   */
   RRuleGameRulesImplTypeInfo::~RRuleGameRulesImplTypeInfo() = default;
 
-  /**
-   * Address: 0x0052B660 (FUN_0052B660, Moho::RRuleGameRulesImplTypeInfo::GetName)
-   */
   const char* RRuleGameRulesImplTypeInfo::GetName() const
   {
     return "RRuleGameRulesImpl";
   }
 
-  /**
-   * Address: 0x0052B640 (FUN_0052B640, Moho::RRuleGameRulesImplTypeInfo::Init)
-   */
   void RRuleGameRulesImplTypeInfo::Init()
   {
     size_ = sizeof(RRuleGameRulesImpl);
@@ -77,9 +65,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00533250 (FUN_00533250, Moho::RRuleGameRulesImplTypeInfo::AddBase_RRuleGameRules)
-   *
-   * What it does:
    * Registers `RRuleGameRules` as this type's reflected base at offset 0.
    */
   void RRuleGameRulesImplTypeInfo::AddBase_RRuleGameRules(
@@ -95,9 +80,6 @@ namespace moho
     typeInfo->AddBase(baseField);
   }
 
-  /**
-   * Address: 0x00BC8EF0 (FUN_00BC8EF0, register_RRuleGameRulesImplTypeInfoStartup)
-   */
   void register_RRuleGameRulesImplTypeInfoStartup()
   {
     (void)AcquireRRuleGameRulesImplTypeInfo();

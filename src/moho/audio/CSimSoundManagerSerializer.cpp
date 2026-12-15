@@ -32,9 +32,6 @@ namespace
   }
 
   /**
-   * Address: 0x007622B0 (FUN_007622B0)
-   *
-   * What it does:
    * Serializes one `fastvector<SAudioRequest>` payload by writing count and
    * each request element through reflected write callbacks.
    */
@@ -76,9 +73,6 @@ namespace
   }
 
   /**
-   * Address: 0x00761440 (FUN_00761440)
-   *
-   * What it does:
    * Reads unowned `HSound*` lanes until a null terminator and relinks each
    * handle into the `CSimSoundManager` active-loop intrusive list.
    */
@@ -105,9 +99,6 @@ namespace
   }
 
   /**
-   * Address: 0x007613B0 (FUN_007613B0)
-   *
-   * What it does:
    * Serializes each active loop-handle pointer as one unowned tracked pointer
    * lane, then emits a null pointer terminator.
    */
@@ -140,9 +131,6 @@ namespace
 namespace moho
 {
   /**
-   * Address: 0x00762B40 (FUN_00762B40)
-   *
-   * What it does:
    * Deserializes one `CSimSoundManager` lane by loading `ISoundManager` base
    * state, queued request vector lanes, then active-loop pointer lanes.
    */
@@ -161,10 +149,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00762820 (FUN_00762820)
-   * Address: 0x00762BC0 (FUN_00762BC0)
-   *
-   * What it does:
    * Serializes one `CSimSoundManager` lane by writing `ISoundManager` base
    * state, queued request vector lanes, then active-loop pointer lanes.
    */
@@ -189,24 +173,11 @@ namespace moho
 
 namespace moho
 {
-  /**
-   * `gpg::SerSaveLoadHelper<CSimSoundManager>`, vtable 0x00E35ABC.
-   *
-   * Address: 0x00BDC590 (FUN_00BDC590 -- constructs the global and registers its destructor.)
-   * Address: 0x00C015C0 (FUN_00C015C0 -- the global's destructor.)
-   * Address: 0x00762810 (FUN_00762810 -- an unreferenced copy of `Deserialize`.)
-   * Address: 0x00762440 (FUN_00762440 -- an unreferenced copy of `Deserialize`.)
-   * Address: 0x00762450 (FUN_00762450 -- an unreferenced copy of `Serialize`.)
-   * Address: 0x00761E90 (FUN_00761E90 -- `Init`.)
-   * Address: 0x007612E0 (FUN_007612E0 -- `Deserialize`, a forward to `MemberDeserialize`.)
-   * Address: 0x00761300 (FUN_00761300 -- `Serialize`, a forward to `MemberSerialize`.)
-   */
   struct CSimSoundManagerSerializer : gpg::SerSaveLoadHelper<CSimSoundManager>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010BAF04 -- process-global `CSimSoundManagerSerializer` singleton.
   moho::CSimSoundManagerSerializer gCSimSoundManagerSerializer;
 } // namespace

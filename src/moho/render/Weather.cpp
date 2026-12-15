@@ -89,7 +89,7 @@ namespace moho
     };
   } // namespace
 
-  // Defined in moho/app/WxRuntimeTypes.cpp (0x007FA170).
+  // Defined in moho/app/WxRuntimeTypes.cpp.
   [[nodiscard]] IWldTerrainRes* REN_GetTerrainRes();
 
   namespace

@@ -22,7 +22,7 @@ namespace moho
   class CD3DDepthStencil;
 } // namespace moho
 
-// FAF addition, not in the shipped binary: engine side of the render scale (docs/RENDERER_BACKENDS.md, "Render scale").
+// Added in our engine implementation: engine side of the render scale (docs/RENDERER_BACKENDS.md, "Render scale").
 // The 3D world of a frame is drawn into targets that are a fraction of the window, then upscaled into the back buffer
 // before the control tree. Seen from the world pass the engine simply runs in a smaller window: the head's colour and
 // depth targets, the viewport's frame-copy and normal targets and the view rectangles are all replaced by scaled ones
@@ -67,15 +67,11 @@ namespace moho
   [[nodiscard]] float REN_GetRenderScaleFactor();
 
   // The scale of the target the world is being drawn into right now: the frame's factor while the scaled targets are in
-  // the engine's lanes (REN_BeginScaledWorld / REN_ResumeScaledWorld .. REN_EndScaledWorld), 1 otherwise. Thin geometry
-  // sized in pixels (range rings) divides its thickness by it so a line keeps its width in source texels and does not
-  // break up into dots.
+  // the engine's lanes (REN_BeginScaledWorld / REN_ResumeScaledWorld .. REN_EndScaledWorld), 1 otherwise.
   [[nodiscard]] float REN_GetWorldDrawScale();
 
   // Starts scaled drawing of head `head`: swaps the head's colour and depth lanes of `device` and the viewport's three
-  // frame lanes
-  // (`primary`, `secondary`, `viewportDepth`, the references stay the caller's) for scaled ones, clears them, and
-  // returns true. False (nothing changed) when the level is 100 % or the backend cannot.
+  // frame lanes (`primary`, `secondary`, `viewportDepth`, the references stay the caller's) for scaled ones.
   bool REN_BeginScaledWorld(
     ScaledWorldFrame& frame,
     CD3DDevice& device,
@@ -111,8 +107,7 @@ namespace moho
   );
 
   // Draws every view recorded since the last call (scaled rectangle -> back buffer: upscale and, when `sharpness` > 0,
-  // sharpen) and forgets them. Run after REN_EndScaledWorld. The caller passes 0 when the post effects sharpen the
-  // upscaled view anyway (ren_Sharpen > 0).
+  // sharpen) and forgets them. Run after REN_EndScaledWorld.
   void REN_ResolveScaledWorld(ScaledWorldFrame& frame, gpg::gal::Device& device, float sharpness);
 
   // Frees every scaled target (a device reset or exit).

@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// The `/NUMA` node search from CSimDriver::ThreadCreateSim (0x0073D260), without the OS calls, so
+// The `/NUMA` node search from CSimDriver::ThreadCreateSim, without the OS calls, so
 // tests/sim/NumaNodeSearchTests.cpp can run it with any processor count (issue #639).
 
 #include <cstdint>
@@ -13,17 +13,8 @@ namespace moho
   inline constexpr std::uint32_t kNumaSearchMaxProcessors = 64;
 
   /**
-   * Address: 0x0073D355..0x0073D3C8 (FUN_0073D260, node search loop)
-   *
-   * Walks processors until one reports a node whose mask overlaps the first of the low 32 processors
-   * `processAffinity` allows, and returns that node's mask limited to `processAffinity`; 0 when none does.
-   * `nodeOf(processor, &node)` and `maskOf(node, &mask)` stand for GetNumaProcessorNode and
-   * GetNumaNodeProcessorMask.
-   *
-   * Retail counts processors in a byte. Windows reports at most 64 processors per group, so it never
-   * wraps there; the POSIX shim reports every online CPU, and from 256 up the byte wrapped before the
-   * count and the loop never ended when nothing matched. The walk now stops at
-   * kNumaSearchMaxProcessors, which leaves every count Windows can report unchanged.
+   * Walks processors until one reports a node whose mask overlaps the first of the low 32 processors `processAffinity`
+   * allows, and returns that node's mask limited to `processAffinity`; 0 when none does.
    */
   template <class NodeOf, class MaskOf>
   [[nodiscard]] std::uint64_t FindNumaNodeMask(

@@ -24,7 +24,7 @@
 #include "moho/sim/Sim.h"
 #include "remote/VisibilityOracle.h"
 
-// Engine addition, server mode: see OracleGolden.h.
+// Added in our engine implementation, server mode: see OracleGolden.h.
 
 namespace scfa::remote::client
 {
@@ -196,8 +196,8 @@ namespace scfa::remote::client
           } else if (record.shown && !drawn && userEntity != nullptr) {
             // The client's timing, not the oracle: a mesh this beat's updates created or rebuilt
             // (`UserEntity::ApplyEntityDataUpdate`) is drawn from the next visibility update on, and
-            // `DoBeat`'s visibility walk visits only `mVizUpdates` (0x0089564A), so an entity it did
-            // not visit keeps the draw state of its last visit (a lockstep client holds it, undrawn).
+            // `DoBeat`'s visibility walk visits only `mVizUpdates`, so an entity it did not visit
+            // keeps the draw state of its last visit (a lockstep client holds it, undrawn).
             const auto last = mLastMesh.find(record.id);
             if (last == mLastMesh.end() || last->second != userEntity->mMeshInstance) {
               ++mTotalMeshNew;
@@ -262,11 +262,8 @@ namespace scfa::remote::client
       }
 
       /**
-       * For a plain entity in mode ReconGrid: the grid test on the sim's grids as they are now, at
-       * the client entity's position. That is what `UserEntity::UpdateVisibility` read while
-       * `DoBeat` ran (the client's grids are the sim's, shared), possibly a few beats after the
-       * oracle's answer. 1 or 0; -1 when it does not apply. A difference this answer matches comes
-       * from the sim having moved on, not from the oracle.
+       * For a plain entity in mode ReconGrid: the grid test on the sim's grids as they are now, at the client entity's
+       * position.
        */
       [[nodiscard]] int LiveGridAnswer(
         const std::int32_t focusArmy,

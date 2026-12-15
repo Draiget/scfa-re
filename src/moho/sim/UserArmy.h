@@ -46,32 +46,14 @@ namespace moho
     };
 
     /**
-     * Address: 0x008B1520 (FUN_008B1520)
-     * Mangled: ??0UserArmy@Moho@@QAE@@Z
-     *
-     * IDA signature:
-     * Moho::UserArmy *__stdcall Moho::UserArmy::UserArmy(
-     *     Moho::UserArmy *this, Moho::CWldSession *session, Moho::SSTIArmyConstantData *a1);
-     *
-     * What it does:
-     * Builds one client-side army mirror: constructs the serialized army
-     * payload, binds the owning session, empties the avatar/engineer/factory
-     * registries and copies the sim-supplied constant data over the payload.
+     * Builds one client-side army mirror: constructs the serialized army payload, binds the owning session, empties the
+     * avatar/engineer/factory registries and copies the sim-supplied constant data over the payload.
      */
     UserArmy(CWldSession* session, const SSTIArmyConstantData& constantData);
 
     /**
-     * Address: 0x008B1650 (FUN_008B1650)
-     * Mangled: ??1UserArmy@Moho@@QAE@XZ
-     *
-     * IDA signature:
-     * void __stdcall Moho::UserArmy::~UserArmy(Moho::UserArmy *this);
-     *
-     * What it does:
-     * Retires one client-side army mirror: empties the quick-select avatar
-     * registry and both idle registries, destroys the two registry head
-     * sentinels, releases the avatar buffer, detaches every weak reference
-     * still aimed at the army, and unwinds the serialized `IArmy` payload.
+     * Retires one client-side army mirror: empties the quick-select avatar registry and both idle registries, destroys
+     * the two registry head sentinels, releases the avatar buffer.
      */
     ~UserArmy();
 
@@ -79,87 +61,50 @@ namespace moho
     UserArmy& operator=(const UserArmy&) = delete;
 
     /**
-     * Address: 0x008B14D0 (FUN_008B14D0, Moho::UserArmy::GetExploredReconGrid)
-     *
-     * What it does:
      * Returns a retained shared-pointer view of the explored recon grid.
      */
     [[nodiscard]] std::shared_ptr<CIntelGrid> GetExploredReconGrid() const;
 
     /**
-     * Address: 0x008B14F0 (FUN_008B14F0, Moho::UserArmy::GetFogReconGrid)
-     *
-     * What it does:
      * Returns a retained shared-pointer view of the fog recon grid.
      */
     [[nodiscard]] std::shared_ptr<CIntelGrid> GetFogReconGrid() const;
 
     /**
-     * Address: 0x005BD630 (FUN_005BD630, Moho::IArmy::IsAlly)
-     *
-     * What it does:
      * Tests ally-bitset membership for `armyIndex`.
      */
     [[nodiscard]] bool IsAlly(std::uint32_t armyIndex) const;
 
     /**
-     * Address: 0x005D5540 (FUN_005D5540, Moho::IArmy::IsEnemy)
-     *
-     * What it does:
      * Tests enemy-bitset membership for `armyIndex`.
      */
     [[nodiscard]] bool IsEnemy(std::uint32_t armyIndex) const;
 
     /**
-     * Address: 0x008B17F0 (FUN_008B17F0, Moho::UserArmy::CanSeeCell)
-     *
-     * What it does:
      * Resolves visibility for a grid cell using own and allied recon grids.
      */
     [[nodiscard]] bool CanSeeCell(std::int32_t x, std::int32_t z, EReconGridMask gridMask) const;
 
     /**
-     * Address: 0x008B22B0 (FUN_008B22B0, Moho::UserArmy::CanSeePoint)
-     *
-     * What it does:
      * Converts world position to grid cell and delegates to `CanSeeCell`.
      */
     [[nodiscard]] bool CanSeePoint(const moho::math::Vector3f& worldPos, EReconGridMask gridMask) const;
 
     /**
-     * Address: 0x008B2500 (FUN_008B2500)
-     *
-     * IDA signature:
-     * fa::vector<WeakPtr<UserUnit>> *__usercall sub_8B2500@<eax>(
-     *     Moho::UserArmy *this@<ecx>, fa::vector<WeakPtr<UserUnit>> *out@<esi>);
-     *
-     * What it does:
-     * Returns a copy of `mAvatars` (the vector copy constructor, 0x008B2640).
-     * `cfunc_GetArmyAvatarsL` (0x008BCD48) walks the copy.
+     * Returns a copy of `mAvatars` (the vector copy constructor).
+     * `cfunc_GetArmyAvatarsL` walks the copy.
      */
     [[nodiscard]] fa::vector<WeakPtr<UserUnit>> GetAvatars() const;
 
     /**
-     * Address: 0x008B2550 (FUN_008B2550)
-     *
-     * IDA signature:
-     * Moho::WeakSet_UserUnit *__userpurge sub_8B2550@<eax>(
-     *     Moho::UserArmy *this@<eax>, Moho::WeakSet_UserUnit *out);
-     *
-     * What it does:
-     * Returns a copy of the idle-engineer registry: `WeakSet`'s copy
-     * constructor, `begin()` over `mEngineers` (0x007B29C0) feeding the set's
-     * range constructor (0x00831310), so the copy holds live units only.
-     * `cfunc_GetIdleEngineersL` (0x008BCF89) walks the copy.
+     * Returns a copy of the idle-engineer registry: `WeakSet`'s copy constructor, `begin()` over `mEngineers` feeding
+     * the set's range constructor, so the copy holds live units only. `cfunc_GetIdleEngineersL` walks the copy.
      */
     [[nodiscard]] WeakSet<UserUnit> GetIdleEngineers();
 
     /**
-     * Address: 0x008B25C0 (FUN_008B25C0)
-     *
-     * What it does:
      * The same body as `GetIdleEngineers` over `mFactories` (+0x204).
-     * `cfunc_GetIdleFactoriesL` (0x008BD219) walks the copy.
+     * `cfunc_GetIdleFactoriesL` walks the copy.
      */
     [[nodiscard]] WeakSet<UserUnit> GetIdleFactories();
 
@@ -195,23 +140,19 @@ namespace moho
     CWldSession* mSession; // 0x1E4
 
     /// Quick-select avatars: units whose blueprint `QuickSelectPriority` is
-    /// positive register here from `UserUnit::UserUnit` (FUN_008B2300).
+    /// positive register here from `UserUnit::UserUnit`.
     fa::vector<WeakPtr<UserUnit>> mAvatars; // 0x1E8
 
-    /// Idle-engineer registry, populated from `UserUnit::Tick` (FUN_008B2520)
-    /// and read by `GetIdleEngineers` (FUN_008BCEF0).
+    /// Idle-engineer registry, populated from `UserUnit::Tick` and read by
+    /// `GetIdleEngineers`.
     WeakSet<UserUnit> mEngineers; // 0x1F8
 
-    /// Idle-factory registry, populated from `UserUnit::Tick` (FUN_008B2590)
-    /// and read by `GetIdleFactories` (FUN_008BD180).
+    /// Idle-factory registry, populated from `UserUnit::Tick` and read by
+    /// `GetIdleFactories`.
     WeakSet<UserUnit> mFactories; // 0x204
   };
 
   /**
-   * Address: 0x008B9920 (FUN_008B9920, Moho::ARMY_FromLuaState)
-   * Mangled: ?ARMY_FromLuaState@Moho@@YAPAVUserArmy@1@PAVLuaState@LuaPlus@@VLuaObject@4@@Z
-   *
-   * What it does:
    * Resolves one Lua user-army selector (1-based numeric index or army name)
    * to one `UserArmy*` in the active world session.
    */

@@ -32,9 +32,6 @@ namespace
 namespace moho
 {
   /**
-   * Address: 0x0065AFA0 (FUN_0065AFA0, CEffectImplSerializer::DeserializeCore)
-   *
-   * What it does:
    * Reads `CEffectImpl` base lane and member payload lanes into the object.
    */
   void CEffectImpl::MemberDeserialize(
@@ -57,9 +54,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0065B110 (FUN_0065B110, CEffectImplSerializer::SerializeCore)
-   *
-   * What it does:
    * Writes `CEffectImpl` base lane and member payload lanes from the object.
    */
   void CEffectImpl::MemberSerialize(
@@ -82,21 +76,11 @@ namespace moho
 
 namespace moho
 {
-  /**
-   * `gpg::SerSaveLoadHelper<CEffectImpl>`, vtable 0x00E23E3C.
-   *
-   * Address: 0x00BD40E0 (FUN_00BD40E0 -- constructs the global and registers its destructor.)
-   * Address: 0x00BFBA20 (FUN_00BFBA20 -- the global's destructor.)
-   * Address: 0x0065A2C0 (FUN_0065A2C0 -- `Init`.)
-   * Address: 0x006598A0 (FUN_006598A0 -- `Deserialize`, a forward to `MemberDeserialize`.)
-   * Address: 0x006598B0 (FUN_006598B0 -- `Serialize`, a forward to `MemberSerialize`.)
-   */
   struct CEffectImplSerializer : gpg::SerSaveLoadHelper<CEffectImpl>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010B3ADC -- process-global `CEffectImplSerializer` singleton.
   moho::CEffectImplSerializer gCEffectImplSerializer;
 } // namespace

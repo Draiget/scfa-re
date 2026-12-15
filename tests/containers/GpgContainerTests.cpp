@@ -439,8 +439,6 @@ TEST(
         break;
       }
       case 2: {
-        // Retail (0x008D8460) counts a rect that ends on the last row or column as leaving the
-        // grid: x0 + w >= width, not >.
         const bool leaves = x0 < 0 || z0 < 0 || x0 + w >= width || z0 + h >= height;
         const bool nonEmpty = w > 0 && h > 0;
         ASSERT_EQ(array.GetRectOr(x0, z0, w, h, false), model.AnyInRect(x0, z0, w, h));
@@ -524,7 +522,7 @@ TEST(
     const gpg::Rect2i a{PickInt(rng, 0, 6), PickInt(rng, 0, 6), PickInt(rng, 0, 6), PickInt(rng, 0, 6)};
     const gpg::Rect2i b{PickInt(rng, 0, 6), PickInt(rng, 0, 6), PickInt(rng, 0, 6), PickInt(rng, 0, 6)};
     SCOPED_TRACE(::testing::Message() << "round " << round);
-    // IsRegular is true for an empty rect (the binary's name).
+    // IsRegular is true for an empty rect.
     ASSERT_EQ(a.IsRegular(), a.x0 >= a.x1 || a.z0 >= a.z1);
     bool shareCell = false;
     bool shareClosedPoint = false;

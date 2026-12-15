@@ -12,11 +12,12 @@
 
 #include "gpg/core/streams/Stream.h"
 
-// Engine addition, dedicated server (plan WP13.1, WP15.3; design research/WP13.1-observer-stream.md): the game's replay
-// as it is written, kept for observers and the live replay. The sim's driver writes the replay (`CDecoder` records each
-// command message) into a `CReplayTee`, which passes every byte to the replay file and appends it to a `CReplayLog`
-// with the time it was written. Whoever sends the replay on (an observer's connection, FAF's live replay service) reads
-// the log from its own thread, only the bytes written long enough ago: nobody sees the game sooner than its delay.
+// Added in our engine implementation, dedicated server (plan WP13.1, WP15.3; design
+// research/WP13.1-observer-stream.md): the game's replay as it is written, kept for observers and the live replay. The
+// sim's driver writes the replay (`CDecoder` records each command message) into a `CReplayTee`, which passes every byte
+// to the replay file and appends it to a `CReplayLog` with the time it was written. Whoever sends the replay on (an
+// observer's connection, FAF's live replay service) reads the log from its own thread, only the bytes written long
+// enough ago: nobody sees the game sooner than its delay.
 
 namespace scfa::server
 {

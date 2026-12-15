@@ -20,9 +20,7 @@ namespace moho
   };
 
   // OC_ANY = 0xFF is a bitmask sentinel; the underlying type must be unsigned
-  // 8-bit so 0xFF (255) is representable. The struct field that holds this
-  // enum is declared as `EOccupancyCaps mOccupancyCaps; // +0x02` which is a
-  // single byte in the binary, so std::uint8_t preserves the layout.
+  // 8-bit so 0xFF (255) is representable.
   enum class EOccupancyCaps : std::uint8_t
   {
     OC_LAND = 0x1,
@@ -47,49 +45,28 @@ namespace moho
     float mMaxWaterDepth;          // +0x0C
 
     /**
-     * Address: 0x00720AA0 (FUN_00720AA0, Moho::SFootprint::FitsAt)
-     *
-     * Moho::SCoordsVec2 const &, Moho::COGrid const &
-     *
-     * What it does:
      * Converts world-space center coordinates to a footprint-origin cell and
      * returns occupancy-fit caps via `OCCUPY_FootprintFits(..., OC_ANY)`.
      */
     [[nodiscard]] EOccupancyCaps FitsAt(const SCoordsVec2& worldPos, const COGrid& grid) const;
 
     /**
-     * Address: 0x00579300 (FUN_00579300, Moho::SFootprint::ToCellPos)
-     *
-     * What it does:
      * Converts world-space center coordinates to footprint-origin grid cell.
      */
     [[nodiscard]] SOCellPos ToCellPos(const moho::math::Vector3f& worldPos) const;
 
     /**
-     * Address: 0x0050D090 (FUN_0050D090, Moho::SFootprint::MemberDeserialize)
-     *
-     * What it does:
      * Loads the serialized footprint lanes in the exact binary field order.
      */
     void MemberDeserialize(gpg::ReadArchive* archive);
 
     /**
-     * Address: 0x0050D0E0 (FUN_0050D0E0, Moho::SFootprint::MemberSerialize)
-     *
-     * What it does:
      * Stores the serialized footprint lanes in the exact binary field order.
      */
     void MemberSerialize(gpg::WriteArchive* archive) const;
   };
 
   /**
-   * Address context:
-   * - 0x005652E0 (`Moho::OCCUPY_Check`) fills this out-struct with the
-   *   resolved footprint-origin world position and the remaining allowable
-   *   layer bitmask for a candidate build location.
-   * - 0x00720D90 (`func_LocationIsFree`) reads and further narrows `layers`
-   *   based on occupancy bitmap intersection checks.
-   *
    * Size is 0x10 bytes: one `ELayer` bitmask word (stored as `int32_t` to
    * avoid a cyclic include with the entity header) followed by one
    * `moho::math::Vector3f` world position.

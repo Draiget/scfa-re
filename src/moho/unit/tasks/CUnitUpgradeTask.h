@@ -25,57 +25,39 @@ namespace moho
   public:
     SCFA_TYPE_POOLED(
       CUnitUpgradeTask
-    ) // engine addition (sim_TypePools): its own dense pool
+    ) // Added in our engine implementation (sim_TypePools): its own dense pool
 
     /**
-     * Address: 0x005FEBC0 (FUN_005FEBC0)
-     *
-     * What it does:
      * Deserializes upgrade-task runtime state (base command-task lane, target
      * blueprint pointer, build-helper lane, and upgraded-unit weak pointer).
      */
     void MemberDeserialize(gpg::ReadArchive* archive);
 
     /**
-     * Address: 0x005FEC90 (FUN_005FEC90)
-     *
-     * What it does:
      * Serializes upgrade-task runtime state (base command-task lane, target
      * blueprint pointer, build-helper lane, and upgraded-unit weak pointer).
      */
     void MemberSerialize(gpg::WriteArchive* archive) const;
 
     /**
-     * Address: 0x005F83D0 (FUN_005F83D0, ??0CUnitUpgradeTask@Moho@@QAE@@Z)
-     *
-     * What it does:
      * Initializes detached upgrade-task storage with empty build-helper/focus
      * state for serializer/typeinfo constructor lanes.
      */
     CUnitUpgradeTask();
 
     /**
-     * Address: 0x005F8420 (FUN_005F8420, ??0CUnitUpgradeTask@Moho@@QAE@@Z_0)
-     *
-     * What it does:
      * Initializes one dispatch-bound upgrade task and marks owner unit
      * upgrading/work-progress lanes.
      */
     CUnitUpgradeTask(CCommandTask* dispatchTask, const RUnitBlueprint* toBlueprint);
 
     /**
-     * Address: 0x005F84C0 (FUN_005F84C0, ??1CUnitUpgradeTask@Moho@@QAE@@Z)
-     *
-     * What it does:
      * Stops upgrade build lanes, restores owner state bits, and commits
      * dispatch result codes for interrupt/complete paths.
      */
     ~CUnitUpgradeTask() override;
 
     /**
-     * Address: 0x005F8890 (FUN_005F8890, Moho::CUnitUpgradeTask::TaskTick)
-     *
-     * What it does:
      * Runs the upgrade task state machine: spawns target unit, links build
      * focus, and advances helper work-progress.
      */
@@ -84,9 +66,6 @@ namespace moho
     int Execute() override;
 
     /**
-     * Address: 0x005F8B80 (FUN_005F8B80, ??2CUnitUpgradeTask@Moho@@QAE@@Z_0)
-     *
-     * What it does:
      * Allocates one `CUnitUpgradeTask` and runs dispatch-bound construction.
      */
     [[nodiscard]] static CUnitUpgradeTask* Create(CCommandTask* dispatchTask, const RUnitBlueprint* toBlueprint);

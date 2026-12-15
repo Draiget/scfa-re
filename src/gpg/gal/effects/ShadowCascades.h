@@ -2,11 +2,11 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// FAF addition, not in the shipped binary.
+// Added in our engine implementation.
 //
-// Engine addition (`ren_ShadowCascades`): the sun's shadow map as an atlas of tiles on Direct3D 12 and
-// Vulkan. One tile holds the map the original fits over the whole shadowed view; the others hold the same
-// light space over smaller boxes near the camera, at more texels per world unit.
+// Added in our engine implementation (`ren_ShadowCascades`): the sun's shadow map as an atlas of tiles on
+// Direct3D 12 and Vulkan. One tile holds the map the original fits over the whole shadowed view; the others
+// hold the same light space over smaller boxes near the camera, at more texels per world unit.
 //
 // The game's mesh.fx and terrain.fx compute the shadow coordinate of the whole-view map in the vertex
 // shader and read it in the pixel shader. The light projection is orthographic, so a finer tile's
@@ -59,9 +59,8 @@ namespace gpg::gal::effects
   extern std::atomic<bool> gShadowCascadesBlocked;
 
   /**
-   * A sampler that reads the shadow map for lighting: its texture is the effect's shadow texture
-   * (`shadowTexture` in mesh.fx, `ShadowTexture` in terrain.fx). terrain.fx's blur samplers read the same
-   * texture in atlas texels and are left alone.
+   * A sampler that reads the shadow map for lighting: its texture is the effect's shadow texture (`shadowTexture` in
+   * mesh.fx, `ShadowTexture` in terrain.fx). terrain.fx's blur samplers read the same texture in atlas texels and are.
    */
   [[nodiscard]] bool IsShadowLookupSampler(const SamplerDesc& sampler);
 

@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// FAF addition, not in the shipped binary: the Direct3D 11 counterparts of
+// Added in our engine implementation: the Direct3D 11 counterparts of
 // RenderTargetD3D10, DepthStencilTargetD3D10 and CubeRenderTargetD3D10.
 
 #include <d3d11.h>
@@ -72,9 +72,9 @@ namespace gpg::gal
   };
 
   /**
-   * An empty cube target. The D3D10 backend never creates a native cube
-   * target either (`CreateCubeRenderTarget`, 0x008FA6B0); this keeps the same
-   * behaviour until cube rendering is ported.
+   * An empty cube target. The D3D10 backend never creates a native cube target
+   * either (`CreateCubeRenderTarget`); this keeps the same behaviour until cube
+   * rendering is ported.
    */
   class CubeRenderTargetD3D11 final : public CubeRenderTarget
   {

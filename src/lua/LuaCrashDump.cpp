@@ -249,11 +249,8 @@ namespace
     }
   }
 
-  // Is this frame executing inside the table code family? The report uses it
-  // to decide whether to dump the table operands sitting in the frame's
-  // registers. Exact opcode ranges are not needed: the crash handler only
-  // sees the faulting native address, so the trigger is the table value
-  // present in the frame's top slots (dumped below when found).
+  // Is this frame executing inside the table code family? The report uses it to decide whether to dump the table
+  // operands sitting in the frame's registers.
   void DumpTableOperandsInFrame(
     std::FILE* const sink,
     const lua_State* const state,
@@ -322,9 +319,8 @@ namespace
     DumpLine(sink, "%s", line);
   }
 
-  // Suspended coroutines do not appear in the registry (only the root VMs
-  // register) nor in lstate (only the running one). Walk both GC root
-  // lanes for LUA_TTHREAD objects and dump each live coroutine's frames.
+  // Suspended coroutines do not appear in the registry (only the root VMs register) nor in lstate (only the running
+  // one). Walk both GC root lanes for LUA_TTHREAD objects and dump each live coroutine's frames.
   void DescribeVmInternal(std::FILE* sink, lua_State* state, int index, bool followLstate);
 
   void DumpCoroutines(
@@ -408,8 +404,7 @@ namespace
           lastActive ? "yes" : "no - see coroutine below"
         );
         if (IsPlausiblePointer(state->l_G)) {
-          // Engine addition (#534): which VM held the heap. Counted in the x86 binary's sizes, the
-          // ones its collector paces by (LuaMemAccounting.h), so x64 holds more than this.
+          // Added in our engine implementation (#534): which VM held the heap.
           DumpLine(
             sink,
             "  %s: Lua bytes counted %llu, next collection at %llu",
@@ -583,9 +578,8 @@ namespace lua
   namespace
   {
 
-    // Registers the Lua section with the crash reporter at load time, so any
-    // fatal path after static init includes the Lua dump without an explicit
-    // startup call in engine code.
+    // Registers the Lua section with the crash reporter at load time, so any fatal path after static init includes the
+    // Lua dump without an explicit startup call in engine code.
     void WriteLuaCrashSectionAdapter(
       std::FILE* const sink,
       const gpg::diag::CrashSectionInfo& info

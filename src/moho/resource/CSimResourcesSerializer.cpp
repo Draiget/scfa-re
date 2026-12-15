@@ -25,7 +25,7 @@ namespace
 namespace moho
 {
   /**
-   * Inlined into `gpg::SerSaveLoadHelper<CSimResources>::Deserialize` 0x00546B80.
+   * Inlined into `gpg::SerSaveLoadHelper<CSimResources>::Deserialize`.
    */
   void CSimResources::MemberDeserialize(
     gpg::ReadArchive* const archive
@@ -34,11 +34,11 @@ namespace moho
     gpg::RType* const vectorType = gpg::RTypeOf<fa::vector<moho::ResourceDeposit>>();
     GPG_ASSERT(vectorType != nullptr);
     archive->Read(vectorType, &deposits_, NullOwnerRef());
-    RES_NoteDepositsChanged(); // engine addition (sim_DepositIndex)
+    RES_NoteDepositsChanged(); // Added in our engine implementation (sim_DepositIndex)
   }
 
   /**
-   * Inlined into `gpg::SerSaveLoadHelper<CSimResources>::Serialize` 0x00546BD0.
+   * Inlined into `gpg::SerSaveLoadHelper<CSimResources>::Serialize`.
    */
   void CSimResources::MemberSerialize(
     gpg::WriteArchive* const archive
@@ -52,22 +52,11 @@ namespace moho
 
 namespace moho
 {
-  /**
-   * `gpg::SerSaveLoadHelper<CSimResources>`, vtable 0x00E171E4.
-   *
-   * Address: 0x00BC96D0 (FUN_00BC96D0 -- constructs the global and registers its destructor.)
-   * Address: 0x00BF42C0 (FUN_00BF42C0 -- the global's destructor.)
-   * Address: 0x00546C20 (FUN_00546C20 -- an unreferenced out-of-line copy of the constructor.)
-   * Address: 0x00547870 (FUN_00547870 -- `Init`.)
-   * Address: 0x00546B80 (FUN_00546B80 -- `Deserialize`, `MemberDeserialize` inlined.)
-   * Address: 0x00546BD0 (FUN_00546BD0 -- `Serialize`, `MemberSerialize` inlined.)
-   */
   struct CSimResourcesSerializer : gpg::SerSaveLoadHelper<CSimResources>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010ABFDC -- process-global `CSimResourcesSerializer` singleton.
   moho::CSimResourcesSerializer gCSimResourcesSerializer;
 } // namespace

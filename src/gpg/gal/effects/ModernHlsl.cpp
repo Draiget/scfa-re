@@ -1,6 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// FAF addition, not in the shipped binary: see ModernHlsl.h.
+// Added in our engine implementation: see ModernHlsl.h.
 
 #include "ModernHlsl.h"
 #include "platform/EnvNames.h"
@@ -32,7 +32,8 @@ namespace gpg::gal::effects
 
   std::string_view RayShadowDeclaration() noexcept
   {
-    return "float4 scfa_RayShadows[9]; // engine addition (ren_RayTracedShadows), filled by the backend\n";
+    return "float4 scfa_RayShadows[9]; // added in our engine implementation (ren_RayTracedShadows), filled by the "
+           "backend\n";
   }
 
   bool IsShadowLookupSampler(
@@ -44,18 +45,19 @@ namespace gpg::gal::effects
 
   std::string_view ShadowCascadeDeclaration() noexcept
   {
-    return "float4 scfa_ShadowCascades[9]; // engine addition (ren_ShadowCascades), filled by the backend\n";
+    return "float4 scfa_ShadowCascades[9]; // added in our engine implementation (ren_ShadowCascades), filled by the "
+           "backend\n";
   }
 
   namespace
   {
     static_assert(kShadowCascadeVectors == 9U, "ShadowCascadeDeclaration's array length");
 
-    // Engine addition (ren_ShadowCascades): the lighting shadow samplers' own type; see ShadowCascades.h.
-    // The shadow targets have one mip, so every lookup reads level 0 and needs no derivatives: a pixel's
-    // neighbours may sit in another tile.
+    // Added in our engine implementation (ren_ShadowCascades): the lighting shadow samplers' own type;
+    // see ShadowCascades.h. The shadow targets have one mip, so every lookup reads level 0 and needs no
+    // derivatives: a pixel's neighbours may sit in another tile.
     constexpr const char* kShadowCascadeHelpers = R"hlsl(
-// ---- engine addition (ren_ShadowCascades): shadow lookups through the cascade atlas ----
+// ---- added in our engine implementation (ren_ShadowCascades): shadow lookups through the cascade atlas ----
 // HLSL converts between structs whose members match one for one, which would make every tex2D on this
 // type ambiguous with scfa_sampler's. The sampler comes first here and the texture first there, so
 // neither converts to the other.
@@ -87,7 +89,7 @@ float2 scfa_shadow_uv(float2 uv)
     return scfa_ShadowCascades[0].zw;
 }
 float4 scfa_shadow_read(scfa_shadow_sampler s, float2 uv) { return s.t2.SampleLevel(s.s, scfa_shadow_uv(uv), 0); }
-// ---- engine addition (shadow filtering): a filter that reads the atlas in the texels of the tile that holds its
+// ---- added in our engine implementation (shadow filtering): a filter that reads the atlas in the texels of the tile that holds its
 // centre. tex2Dtile gives that tile's move into the texture (texture uv = uv * xy + zw; x of 0 for a point past the
 // shadowed volume, which is lit), tex2Dtilesize the texture's size in texels (the atlas's, not a tile's) and
 // tex2Dtileload a read at texture coordinates, which skips the per-lookup remap above. The same names exist for
@@ -123,11 +125,11 @@ float4 tex2Dgrad(scfa_shadow_sampler s, float2 uv, float2 dx, float2 dy) { retur
 
     static_assert(kRayShadowVectors == 9U, "RayShadowDeclaration's array length");
 
-    // Engine addition (ren_RayTracedShadows): the lookups' third argument, the point's whole shadow
-    // coordinate (RayTracedShadows.h). A call site whose coordinate has no depth passes a z of -1e30,
-    // which the ray code reads as "no point". Its w says which channel the call site reads (the rewrite looks
-    // past the call): 1 red (mesh.fx's depth compare), 2 green (terrain.fx's "1 where sun is"), 3 unknown, so
-    // the lookup traces only for the reading that is used.
+    // Added in our engine implementation (ren_RayTracedShadows): the lookups' third argument, the point's
+    // whole shadow coordinate (RayTracedShadows.h). A call site whose coordinate has no depth passes a z of
+    // -1e30, which the ray code reads as "no point". Its w says which channel the call site reads (the
+    // rewrite looks past the call): 1 red (mesh.fx's depth compare), 2 green (terrain.fx's "1 where sun is"),
+    // 3 unknown, so the lookup traces only for the reading that is used.
     constexpr const char* kShadowCoordinateHelpers = R"hlsl(
 float4 scfa_shadow_full(float4 v) { return float4(v.xyz, 3); }
 float4 scfa_shadow_full(float3 v) { return float4(v.xy, -1e30, 3); }
@@ -155,7 +157,7 @@ float4 tex2D(scfa_shadow_sampler s, float2 uv, float4 full) { return scfa_shadow
     // sides: a trace whose answer may go unused sits behind an if, or every pixel pays for it.
     constexpr const char* kRayShadowHelpers = R"hlsl(
 [[vk::binding(0, 2)]] RaytracingAccelerationStructure scfa_RayScene : register(t0, space1);
-// Engine addition (ren_RayAlphaShadows): alpha-tested pieces (trees). Per scene instance a record (index offset,
+// Added in our engine implementation (ren_RayAlphaShadows): alpha-tested pieces (trees). Per scene instance a record (index offset,
 // texture-coordinate offset, texture slot, 1 when alpha-tested); the pieces' indices and texture coordinates;
 // their textures (RayTracingD3D12.cpp / RayTracingVulkan.cpp).
 [[vk::binding(1, 2)]] ByteAddressBuffer scfa_RayAttributes : register(t1, space1);
@@ -223,7 +225,7 @@ float scfa_ray_under_ground(float3 p)
     query.Proceed();
     return (query.CommittedStatus() == COMMITTED_TRIANGLE_HIT) ? query.CommittedRayT() : 0;
 }
-// Engine addition (ren_RaySunAngle): a direction towards a point of the sun's disc. `disc` lies in the unit
+// Added in our engine implementation (ren_RaySunAngle): a direction towards a point of the sun's disc. `disc` lies in the unit
 // disc; scfa_RayShadows[7].z is the tangent of the disc's angular radius (0: the centre only, hard shadows).
 float3 scfa_ray_sun_point(float3 toSun, float2 disc)
 {
@@ -388,15 +390,15 @@ float4 tex2D(scfa_shadow_sampler s, float2 uv, float4 full)
 }
 )hlsl";
 
-    // Engine addition (ren_RayWaterReflections): water2.fx reflects the sky cubemap and a mirrored copy of the units.
-    // `scfa_ray_water` traces the reflected ray into the ray-traced scene (ground and meshes); where it meets
-    // something that is on the screen, it returns where (in the refraction copy's coordinates, the frame drawn
-    // before the water), how much to take of it (less towards the screen's edges) and how far along the view axis
-    // the hit lies; otherwise zero, and the sky stays. The call site mixes the copy's colour there into the sky
-    // reflection, after checking against the scene depth that the copy shows the hit there and not something nearer
-    // the camera (the copy holds what the camera sees: an occluder at that pixel would be mirrored in its place).
-    // The scene's declaration is apart: the shadow lookups' helpers declare it too (water2.fx with the shadow map of
-    // the units on the water, WaterReflectionPatch.cpp, has both), and a name is declared once.
+    // Added in our engine implementation (ren_RayWaterReflections): water2.fx reflects the sky cubemap and a mirrored
+    // copy of the units. `scfa_ray_water` traces the reflected ray into the ray-traced scene (ground and meshes);
+    // where it meets something that is on the screen, it returns where (in the refraction copy's coordinates, the
+    // frame drawn before the water), how much to take of it (less towards the screen's edges) and how far along the
+    // view axis the hit lies; otherwise zero, and the sky stays. The call site mixes the copy's colour there into the
+    // sky reflection, after checking against the scene depth that the copy shows the hit there and not something
+    // nearer the camera (the copy holds what the camera sees: an occluder at that pixel would be mirrored in its
+    // place). The scene's declaration is apart: the shadow lookups' helpers declare it too (water2.fx with the shadow
+    // map of the units on the water, WaterReflectionPatch.cpp, has both), and a name is declared once.
     constexpr const char* kRayWaterScene = R"hlsl(
 [[vk::binding(0, 2)]] RaytracingAccelerationStructure scfa_RayScene : register(t0, space1);
 )hlsl";
@@ -429,9 +431,8 @@ float4 scfa_ray_water(float3 surface, float3 direction, float4x4 worldToClip, fl
 )hlsl";
 
     /**
-     * Engine addition (ren_RayWaterReflections): rewrites water2.fx's `float4 <name> = texCUBE(SkySampler, <R>);` in
-     * a function that takes `inV` with `mViewVec` (the water surface's offset from the eye) into a traced
-     * reflection mixed over the sky. Returns the body unchanged when it doesn't have that shape.
+     * Added in our engine implementation (ren_RayWaterReflections): rewrites water2.fx's
+     * `float4 <name> = texCUBE(SkySampler, <R>);` in a function that takes `inV` with `mViewVec` (the water surface's.
      */
     [[nodiscard]] std::string PassWaterRays(
       const std::string& body,
@@ -527,10 +528,8 @@ float4 scfa_ray_water(float3 surface, float3 direction, float4x4 worldToClip, fl
     }
 
     /**
-     * Engine addition (ren_RayTracedShadows): gives each `tex2D(<shadow sampler>, <coords>.xy ...)` call in
-     * `body` a third argument, `scfa_shadow_full(<coords>)`, when the call has two arguments and the second
-     * starts with a plain name or member chain followed by `.xy`, or is a plain name or member chain alone
-     * (not ending in a swizzle). Other calls keep two arguments and read the map alone.
+     * Added in our engine implementation (ren_RayTracedShadows): gives each `tex2D(<shadow sampler>, <coords>.xy ...)`
+     * call in `body` a third argument, `scfa_shadow_full(<coords>)`.
      */
     [[nodiscard]] std::string PassShadowCoordinates(
       const std::string& body,
@@ -680,9 +679,8 @@ float4 scfa_ray_water(float3 surface, float3 direction, float4x4 worldToClip, fl
     }
 
     /**
-     * Engine addition (ren_ShadowCascades): true when every use of `sampler` in `source`, past its own
-     * declaration and outside comments, is the first argument of a tex2D-family call. Those are the
-     * calls scfa_shadow_sampler answers; anything else (passing it to a function) needs a scfa_sampler.
+     * Added in our engine implementation (ren_ShadowCascades): true when every use of `sampler` in `source`, past its
+     * own declaration and outside comments, is the first argument of a tex2D-family call.
      */
     [[nodiscard]] bool ShadowSamplerOnlyLookedUp(
       const std::string_view source,
@@ -764,7 +762,7 @@ scfa_sampler scfa_make_sampler(Texture2D t2, TextureCube tc, Texture3D t3, Sampl
 Texture2D scfa_null2D : register(t125);
 TextureCube scfa_nullCube : register(t126);
 Texture3D scfa_null3D : register(t127);
-// The patch constants of a tessellated pass (engine addition): the factors of the
+// The patch constants of a tessellated pass (added in our engine implementation): the factors of the
 // edges opposite control points 0, 1 and 2, and of the inside.
 struct scfa_tess_factors
 {
@@ -800,7 +798,7 @@ float4 tex3Dproj(scfa_sampler s, float4 uv) { return s.t3.Sample(s.s, uv.xyz / u
 float4 tex2D(scfa_sampler s, float2 uv, float2 dx, float2 dy) { return s.t2.SampleGrad(s.s, uv, dx, dy); }
 float4 tex2Dgrad(scfa_sampler s, float2 uv, float2 dx, float2 dy) { return s.t2.SampleGrad(s.s, uv, dx, dy); }
 float4 tex2Dlod(scfa_sampler s, float4 uv) { return s.t2.SampleLevel(s.s, uv.xy, uv.w); }
-// Engine addition (shadow filtering): the plain-texture twins of scfa_shadow_sampler's tile reads (see there).
+// Added in our engine implementation (shadow filtering): the plain-texture twins of scfa_shadow_sampler's tile reads (see there).
 float4 tex2Dtile(scfa_sampler s, float2 uv) { return float4(1, 1, 0, 0); }
 float2 tex2Dtilesize(scfa_sampler s)
 {
@@ -1266,10 +1264,8 @@ float4 tex3Dlod(scfa_sampler s, float4 uv) { return s.t3.SampleLevel(s.s, uv.xyz
     };
 
     /**
-     * Places one value at `offset` by the HLSL constant-buffer rules: a
-     * scalar or vector packs into the current 16-byte register when it fits;
-     * arrays, matrices and structs start a register, and array elements each
-     * start one. Row-major matrices take one register per row.
+     * Places one value at `offset` by the HLSL constant-buffer rules: a scalar or vector packs into the current 16-byte
+     * register when it fits; arrays, matrices and structs start a register, and array elements each start one.
      */
     [[nodiscard]] Placement PlaceValue(
       const std::uint32_t offset,
@@ -1536,8 +1532,9 @@ float4 tex3Dlod(scfa_sampler s, float4 uv) { return s.t3.SampleLevel(s.s, uv.xyz
     TextureViews textureViews = BuildTextureViews(source, description, modern);
     std::vector<std::vector<TextureDimension>>& samplerDimensions = textureViews.samplerDimensions;
 
-    // Engine addition (ren_ShadowCascades): the lighting shadow samplers read through the atlas when the
-    // effect carries the cascade parameter (EffectProgram adds it) and only ever looks them up.
+    // Added in our engine implementation (ren_ShadowCascades): the lighting shadow samplers read through
+    // the atlas when the effect carries the cascade parameter (EffectProgram adds it) and only ever
+    // looks them up.
     bool shadowCascades = false;
     bool rayShadows = false;
     std::vector<std::string> shadowLookupSamplers;
@@ -1561,7 +1558,8 @@ float4 tex3Dlod(scfa_sampler s, float4 uv) { return s.t3.SampleLevel(s.s, uv.xyz
             shadowLookupSamplers.push_back(sampler.name);
           }
         }
-        // Engine addition (ren_RayTracedShadows): EffectProgram declares scfa_RayShadows ahead of the cascades.
+        // Added in our engine implementation (ren_RayTracedShadows): EffectProgram declares scfa_RayShadows
+        // ahead of the cascades.
         rayShadows = gRayQueryShaders &&
           std::any_of(description.parameters.begin(), description.parameters.end(), [](const Parameter& parameter) {
           return parameter.name == kRayShadowParameter && parameter.elements == kRayShadowVectors;
@@ -1573,8 +1571,8 @@ float4 tex3Dlod(scfa_sampler s, float4 uv) { return s.t3.SampleLevel(s.s, uv.xyz
       }
     }
 
-    // Engine addition (ren_RayWaterReflections): water2.fx, given the ray constants (EffectRuntime.cpp) and none of
-    // the shadow helpers (which declare the ray scene too).
+    // Added in our engine implementation (ren_RayWaterReflections): water2.fx, given the ray constants
+    // (EffectRuntime.cpp) and none of the shadow helpers (which declare the ray scene too).
     const auto hasParameter = [&](const std::string_view name) {
       return std::any_of(description.parameters.begin(), description.parameters.end(), [&](const Parameter& parameter) {
         return parameter.name == name;

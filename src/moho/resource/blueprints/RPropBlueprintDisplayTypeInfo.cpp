@@ -33,32 +33,20 @@ namespace
 
 namespace moho
 {
-  /**
-   * Address: 0x0051D450 (FUN_0051D450, Moho::RPropBlueprintDisplayTypeInfo::RPropBlueprintDisplayTypeInfo)
-   */
   RPropBlueprintDisplayTypeInfo::RPropBlueprintDisplayTypeInfo()
     : gpg::RType()
   {
     gpg::PreRegisterRType(typeid(RPropBlueprintDisplay), this);
   }
 
-  /**
-   * Address: 0x0051D510 (FUN_0051D510, scalar deleting destructor thunk)
-   */
   RPropBlueprintDisplayTypeInfo::~RPropBlueprintDisplayTypeInfo() = default;
 
-  /**
-   * Address: 0x0051D500 (FUN_0051D500)
-   */
   const char* RPropBlueprintDisplayTypeInfo::GetName() const
   {
     return "RPropBlueprintDisplay";
   }
 
   /**
-   * Address: 0x0051D4B0 (FUN_0051D4B0)
-   *
-   * What it does:
    * Sets `RPropBlueprintDisplay` size and publishes display field metadata.
    */
   void RPropBlueprintDisplayTypeInfo::Init()
@@ -75,9 +63,6 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x00BC87B0 (FUN_00BC87B0, register_RPropBlueprintDisplayTypeInfo)
-   */
   void register_RPropBlueprintDisplayTypeInfo()
   {
     (void)AcquireRPropBlueprintDisplayTypeInfo();

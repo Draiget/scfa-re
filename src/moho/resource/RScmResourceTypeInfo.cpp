@@ -32,32 +32,20 @@ namespace
 
 namespace moho
 {
-  /**
-   * Address: 0x00538AB0 (FUN_00538AB0, Moho::RScmResourceTypeInfo::RScmResourceTypeInfo)
-   */
   RScmResourceTypeInfo::RScmResourceTypeInfo()
     : gpg::RType()
   {
     gpg::PreRegisterRType(typeid(RScmResource), this);
   }
 
-  /**
-   * Address: 0x00538B40 (FUN_00538B40, Moho::RScmResourceTypeInfo::dtr)
-   */
   RScmResourceTypeInfo::~RScmResourceTypeInfo() = default;
 
-  /**
-   * Address: 0x00538B30 (FUN_00538B30, Moho::RScmResourceTypeInfo::GetName)
-   */
   const char* RScmResourceTypeInfo::GetName() const
   {
     return "RScmResource";
   }
 
   /**
-   * Address: 0x00538B10 (FUN_00538B10, Moho::RScmResourceTypeInfo::Init)
-   *
-   * What it does:
    * Initializes reflection metadata for `RScmResource`
    * (`binary object size = 0x4C`) and finalizes indices.
    */
@@ -69,9 +57,6 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x00BC90F0 (FUN_00BC90F0, register_RScmResourceTypeInfo)
-   */
   void register_RScmResourceTypeInfo()
   {
     (void)AcquireRScmResourceTypeInfo();

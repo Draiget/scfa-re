@@ -19,9 +19,6 @@ namespace
   using EntitySetVector = fa::vector<moho::EntitySetTemplate<moho::Unit>>;
   using EntitySetVectorType = gpg::RVectorType<moho::EntitySetTemplate<moho::Unit>>;
 
-  /**
-   * Address: 0x00BFF470 (FUN_00BFF470, atexit destructor of the RVectorType<EntitySetTemplate<Unit>> object)
-   */
   [[nodiscard]] EntitySetVectorType* AcquireEntitySetVectorType()
   {
     static EntitySetVectorType sInstance;
@@ -31,11 +28,7 @@ namespace
   [[nodiscard, maybe_unused]] gpg::RType* ResolveEntitySetTemplateUnitType()
   {
     // UnitSetTypeInfo pre-registers this descriptor under
-    // typeid(EntitySetTemplate<Unit>), and the binary resolves it the same way
-    // (FUN_005EBA40 looks up `Moho::EntitySetTemplate<Moho::Unit>`).
-    // EntitySetTemplate<Unit> is this recovery's own name for that type, so
-    // nothing ever registers it - and since LookupRType throws on a miss, the
-    // name-based candidate search that used to follow was unreachable.
+    // typeid(EntitySetTemplate<Unit>).
     return gpg::LookupRType(typeid(moho::EntitySetTemplate<moho::Unit>));
   }
 
@@ -50,19 +43,7 @@ namespace
   EntitySetTemplateUnitVectorTypeBootstrap gEntitySetTemplateUnitVectorTypeBootstrap;
 } // namespace
 
-/**
- * Address: 0x00705320 (FUN_00705320, gpg::MakeUnitSetDerivedRef)
- *
- * What it does:
- * Builds one reflected reference for `EntitySetTemplate<Unit>`, resolving
- * the value's dynamic type and adjusting the object pointer to the base
- * offset `IsDerivedFrom` reports (the general derived-ref pattern used
- * throughout this codebase's reflection glue, `MakeDerivedRef`). This is
- * the version `RVectorType<EntitySetTemplate<Unit>>::SubscriptIndex`
- * (0x00701850) actually calls per-element on every vector subscript;
- * `RRef_UnitSetBase` above is a separate, simpler binary
- * function used by other callers.
- */
+/** Builds one reflected reference for `EntitySetTemplate<Unit>`. */
 gpg::RRef* gpg::MakeUnitSetDerivedRef(
   gpg::RRef* const outRef,
   moho::EntitySetTemplate<moho::Unit>* const value
@@ -82,19 +63,12 @@ gpg::RType* gpg::ResolveEntitySetTemplateUnitVectorType()
 }
 
 /**
- * Address: 0x00704C60 (FUN_00704C60, gpg::RVectorType<Moho::EntitySetTemplate<Unit>>::dtr)
- *
- * What it does:
  * Tears down one `RVectorType<EntitySetTemplate<Unit>>` descriptor and
  * releases inherited `gpg::RType` reflection storage lanes.
  */
 gpg::RVectorType<moho::EntitySetTemplate<moho::Unit>>::~RVectorType() = default;
 
 /**
- * Address: 0x00701680 (FUN_00701680, gpg::RVectorType<Moho::EntitySetTemplate<Unit>>::GetName)
- * Address: 0x00BFF440 (FUN_00BFF440, atexit destructor of GetName's cached name)
- *
- * What it does:
  * Builds `vector<EntitySetTemplate<Unit>>` once, through the shared
  * `EntitySetTemplate<Unit>::sType` cache, and returns it.
  */
@@ -106,11 +80,7 @@ const char* gpg::RVectorType<moho::EntitySetTemplate<moho::Unit>>::GetName() con
 }
 
 /**
- * Address: 0x00701740 (FUN_00701740, gpg::RVectorType<Moho::EntitySetTemplate<Unit>>::GetLexical)
- *
- * What it does:
- * Appends the element count to the base `RType::GetLexical` text, matching
- * the binary's `"%s, size=%d"` formatting of the inherited lexical form.
+ * Appends the element count to the base `RType::GetLexical` text.
  */
 fa::string gpg::RVectorType<moho::EntitySetTemplate<moho::Unit>>::GetLexical(
   const gpg::RRef& ref
@@ -213,9 +183,6 @@ void gpg::RVectorType<moho::EntitySetTemplate<moho::Unit>>::SetCount(
 }
 
 /**
- * Address: 0x00704B90 (FUN_00704B90, sub_704B90)
- *
- * What it does:
  * Constructs/preregisters RTTI for `vector<EntitySetTemplate<Unit>>`.
  */
 gpg::RType* moho::register_EntitySetTemplateUnitVectorType()
@@ -226,9 +193,6 @@ gpg::RType* moho::register_EntitySetTemplateUnitVectorType()
 }
 
 /**
- * Address: 0x00BD9C60 (FUN_00BD9C60, sub_BD9C60)
- *
- * What it does:
  * Registers `vector<EntitySetTemplate<Unit>>` reflection.
  */
 void moho::register_EntitySetTemplateUnitVectorTypeStartup()

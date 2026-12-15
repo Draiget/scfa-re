@@ -19,9 +19,10 @@ namespace moho
   extern float ren_GradeContrast;
 
   /**
-   * Engine addition (`ren_Sharpen`, `ren_Grade`): contrast-adaptive sharpening and a mild colour
-   * grade over the finished world views on Direct3D 11, 12 and Vulkan, after the anti-aliasing and before
-   * the interface, in one pass. On by default; Options > Video > Sharpening and Colour grading set them.
+   * Added in our engine implementation (`ren_Sharpen`, `ren_Grade`): contrast-adaptive sharpening and a
+   * mild colour grade over the finished world views on Direct3D 11, 12 and Vulkan, after the
+   * anti-aliasing and before the interface, in one pass. On by default; Options > Video > Sharpening and
+   * Colour grading set them.
    */
   class PostRenderer
   {

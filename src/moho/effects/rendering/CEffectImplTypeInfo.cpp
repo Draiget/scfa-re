@@ -11,9 +11,6 @@
 
 namespace
 {
-  /**
-   * Address: 0x00BFB9C0 (FUN_00BFB9C0, atexit destructor of the moho::CEffectImplTypeInfo object)
-   */
   [[nodiscard]] moho::CEffectImplTypeInfo* AcquireCEffectImplTypeInfo()
   {
     static moho::CEffectImplTypeInfo sInstance;
@@ -33,22 +30,13 @@ namespace
 
 namespace moho
 {
-  /**
-   * Address: 0x006597F0 (FUN_006597F0, Moho::CEffectImplTypeInfo::dtr)
-   */
   CEffectImplTypeInfo::~CEffectImplTypeInfo() = default;
 
-  /**
-   * Address: 0x006597E0 (FUN_006597E0, Moho::CEffectImplTypeInfo::GetName)
-   */
   const char* CEffectImplTypeInfo::GetName() const
   {
     return "CEffectImpl";
   }
 
-  /**
-   * Address: 0x006597B0 (FUN_006597B0, Moho::CEffectImplTypeInfo::Init)
-   */
   void CEffectImplTypeInfo::Init()
   {
     size_ = sizeof(CEffectImpl);
@@ -57,9 +45,6 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x0065A750 (FUN_0065A750, Moho::CEffectImplTypeInfo::AddBase_IEffect)
-   */
   void CEffectImplTypeInfo::AddBase_IEffect(
     gpg::RType* const typeInfo
   )
@@ -68,9 +53,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00659750 (FUN_00659750, register_CEffectImplTypeInfo_00)
-   *
-   * What it does:
    * Constructs/preregisters startup RTTI metadata for `moho::CEffectImpl`.
    */
   gpg::RType* register_CEffectImplTypeInfo_00()
@@ -81,9 +63,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00BD40C0 (FUN_00BD40C0, register_CEffectImplTypeInfo)
-   *
-   * What it does:
    * Registers `CEffectImpl` RTTI bootstrap and installs process-exit cleanup.
    */
   void register_CEffectImplTypeInfo()

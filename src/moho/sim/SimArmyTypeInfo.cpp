@@ -14,36 +14,18 @@ namespace
 
 namespace moho
 {
-  /**
-   * Address: 0x006FD970 (FUN_006FD970, Moho::SimArmyTypeInfo::SimArmyTypeInfo)
-   *
-   * IDA signature:
-   * gpg::RType *__thiscall sub_6FD970(void);
-   */
   SimArmyTypeInfo::SimArmyTypeInfo()
   {
     gpg::PreRegisterRType(typeid(SimArmy), this);
   }
 
-  /**
-   * Address: 0x006FDA00 (FUN_006FDA00, Moho::SimArmyTypeInfo::dtr)
-   */
   SimArmyTypeInfo::~SimArmyTypeInfo() = default;
 
-  /**
-   * Address: 0x006FD9F0 (FUN_006FD9F0, Moho::SimArmyTypeInfo::GetName)
-   */
   const char* SimArmyTypeInfo::GetName() const
   {
     return "SimArmy";
   }
 
-  /**
-   * Address: 0x006FD9D0 (FUN_006FD9D0, Moho::SimArmyTypeInfo::Init)
-   *
-   * IDA signature:
-   * void __thiscall Moho::SimArmyTypeInfo::Init(gpg::RType *this);
-   */
   void SimArmyTypeInfo::Init()
   {
     size_ = sizeof(SimArmy);
@@ -52,9 +34,6 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x00703E40 (FUN_00703E40, Moho::SimArmyTypeInfo::AddBase_IArmy)
-   */
   void SimArmyTypeInfo::AddBase_IArmy(
     gpg::RType* const typeInfo
   )
@@ -64,13 +43,6 @@ namespace moho
     gpg::AddReflectedBaseType(typeInfo, baseType, gpg::BaseSubobjectOffset<SimArmy, IArmy>());
   }
 
-  /**
-   * Address: 0x00BD9BA0 (FUN_00BD9BA0, sub_BD9BA0)
-   *
-   * What it does:
-   * Forces SimArmy RTTI preregistration and keeps the startup-side cleanup lane
-   * aligned with the binary's static-init sequence.
-   */
   void register_SimArmyTypeInfo()
   {
     (void)gSimArmyTypeInfo;

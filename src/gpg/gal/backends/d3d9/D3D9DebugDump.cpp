@@ -5,10 +5,8 @@
 namespace gpg::gal
 {
 
-  // Debug surface dump used by the committed [NORMALSDUMP] diagnostic in
-  // AppWindows.cpp, which reaches it only when SCFA_TOGGLE_DIR names a
-  // directory holding dumpnormals.on. Defined here because this is where the
-  // D3DX export is already resolved.
+  // Debug surface dump used by the committed [NORMALSDUMP] diagnostic in AppWindows.cpp, which reaches it only when
+  // SCFA_TOGGLE_DIR names a directory holding dumpnormals.on.
   long DebugSaveSurfaceToFileA(const char* filePath, unsigned int fileFormat, void* sourceSurface);
 } // namespace gpg::gal
 

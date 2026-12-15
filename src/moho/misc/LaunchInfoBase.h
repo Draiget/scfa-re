@@ -45,9 +45,8 @@ namespace moho
   struct ArmyLaunchInfo
   {
     /**
-     * What it does:
      * Nothing: the army's launch info is rebuilt at load, not archived.
-     * `gpg::SerSaveLoadHelper<ArmyLaunchInfo>::Deserialize` 0x005421C0 and `Serialize` 0x005421D0 are a bare `ret`.
+     * `gpg::SerSaveLoadHelper<ArmyLaunchInfo>::Deserialize` and `Serialize` are a bare `ret`.
      */
     void MemberDeserialize(
       gpg::ReadArchive*
@@ -61,9 +60,6 @@ namespace moho
     static gpg::RType* sType;
 
     /**
-     * Address: 0x00541F90 (FUN_00541F90)
-     *
-     * What it does:
      * Initializes the embedded unit-source bitset lane to the empty runtime
      * state expected by `ArmyLaunchInfo` callers.
      */
@@ -85,49 +81,25 @@ namespace moho
   {
   public:
     /**
-     * Address: 0x00544220 (FUN_00544220)
-     *
-     * What it does:
      * Saves this object's members.
      */
     void MemberSerialize(gpg::WriteArchive* archive);
 
     /**
-     * Address: 0x00544180 (FUN_00544180)
-     *
-     * What it does:
      * Loads this object's members.
      */
     void MemberDeserialize(gpg::ReadArchive* archive);
 
     static gpg::RType* sType;
 
-    /**
-     * Address: 0x005423B0 (FUN_005423B0)
-     */
     LaunchInfoBase();
 
-    /**
-     * Address: 0x00542440 (FUN_00542440 deleting dtor thunk)
-     * Address: 0x00542460 (FUN_00542460 destructor core)
-     */
     virtual ~LaunchInfoBase();
 
-    /**
-     * Address: 0x00541FB0 (FUN_00541FB0)
-     */
     [[nodiscard]] virtual LaunchInfoNew* GetNew();
 
-    /**
-     * Address: 0x00541FC0 (FUN_00541FC0)
-     */
     [[nodiscard]] virtual LaunchInfoLoad* GetLoad();
 
-    /**
-     * Address context:
-     * - slot 3 is purecall in `LaunchInfoBase` vftable.
-     * - `LaunchInfoNew::Create` and `LaunchInfoLoad::Create` override this slot.
-     */
     virtual void Create(std::shared_ptr<void>& outCreated) = 0;
 
     [[nodiscard]] static gpg::RType* StaticGetClass();
@@ -171,40 +143,21 @@ namespace moho
   public:
     static gpg::RType* sType;
 
-    /**
-     * Address: 0x00542790 (FUN_00542790)
-     */
     LaunchInfoNew();
 
-    /**
-     * Address: 0x005427F0 (FUN_005427F0, deleting destructor thunk)
-     * Address: 0x00542810 (FUN_00542810)
-     */
     ~LaunchInfoNew() override;
 
-    /**
-     * Address: 0x00541FD0 (FUN_00541FD0)
-     */
     [[nodiscard]] LaunchInfoNew* GetNew() override;
 
-    /**
-     * Address: 0x00542870 (FUN_00542870)
-     */
     void Create(std::shared_ptr<void>& outCreated) override;
 
     /**
-     * Address: 0x00544360 (FUN_00544360, Moho::LaunchInfoNew::MemberDeserialize)
-     *
-     * What it does:
      * Loads `LaunchInfoNew` lanes by deserializing `LaunchInfoBase`, then
      * string-vector payload and initialization seed.
      */
     void MemberDeserialize(gpg::ReadArchive* archive);
 
     /**
-     * Address: 0x005443F0 (FUN_005443F0, Moho::LaunchInfoNew::MemberSerialize)
-     *
-     * What it does:
      * Saves `LaunchInfoNew` lanes by serializing `LaunchInfoBase`, then
      * string-vector payload and initialization seed.
      */
@@ -226,25 +179,12 @@ namespace moho
   class LaunchInfoLoad final : public LaunchInfoBase
   {
   public:
-    /**
-     * Address: 0x00542AE0 (FUN_00542AE0)
-     */
     LaunchInfoLoad();
 
-    /**
-     * Address: 0x00542B20 (FUN_00542B20, deleting destructor thunk)
-     * Address: 0x00542B80 (FUN_00542B80)
-     */
     ~LaunchInfoLoad() override;
 
-    /**
-     * Address: 0x00541FE0 (FUN_00541FE0)
-     */
     [[nodiscard]] LaunchInfoLoad* GetLoad() override;
 
-    /**
-     * Address: 0x00541FF0 (FUN_00541FF0)
-     */
     void Create(std::shared_ptr<void>& outCreated) override;
 
   public:
@@ -270,23 +210,14 @@ namespace moho
   class ArmyLaunchInfoTypeInfo final : public gpg::RType
   {
   public:
-    /**
-     * Address: 0x00542110 (FUN_00542110, scalar deleting destructor thunk)
-     */
     ~ArmyLaunchInfoTypeInfo() override;
 
     /**
-     * Address: 0x00542100 (FUN_00542100)
-     *
-     * What it does:
      * Returns the reflected RTTI name string for `ArmyLaunchInfo`.
      */
     [[nodiscard]] const char* GetName() const override;
 
     /**
-     * Address: 0x005420E0 (FUN_005420E0)
-     *
-     * What it does:
      * Initializes size/version lanes for `ArmyLaunchInfo` reflection metadata.
      */
     void Init() override;
@@ -298,130 +229,65 @@ namespace moho
   {
   public:
     /**
-     * Address: 0x00542610 (FUN_00542610)
-     *
-     * What it does:
      * Preregisters RTTI metadata for `LaunchInfoNew`.
      */
     LaunchInfoNewTypeInfo();
 
-    /**
-     * Address: 0x005426C0 (FUN_005426C0, scalar deleting destructor thunk)
-     */
     ~LaunchInfoNewTypeInfo() override;
 
     /**
-     * Address: 0x005426B0 (FUN_005426B0)
-     *
-     * What it does:
      * Returns the reflected RTTI name string for `LaunchInfoNew`.
      */
     [[nodiscard]] const char* GetName() const override;
 
     /**
-     * Address: 0x00542670 (FUN_00542670)
-     *
-     * What it does:
      * Sets reflected size/callback lanes and binds `LaunchInfoBase` as base type.
      */
     void Init() override;
 
-    /**
-     * Address: 0x005442C0 (FUN_005442C0, AddBase_LaunchInfoBase)
-     */
     static void __stdcall AddBase_LaunchInfoBase(gpg::RType* typeInfo);
 
-    /**
-     * Address: 0x00543C50 (FUN_00543C50)
-     */
     static gpg::RRef NewRef();
 
-    /**
-     * Address: 0x00543CF0 (FUN_00543CF0)
-     */
     static gpg::RRef CtrRef(void* objectStorage);
 
-    /**
-     * Address: 0x00543CD0 (FUN_00543CD0)
-     */
     static void Delete(void* objectStorage);
 
-    /**
-     * Address: 0x00543D60 (FUN_00543D60)
-     */
     static void Destruct(void* objectStorage);
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(LaunchInfoNewTypeInfo) == 0x64, "LaunchInfoNewTypeInfo size must be 0x64");
 
   /**
-   * Demangled: gpg::SerSaveLoadHelper<class Moho::LaunchInfoNew>
-   *
-   * Real ctor confirmed via the callgraph index's `vtable_writers` table
-   * (`class_name='LaunchInfoNewSerializer@Moho'`): `FUN_00BC9520` (real,
-   * `__xc_a`-reachable) vs. a dead zero-xref duplicate at `FUN_00542A50`
-   * (the prior source's fabricated `InitializeLaunchInfoNewSerializerCallbacks`
-   * lazy-construction helper -- confirmed zero incoming xrefs, never called by
-   * anything in this binary). `FUN_00543260` (this template's `Init()` body)
-   * is written into BOTH `LaunchInfoNewSerializer`'s vtable AND
-   * `gpg::SerSaveLoadHelper<Moho::LaunchInfoNew>`'s vtable at the same slot --
-   * ICF folding confirms this class genuinely is that template instantiation,
-   * not a hand-rolled lookalike. `Deserialize`/`Serialize`
-   * (0x00542A20/0x00542A30) already forward into
-   * `LaunchInfoNew::MemberDeserialize`/`MemberSerialize`, matching the
-   * template exactly.
+   * `Deserialize`/`Serialize` already forward into
+   * `LaunchInfoNew::MemberDeserialize`/`MemberSerialize`, matching the template
+   * exactly.
    */
   struct LaunchInfoNewSerializer : gpg::SerSaveLoadHelper<LaunchInfoNew>
   {};
 
   /**
-   * Address: 0x00544800 (FUN_00544800, preregister_ArmyLaunchInfoVectorTypeStartup)
-   *
-   * What it does:
    * Constructs/preregisters RTTI metadata for `vector<ArmyLaunchInfo>`.
    */
   [[nodiscard]] gpg::RType* preregister_ArmyLaunchInfoVectorTypeStartup();
 
-  /**
-   * Address: 0x00BC9500 (FUN_00BC9500, register_LaunchInfoNewTypeInfo)
-   */
   void register_LaunchInfoNewTypeInfo();
 
   class LaunchInfoBaseTypeInfo final : public gpg::RType
   {
   public:
-    /**
-     * Address: 0x00542300 (FUN_00542300, deleting dtor thunk)
-     */
     ~LaunchInfoBaseTypeInfo() override;
 
-    /**
-     * Address: 0x005422F0 (FUN_005422F0)
-     */
     [[nodiscard]] const char* GetName() const override;
 
-    /**
-     * Address: 0x005422D0 (FUN_005422D0)
-     */
     void Init() override;
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(LaunchInfoBaseTypeInfo) == 0x64, "LaunchInfoBaseTypeInfo size must be 0x64");
 
   /**
-   * Address: 0x005439E0 (FUN_005439E0)
-   *
-   * IDA signature:
-   * void __usercall sub_5439E0(Moho::BVIntSet *a1@<ecx>, std::vector_BVIntSet *a2@<esi>);
-   *
-   * What it does:
-   * Appends one `ArmyLaunchInfo` entry to the launch-info army-vector lane.
-   * Wraps the compiler-emitted out-of-line specialization of
-   * `fa::vector<ArmyLaunchInfo>::push_back(const ArmyLaunchInfo&)` so that
-   * the inline-fast-path (capacity available -> in-place copy-construct via
-   * `BVIntSet`'s copy ctor) and the slow grow-path (`_Insert_n` reallocation)
-   * are both reachable from typed call sites. The entry is copied; the source
-   * value remains valid after the call.
+   * Appends one `ArmyLaunchInfo` entry to the launch-info army-vector lane. The
+   * entry is copied; the source value remains valid after the call.
    */
   void AppendArmyLaunchInfo(fa::vector<ArmyLaunchInfo>& armyLaunchInfo, const ArmyLaunchInfo& entry);
 
@@ -429,8 +295,5 @@ namespace moho
 
 namespace gpg
 {
-  /**
-   * Address: 0x00885170 (FUN_00885170)
-   */
   RRef* RRef_LaunchInfoBase(RRef* outRef, moho::LaunchInfoBase* value);
 } // namespace gpg

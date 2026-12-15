@@ -73,23 +73,13 @@ namespace moho
   {
   public:
     /**
-     * Address: 0x004E6DF0 (FUN_004E6DF0)
-     * Mangled: ??0CTimeBarSection@Moho@@QAE@PBD@Z
-     *
-     * char const *
-     *
-     * What it does:
      * Opens a scoped time-bar section on the current thread and snapshots the parent segment.
      */
     explicit CTimeBarSection(const char* name);
 
     /**
-     * Address: 0x004E6E90 (FUN_004E6E90)
-     * Mangled: ??1CTimeBarSection@Moho@@QAE@XZ
-     *
      * void
      *
-     * What it does:
      * Closes the current scope, records its elapsed cycle range, and restores the parent section.
      */
     ~CTimeBarSection();
@@ -125,33 +115,18 @@ namespace moho
   SCFA_LAYOUT_ASSERT(sizeof(CTimeBarSection) == 0x14, "CTimeBarSection size must be 0x14");
 
   /**
-   * Address: 0x004E6FD0 (FUN_004E6FD0)
-   *
    * int
    *
-   * What it does:
    * Updates the current thread's time-bar color tag used for subsequent samples.
    */
   void TIME_SetTimeBarColor(std::uint32_t colorTag);
 
   /**
-   * Address: 0x004E6FA0 (FUN_004E6FA0)
-   * Address: 0x004E6AE0 (FUN_004E6AE0)
-   *
-   * fa::vector<moho::STimeBarEventRecord> &,float
-   *
-   * What it does:
    * Captures active sections plus recent history events into `outEvents`, newest-first.
    */
   void TIME_CollectTimeBarEvents(fa::vector<STimeBarEventRecord>& outEvents, float maxAgeSeconds);
 
   /**
-   * Address: 0x004E83A0 (FUN_004E83A0)
-   * Mangled: ?TIME_RenderTimeBars@Moho@@YAXPAVCD3DPrimBatcher@1@MMMMM@Z
-   *
-   * Moho::CD3DPrimBatcher *,float,float,float,float
-   *
-   * What it does:
    * Renders the time-bar overlay panel, labels, and per-event timing segments.
    */
   void TIME_RenderTimeBars(CD3DPrimBatcher* primBatcher, float left, float top, float width, float height);

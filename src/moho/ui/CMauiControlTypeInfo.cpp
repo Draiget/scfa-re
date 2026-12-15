@@ -13,9 +13,6 @@ using namespace moho;
 
 namespace
 {
-  /**
-   * Address: 0x00C02BC0 (FUN_00C02BC0, atexit destructor of the CMauiControlTypeInfo object)
-   */
   [[nodiscard]] CMauiControlTypeInfo& AcquireCMauiControlTypeInfo()
   {
     static CMauiControlTypeInfo sInstance;
@@ -31,16 +28,8 @@ namespace
   };
   CMauiControlTypeInfoBootstrap gCMauiControlTypeInfoBootstrap;
   /**
-   * Address: 0x0078A680 (FUN_0078A680, sub_78A680)
-   *
-   * What it does:
-   * Declares CScriptObject as CMauiControl's reflected base, at offset 0.
-   *
-   * IDA gives this one no AddBase_ symbol - CMauiControlTypeInfo::Init just
-   * calls sub_78A680 - so a search for `<TypeInfo>::AddBase_*` does not find
-   * it. It is the link that lets IsDerivedFrom walk CMauiFrame ->
-   * CMauiControl -> CScriptObject; without it every Maui control handed to
-   * gpg::RRef_CScriptObject trips the binary's "isDer" assertion.
+   * Declares CScriptObject as CMauiControl's reflected base, at offset 0. It is the link that lets IsDerivedFrom walk
+   * CMauiFrame -> CMauiControl -> CScriptObject.
    */
   void AddCScriptObjectBase(
     gpg::RType& typeInfo
@@ -61,31 +50,19 @@ namespace
   }
 } // namespace
 
-/**
- * Address: 0x00786660 (Moho::CMauiControlTypeInfo::CMauiControlTypeInfo)
- */
 CMauiControlTypeInfo::CMauiControlTypeInfo()
   : gpg::RType()
 {
   gpg::PreRegisterRType(typeid(CMauiControl), this);
 }
 
-/**
- * Address: 0x00786700
- */
 CMauiControlTypeInfo::~CMauiControlTypeInfo() = default;
 
-/**
- * Address: 0x007866F0
- */
 const char* CMauiControlTypeInfo::GetName() const
 {
   return "CMauiControl";
 }
 
-/**
- * Address: 0x007866C0
- */
 void CMauiControlTypeInfo::Init()
 {
   SCFA_LAYOUT_ASSERT(sizeof(moho::CMauiControl) == 0x11C, "moho::CMauiControl is 0x11C bytes on x86");
@@ -96,9 +73,6 @@ void CMauiControlTypeInfo::Init()
 }
 
 /**
- * Address: 0x00BDDD60 (FUN_00BDDD60, register_CMauiControlTypeInfoStartup)
- *
- * What it does:
  * Constructs the `CMauiControl` type-info object.
  */
 void moho::register_CMauiControlTypeInfoStartup()

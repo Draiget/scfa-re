@@ -15,9 +15,6 @@ gpg::RType* SAiReservedTransportBone::sType = nullptr;
 
 namespace
 {
-  /**
-   * Address: 0x00BF89A0 (FUN_00BF89A0, atexit destructor of the SAiReservedTransportBoneTypeInfo object)
-   */
   [[nodiscard]] SAiReservedTransportBoneTypeInfo* AcquireSAiReservedTransportBoneTypeInfo()
   {
     static SAiReservedTransportBoneTypeInfo sInstance;
@@ -25,9 +22,6 @@ namespace
   }
 
   /**
-   * Address: 0x005E3F60 (FUN_005E3F60)
-   *
-   * What it does:
    * Initializes the startup-owned `SAiReservedTransportBoneTypeInfo` instance
    * and preregisters RTTI for `SAiReservedTransportBone`.
    */
@@ -39,22 +33,13 @@ namespace
   }
 } // namespace
 
-/**
- * Address: 0x005E3FF0 (FUN_005E3FF0, scalar deleting thunk)
- */
 SAiReservedTransportBoneTypeInfo::~SAiReservedTransportBoneTypeInfo() = default;
 
-/**
- * Address: 0x005E3FE0 (FUN_005E3FE0, ?GetName@SAiReservedTransportBoneTypeInfo@Moho@@UBEPBDXZ)
- */
 const char* SAiReservedTransportBoneTypeInfo::GetName() const
 {
   return "SAiReservedTransportBone";
 }
 
-/**
- * Address: 0x005E3FC0 (FUN_005E3FC0, ?Init@SAiReservedTransportBoneTypeInfo@Moho@@UAEXXZ)
- */
 void SAiReservedTransportBoneTypeInfo::Init()
 {
   size_ = sizeof(SAiReservedTransportBone);
@@ -63,9 +48,6 @@ void SAiReservedTransportBoneTypeInfo::Init()
 }
 
 /**
- * Address: 0x00BCED70 (FUN_00BCED70, register_SAiReservedTransportBoneTypeInfo)
- *
- * What it does:
  * Registers `SAiReservedTransportBone` type-info.
  */
 void moho::register_SAiReservedTransportBoneTypeInfo()

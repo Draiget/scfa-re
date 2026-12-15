@@ -1,7 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// `CArmyStats::DumpStats` (0x0070C160) asks for its output directory through a
-// `wxDirDialog` on the first call (0x0070C438); the dialog is the client's
+// `CArmyStats::DumpStats` asks for its output directory through a `wxDirDialog`
+// on the first call; the dialog is the client's
 // (moho/app/SnapshotDirectoryDialog.cpp, through sSnapshotDirectoryPrompt), so
 // this sim translation unit needs no wx.
 #include "platform/X87Precision.h"
@@ -59,8 +59,8 @@ namespace
       return 0.0f;
     }
 
-    // 0x0070BF4B: a condition counts by category whenever its set is bound to
-    // a rules universe, whether or not any category bit is set.
+    // A condition counts by category whenever its set is bound to a rules
+    // universe, whether or not any category bit is set.
     if (condition.mCat.mUniverse.mRules != nullptr) {
       return item->SumCategory(&condition.mCat);
     }
@@ -79,10 +79,6 @@ namespace
     }
   }
 
-  /**
-   * Inlined block from 0x0070BFFA..0x0070C03F: an unknown operator keeps the
-   * result of the previous condition (false for the first one).
-   */
   [[nodiscard]] bool EvaluateCondition(
     const moho::SCondition& condition,
     const float value,
@@ -162,11 +158,8 @@ namespace
   }
 
   /**
-   * Engine addition: the map is keyed on blueprint pointers, so it walks in
-   * heap-address order, which is not the same on Linux and Windows (or between allocators). What adds
-   * up the floats or hands them to Lua walks them in blueprint-ordinal order instead
-   * (`mBlueprintOrdinal`, RBlueprint::mBlueprintOrdinal: load order, unique per blueprint), the same on
-   * every platform. Null keys are left out, as the walks did.
+   * Added in our engine implementation: the map is keyed on blueprint pointers, so it walks in heap-address order,
+   * which is not the same on Linux and Windows (or between allocators).
    */
   [[nodiscard]] fa::vector<std::pair<const moho::RUnitBlueprint*, float>> BlueprintStatsInOrdinalOrder(
     const moho::ArmyBlueprintStatTree& tree
@@ -245,12 +238,6 @@ namespace
 
   /**
    * Scoped owner for one stack-local blueprint-stat map.
-   *
-   * `CArmyStats::DumpStats` keeps two of these on its frame and the binary gives
-   * both real `std::map` lifetimes - the unwind funclets at 0x00BB0B7E and
-   * 0x00BB0B89 tear them down through 0x00585BD0 when an exception escapes the
-   * body. This wrapper reproduces that without disturbing the binary layout of
-   * `ArmyBlueprintStatTree`, which has to stay a plain header triple.
    */
   class ScopedBlueprintStatTree
   {
@@ -272,21 +259,14 @@ namespace
 
   /**
    * Directory the snapshot files are written to (`desktop_path`, 0x00F5A044) and
-   * the per-process snapshot counter (`dword_10A63D8`, 0x010A63D8). Both are
-   * file-scope state in the binary and only `CArmyStats::DumpStats` touches them.
+   * the per-process snapshot counter.
    */
   fa::string gSnapshotDirectory;
   std::int32_t gSnapshotIndex = 0;
 
   /**
-   * NOTE: inlined by the compiler at 0x0070C750-0x0070C7D1 and again, with the
-   * iterator advance expanded in place, at 0x0070C9C0-0x0070CA76.
-   *
-   * What it does:
-   * Walks one blueprint-stat map in key order and emits `id(description): value`
-   * to the engine log and `id(description), value` to the snapshot file. The two
-   * call sites differ only in the log format string (the second indents by one
-   * space), so the shared body takes it as a parameter.
+   * Walks one blueprint-stat map in key order and emits `id(description): value` to the engine log and
+   * `id(description), value` to the snapshot file.
    */
   void DumpBlueprintStatLanes(
     gpg::TextWriter& writer,
@@ -303,14 +283,8 @@ namespace
   }
 
   /**
-   * NOTE: inlined by the compiler at 0x0070C7F0-0x0070C83F and again at
-   * 0x0070CA90-0x0070CAD9.
-   *
-   * What it does:
-   * Resolves each name in the NUL-terminated `categoryNames` table to its
-   * entity-category set through `RRuleGameRules::GetEntityCategory` (vtable slot
-   * 22, offset +0x58 - the `call [eax+58h]` both loops make) and logs the sum of
-   * `item`'s blueprint lanes over that set.
+   * Resolves each name in the NUL-terminated `categoryNames` table to its entity-category set through
+   * `RRuleGameRules::GetEntityCategory` (vtable slot 22, offset +0x58) and logs the sum of `item`'s blueprint lanes.
    */
   void DumpCategorySums(
     gpg::TextWriter& writer,
@@ -360,15 +334,8 @@ namespace moho
   namespace
   {
     /**
-     * Address: 0x007116C0 (FUN_007116C0)
-     * Address: 0x00BFF9A0 (FUN_00BFF9A0, atexit destructor of the RPointerType<CArmyStatItem> object)
-     *
-     * What it does:
      * Constructs the `RPointerType<CArmyStatItem>` descriptor once and
-     * preregisters it under the `CArmyStatItem*` type-info key. The binary
-     * holds the descriptor as a function-local static of `GetPointerType`; it
-     * lives here because the preregister phase has to construct it before any
-     * consumer looks up `CArmyStatItem*`.
+     * preregisters it under the `CArmyStatItem*` type-info key.
      */
     gpg::RType* PreregisterCArmyStatItemPointerType()
     {
@@ -379,13 +346,8 @@ namespace moho
   } // namespace
 
   /**
-   * Address: 0x007107E0 (FUN_007107E0, Moho::CArmyStatItem::GetPointerType)
-   *
-   * What it does:
-   * On first call, constructs and pre-registers the static
-   * `RPointerType<CArmyStatItem>` descriptor. After that, lazily caches the
-   * `LookupRType(typeid(CArmyStatItem*))` result in `sPointerType` and
-   * returns it.
+   * On first call, constructs and pre-registers the static `RPointerType<CArmyStatItem>` descriptor. After that, lazily
+   * caches the `LookupRType(typeid(CArmyStatItem*))` result in `sPointerType` and returns it.
    */
   gpg::RType* CArmyStatItem::GetPointerType()
   {
@@ -401,23 +363,15 @@ namespace moho
     return cached;
   }
 
-  /**
-   * Address: 0x00585B30 (FUN_00585B30, Moho::CArmyStatItem::CArmyStatItem)
-   */
   CArmyStatItem::CArmyStatItem(
     const char* name
   )
     : StatItem(name)
     , mBlueprintStats{}
   {
-    // `fa::map`'s own constructor builds the head sentinel and zeroes the
-    // size, which is what the binary open-codes here.
+    // `fa::map`'s own constructor builds the head sentinel and zeroes the size.
   }
 
-  /**
-   * Address: 0x00585BB0 (FUN_00585BB0, deleting dtor thunk)
-   * Address: 0x00585C00 (FUN_00585C00, destructor core)
-   */
   CArmyStatItem::~CArmyStatItem()
   {
     DestroyBlueprintTree();
@@ -425,14 +379,9 @@ namespace moho
 
   void CArmyStatItem::DestroyBlueprintTree()
   {
-    // 0x00585C39 reaches the map teardown through the range erase at
-    // 0x00592230, which is what `clear()` compiles to.
     mBlueprintStats.clear();
   }
 
-  /**
-   * Address: 0x0070B430 (FUN_0070B430, CArmyStatItem vtable slot 1)
-   */
   void CArmyStatItem::ToLua(
     LuaPlus::LuaState* state,
     LuaPlus::LuaObject* outObject
@@ -446,8 +395,9 @@ namespace moho
     LuaPlus::LuaObject blueprints;
     blueprints.AssignNewTable(state, 0, 0);
 
-    // Engine addition: in ordinal order, not address order (BlueprintStatsInOrdinalOrder): the
-    // insertion order decides where colliding keys land, and so the table's pairs() order.
+    // Added in our engine implementation: in ordinal order, not address order
+    // (BlueprintStatsInOrdinalOrder): the insertion order decides where colliding keys land,
+    // and so the table's pairs() order.
     for (const auto& entry : BlueprintStatsInOrdinalOrder(mBlueprintStats)) {
       const RUnitBlueprint* const blueprint = entry.first;
       const fa::string value = gpg::STR_Printf("%.2f", entry.second);
@@ -457,9 +407,6 @@ namespace moho
     outObject->SetObject("Blueprints", &blueprints);
   }
 
-  /**
-   * Address: 0x0070B580 (FUN_0070B580, Moho::CArmyStatItem::SumCategory)
-   */
   float CArmyStatItem::SumCategory(
     const EntityCategorySet* const categorySet
   ) const
@@ -468,8 +415,9 @@ namespace moho
       return 0.0f;
     }
 
-    // Engine addition: summed in ordinal order, not address order (BlueprintStatsInOrdinalOrder):
-    // the damage lanes have fractions, so the order changes the rounding of the float sum.
+    // Added in our engine implementation: summed in ordinal order, not address order
+    // (BlueprintStatsInOrdinalOrder): the damage lanes have fractions, so the order changes the
+    // rounding of the float sum.
     float total = 0.0f;
     for (const auto& entry : BlueprintStatsInOrdinalOrder(mBlueprintStats)) {
       const RUnitBlueprint* const blueprint = entry.first;
@@ -482,34 +430,19 @@ namespace moho
   }
 
   /**
-   * Address: 0x0070E2B0 (FUN_0070E2B0)
-   *
-   * What it does:
-   * Resolves one per-blueprint float lane in `mBlueprintStats`, inserting a
-   * zero-initialized node when missing, and returns a writable pointer to that
-   * lane.
+   * Resolves one per-blueprint float lane in `mBlueprintStats`, inserting a zero-initialized node when missing, and
+   * returns a writable pointer to that lane.
    */
   float* CArmyStatItem::FindOrCreateBlueprintStatValue(
     const RUnitBlueprint* const blueprint
   )
   {
-    // The binary is VC8's `map::operator[]`: lower_bound, then a *hinted*
-    // insert of a zero-initialised mapped value when the key is absent, and
-    // a reference to the mapped lane either way. That hinted insert is the
-    // emission at 0x0070F6C0.
     return &mBlueprintStats[blueprint];
   }
 
   /**
-   * Address: 0x0070ADD0 (FUN_0070ADD0, sub_70ADD0)
-   *
-   * IDA signature:
-   * int __usercall sub_70ADD0@<eax>(Moho::CArmyStatItem *a1@<eax>, int a2@<esi>);
-   *
-   * What it does:
-   * Copy-constructs `mBlueprintStats` (`this + 0xA0`) into `destination` and
-   * returns it, giving the caller a private snapshot of this item's per-blueprint
-   * float lanes.
+   * Copy-constructs `mBlueprintStats` (`this + 0xA0`) into `destination` and returns it, giving the caller a private
+   * snapshot of this item's per-blueprint float lanes.
    */
   ArmyBlueprintStatTree* CArmyStatItem::CopyBlueprintStatsInto(
     ArmyBlueprintStatTree* const destination
@@ -519,21 +452,12 @@ namespace moho
     return destination;
   }
 
-  /**
-   * Address: 0x007014A0 (FUN_007014A0, Stats<CArmyStatItem> constructor)
-   */
   Stats<CArmyStatItem>::Stats()
     : mItem(new CArmyStatItem("Root"))
   {}
 
-  /**
-   * Address: 0x006FD850 (FUN_006FD850, Stats<CArmyStatItem> destructor core)
-   */
   Stats<CArmyStatItem>::~Stats() = default;
 
-  /**
-   * Address: 0x005953A0 (FUN_005953A0, token walk)
-   */
   CArmyStatItem* Stats<CArmyStatItem>::WalkTokenPath(
     CArmyStatItem* root,
     const fa::vector<fa::string>& tokens,
@@ -585,9 +509,6 @@ namespace moho
     return lastCreated;
   }
 
-  /**
-   * Address: 0x00594400 (FUN_00594400, token traversal helper)
-   */
   CArmyStatItem* Stats<CArmyStatItem>::TraverseTables(
     const gpg::StrArg statPath,
     const bool allowCreate
@@ -607,9 +528,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x005944F0 (FUN_005944F0, func_TraverseTables2)
-   *
-   * What it does:
    * Create-enabled wrapper lane over token traversal used by legacy
    * CArmyStats helper callsites.
    */
@@ -620,11 +538,6 @@ namespace moho
     return TraverseTables(statPath, true);
   }
 
-  /**
-   * Address: 0x00706360 (FUN_00706360, sub_706360)
-   * Alias:   0x00705BD0 (FUN_00705BD0, thunk)
-   * Alias:   0x006105A0 (FUN_006105A0)
-   */
   CArmyStatItem* Stats<CArmyStatItem>::GetStringItem(
     const gpg::StrArg statPath
   )
@@ -643,9 +556,6 @@ namespace moho
     return item;
   }
 
-  /**
-   * Address: 0x00703D70 (FUN_00703D70, delete-by-path helper)
-   */
   void Stats<CArmyStatItem>::Delete(
     const char* statPath
   )
@@ -660,9 +570,6 @@ namespace moho
     }
   }
 
-  /**
-   * Address: 0x006FD7C0 (FUN_006FD7C0, CArmyStats constructor)
-   */
   CArmyStats::CArmyStats(
     CAiBrain* ownerArmy
   )
@@ -670,37 +577,18 @@ namespace moho
     , mNameIndex{}
     , mTriggers{}
   {
-    // Both members build their own header sentinel and zero their own size,
-    // which is what the binary open-codes here.
+    // Both members build their own header sentinel and zero their own size.
   }
 
-  /**
-   * Address: 0x00704A40 (FUN_00704A40, CArmyStats destructor)
-   *
-   * What it does:
-   * Explicitly tears down the trigger list, then returns; `mNameIndex` (a real
-   * `fa::map<fa::string, CArmyStatItem*>`) and the `Stats<CArmyStatItem>`
-   * base class are destroyed automatically by the compiler-generated epilogue
-   * that follows. The binary's own body confirms this directly: it inlines
-   * `mNameIndex`'s `erase_range`-then-`delete`-then-zero sequence in place
-   * (cited on `fa::rb_tree::erase_range`/`~rb_tree` in RbTree.h) rather than
-   * calling out to any separate "destroy the name index" symbol, then tail-calls
-   * `Stats<CArmyStatItem>::~Stats()` (0x006FD850). No such symbol as a
-   * standalone `DestroyNameIndexTree` exists anywhere in this binary; an
-   * earlier pass invented one with no address behind it.
-   */
+  /** Explicitly tears down the trigger list, then returns. */
   CArmyStats::~CArmyStats()
   {
-    // Engine addition: the economy's stat cache (`sim_FastEconStats`) must not
-    // outlive the items it points into.
+    // Added in our engine implementation: the economy's stat cache
+    // (`sim_FastEconStats`) must not outlive the items it points into.
     ForgetCachedEconomyStats(*this);
-    // `~list` (0x007015C0) and `~rb_tree` run on the two members; the binary's
-    // body says nothing.
+    // `~list` and `~rb_tree` run on the two members.
   }
 
-  /**
-   * Address: 0x0070B980 (FUN_0070B980, CArmyStats vtable slot 0)
-   */
   void CArmyStats::Delete(
     const char* statPath
   )
@@ -717,11 +605,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00714870 (FUN_00714870, Moho::CArmyStats::MemberDeserialize)
-   *
-   * gpg::ReadArchive*
-   *
-   * What it does:
    * Loads base stats storage, by-name item index and the trigger list
    * from archive using cached reflection RTTI.
    */
@@ -743,11 +626,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00714920 (FUN_00714920, Moho::CArmyStats::MemberSerialize)
-   *
-   * gpg::WriteArchive*
-   *
-   * What it does:
    * Writes base stats storage, by-name item index and the trigger list
    * to archive using cached reflection RTTI.
    */
@@ -768,9 +646,6 @@ namespace moho
     archive->Write(gpg::CachedLookup<ArmyTriggerList>(gArmyTriggerListType), &mTriggers, owner);
   }
 
-  /**
-   * Address: 0x0070B860 (FUN_0070B860, Moho::CArmyStats::GetStat)
-   */
   CArmyStatItem* CArmyStats::GetStat(
     const char* statPath
   )
@@ -790,9 +665,6 @@ namespace moho
     return item;
   }
 
-  /**
-   * Address: 0x005945E0 (FUN_005945E0, Moho::CArmyStats::GetItem)
-   */
   CArmyStatItem* CArmyStats::GetItem(
     const char* const statPath
   )
@@ -808,11 +680,6 @@ namespace moho
     return item;
   }
 
-  /**
-   * Address: 0x0070CC40 (FUN_0070CC40, Moho::CArmyStats::ArmyXmlStatsNode)
-   * Mangled:
-   * ?ArmyXmlStatsNode@CArmyStats@Moho@@QAE?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@ABV34@@Z
-   */
   fa::string CArmyStats::ArmyXmlStatsNode(
     const fa::string& indent
   )
@@ -922,9 +789,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00594720 (FUN_00594720, func_GetArmyStat2)
-   *
-   * What it does:
    * Resolves one army-stat item by path from the name-index cache and creates
    * and caches the lane when missing.
    */
@@ -944,29 +808,15 @@ namespace moho
     return item;
   }
 
-  // Engine addition (dedicated-server plan WPL.4), declared in CArmyStats.h.
+  // Added in our engine implementation (dedicated-server plan WPL.4), declared
+  // in CArmyStats.h.
   SnapshotDirectoryPrompt sSnapshotDirectoryPrompt = nullptr;
 
-  /**
-   * Address: 0x0070C160 (FUN_0070C160, Moho::CArmyStats::DumpStats)
-   *
-   * IDA signature:
-   * void __userpurge Moho::CArmyStats::DumpStats(double a1@<st0>, Moho::CArmyStats *a2);
-   *
-   * What it does:
-   * Writes one army snapshot to `<snapshotDir>/SnapShot<N>.txt` and mirrors it to
-   * the engine log. The first call resolves the output directory: it defaults to
-   * `%USERPROFILE%/Desktop` and then offers a `wxDirDialog` (0x0070C438) whose
-   * accepted path replaces it; a cancelled prompt writes nothing and asks again on
-   * the next call (issue #411; the binary's cancel, 0x0070C4F1 -> 0x0070C57D, kept
-   * the Desktop and wrote there). wx leaves the x87 control word on its own setting,
-   * so the sim's 24-bit precision is restored right after the dialog closes
-   * (`_controlfp(_PC_24, _MCW_PC)` at 0x0070C587).
-   */
+  /** Writes one army snapshot to `<snapshotDir>/SnapShot<N>.txt` and mirrors it to the engine log. */
   void CArmyStats::DumpStats()
   {
-    // Both tables are materialized on the frame per call (0x0070C18C-0x0070C2FE)
-    // and are NUL-terminated - the terminator is what ends each loop.
+    // Both tables are materialized on the frame per call and are NUL-terminated
+    // - the terminator is what ends each loop.
     const char* const categoryNames[] = {
       "AIR",
       "LAND",
@@ -1011,9 +861,9 @@ namespace moho
     if (gSnapshotDirectory.size() == 0u) {
       gSnapshotDirectory.assign(gpg::STR_Printf("%s/Desktop", std::getenv("USERPROFILE")), 0, fa::string::npos);
 
-      // Engine addition (dedicated-server plan WPL.4): the wxDirDialog
-      // (0x0070C438) is the client's (moho/app/SnapshotDirectoryDialog.cpp);
-      // a headless build keeps the default.
+      // Added in our engine implementation (dedicated-server plan WPL.4): the
+      // wxDirDialog is the client's (moho/app/SnapshotDirectoryDialog.cpp); a
+      // headless build keeps the default.
       writeFile = sSnapshotDirectoryPrompt == nullptr || sSnapshotDirectoryPrompt(gSnapshotDirectory);
 
       platform::SetX87PrecisionControl(_PC_24);
@@ -1056,8 +906,7 @@ namespace moho
     writer.Printf("Units Produced, %d\n", unitsProduced->GetInt(false));
     writer.Printf("Units Killed, %d\n\n", unitsKilled->GetInt(false));
 
-    // Declared after the stream so the frame unwinds tree-then-stream, matching
-    // the binary's teardown at 0x0070CB05-0x0070CB41.
+    // Declared after the stream so the frame unwinds tree-then-stream.
     ScopedBlueprintStatTree blueprintSnapshot;
     (void)unitsProduced->CopyBlueprintStatsInto(blueprintSnapshot.Lane());
 
@@ -1088,9 +937,6 @@ namespace moho
 
     DumpBlueprintStatLanes(writer, *blueprintSnapshot.Lane(), " %s(%s): %d");
     writer.WriteNewline();
-    // 0x0070CA9D reloads the spilled `Enemies_Killed` item from the frame slot
-    // written at 0x0070C90D, so the second sweep sums that item - not the rules
-    // pointer the decompiler's stack model attributes it to.
     DumpCategorySums(writer, rules, enemiesKilled, categoryNames, "%s : %d");
 
     gpg::Logf("***************************************************************");
@@ -1098,9 +944,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0070B820 (FUN_0070B820)
-   *
-   * What it does:
    * Resolves one army-stat item by path, resolves one per-blueprint float lane
    * in that item, applies `delta`, and returns the updated lane pointer.
    */
@@ -1116,9 +959,6 @@ namespace moho
     return lane;
   }
 
-  /**
-   * Address: 0x00593260 (FUN_00593260, func_UpdateUnitStat)
-   */
   std::int32_t CArmyStats::UpdateUnitStat(
     const char* const statPath,
     const std::int32_t* const delta
@@ -1130,9 +970,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00593310 (FUN_00593310, sub_593310)
-   *
-   * What it does:
    * Sets one float stat counter to `max(current, *candidate)` using an
    * atomic compare-exchange loop over the bitwise float lane.
    */
@@ -1176,9 +1013,6 @@ namespace moho
     }
   }
 
-  /**
-   * Address: 0x0070BAB0 (FUN_0070BAB0, Moho::CArmyStats::GetTrigger)
-   */
   std::shared_ptr<STrigger>* CArmyStats::GetTrigger(
     std::shared_ptr<STrigger>* outTrigger,
     const char* triggerName
@@ -1195,9 +1029,6 @@ namespace moho
     return outTrigger;
   }
 
-  /**
-   * Address: 0x0070BCA0 (FUN_0070BCA0, Moho::CArmyStats::SetArmyStatsTrigger)
-   */
   void CArmyStats::SetArmyStatsTrigger(
     const EntityCategorySet* const categorySet,
     CArmyStats* const armyStats,
@@ -1226,14 +1057,10 @@ namespace moho
     condition.mVal = triggerValue;
     condition.mOp = triggerOperator;
 
-    // `fastvector<SCondition>::push_back` (0x0070E8F0) and its grow arm
-    // `insert_range` (0x0070FAD0), both cited on FastVector.h.
+    // `fastvector<SCondition>::push_back` and its grow arm `insert_range`.
     trigger->mConditions.push_back(condition);
   }
 
-  /**
-   * Address: 0x0070BB40 (FUN_0070BB40, sub_70BB40)
-   */
   void CArmyStats::EnsureTriggerExists(
     const char* const triggerName
   )
@@ -1244,7 +1071,6 @@ namespace moho
       return;
     }
 
-    // The binary's `shared_ptr<STrigger>(STrigger*)` emission (FUN_007134C0).
     std::shared_ptr<STrigger> created;
     created.reset(new STrigger());
     created->mName = triggerName ? triggerName : "";
@@ -1252,9 +1078,6 @@ namespace moho
     mTriggers.push_back(created);
   }
 
-  /**
-   * Address: 0x0070BE50 (FUN_0070BE50, Moho::CArmyStats::RemoveArmyStatsTrigger)
-   */
   void CArmyStats::RemoveArmyStatsTrigger(
     const char* const triggerName
   )
@@ -1268,13 +1091,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x0070BEA0 (FUN_0070BEA0, Moho::CArmyStats::Update)
-   *
-   * What it does:
-   * Evaluates every trigger's conditions. A trigger whose conditions all
-   * pass is moved out of `mTriggers` into a local fired list (it fires once),
-   * and only after the walk does each fired trigger get its
-   * `OnStatsTrigger` script callback, in firing order (0x0070C0E8..0x0070C119).
+   * Evaluates every trigger's conditions. A trigger whose conditions all pass is moved out of `mTriggers` into a local
+   * fired list (it fires once).
    */
   void CArmyStats::Update()
   {
@@ -1308,9 +1126,6 @@ namespace moho
     }
   }
 
-  /**
-   * Address: 0x00704FD0 (FUN_00704FD0, sub_704FD0)
-   */
   CArmyStatItem* CArmyStats::GetStringItemCached(
     const gpg::StrArg statPath
   )
@@ -1328,9 +1143,6 @@ namespace moho
     return item;
   }
 
-  /**
-   * Address: 0x00704000 (FUN_00704000, sub_704000)
-   */
   void CArmyStats::SetStringValueByPath(
     const gpg::StrArg statPath,
     const fa::string& value
@@ -1349,19 +1161,12 @@ namespace moho
   }
 
   /*
-   * Address: 0x007134C0 (FUN_007134C0, boost::shared_ptr<Moho::STrigger>::shared_ptr(STrigger*))
-   *
-   * What it does:
    * Per-T canonical-template-helper binding for the engine-instantiated
-   * `boost::shared_ptr<Moho::STrigger>` raw-pointer constructor. Internally
+   * `boost::shared_ptr<moho::STrigger>` raw-pointer constructor. Internally
    * `out.reset(raw)` constructs a fresh `shared_ptr<STrigger>` from the raw
-   * pointer (allocating the `sp_counted_impl_p<STrigger>` reference-count
-   * block with use_count=1 / weak_count=1, setting the vtable, and binding
-   * the owned pointer) then swaps it into `out` — equivalent runtime
-   * behavior to the binary's out-of-line ctor body.
-   *
-   * Wiring at the `EnsureTriggerExists` caller site preserves the MSVC8
-   * per-T template emission symbol for `T = STrigger`.
+   * pointer (allocating the `sp_counted_impl_p<STrigger>` reference-count block
+   * with use_count=1 / weak_count=1, setting the vtable, and binding the owned
+   * pointer) then swaps it into `out`.
    *
    * The caller calls `created.reset(new STrigger())`.
    */
@@ -1400,56 +1205,27 @@ namespace moho
     result.SetUnowned(0u);
   }
 
-  /**
-   * `gpg::SerConstructHelper<CArmyStats>`, vtable 0x00E31288.
-   *
-   * Address: 0x00BDA1D0 (FUN_00BDA1D0 -- constructs the global and registers its destructor.)
-   * Address: 0x00BFF820 (FUN_00BFF820 -- the global's destructor.)
-   * Address: 0x0070F560 (FUN_0070F560 -- `Init`.)
-   * Address: 0x0070E140 (FUN_0070E140 -- `Construct`, `MemberConstruct` inlined.)
-   * Address: 0x00712680 (FUN_00712680 -- `Delete`.)
-   */
   struct CArmyStatsConstruct : gpg::SerConstructHelper<CArmyStats>
   {};
 
-  /**
-   * `gpg::SerSaveConstructHelper<CArmyStats>`, vtable 0x00E31278.
-   *
-   * Address: 0x00BDA1A0 (FUN_00BDA1A0 -- constructs the global and registers its destructor.)
-   * Address: 0x00BFF7F0 (FUN_00BFF7F0 -- the global's destructor.)
-   * Address: 0x0070F4E0 (FUN_0070F4E0 -- `Init`.)
-   * Address: 0x0070DF60 (FUN_0070DF60 -- `SaveConstructArgs`, `MemberSaveConstructArgs` inlined.)
-   */
   struct CArmyStatsSaveConstruct : gpg::SerSaveConstructHelper<CArmyStats>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010B8FA0 -- process-global `CArmyStatsConstruct` singleton.
   moho::CArmyStatsConstruct gCArmyStatsConstruct;
 
-  // Address: 0x010B902C -- process-global `CArmyStatsSaveConstruct` singleton.
   moho::CArmyStatsSaveConstruct gCArmyStatsSaveConstruct;
 } // namespace
 
 namespace moho
 {
-  /**
-   * `gpg::SerSaveLoadHelper<CArmyStats>`, vtable 0x00E31298.
-   *
-   * Address: 0x00BDA210 (FUN_00BDA210 -- constructs the global and registers its destructor.)
-   * Address: 0x00BFF850 (FUN_00BFF850 -- the global's destructor.)
-   * Address: 0x0070F5E0 (FUN_0070F5E0 -- `Init`.)
-   * Address: 0x0070E1F0 (FUN_0070E1F0 -- `Deserialize`, a forward to `MemberDeserialize`.)
-   * Address: 0x0070E200 (FUN_0070E200 -- `Serialize`, a forward to `MemberSerialize`.)
-   */
   struct CArmyStatsSerializer : gpg::SerSaveLoadHelper<CArmyStats>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010B8FB4 -- process-global `CArmyStatsSerializer` singleton.
   moho::CArmyStatsSerializer gCArmyStatsSerializer;
 } // namespace

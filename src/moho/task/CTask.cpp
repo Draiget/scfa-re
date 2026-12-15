@@ -24,13 +24,8 @@ namespace
   bool gCTaskTypeInfoPreregistered = false;
 
   /**
-   * Address: 0x00408B00 (FUN_00408B00, sub_408B00)
-   * Address: 0x00BEE2B0 (FUN_00BEE2B0, atexit destructor of the CTaskTypeInfo object)
-   *
-   * What it does:
    * Constructs the process-wide CTaskTypeInfo and pre-registers it as the
-   * reflected type for CTask. The binary spells the construction as an RType
-   * base ctor plus an explicit vftable store.
+   * reflected type for CTask.
    */
   [[nodiscard]] gpg::RType* InitializeCTaskTypeInfoStorage()
   {
@@ -44,9 +39,6 @@ namespace
   }
 
   /**
-   * Address: 0x0040BDE0 (FUN_0040BDE0, gpg::RRef_CTask)
-   *
-   * What it does:
    * Packs one `CTask` pointer into `RRef` lanes using reflected dynamic type
    * ownership when available.
    */
@@ -83,9 +75,6 @@ namespace
   }
 
   /**
-   * Address: 0x0040BF90 (FUN_0040BF90, gpg::RRef::Upcast_CTask)
-   *
-   * What it does:
    * Upcasts one reflected reference lane to `CTask` and returns the resulting
    * object pointer (or null on mismatch).
    */
@@ -141,9 +130,6 @@ namespace
 namespace moho
 {
   /**
-   * Address: 0x00BC2FC0 (FUN_00BC2FC0, register_CTaskTypeInfo)
-   *
-   * What it does:
    * Materializes the startup `CTaskTypeInfo` descriptor.
    */
   void register_CTaskTypeInfo()
@@ -160,9 +146,6 @@ gpg::RType* CTask::StaticGetClass()
 }
 
 /**
- * Address: 0x004CC750 (FUN_004CC750)
- *
- * What it does:
  * Loads one `CTask` base lane through reflected type metadata.
  */
 void moho::ReadCTaskBase(
@@ -181,9 +164,6 @@ void moho::ReadCTaskBase(
 }
 
 /**
- * Address: 0x004CC780 (FUN_004CC780)
- *
- * What it does:
  * Saves one `CTask` base lane through reflected type metadata.
  */
 void moho::WriteCTaskBase(
@@ -202,9 +182,6 @@ void moho::WriteCTaskBase(
 }
 
 /**
- * Address: 0x00408CB0 (FUN_00408CB0, ??1CTask@Moho@@UAE@XZ)
- *
- * What it does:
  * Resets task vtable, resumes owning thread, interrupts subtasks above this task,
  * unlinks this task from the thread stack, and signals pending destroy-guard.
  */
@@ -232,9 +209,6 @@ CTask::~CTask()
 }
 
 /**
- * Address: 0x00408C40 (FUN_00408C40, ??0CTask@Moho@@QAE@PAVCTaskThread@1@_N@Z)
- *
- * What it does:
  * Initializes task state and pushes this task to the owning thread stack when
  * a thread is provided.
  */
@@ -250,15 +224,14 @@ CTask::CTask(
     mSubtask = thread->mTaskTop;
     thread->mTaskTop = this;
 #if SCFA_ARCH_64BIT
-    TaskSleepWake(thread); // engine addition (sim_TaskSleep): a new top task runs at the thread's next visit
+    TaskSleepWake(
+      thread
+    ); // Added in our engine implementation (sim_TaskSleep): a new top task runs at the thread's next visit
 #endif
   }
 }
 
 /**
- * Address: 0x00408D70 (FUN_00408D70, ?TaskInterruptSubtasks@CTask@Moho@@QAEXXZ)
- *
- * What it does:
  * Pops tasks above `this` from the owning thread stack and deletes only
  * auto-delete tasks.
  */
@@ -271,7 +244,7 @@ void CTask::TaskInterruptSubtasks()
 
 #if SCFA_ARCH_64BIT
   if (thread->mTaskTop != this) {
-    TaskSleepWake(thread); // engine addition (sim_TaskSleep): the top task changes
+    TaskSleepWake(thread); // Added in our engine implementation (sim_TaskSleep): the top task changes
   }
 #endif
   while (thread->mTaskTop != this) {
@@ -289,9 +262,6 @@ void CTask::TaskInterruptSubtasks()
 }
 
 /**
- * Address: 0x00408DB0 (FUN_00408DB0, ?TaskResume@CTask@Moho@@QAEX_NH@Z)
- *
- * What it does:
  * Updates thread pending frame count, unstages thread, and optionally interrupts
  * subtask stack above this task.
  */
@@ -313,13 +283,6 @@ void CTask::TaskResume(
 }
 
 /**
- * Address: 0x00409A40 (FUN_00409A40, Moho::CTask::CreateTaskThread)
- *
- * IDA signature:
- * Moho::CTaskThread *__userpurge Moho::CTask::CreateTaskThread@<eax>(
- *         Moho::CTask *dispatch@<esi>, Moho::CTaskStage *stage@<edi>, bool own);
- *
- * What it does:
  * Allocates one `CTaskThread` on `stage` and pushes `dispatch` onto that
  * thread's task stack, keeping the previous top as `dispatch->mSubtask`.
  */
@@ -341,22 +304,13 @@ CTaskThread* CTask::CreateTaskThread(
   return taskThread;
 }
 
-/**
- * Address: 0x00408B90 (FUN_00408B90, scalar deleting destructor thunk)
- */
 CTaskTypeInfo::~CTaskTypeInfo() = default;
 
-/**
- * Address: 0x00408B80 (FUN_00408B80, ?GetName@CTaskTypeInfo@Moho@@UBEPBDXZ)
- */
 const char* CTaskTypeInfo::GetName() const
 {
   return "CTask";
 }
 
-/**
- * Address: 0x00408B60 (FUN_00408B60, ?Init@CTaskTypeInfo@Moho@@UAEXXZ)
- */
 void CTaskTypeInfo::Init()
 {
   size_ = sizeof(CTask);
@@ -379,7 +333,7 @@ GPG_PREREGISTER_INIT(
 namespace moho
 {
   /**
-   * Inlined into `gpg::SerSaveLoadHelper<CTask>::Deserialize` 0x00408E00.
+   * Inlined into `gpg::SerSaveLoadHelper<CTask>::Deserialize`.
    */
   void CTask::MemberDeserialize(
     gpg::ReadArchive* const archive
@@ -391,7 +345,7 @@ namespace moho
   }
 
   /**
-   * Inlined into `gpg::SerSaveLoadHelper<CTask>::Serialize` 0x00408E40.
+   * Inlined into `gpg::SerSaveLoadHelper<CTask>::Serialize`.
    */
   void CTask::MemberSerialize(
     gpg::WriteArchive* const archive
@@ -404,22 +358,11 @@ namespace moho
 
 namespace moho
 {
-  /**
-   * `gpg::SerSaveLoadHelper<CTask>`, vtable 0x00E00358.
-   *
-   * Address: 0x00BC2FE0 (FUN_00BC2FE0 -- constructs the global and registers its destructor.)
-   * Address: 0x00BEE310 (FUN_00BEE310 -- the global's destructor.)
-   * Address: 0x00408E80 (FUN_00408E80 -- an unreferenced out-of-line copy of the constructor.)
-   * Address: 0x0040A290 (FUN_0040A290 -- `Init`.)
-   * Address: 0x00408E00 (FUN_00408E00 -- `Deserialize`, `MemberDeserialize` inlined.)
-   * Address: 0x00408E40 (FUN_00408E40 -- `Serialize`, `MemberSerialize` inlined.)
-   */
   struct CTaskSerializer : gpg::SerSaveLoadHelper<CTask>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010A67A4 -- process-global `CTaskSerializer` singleton.
   moho::CTaskSerializer gCTaskSerializer;
 } // namespace

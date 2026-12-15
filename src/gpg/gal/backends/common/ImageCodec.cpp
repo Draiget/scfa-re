@@ -1,6 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// FAF addition, not in the shipped binary: see ImageCodec.h.
+// Added in our engine implementation: see ImageCodec.h.
 
 #include "ImageCodec.h"
 #include "platform/EnvNames.h"
@@ -229,10 +229,8 @@ namespace gpg::gal::imaging
     }
 
     /**
-     * The DDS fast path (see gDdsDirectLoad): a plain DXT1/3/5 file, 2D or a full cube, whose
-     * (skipped-to) top level is a multiple of 4 on both sides, read into `outImage`. Anything
-     * else - another format, a DX10 header, a volume, a short file, a size or format override -
-     * returns false and goes through D3DX11.
+     * The DDS fast path (see gDdsDirectLoad): a plain DXT1/3/5 file, 2D or a full cube, whose (skipped-to) top level is
+     * a multiple of 4 on both sides, read into `outImage`.
      */
     [[nodiscard]] bool TryReadBlockCompressedDds(
       const std::uint8_t* const data,
@@ -1250,9 +1248,8 @@ namespace gpg::gal::imaging
   namespace
   {
     /**
-     * A 32 bpp top-down BMP of the first subresource, for 8-bit BGRA/RGBA images: D3DX11's BMP
-     * writer refuses B8G8R8A8 (E_FAIL), the back buffer format dump_Frame saves on Direct3D 12.
-     * False for other formats.
+     * A 32 bpp top-down BMP of the first subresource, for 8-bit BGRA/RGBA images: D3DX11's BMP writer refuses B8G8R8A8
+     * (E_FAIL), the back buffer format dump_Frame saves on Direct3D 12. False for other formats.
      */
     [[nodiscard]] bool WriteBgraBmp(
       const Image& image,
@@ -1384,7 +1381,7 @@ namespace gpg::gal::imaging
     const int galFormat
   ) noexcept
   {
-    // The D3D10 table (0x00D430A0): BMP, JPG, PNG, PNG, DDS.
+    // The D3D10 table: BMP, JPG, PNG, PNG, DDS.
     constexpr FileFormat kFormats[5] = {
       FileFormat::Bmp, FileFormat::Jpg, FileFormat::Png, FileFormat::Png, FileFormat::Dds
     };

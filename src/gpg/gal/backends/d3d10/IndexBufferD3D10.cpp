@@ -6,9 +6,6 @@ namespace gpg::gal
 {
 
   /**
-   * Address: 0x00901B80 (FUN_00901B80)
-   *
-   * What it does:
    * Initializes one empty D3D10 index-buffer wrapper with default context and
    * cleared native/staging/lock tracking lanes.
    */
@@ -23,11 +20,6 @@ namespace gpg::gal
   {}
 
   /**
-   * Address: 0x00901D60 (FUN_00901D60)
-   *
-   * IndexBufferContext const *,void *,void *,void *
-   *
-   * What it does:
    * Initializes one D3D10 index-buffer wrapper from context + native/staging handles.
    */
   IndexBufferD3D10::IndexBufferD3D10(
@@ -57,12 +49,8 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00901C90 (FUN_00901C90)
-   * Address: 0x00901D40 (FUN_00901D40, slot 0: the scalar deleting destructor)
-   *
-   * What it does:
-   * Releases the device buffers and resets the context, then the
-   * `IndexBuffer` base destructor runs (inlined, 0x00901CD3).
+   * Releases the device buffers and resets the context, then the `IndexBuffer`
+   * base destructor runs (inlined).
    */
   IndexBufferD3D10::~IndexBufferD3D10()
   {
@@ -70,9 +58,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00901BE0 (FUN_00901BE0)
-   *
-   * What it does:
    * Returns the context the buffer was created from.
    */
   IndexBufferContext* IndexBufferD3D10::GetContext()
@@ -81,12 +66,9 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00901E00 (FUN_00901E00)
-   *
    * std::uint32_t,std::uint32_t,unsigned int
    *
-   * What it does:
-   * Maps the staging buffer with recovered map-flag conversion and returns mapped data.
+   * Maps the staging buffer with map-flag conversion and returns mapped data.
    */
   std::int16_t* IndexBufferD3D10::Lock(
     const unsigned int offset,
@@ -125,9 +107,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00902020 (FUN_00902020)
-   *
-   * What it does:
    * Unmaps the staging lane and dispatches one native copy from staging to GPU buffer.
    */
   void IndexBufferD3D10::Unlock()
@@ -148,9 +127,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00901C10 (FUN_00901C10)
-   *
-   * What it does:
    * Releases retained D3D10 buffer/device lanes and resets context metadata.
    */
   void IndexBufferD3D10::DestroyState()
@@ -168,9 +144,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00902180 (FUN_00902180)
-   *
-   * What it does:
    * Validates and returns the retained native index-buffer handle lane.
    */
   ID3D10Buffer* IndexBufferD3D10::GetNativeBufferOrThrow()

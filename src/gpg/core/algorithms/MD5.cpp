@@ -37,7 +37,6 @@ namespace gpg
     MD5Digest* rhs
   ) const
   {
-    // Keep exact pointer-parameter semantics as in the original binary.
     return rhs->vals[0] != vals[0] || rhs->vals[1] != vals[1] || rhs->vals[2] != vals[2] || rhs->vals[3] != vals[3];
   }
 
@@ -78,9 +77,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x008E5870 (FUN_008E5870, gpg::MD5Context::Update)
-   *
-   * What it does:
    * Extends the running digest with one byte span, consuming complete
    * 64-byte blocks immediately and caching the trailing partial lane.
    */
@@ -128,9 +124,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x008E5790 (FUN_008E5790, gpg::MD5Context::Digest)
-   *
-   * What it does:
    * Finalizes one MD5 digest copy using RFC1321 padding while preserving
    * the source context state.
    */
@@ -281,21 +274,13 @@ namespace gpg
     }
   } // namespace
 
-  /// Engine addition: the unrolled `ProcessBlock` (default) or the table-driven loop. Live.
+  /// Added in our engine implementation: the unrolled `ProcessBlock` (default) or the
+  /// table-driven loop. Live.
   bool md5_UnrolledBlocks = true;
 
   /**
-   * Address: 0x008E5050
-   *
-   * What it does:
-   * Runs the 64 RFC 1321 MD5 steps over one 64-byte block and adds the result
-   * into `out`.
-   *
-   * Written out step by step (RFC 1321 section 3.4 order, same message-word
-   * permutation, constants and shifts as the former table-driven loop), so the
-   * arithmetic is the identical sequence of 32-bit modular adds/rotates and the
-   * digest is bit-identical for every input; only the loop/table indexing is
-   * gone.
+   * Runs the 64 RFC 1321 MD5 steps over one 64-byte block and adds the result into `out`. Written out step by step (RFC
+   * 1321 section 3.4 order, same message-word permutation, constants and shifts as the former table-driven loop).
    */
   void MD5Context::ProcessBlock(
     gpg::MD5Digest& out,
@@ -393,9 +378,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x008E3EA0 (FUN_008E3EA0, gpg::HashDword)
-   *
-   * What it does:
    * Mixes one 32-bit lane into the salted hash accumulator.
    */
   unsigned int HashDword(
@@ -407,9 +389,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x008E3EC0 (FUN_008E3EC0, gpg::HashBytes)
-   *
-   * What it does:
    * Hashes one raw byte span using 4-byte little-endian chunks followed by
    * tail-byte mixing.
    */
@@ -440,9 +419,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x008E3F40 (FUN_008E3F40, gpg::Hash)
-   *
-   * What it does:
    * Hashes one `std::string` payload using `HashBytes`.
    */
   unsigned int Hash(

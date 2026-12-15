@@ -28,33 +28,21 @@ namespace moho
 
   SCFA_LAYOUT_ASSERT(sizeof(SAniManipBindingTypeInfo) == 0x64, "SAniManipBindingTypeInfo size must be 0x64");
   /**
-   * Address: 0x0063B270 (FUN_0063B270, preregister_SAniManipBindingTypeInfo)
-   *
-   * What it does:
    * Constructs/preregisters startup RTTI metadata for `SAniManipBinding`.
    */
   gpg::RType* preregister_SAniManipBindingTypeInfo();
 
   /**
-   * Address: 0x00BD2BA0 (FUN_00BD2BA0, register_SAniManipBindingTypeInfo)
-   *
-   * What it does:
    * Preregisters `SAniManipBinding` RTTI.
    */
   void register_SAniManipBindingTypeInfo();
 
   /**
-   * Address: 0x0063D0E0 (FUN_0063D0E0, preregister_FastVectorSAniManipBindingType)
-   *
-   * What it does:
    * Constructs/preregisters startup RTTI metadata for `gpg::fastvector<SAniManipBinding>`.
    */
   gpg::RType* preregister_FastVectorSAniManipBindingType();
 
   /**
-   * Address: 0x00BD2CC0 (FUN_00BD2CC0, register_FastVectorSAniManipBindingType)
-   *
-   * What it does:
    * Preregisters `fastvector<SAniManipBinding>` RTTI.
    */
   void register_FastVectorSAniManipBindingType();
@@ -69,9 +57,6 @@ namespace gpg
   class RFastVectorType<moho::SAniManipBinding> final : public gpg::RType, public gpg::RIndexed
   {
   public:
-    /**
-     * Address: 0x0063D1B0 (FUN_0063D1B0, gpg::RFastVectorType_SAniManipBinding::dtr)
-     */
     ~RFastVectorType() override;
 
     [[nodiscard]] const char* GetName() const override;
@@ -79,20 +64,14 @@ namespace gpg
     [[nodiscard]] const gpg::RIndexed* IsIndexed() const override;
     void Init() override;
     /**
-     * Address: 0x0063C4D0 (FUN_0063C4D0)
-     * What it does:
      * Returns a reflected reference to one animation binding.
      */
     gpg::RRef SubscriptIndex(void* obj, int ind) const override;
     /**
-     * Address: 0x0063C480 (FUN_0063C480)
-     * What it does:
      * Returns the number of live animation bindings.
      */
     size_t GetCount(void* obj) const override;
     /**
-     * Address: 0x0063C490 (FUN_0063C490)
-     * What it does:
      * Resizes animation bindings while preserving inline storage ownership.
      */
     void SetCount(void* obj, int count) const override;
@@ -109,18 +88,12 @@ namespace
   using SAniManipBindingTypeInfo = moho::SAniManipBindingTypeInfo;
   using FastVectorSAniManipBindingType = gpg::RFastVectorType<moho::SAniManipBinding>;
 
-  /**
-   * Address: 0x00BFAD30 (FUN_00BFAD30, atexit destructor of the SAniManipBindingTypeInfo object)
-   */
   [[nodiscard]] SAniManipBindingTypeInfo* AcquireSAniManipBindingTypeInfo()
   {
     static SAniManipBindingTypeInfo sInstance;
     return &sInstance;
   }
 
-  /**
-   * Address: 0x00BFAE80 (FUN_00BFAE80, atexit destructor of the FastVectorSAniManipBindingType object)
-   */
   [[nodiscard]] FastVectorSAniManipBindingType* AcquireFastVectorSAniManipBindingType()
   {
     static FastVectorSAniManipBindingType sInstance;
@@ -137,9 +110,6 @@ namespace
   SCFA_LAYOUT_ASSERT(sizeof(SAniManipBindingInline) == 0x10, "SAniManipBindingInline size must be 0x10");
 
   /**
-   * Address: 0x0063C7A0 (FUN_0063C7A0, gpg::RFastVectorType_SAniManipBinding::SerLoad)
-   *
-   * What it does:
    * Loads a `fastvector<SAniManipBinding>` runtime view and deserializes each element.
    */
   void LoadFastVectorSAniManipBinding(
@@ -168,9 +138,6 @@ namespace
   }
 
   /**
-   * Address: 0x0063C830 (FUN_0063C830, gpg::RFastVectorType_SAniManipBinding::SerSave)
-   *
-   * What it does:
    * Saves a `fastvector<SAniManipBinding>` runtime view and serializes each element.
    */
   void SaveFastVectorSAniManipBinding(
@@ -200,22 +167,13 @@ namespace moho
 {
   gpg::RType* SAniManipBinding::sType = nullptr;
 
-  /**
-   * Address: 0x0063B300 (FUN_0063B300, Moho::SAniManipBindingTypeInfo::dtr)
-   */
   SAniManipBindingTypeInfo::~SAniManipBindingTypeInfo() = default;
 
-  /**
-   * Address: 0x0063B2F0 (FUN_0063B2F0, Moho::SAniManipBindingTypeInfo::GetName)
-   */
   const char* SAniManipBindingTypeInfo::GetName() const
   {
     return "SAniManipBinding";
   }
 
-  /**
-   * Address: 0x0063B2D0 (FUN_0063B2D0, Moho::SAniManipBindingTypeInfo::Init)
-   */
   void SAniManipBindingTypeInfo::Init()
   {
     size_ = sizeof(SAniManipBinding);
@@ -224,9 +182,6 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x0063B270 (FUN_0063B270, preregister_SAniManipBindingTypeInfo)
-   */
   gpg::RType* preregister_SAniManipBindingTypeInfo()
   {
     SAniManipBindingTypeInfo* const typeInfo = AcquireSAniManipBindingTypeInfo();
@@ -235,9 +190,6 @@ namespace moho
     return typeInfo;
   }
 
-  /**
-   * Address: 0x00BD2BA0 (FUN_00BD2BA0, register_SAniManipBindingTypeInfo)
-   */
   void register_SAniManipBindingTypeInfo()
   {
     (void)preregister_SAniManipBindingTypeInfo();
@@ -250,10 +202,6 @@ namespace gpg
   RFastVectorType<moho::SAniManipBinding>::~RFastVectorType() = default;
 
   /**
-   * Address: 0x0063C320 (FUN_0063C320, gpg::RFastVectorType_SAniManipBinding::GetName)
-   * Address: 0x00BFAE50 (FUN_00BFAE50, atexit destructor of GetName's cached name)
-   *
-   * What it does:
    * Builds `fastvector<SAniManipBinding>` once and returns it.
    */
   const char* RFastVectorType<moho::SAniManipBinding>::GetName() const
@@ -263,9 +211,6 @@ namespace gpg
     return sName.c_str();
   }
 
-  /**
-   * Address: 0x0063C3E0 (FUN_0063C3E0, gpg::RFastVectorType_SAniManipBinding::GetLexical)
-   */
   fa::string RFastVectorType<moho::SAniManipBinding>::GetLexical(
     const gpg::RRef& ref
   ) const
@@ -274,17 +219,11 @@ namespace gpg
     return gpg::STR_Printf("%s, size=%d", base.c_str(), static_cast<int>(GetCount(ref.mObj)));
   }
 
-  /**
-   * Address: 0x0063C470 (FUN_0063C470, gpg::RFastVectorType_SAniManipBinding::IsIndexed)
-   */
   const gpg::RIndexed* RFastVectorType<moho::SAniManipBinding>::IsIndexed() const
   {
     return this;
   }
 
-  /**
-   * Address: 0x0063C3C0 (FUN_0063C3C0, gpg::RFastVectorType_SAniManipBinding::Init)
-   */
   void RFastVectorType<moho::SAniManipBinding>::Init()
   {
     SCFA_LAYOUT_ASSERT(
@@ -298,8 +237,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x0063C4D0 (FUN_0063C4D0)
-   * What it does:
    * Returns a reflected reference to one animation binding.
    */
   gpg::RRef RFastVectorType<moho::SAniManipBinding>::SubscriptIndex(
@@ -324,8 +261,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x0063C480 (FUN_0063C480)
-   * What it does:
    * Returns the number of live animation bindings.
    */
   size_t RFastVectorType<moho::SAniManipBinding>::GetCount(
@@ -345,8 +280,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x0063C490 (FUN_0063C490)
-   * What it does:
    * Resizes animation bindings while preserving inline storage ownership.
    */
   void RFastVectorType<moho::SAniManipBinding>::SetCount(
@@ -366,9 +299,6 @@ namespace gpg
 
 namespace moho
 {
-  /**
-   * Address: 0x0063D0E0 (FUN_0063D0E0, preregister_FastVectorSAniManipBindingType)
-   */
   gpg::RType* preregister_FastVectorSAniManipBindingType()
   {
     FastVectorSAniManipBindingType* const typeInfo = AcquireFastVectorSAniManipBindingType();
@@ -376,9 +306,6 @@ namespace moho
     return typeInfo;
   }
 
-  /**
-   * Address: 0x00BD2CC0 (FUN_00BD2CC0, register_FastVectorSAniManipBindingType)
-   */
   void register_FastVectorSAniManipBindingType()
   {
     (void)preregister_FastVectorSAniManipBindingType();
@@ -417,16 +344,8 @@ GPG_PREREGISTER_INIT(
 namespace moho
 {
   /**
-   * Address: 0x0063CCA0 (FUN_0063CCA0, sub_63CCA0)
-   *
-   * IDA signature:
-   * int __usercall sub_63CCA0@<eax>(int a1@<eax>, gpg::ReadArchive *a2@<ecx>, int a3);
-   *
-   * What it does:
-   * Deserializes one `SAniManipBinding` payload (one `int` bone index plus a
-   * pair of `ushort`/`short` halves combined into the 32-bit flag word). When
-   * loading a pre-version-2 archive, also drains and discards a legacy
-   * `CAniPose*` pointer slot that older snapshots wrote ahead of the fields.
+   * Deserializes one `SAniManipBinding` payload (one `int` bone index plus a pair of `ushort`/`short` halves combined
+   * into the 32-bit flag word).
    */
   void SAniManipBinding::MemberDeserialize(
     gpg::ReadArchive* const archive,
@@ -452,9 +371,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0063CD00 (FUN_0063CD00)
-   *
-   * What it does:
    * Serializes one `SAniManipBinding`, preserving the version-1 raw-pointer
    * compatibility lane when older archive versions are requested.
    */
@@ -479,21 +395,11 @@ namespace moho
 
 namespace moho
 {
-  /**
-   * `gpg::SerSaveLoadHelper<SAniManipBinding>`, vtable 0x00E21F14.
-   *
-   * Address: 0x00BD2BC0 (FUN_00BD2BC0 -- constructs the global and registers its destructor.)
-   * Address: 0x00BFAD90 (FUN_00BFAD90 -- the global's destructor.)
-   * Address: 0x0063C2B0 (FUN_0063C2B0 -- `Init`.)
-   * Address: 0x0063B3B0 (FUN_0063B3B0 -- `Deserialize`, a forward to `MemberDeserialize`.)
-   * Address: 0x0063B3D0 (FUN_0063B3D0 -- `Serialize`, `MemberSerialize` inlined.)
-   */
   struct SAniManipBindingSerializer : gpg::SerSaveLoadHelper<SAniManipBinding>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010B28C8 -- process-global `SAniManipBindingSerializer` singleton.
   moho::SAniManipBindingSerializer gSAniManipBindingSerializer;
 } // namespace

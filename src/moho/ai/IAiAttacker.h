@@ -45,49 +45,34 @@ namespace moho
   struct WeakPtr;
 
   /**
-   * RTTI: `Broadcaster<EAiAttackerEvent>` at +0x04, the ring the attack and
    * melee tasks subscribe to.
    */
   class IAiAttacker : public Broadcaster<EAiAttackerEvent>
   {
   public:
     /**
-     * Address: 0x005DE920 (FUN_005DE920)
-     *
-     * What it does:
      * Saves this object's members.
      */
     void MemberSerialize(gpg::WriteArchive* archive, int version, const gpg::RRef& ownerRef) const;
 
     /**
-     * Address: 0x005DE8D0 (FUN_005DE8D0)
-     *
-     * What it does:
      * Loads this object's members.
      */
     void MemberDeserialize(gpg::ReadArchive* archive, int version, const gpg::RRef& ownerRef);
 
     /**
-     * Address: 0x005D6A80 (FUN_005D6A80)
-     *
-     * What it does:
      * Installs the interface vtable; the `Broadcaster` base self-links the
      * listener ring.
      */
     IAiAttacker();
 
     /**
-     * Address: 0x005D5780 (FUN_005D5780)
-     * Address: 0x005D56D0 (FUN_005D56D0)
-     *
-     * What it does:
      * Unlinks the listener ring (the base's destructor) and, in the deleting
      * form, frees the object.
      */
     virtual ~IAiAttacker();
 
-    // Slots 1..28 are `_purecall` in the interface vtable (0x00E1E7C4) and
-    // resolve to `CAiAttackerImpl`'s overrides (0x00E1E9CC), the only
+    // Slots 1..28 are `_purecall` in the interface vtable and resolve to `CAiAttackerImpl`'s overrides, the only
     // implementation; names and signatures are that class's.
     virtual void WeaponsOnDestroy() = 0;                                         // slot 1
     virtual Unit* GetUnit() = 0;                                                 // slot 2
@@ -132,62 +117,41 @@ namespace moho
   SCFA_LAYOUT_ASSERT(sizeof(IAiAttacker) == 0x0C, "IAiAttacker size must be 0x0C");
 
   /**
-   * Address: 0x005DF860 (FUN_005DF860, preregister_RBroadcasterRType_EAiAttackerEvent)
-   *
-   * What it does:
    * Constructs/preregisters RTTI metadata for `Broadcaster<EAiAttackerEvent>`.
    */
   [[nodiscard]] gpg::RType* preregister_RBroadcasterRType_EAiAttackerEvent();
 
   /**
-   * Address: 0x00BCEAA0 (FUN_00BCEAA0, sub_BCEAA0)
-   *
-   * What it does:
    * Registers the broadcaster reflection lane for `EAiAttackerEvent` and
    * installs process-exit cleanup.
    */
   void register_RBroadcasterRType_EAiAttackerEvent();
 
   /**
-   * Address: 0x00BCEAC0 (FUN_00BCEAC0, register_RListenerRType_EAiAttackerEvent)
-   *
-   * What it does:
    * Registers the listener reflection lane for `EAiAttackerEvent` and installs
    * process-exit cleanup.
    */
   void register_RListenerRType_EAiAttackerEvent();
 
   /**
-   * Address: 0x005DF920 (FUN_005DF920, preregister_RVectorType_UnitWeaponPtr)
-   *
-   * What it does:
    * Constructs/preregisters RTTI metadata for
    * `fa::vector<moho::UnitWeapon*>`.
    */
   [[nodiscard]] gpg::RType* preregister_RVectorType_UnitWeaponPtr();
 
   /**
-   * Address: 0x005DF990 (FUN_005DF990, preregister_RVectorType_CAcquireTargetTaskPtr)
-   *
-   * What it does:
    * Constructs/preregisters RTTI metadata for
    * `fa::vector<moho::CAcquireTargetTask*>`.
    */
   [[nodiscard]] gpg::RType* preregister_RVectorType_CAcquireTargetTaskPtr();
 
   /**
-   * Address: 0x00BCEAE0 (FUN_00BCEAE0, sub_BCEAE0)
-   *
-   * What it does:
    * Registers `fa::vector<UnitWeapon*>` reflection metadata and installs
    * process-exit cleanup.
    */
   void register_RVectorType_UnitWeaponPtr();
 
   /**
-   * Address: 0x00BCEB00 (FUN_00BCEB00, sub_BCEB00)
-   *
-   * What it does:
    * Registers `fa::vector<CAcquireTargetTask*>` reflection metadata and
    * installs process-exit cleanup.
    */

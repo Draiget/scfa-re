@@ -335,9 +335,7 @@ namespace scfa::editor
   {
     /**
      * The editor's FAF sign-in: FafEndpoints' defaults, which are the FAF login and API as the FAF client uses them
-     * (downlords-faf-client: application-prod.yml, TokenRetriever), the FAF client's own id (the user's choice,
-     * 2026-11-10: the editor presents itself to FAF as that client), and the scopes for who you are and staying logged
-     * in, nothing that changes your account (no lobby scope).
+     * (downlords-faf-client: application-prod.yml, TokenRetriever).
      */
     online::FafEndpoints EditorEndpoints()
     {

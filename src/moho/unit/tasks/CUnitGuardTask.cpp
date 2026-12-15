@@ -54,11 +54,6 @@ namespace moho
 namespace
 {
   /**
-   * VFTABLE: 0x00E20510 (`??_7CUnitGuardTaskSerializer@Moho@@6B@`)
-   * Also installed as: 0x00E20518 (`??_7?$SerSaveLoadHelper@VCUnitGuardTask@Moho@@@gpg@@6B@`)
-   *
-   * Demangled: gpg::SerSaveLoadHelper<class Moho::CUnitGuardTask>
-   *
    * Binary layout: vtable@0x00 (`gpg::SerHelperBase`), intrusive link pair
    * @0x04-0x0B (`moho::TDatListItem`, inherited via `SerHelperBase`),
    * load/save callback lanes@0x0C-0x13. Total 0x14 bytes.
@@ -67,32 +62,18 @@ namespace
   {
   public:
     /**
-     * Address: 0x00BD0BB0 (FUN_00BD0BB0, dynamic initializer for the global
-     * `CUnitGuardTaskSerializer` singleton)
-     *
-     * What it does:
-     * Default-constructs the `gpg::SerHelperBase` base (self-links `this` and
-     * splices it into the process-global `sNewHelpers` pending list), then
-     * binds the load/save callback fields.
+     * Default-constructs the `gpg::SerHelperBase` base (self-links `this` and splices it into the process-global
+     * `sNewHelpers` pending list), then binds the load/save callback fields.
      */
     CUnitGuardTaskSerializerHelper();
 
     /**
-     * Address: 0x00BF9EE0 (FUN_00BF9EE0, dynamic atexit destructor for `gCUnitGuardTaskSerializer`)
-     *
-     * What it does:
-     * Unlinks this helper node from the serializer-helper list (the
-     * `TDatListItem` base destructor). The compiler registers it with
-     * `atexit` from the global's dynamic initializer (0x00BD0BB0).
-     * `FUN_00611090` and `FUN_006110C0` are
-     * unreferenced out-of-line copies of the same body.
+     * Unlinks this helper node from the serializer-helper list (the `TDatListItem` base destructor). The compiler
+     * registers it with `atexit` from the global's dynamic initializer.
      */
     ~CUnitGuardTaskSerializerHelper() = default;
 
     /**
-     * Address: 0x006148A0 (FUN_006148A0, gpg::SerSaveLoadHelper<Moho::CUnitGuardTask>::Init)
-     *
-     * What it does:
      * Resolves `CUnitGuardTask` RTTI and installs this helper's load/save
      * callbacks into the reflected type descriptor.
      */
@@ -173,9 +154,7 @@ namespace
   }
 
   /**
-   * What it does:
-   * SHIELD-category unit whose focus entity is below max health
-   * (0x006132FD..0x00613391 and 0x00613708..0x0061376A, inlined).
+   * SHIELD-category unit whose focus entity is below max health (inlined).
    */
   [[nodiscard]] bool IsShieldWithDamagedFocus(
     moho::Unit* const unit
@@ -197,7 +176,6 @@ namespace
     const float deltaX = lhs.x - rhs.x;
     const float deltaY = lhs.y - rhs.y;
     const float deltaZ = lhs.z - rhs.z;
-    // 0x00613872..0x00613887: sums (dz*dz + dy*dy) + dx*dx.
     return ((deltaZ * deltaZ) + (deltaY * deltaY)) + (deltaX * deltaX);
   }
 
@@ -220,12 +198,8 @@ namespace moho
   gpg::RType* CUnitGuardTask::sType = nullptr;
 
   /**
-   * Address: 0x00614D50 (FUN_00614D50)
-   *
-   * What it does:
-   * Deserializes guard-task runtime state in binary read order: base command
-   * task payload, dispatch pointer, weak links, target payload, guard-state
-   * flags, secondary weak-link/direction lanes, and guard navigation goal.
+   * Deserializes guard-task runtime state in binary read order: base command task payload, dispatch pointer, weak
+   * links, target payload, guard-state flags, secondary weak-link/direction lanes, and guard navigation goal.
    */
   void CUnitGuardTask::MemberDeserialize(
     gpg::ReadArchive* const archive
@@ -272,12 +246,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00614F80 (FUN_00614F80)
-   *
-   * What it does:
-   * Serializes guard-task runtime state in binary write order: base command
-   * task payload, dispatch pointer, weak links, target payload, guard-state
-   * flags, secondary weak-link/direction lanes, and guard navigation goal.
+   * Serializes guard-task runtime state in binary write order: base command task payload, dispatch pointer, weak links,
+   * target payload, guard-state flags, secondary weak-link/direction lanes, and guard navigation goal.
    */
   void CUnitGuardTask::MemberSerialize(
     gpg::WriteArchive* const archive
@@ -314,18 +284,11 @@ namespace moho
     archive->Write(gpg::RTypeOf<moho::SNavGoal>(), &mGuardGoal, ownerRef);
   }
 
-  // Addresses 0x00614B40/0x00614B90 (the "ThunkA"/"ThunkB" serializer-save
-  // duplicates formerly modeled here) are dead: zero data_refs/call_edges
-  // for both, and no source-level caller anywhere in src/**.
   // `SerializeCUnitGuardTaskSerializerCallback` above (wired into
   // `CUnitGuardTaskSerializerHelper`'s ctor) already forwards into
-  // `CUnitGuardTask::MemberSerialize` and is the real
-  // body.
+  // `CUnitGuardTask::MemberSerialize` and is the real body.
 
   /**
-   * Address: 0x006110F0 (FUN_006110F0, Moho::CUnitGuardTask::CUnitGuardTask)
-   *
-   * What it does:
    * Initializes guard-task command/listener lanes, clears weak references,
    * resets target payload, and zeros guard-goal rectangle state.
    */
@@ -367,21 +330,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x006111E0 (FUN_006111E0, Moho::CUnitGuardTask::CUnitGuardTask)
-   *
-   * IDA signature:
-   * Moho::CUnitGuardTask* __thiscall Moho::CUnitGuardTask::CUnitGuardTask(
-   *   Moho::IAiCommandDispatchImpl* dispatch, Moho::CUnitGuardTask* this,
-   *   Moho::CAiTarget* target);
-   *
-   * What it does:
-   * Constructs one dispatch-bound guard task. Binds the linked-command weak
-   * reference to the owner's current queue-head command and registers the
-   * embedded command-event listener on that command's broadcaster chain, copies
-   * the guard target payload, sets the owner's Guarding state bit, refreshes the
-   * guarded-unit lanes, then classifies the owner/guarded unit
-   * (factory/shield/silo/engineer/no-formation) to seed the guard-behavior flags
-   * and initial task state.
+   * Constructs one dispatch-bound guard task. Binds the linked-command weak reference to the owner's current queue-head
+   * command and registers the embedded command-event listener on that command's broadcaster chain.
    */
   CUnitGuardTask::CUnitGuardTask(
     IAiCommandDispatchImpl* const dispatch,
@@ -408,7 +358,7 @@ namespace moho
   {
 
     // Copy the guard target payload, link-inserting the target entity into its
-    // owner chain (matches the binary's field-by-field target copy).
+    // owner chain.
     mTarget.targetType = target->targetType;
     mTarget.targetEntity.ResetFromObject(target->targetEntity.GetObjectPtr());
     mTarget.position = target->position;
@@ -511,13 +461,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006147F0 (FUN_006147F0, Moho::CUnitGuardTask::operator new)
-   *
-   * IDA signature:
-   * Moho::CUnitGuardTask* __cdecl Moho::CUnitGuardTask::operator new(
-   *   Moho::IAiCommandDispatchImpl* dispatch, Moho::CAiTarget* target);
-   *
-   * What it does:
    * Allocates one guard-task object (0xC0 bytes) and, on success, forwards the
    * dispatch/target arguments into in-place construction.
    */
@@ -535,25 +478,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00611850 (FUN_00611850, ??1CUnitGuardTask@Moho@@QAE@@Z)
-   * Address: 0x006111C0 (FUN_006111C0, vtable-slot-2 scalar deleting
-   * destructor: tail-calls the body below then conditionally frees the
-   * object -- ordinary C++ `delete` semantics, not modeled as a separate
-   * function here)
-   *
-   * IDA signature:
-   * void __thiscall Moho::CUnitGuardTask::~CUnitGuardTask(Moho::CUnitGuardTask *this);
-   *
-   * What it does:
-   * Clears owner unit guard/guard-busy state bits, drops the guarded-unit
-   * association, zeros the unit's guarded-position lane, detaches the embedded
-   * command-event listener from the linked command's broadcaster chain when
-   * bound, releases any rebuild-structure bookkeeping on the owner builder,
-   * frees the reserved ogrid footprint when one is held, dispatches one
-   * navigator move-abort plus speed-through refresh when the unit moved this
-   * tick, and unlinks the secondary-unit / target-entity / primary / linked
-   * weak-command lanes before tearing down the embedded command-task base
-   * slice.
+   * Clears owner unit guard/guard-busy state bits, drops the guarded-unit association, zeros the unit's
+   * guarded-position lane.
    */
   CUnitGuardTask::~CUnitGuardTask()
   {
@@ -576,14 +502,13 @@ namespace moho
 
     if (Unit* const unit = mUnit; unit != nullptr) {
       if (IAiBuilder* const builder = unit->AiBuilder; builder != nullptr) {
-        // Slot 21 on IAiBuilder — finalise any rebuild-structure bookkeeping
-        // (decompiler synonym "ClearBuilding").
+        // Slot 21 on IAiBuilder — finalise any rebuild-structure bookkeeping.
         builder->BuilderClearRebuildStructure();
       }
 
       // Release the ogrid footprint reservation when a guard move-anchor was
       // staked (non-zero indicates an active reservation). Both tests below are
-      // `Vector3<float>::CompareArrays` calls (0x00611934, 0x00611962): exact.
+      // `Vector3<float>::CompareArrays` calls: exact.
       const moho::math::Vector3f zero = moho::math::Vector3f::Zero();
       if (mGuardMoveAnchorPosition != zero) {
         unit->FreeOgridRect();
@@ -598,14 +523,8 @@ namespace moho
       }
     }
 
-    // Reverse-declaration-order weak-pointer teardown emitted explicitly in
-    // the binary: mSecondaryUnit (+0x7C) → mTarget.targetEntity (+0x58) →
-    // mCommandRef (+0x4C) → mPrimaryCommandRef (+0x44). The non-targetEntity
-    // WeakPtr<T> generic destructor is trivial in our recovered template, so
-    // each owner-chain detach is explicit here. CAiTarget's compiler-emitted
-    // member destructor will redundantly attempt mTarget.targetEntity unlink
-    // after this body returns; the second call is a safe no-op once the slot
-    // is cleared below.
+    // The non-targetEntity WeakPtr<T> generic destructor is trivial in our
+    // template, so each owner-chain detach is explicit here.
     mSecondaryUnit.UnlinkFromOwnerChain();
     mTarget.targetEntity.UnlinkFromOwnerChain();
     mCommandRef.UnlinkFromOwnerChain();
@@ -617,9 +536,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00611A40 (FUN_00611A40)
-   *
-   * What it does:
    * Refreshes guarded-unit weak lanes and guard direction from current target
    * payload, including transport/refuel/ferry preference flags.
    */
@@ -628,7 +544,8 @@ namespace moho
     if (Entity* const targetEntity = mTarget.GetEntity(); targetEntity != nullptr) {
       if (Unit* const targetUnit = targetEntity->IsUnit(); targetUnit != nullptr) {
         bool shouldBindGuardedUnit = true;
-        // 0x00611A8E: IUnit slot 12 (`IsMobile`); immobile targets are not bound for REBUILDER owners.
+        // IUnit slot 12 (`IsMobile`); immobile targets are not bound for
+        // REBUILDER owners.
         if (!targetUnit->IsMobile() && mUnit != nullptr && mUnit->IsInCategory("REBUILDER")) {
           shouldBindGuardedUnit = false;
         }
@@ -663,9 +580,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006147B0 (FUN_006147B0, Moho::CUnitGuardTask::OnEvent)
-   *
-   * What it does:
    * See the header declaration for the full behavior summary.
    */
   void CUnitGuardTask::OnEvent(
@@ -682,9 +596,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00611CD0 (FUN_00611CD0)
-   *
-   * What it does:
    * Walks the guarded-unit chain and chooses the unit that should source
    * guard-follow-up commands while avoiding previously visited units.
    */
@@ -708,9 +619,9 @@ namespace moho
         break;
       }
 
-      // 0x00611D08..0x00611D3D: the queue is judged by its factory-build
-      // orders (`CountFactoryBuildCommands`, 0x006EE430) -- their number and
-      // their summed remaining build counts -- not by its total length.
+      // The queue is judged by its factory-build orders
+      // (`CountFactoryBuildCommands`) -- their number and their summed
+      // remaining build counts -- not by its total length.
       int queuedBuildCount = 0;
       const int factoryBuildCommands = commandQueue->CountFactoryBuildCommands(queuedBuildCount);
       const bool useCandidate = (candidate == mUnit && factoryBuildCommands > 0) || (factoryBuildCommands > 1) ||
@@ -730,9 +641,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00611DA0 (FUN_00611DA0)
-   *
-   * What it does:
    * Computes and reserves one guard move-anchor world position when the
    * cached move-anchor lane is still zero, then returns that lane.
    */
@@ -758,7 +666,7 @@ namespace moho
         const float reserveZ0f = mGuardMoveAnchorPosition.z - static_cast<float>(footprint.mSizeZ) * 0.5f;
 
         gpg::Rect2i reserveRect{};
-        // 0x00611EB3/0x00611ED7: x87 `fistp` (round-to-nearest), not truncation.
+        // X87 `fistp` (round-to-nearest), not truncation.
         reserveRect.x0 = static_cast<std::int16_t>(static_cast<int>(std::lrintf(reserveX0f)));
         reserveRect.z0 = static_cast<std::int16_t>(static_cast<int>(std::lrintf(reserveZ0f)));
         reserveRect.x1 = reserveRect.x0 + static_cast<int>(footprint.mSizeX);
@@ -771,9 +679,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00611F30 (FUN_00611F30)
-   *
-   * What it does:
    * Resolves one rebuilder guard anchor from queued guard commands, caches it
    * into the secondary guard-anchor lane, and reserves owner ogrid space.
    */
@@ -819,7 +724,7 @@ namespace moho
         const float reserveX0 = mGuardMoveAnchorPosition.x - static_cast<float>(footprint.mSizeX) * 0.5f;
         const float reserveZ0 = mGuardMoveAnchorPosition.z - static_cast<float>(footprint.mSizeZ) * 0.5f;
         gpg::Rect2i reserveRect{};
-        // 0x00612155/0x00612179: x87 `fistp` (round-to-nearest), not truncation.
+        // X87 `fistp` (round-to-nearest), not truncation.
         reserveRect.x0 = static_cast<std::int16_t>(static_cast<int>(std::lrintf(reserveX0)));
         reserveRect.z0 = static_cast<std::int16_t>(static_cast<int>(std::lrintf(reserveZ0)));
         reserveRect.x1 = reserveRect.x0 + static_cast<int>(footprint.mSizeX);
@@ -832,9 +737,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00612220 (FUN_00612220)
-   *
-   * What it does:
    * Resolves the current guard reference world position from guarded-unit,
    * rebuilder queue, or queue-head command lanes.
    */
@@ -857,7 +759,6 @@ namespace moho
           return mUnit->mInfoCache.mFormationHeadingHint;
         }
 
-        // 0x0061232F: IUnit slot 12 (`IsMobile`) on the guarded unit.
         if (guardedUnit->IsMobile()) {
           return mUnit->GetPosition();
         }
@@ -895,9 +796,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00612480 (FUN_00612480)
-   *
-   * What it does:
    * Returns whether owner distance to the current guard reference position
    * exceeds guarded-footprint threshold plus `extraRange`.
    */
@@ -924,15 +822,11 @@ namespace moho
     const float deltaX = ownerPosition.x - guardReferencePosition.x;
     const float deltaY = ownerPosition.y - guardReferencePosition.y;
     const float deltaZ = ownerPosition.z - guardReferencePosition.z;
-    // 0x00612506: sums (dx*dx + dz*dz) + dy*dy.
     const float distance = std::sqrt(((deltaX * deltaX) + (deltaZ * deltaZ)) + (deltaY * deltaY));
     return distance > guardedExtentThreshold + extraRange;
   }
 
   /**
-   * Address: 0x00612560 (FUN_00612560)
-   *
-   * What it does:
    * Returns whether owner footprint-min cell lies inside one goal rectangle
    * bounds.
    */
@@ -956,9 +850,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00610E00 (FUN_00610E00)
-   *
-   * What it does:
    * Compares the primary goal rectangle bounds lanes (`min/max X/Z`) for
    * exact equality.
    */
@@ -971,9 +862,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00613C40 (FUN_00613C40)
-   *
-   * What it does:
    * Updates guard-follow movement goal state, including move-target
    * preparation/clamping and navigator-goal submission gates.
    */
@@ -1030,8 +918,8 @@ namespace moho
     if (!skipPrepareMove && !PrepareMove(0, mUnit, &desiredPosition, &guardedSkirt, useWholeMap)) {
       if (mUnit->SimulationRef != nullptr && mUnit->SimulationRef->mMapData != nullptr) {
         const gpg::Rect2i& playableRect = mUnit->SimulationRef->mMapData->mPlayableRect;
-        // 0x00613F8D..0x00613FC5: the low bound unless greater, then the high bound unless greater, so NaN gives the
-        // low bound (std::clamp would keep the NaN).
+        // The low bound unless greater, then the high bound unless greater, so
+        // NaN gives the low bound (std::clamp would keep the NaN).
         const auto clampToBounds = [](const float value, const float low, const float high) {
           const float floored = value > low ? value : low;
           return high > floored ? floored : high;
@@ -1069,9 +957,9 @@ namespace moho
       return;
     }
 
-    // 0x006140D2..0x00614102: a mobile guarded unit is re-followed whatever the
-    // navigator is doing (IUnit slot 12, `IsMobile`); otherwise only an idle
-    // navigator takes a new goal.
+    // A mobile guarded unit is re-followed whatever the navigator is doing
+    // (IUnit slot 12, `IsMobile`); otherwise only an idle navigator takes a new
+    // goal.
     const Unit* const currentGuardedUnit = mSecondaryUnit.GetObjectPtr();
     const bool guardedUnitMobile = currentGuardedUnit != nullptr && currentGuardedUnit->IsMobile();
     if (!guardedUnitMobile && navigatorStatus != AINAVSTATUS_Idle) {
@@ -1088,9 +976,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00612600 (FUN_00612600)
-   *
-   * What it does:
    * Evaluates engineer/pod guard-completion gates from queue-next-command and
    * guarded-unit idle state lanes.
    */
@@ -1121,9 +1006,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006127F0 (FUN_006127F0)
-   *
-   * What it does:
    * Tries to dispatch factory-build/upgrade follow-up tasks from owner or
    * guarded-unit build queues for builder-guard lanes.
    */
@@ -1185,8 +1067,6 @@ namespace moho
         continue;
       }
 
-      // 0x006129C6..0x006129D8 and 0x00612A76..0x00612A88: the repeat-queue
-      // flag is the guarded factory's (mSecondaryUnit, +0x2A2), not this unit's.
       const bool canDispatchSlot = index > 0u || command->mVarDat.mCount > 1 ||
         (guardedCommandCount <= 1u && guardedUnit->mUnitVarDat.mRepeatQueue);
       if (!canDispatchSlot) {
@@ -1214,9 +1094,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00612BB0 (FUN_00612BB0)
-   *
-   * What it does:
    * Resolves one guard-context structure blueprint and build-cell target from
    * rebuilder queues or guarded-unit build-mobile command lanes.
    */
@@ -1270,9 +1147,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00613970 (FUN_00613970)
-   *
-   * What it does:
    * Converts one resolved build-cell target into world-space placement and
    * dispatches one mobile-build task for `buildBlueprint`.
    */
@@ -1302,9 +1176,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00612FB0 (FUN_00612FB0)
-   *
-   * What it does:
    * Returns whether owner builder queue already contains a guard command that
    * targets the candidate unit's current world position.
    */
@@ -1337,9 +1208,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00613110 (FUN_00613110)
-   *
-   * What it does:
    * Selects one assist/capture candidate unit from guarded focus lanes or
    * nearby guard-area scan lanes for follow-up dispatch.
    */
@@ -1355,14 +1223,14 @@ namespace moho
       return nullptr;
     }
 
-    // 0x00613215..0x0061322C: a tracked lane whose guarded unit is gone drops
-    // into the area-scan lane below.
+    // A tracked lane whose guarded unit is gone drops into the area-scan lane
+    // below.
     if (Unit* const guardedUnit = mTrackGuardedUnit ? mSecondaryUnit.GetObjectPtr() : nullptr; guardedUnit != nullptr) {
       if (guardedUnit->mVarDat.mCurTransform.pos_ != guardedUnit->mVarDat.mLastTransform.pos_) {
         return nullptr;
       }
 
-      // 0x00613268: the Lua query runs unconditionally, before the health test.
+      // The Lua query runs unconditionally, before the health test.
       const bool shieldIsOn = guardedUnit->RunScriptBool("ShieldIsOn");
 
       if (guardedUnit->mVarDat.mHealth < guardedUnit->mVarDat.mMaxHealth) {
@@ -1385,8 +1253,8 @@ namespace moho
         return guardedUnit;
       }
 
-      // 0x006133FC..0x006134B8: assist whatever the guarded unit is working on
-      // (unless it is reclaiming); a non-unit focus ends the search.
+      // Assist whatever the guarded unit is working on (unless it is
+      // reclaiming); a non-unit focus ends the search.
       Unit* siloAssistUnit = guardedUnit;
       if (
         Entity* const focusEntity = guardedUnit->GetFocusEntity();
@@ -1412,7 +1280,6 @@ namespace moho
         siloAssistUnit = focusUnit;
       }
 
-      // 0x0061348C / 0x006134CD: unpaused silo-ammo build.
       if (
         !siloAssistUnit->mUnitVarDat.mIsPaused && siloAssistUnit->AiSiloBuild != nullptr &&
         siloAssistUnit->IsUnitState(UNITSTATE_SiloBuildingAmmo)
@@ -1436,9 +1303,8 @@ namespace moho
       return nullptr;
     }
 
-    // 0x0061353B..0x006135D7: sphere {mGuardDirection, GuardScanRadius}, unit
-    // mask 0x100, through COGrid::ForAllEntitiesIterator (0x00721FB0). The
-    // binary's hit buffer is a fastvector_n of 20; the recovered signature takes 10.
+    // Sphere {mGuardDirection, GuardScanRadius}, unit mask 0x100, through
+    // COGrid::ForAllEntitiesIterator.
     const moho::math::Sphere3f scanSphere{mGuardDirection, ownerBlueprint->AI.GuardScanRadius};
     gpg::core::FastVectorN<CollisionResult, 10> scanHits{};
     mUnit->SimulationRef->mOGrid->ForAllEntitiesIterator(scanHits, ENTITYTYPE_Unit, scanSphere);
@@ -1484,16 +1350,16 @@ namespace moho
         }
       }
 
-      // 0x006136DE..0x006137E7 / 0x006137CB..0x006137E7: an unfinished or
-      // damaged candidate (or, for rebuilders, a SHIELD whose focus is
-      // damaged) is itself the target -- no pause/silo gates, no Lua query.
+      // An unfinished or damaged candidate (or, for rebuilders, a SHIELD whose
+      // focus is damaged) is itself the target -- no pause/silo gates, no Lua
+      // query.
       Unit* distanceTarget = candidate;
       const bool candidateNeedsWork = candidate->IsBeingBuilt() ||
         candidate->mVarDat.mHealth < candidate->mVarDat.mMaxHealth ||
         (isRebuilder && IsShieldWithDamagedFocus(candidate));
       if (!candidateNeedsWork) {
-        // 0x006137E9..0x00613838: otherwise the unit it is working on, then
-        // its own enhancement or silo-ammo build.
+        // Otherwise the unit it is working on, then its own enhancement or
+        // silo-ammo build.
         Entity* const focusEntity = candidate->GetFocusEntity();
         if (Unit* const focusUnit = (focusEntity != nullptr) ? focusEntity->IsUnit() : nullptr; focusUnit != nullptr) {
           distanceTarget = focusUnit;
@@ -1515,9 +1381,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00613A80 (FUN_00613A80)
-   *
-   * What it does:
    * Dispatches allied repair/silo-assist or enemy capture follow-up work for
    * one guard candidate unit.
    */
@@ -1529,7 +1392,7 @@ namespace moho
       return;
     }
 
-    // 0x00613AA0: the Lua query runs first, for capture targets too.
+    // The Lua query runs first, for capture targets too.
     const bool shieldIsOn = targetUnit->RunScriptBool("ShieldIsOn");
 
     const bool isAlliedTarget = mUnit->ArmyRef != nullptr && targetUnit->ArmyRef != nullptr &&
@@ -1543,13 +1406,10 @@ namespace moho
         shouldIssueRepairTask = shieldIsOn && IsShieldWithDamagedFocus(targetUnit);
       }
 
-      // 0x00613C1D..0x00613C1F: children are parented to the guard task itself (push esi = this).
+      // Children are parented to the guard task itself (push esi = this).
       if (shouldIssueRepairTask) {
         (void)moho::CUnitRepairTask::Allocate(this, targetUnit, false);
       } else if (targetUnit->AiSiloBuild != nullptr && targetUnit->IsUnitState(UNITSTATE_SiloBuildingAmmo)) {
-        // Binary 0x00613C03 tests [target+0x558] (AiSiloBuild), not AiBuilder
-        // (+0x554): a strategic launcher owns a silo-build impl but no builder
-        // impl, so testing AiBuilder made hive silo-assist never dispatch.
         (void)moho::CUnitRepairTask::Allocate(this, targetUnit, true);
       }
       return;
@@ -1557,14 +1417,11 @@ namespace moho
 
     CAiTarget targetPayload{};
     (void)targetPayload.UpdateTarget(static_cast<Entity*>(targetUnit));
-    // 0x00613AF2: capture is parented to the guard task itself (esi = this).
+    // Capture is parented to the guard task itself (esi = this).
     (void)CUnitCaptureTask::Create(this, &targetPayload);
   }
 
   /**
-   * Address: 0x006138F0 (FUN_006138F0, Moho::CUnitGuardTask::SetEnemy)
-   *
-   * What it does:
    * Builds one target payload for `enemy` and dispatches an attack-target task
    * bound to this guard task's command-dispatch lane.
    */
@@ -1578,14 +1435,11 @@ namespace moho
 
     CAiTarget targetPayload{};
     (void)targetPayload.UpdateTarget(enemy);
-    // 0x006146AA: the parent is the guard task itself (esi = this), not the dispatch.
+    // The parent is the guard task itself (esi = this), not the dispatch.
     (void)CAttackTargetTask::CreateRespectFormation(this, &targetPayload, nullptr, false);
   }
 
   /**
-   * Address: 0x00613A10 (FUN_00613A10)
-   *
-   * What it does:
    * Builds one target payload for `targetEntity` and dispatches a reclaim task
    * through this guard task's command-dispatch lane.
    */
@@ -1599,14 +1453,11 @@ namespace moho
 
     CAiTarget targetPayload{};
     (void)targetPayload.UpdateTarget(targetEntity);
-    // 0x00614726: the parent is the guard task itself (push ebp = this), not the dispatch.
+    // The parent is the guard task itself (push ebp = this), not the dispatch.
     IssueReclaimTask(this, targetPayload);
   }
 
   /**
-   * Address: 0x00612E80 (FUN_00612E80)
-   *
-   * What it does:
    * Returns the guarded unit's reclaim focus entity when this guard owner is
    * reclaim-capable and the guarded unit is actively reclaiming.
    */
@@ -1625,12 +1476,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00612AF0 (FUN_00612AF0, Moho::CUnitGuardTask::GetBestEnemy)
-   *
-   * What it does:
-   * Uses the owner's attacker interface to pick the best enemy in guard-scan
-   * range and clears any cached guard-move reservation direction when a new
-   * enemy target is acquired.
+   * Uses the owner's attacker interface to pick the best enemy in guard-scan range and clears any cached guard-move
+   * reservation direction when a new enemy target is acquired.
    */
   Entity* CUnitGuardTask::GetBestEnemy()
   {
@@ -1649,8 +1496,8 @@ namespace moho
       return nullptr;
     }
 
-    // 0x00612B52..0x00612B91: a new enemy drops the reserved guard-move anchor
-    // (+0x90) and its ogrid reservation, so the next follow move re-anchors.
+    // A new enemy drops the reserved guard-move anchor (+0x90) and its ogrid
+    // reservation, so the next follow move re-anchors.
     const moho::math::Vector3f zero = moho::math::Vector3f::Zero();
     if (mGuardMoveAnchorPosition != zero) {
       mGuardMoveAnchorPosition = zero;
@@ -1660,9 +1507,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00614170 (FUN_00614170, Moho::CUnitGuardTask::AbortMove)
-   *
-   * What it does:
    * Marks owner unit move-abort state flag and forwards one navigator abort
    * call when a navigator lane is present.
    */
@@ -1680,14 +1524,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x006141A0 (FUN_006141A0, Moho::CUnitGuardTask::TaskTick)
-   * Slot: 1
-   *
-   * What it does:
-   * Advances one guard-task tick: reconciles linked command ownership lanes,
-   * refreshes guarded-unit state, dispatches follow-up guard subtasks
-   * (refuel/ferry/build/combat/reclaim/assist), and updates move-goal
-   * steering state.
+   * Advances one guard-task tick: reconciles linked command ownership lanes, refreshes guarded-unit state, dispatches
+   * follow-up guard subtasks (refuel/ferry/build/combat/reclaim/assist), and updates move-goal steering state.
    */
   int CUnitGuardTask::Execute()
   {
@@ -1746,9 +1584,9 @@ namespace moho
 
     if (mRefreshGuardedUnitFromNearby) {
       EntitySetTemplate<Unit> visitedUnits{};
-      // 0x00614452..0x00614456: the chain walk (0x00611CD0) starts from the
-      // owner unit (`[task+1Ch]`), so an assisting factory with its own build
-      // orders resolves to itself and the guard target flips back each tick.
+      // The chain walk starts from the owner unit (`[task+1Ch]`), so an
+      // assisting factory with its own build orders resolves to itself and the
+      // guard target flips back each tick.
       mSecondaryUnit.Set(ResolveGuardCommandSourceUnit(mUnit, visitedUnits));
     }
 
@@ -1786,8 +1624,8 @@ namespace moho
       break;
 
     case TASKSTATE_Processing: {
-      // 0x006145A1: the same refuel/repair platform search the patrol task
-      // runs (`Unit::FindPlatform`), not just an already-assigned platform.
+      // The same refuel/repair platform search the patrol task runs
+      // (`Unit::FindPlatform`), not just an already-assigned platform.
       if (Unit* const platform = mUnit->FindPlatform(); platform != nullptr) {
         if (IAiTransport* const transport = platform->AiTransport; transport != nullptr) {
           transport->TransportResetReservation();

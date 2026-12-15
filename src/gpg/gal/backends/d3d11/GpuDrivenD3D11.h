@@ -2,9 +2,9 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// FAF addition, not in the shipped binary: the Direct3D 11 side of the
-// GPU-driven gal interfaces (gpg/gal/GpuDriven.h) and of the render profiler's
-// GPU timestamps (gpg/gal/RenderProfiler.h). Owned by DeviceD3D11.
+// Added in our engine implementation: the Direct3D 11 side of the GPU-driven
+// gal interfaces (gpg/gal/GpuDriven.h) and of the render profiler's GPU
+// timestamps (gpg/gal/RenderProfiler.h). Owned by DeviceD3D11.
 
 #include <cstdint>
 #include <vector>

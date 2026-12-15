@@ -7,42 +7,26 @@
 
 namespace gpg::gal
 {
-  /**
-   * VFTABLE: 0x00D42188
-   * COL:     0x00E5F78C
-   */
   class RenderTargetContext
   {
   public:
     /**
-     * Address: 0x008E79C0 (FUN_008E79C0)
-     *
-     * What it does:
      * Initializes render-target context dimensions/format lanes to zero.
      */
     RenderTargetContext();
 
     /**
-     * Address: 0x008E79E0 (FUN_008E79E0)
-     *
-     * What it does:
      * Initializes render-target context with explicit width, height, and
      * format lanes.
      */
     RenderTargetContext(std::uint32_t width, std::uint32_t height, std::uint32_t format);
 
     /**
-     * Address: 0x00442050 (FUN_00442050, sub_442050)
-     *
-     * What it does:
      * Copies render-target width/height/format lanes from another context.
      */
     RenderTargetContext(const RenderTargetContext& other);
 
     /**
-     * Address: 0x00442080 (FUN_00442080)
-     *
-     * What it does:
      * Owns the scalar-deleting destructor thunk for render-target context handles.
      */
     virtual ~RenderTargetContext();

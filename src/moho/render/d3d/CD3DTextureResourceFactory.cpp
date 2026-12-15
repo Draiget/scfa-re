@@ -19,9 +19,6 @@ namespace moho
   namespace
   {
     /**
-     * Address: 0x0043DEB0 (FUN_0043DEB0, gpg::MemBuffer::MapFromFile)
-     *
-     * What it does:
      * Memory-maps a DDS file; an out-of-line wrapper over `DISK_MemoryMapFile`.
      */
     [[nodiscard]] gpg::MemBuffer<const char> MapFromFile(
@@ -32,7 +29,6 @@ namespace moho
     }
 
     /**
-     * What it does:
      * The texture file's bytes; both texture loaders inline this.
      */
     [[nodiscard]] gpg::MemBuffer<const char> MapTextureFile(
@@ -46,21 +42,16 @@ namespace moho
   } // namespace
 
   /**
-   * Address: 0x00BC4230 (FUN_00BC4230, register_PrefetchType_d3d_textures)
-   *
-   * What it does:
    * Resolves `RD3DTextureResource` type metadata and registers the
    * `"d3d_textures"` prefetch lane.
    */
   void register_PrefetchType_d3d_textures()
   {
-    // Engine change: by type_info, resolved at first use (static-init order, see RES_RegisterPrefetchType).
+    // Changed in our engine implementation: by type_info, resolved at first use (static-init order, see
+    // RES_RegisterPrefetchType).
     RES_RegisterPrefetchType("d3d_textures", typeid(RD3DTextureResource));
   }
 
-  /**
-   * Address: 0x0043DED0 (FUN_0043DED0)
-   */
   std::shared_ptr<RD3DTextureResource> CD3DTextureResourceFactory::LoadImpl(
     const gpg::StrArg path
   )
@@ -77,9 +68,6 @@ namespace moho
     return std::shared_ptr<RD3DTextureResource>();
   }
 
-  /**
-   * Address: 0x0043E0C0 (FUN_0043E0C0)
-   */
   std::shared_ptr<gpg::MemBuffer<const char>> CD3DTextureResourceFactory::PreloadImpl(
     const gpg::StrArg path
   )
@@ -93,9 +81,6 @@ namespace moho
     return std::shared_ptr<gpg::MemBuffer<const char>>();
   }
 
-  /**
-   * Address: 0x0043E200 (FUN_0043E200)
-   */
   std::shared_ptr<RD3DTextureResource> CD3DTextureResourceFactory::LoadFromImpl(
     const gpg::StrArg path,
     const std::shared_ptr<gpg::MemBuffer<const char>> prefetchData

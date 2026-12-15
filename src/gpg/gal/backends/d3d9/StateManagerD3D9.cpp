@@ -14,15 +14,12 @@ namespace gpg::gal
   namespace
   {
     // IID_ID3DXEffectStateManager, {79AAB587-6DBC-4FA7-82DE-37FA1781C5CE}
-    // (d3dx9effect.h). The binary compares against its own copy at 0x00D7EEBC.
+    // (d3dx9effect.h).
     constexpr GUID kIIDEffectStateManager =
       {0x79AAB587, 0x6DBC, 0x4FA7, {0x82, 0xDE, 0x37, 0xFA, 0x17, 0x81, 0xC5, 0xCE}};
   } // namespace
 
   /**
-   * Address: 0x00948280 (FUN_00948280)
-   *
-   * What it does:
    * Binds the device with a zero reference count and empty caches.
    */
   StateManagerD3D9::StateManagerD3D9(
@@ -36,10 +33,6 @@ namespace gpg::gal
   {}
 
   /**
-   * Address: 0x00948340 (FUN_00948340)
-   * Mangled: ?QueryInterface@StateManagerD3D9@gal@gpg@@UAGJABU_GUID@@PAPAX@Z
-   *
-   * What it does:
    * Hands out `this`, add-ref'd, for IUnknown and ID3DXEffectStateManager.
    */
   HRESULT STDMETHODCALLTYPE StateManagerD3D9::QueryInterface(
@@ -58,10 +51,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x009483A0 (FUN_009483A0)
-   * Mangled: ?AddRef@StateManagerD3D9@gal@gpg@@UAGKXZ
-   *
-   * What it does:
    * Atomically increments `uses_`.
    */
   ULONG STDMETHODCALLTYPE StateManagerD3D9::AddRef()
@@ -70,10 +59,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x009483C0 (FUN_009483C0)
-   * Mangled: ?Release@StateManagerD3D9@gal@gpg@@UAGKXZ
-   *
-   * What it does:
    * Atomically decrements `uses_` and deletes this object at zero.
    */
   ULONG STDMETHODCALLTYPE StateManagerD3D9::Release()
@@ -88,10 +73,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00949DA0 (FUN_00949DA0)
-   * Mangled: ?SetRenderState@StateManagerD3D9@gal@gpg@@UAGJW4_D3DRENDERSTATETYPE@@K@Z
-   *
-   * What it does:
    * Sets a render state unless the device already holds that value.
    */
   HRESULT STDMETHODCALLTYPE StateManagerD3D9::SetRenderState(
@@ -108,10 +89,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00948400 (FUN_00948400)
-   * Mangled: ?SetRenderStateFlt@StateManagerD3D9@gal@gpg@@UAGJW4_D3DRENDERSTATETYPE@@M@Z
-   *
-   * What it does:
    * `SetRenderState` with the float's bits as the value.
    */
   HRESULT STDMETHODCALLTYPE StateManagerD3D9::SetRenderStateFlt(
@@ -123,10 +100,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00949DF0 (FUN_00949DF0)
-   * Mangled: ?SetSamplerState@StateManagerD3D9@gal@gpg@@UAGJKW4_D3DSAMPLERSTATETYPE@@K@Z
-   *
-   * What it does:
    * Sets a sampler state unless the device already holds that value. Only
    * samplers 0-15 are cached; the rest always reach the device.
    */
@@ -145,10 +118,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00949E50 (FUN_00949E50)
-   * Mangled: ?SetTextureStageState@StateManagerD3D9@gal@gpg@@UAGJKW4_D3DTEXTURESTAGESTATETYPE@@K@Z
-   *
-   * What it does:
    * Sets a texture-stage state unless the device already holds that value.
    * Only stages 0-7 are cached; the rest always reach the device.
    */
@@ -166,10 +135,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00948410 (FUN_00948410)
-   * Mangled: ?SetTextureStageStateFlt@StateManagerD3D9@gal@gpg@@UAGJKW4_D3DTEXTURESTAGESTATETYPE@@M@Z
-   *
-   * What it does:
    * `SetTextureStageState` with the float's bits as the value.
    */
   HRESULT STDMETHODCALLTYPE StateManagerD3D9::SetTextureStageStateFlt(
@@ -182,10 +147,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00948420 (FUN_00948420)
-   * Mangled: ?SetTexture@StateManagerD3D9@gal@gpg@@UAGJKPAVIDirect3DBaseTexture9@@@Z
-   *
-   * What it does:
    * Binds a texture straight to the device; textures are not cached.
    */
   HRESULT STDMETHODCALLTYPE StateManagerD3D9::SetTexture(
@@ -197,9 +158,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00948550 (FUN_00948550)
-   *
-   * What it does:
    * Sets the N-patch segment count on the device.
    */
   HRESULT STDMETHODCALLTYPE StateManagerD3D9::SetNPatchMode(
@@ -210,10 +168,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00948440 (FUN_00948440)
-   * Mangled: ?SetVertexShader@StateManagerD3D9@gal@gpg@@UAGJPAVIDirect3DVertexShader9@@@Z
-   *
-   * What it does:
    * Binds a vertex shader unless it is already the active one.
    */
   HRESULT STDMETHODCALLTYPE StateManagerD3D9::SetVertexShader(
@@ -229,9 +183,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00948570 (FUN_00948570)
-   *
-   * What it does:
    * Uploads float4 vertex-shader constants.
    */
   HRESULT STDMETHODCALLTYPE StateManagerD3D9::SetVertexShaderConstantF(
@@ -244,9 +195,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00948590 (FUN_00948590)
-   *
-   * What it does:
    * Uploads int4 vertex-shader constants.
    */
   HRESULT STDMETHODCALLTYPE StateManagerD3D9::SetVertexShaderConstantI(
@@ -259,9 +207,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x009485B0 (FUN_009485B0)
-   *
-   * What it does:
    * Uploads boolean vertex-shader constants.
    */
   HRESULT STDMETHODCALLTYPE StateManagerD3D9::SetVertexShaderConstantB(
@@ -274,10 +219,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00948470 (FUN_00948470)
-   * Mangled: ?SetPixelShader@StateManagerD3D9@gal@gpg@@UAGJPAVIDirect3DPixelShader9@@@Z
-   *
-   * What it does:
    * Binds a pixel shader unless it is already the active one.
    */
   HRESULT STDMETHODCALLTYPE StateManagerD3D9::SetPixelShader(
@@ -293,9 +234,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x009485D0 (FUN_009485D0)
-   *
-   * What it does:
    * Uploads float4 pixel-shader constants.
    */
   HRESULT STDMETHODCALLTYPE StateManagerD3D9::SetPixelShaderConstantF(
@@ -308,9 +246,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x009485F0 (FUN_009485F0)
-   *
-   * What it does:
    * Uploads int4 pixel-shader constants.
    */
   HRESULT STDMETHODCALLTYPE StateManagerD3D9::SetPixelShaderConstantI(
@@ -323,9 +258,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00948610 (FUN_00948610)
-   *
-   * What it does:
    * Uploads boolean pixel-shader constants.
    */
   HRESULT STDMETHODCALLTYPE StateManagerD3D9::SetPixelShaderConstantB(
@@ -338,10 +270,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x009484A0 (FUN_009484A0)
-   * Mangled: ?SetFVF@StateManagerD3D9@gal@gpg@@UAGJK@Z
-   *
-   * What it does:
    * Sets the FVF unless it is already the active one.
    */
   HRESULT STDMETHODCALLTYPE StateManagerD3D9::SetFVF(
@@ -357,10 +285,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x009484D0 (FUN_009484D0)
-   * Mangled: ?SetTransform@StateManagerD3D9@gal@gpg@@UAGJW4_D3DTRANSFORMSTATETYPE@@PBV_D3DMATRIX@@@Z
-   *
-   * What it does:
    * Sets a transform on the device.
    */
   HRESULT STDMETHODCALLTYPE StateManagerD3D9::SetTransform(
@@ -372,10 +296,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x009484F0 (FUN_009484F0)
-   * Mangled: ?SetMaterial@StateManagerD3D9@gal@gpg@@UAGJPBV_D3DMATERIAL9@@@Z
-   *
-   * What it does:
    * Sets the material on the device.
    */
   HRESULT STDMETHODCALLTYPE StateManagerD3D9::SetMaterial(
@@ -386,10 +306,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00948510 (FUN_00948510)
-   * Mangled: ?SetLight@StateManagerD3D9@gal@gpg@@UAGJKPBV_D3DLIGHT9@@@Z
-   *
-   * What it does:
    * Sets one light on the device.
    */
   HRESULT STDMETHODCALLTYPE StateManagerD3D9::SetLight(
@@ -401,10 +317,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00948530 (FUN_00948530)
-   * Mangled: ?LightEnable@StateManagerD3D9@gal@gpg@@UAGJKH@Z
-   *
-   * What it does:
    * Enables or disables one light on the device.
    */
   HRESULT STDMETHODCALLTYPE StateManagerD3D9::LightEnable(
@@ -416,11 +328,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00949EB0 (FUN_00949EB0)
-   * Address: 0x00949F60 (FUN_00949F60, scalar deleting destructor)
-   * Mangled: ??_GStateManagerD3D9@gal@gpg@@UAEPAXI@Z
-   *
-   * What it does:
    * Destroys the caches: the texture-stage and sampler arrays through
    * `eh vector destructor iterator`, then the render-state cache.
    */

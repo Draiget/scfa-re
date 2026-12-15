@@ -33,19 +33,12 @@ namespace moho
   {
   public:
     /**
-     * Address: 0x005DC400 (FUN_005DC400, Moho::RBroadcasterRType_EAiAttackerEvent::SerLoad)
-     *
-     * What it does:
-     * Deserializes one intrusive `Broadcaster<EAiAttackerEvent>` lane by
-     * reading listener pointers until a null sentinel and relinking each
-     * listener node into the broadcaster ring.
+     * Deserializes one intrusive `Broadcaster<EAiAttackerEvent>` lane by reading listener pointers until a null
+     * sentinel and relinking each listener node into the broadcaster ring.
      */
     static void SerLoad(gpg::ReadArchive* archive, void* objectPtr, int version, gpg::RRef* ownerRef);
 
     /**
-     * Address: 0x005DC470 (FUN_005DC470, Moho::RBroadcasterRType_EAiAttackerEvent::SerSave)
-     *
-     * What it does:
      * Serializes one intrusive `Broadcaster<EAiAttackerEvent>` lane by writing
      * each listener pointer as `UNOWNED`, terminated by one null pointer.
      */
@@ -54,12 +47,7 @@ namespace moho
     [[nodiscard]] const char* GetName() const override;
 
     /**
-     * Address: 0x005DB830 (sub_5DB830, ?Init@RBroadcasterRType_EAiAttackerEvent@Moho@@UAEXXZ)
-     *
-     * What it does:
      * Sizes the reflected broadcaster lane and installs its serializer pair.
-     * The version stamp is part of the emission, not decoration - the archive
-     * reads it back to pick a load path.
      */
     void Init() override
     {
@@ -75,9 +63,6 @@ namespace moho
   {
   public:
     /**
-     * Address: 0x005DF8C0 (FUN_005DF8C0, moho::RListenerRType_EAiAttackerEvent::RListenerRType_EAiAttackerEvent)
-     *
-     * What it does:
      * Pre-registers `Listener<EAiAttackerEvent>` RTTI during object construction.
      */
     RListenerRType_EAiAttackerEvent();
@@ -85,12 +70,8 @@ namespace moho
     [[nodiscard]] const char* GetName() const override;
 
     /**
-     * Address: 0x005DB8F0 (?Init@RListenerRType_EAiAttackerEvent@Moho@@UAEXXZ)
-     *
-     * What it does:
-     * Sizes the reflected listener lane. Unlike the broadcaster side this
-     * type carries no serializers and no version stamp - the emission sets
-     * size only.
+     * Sizes the reflected listener lane. Unlike the broadcaster side this type
+     * carries no serializers and no version stamp.
      */
     void Init() override
     {
@@ -105,17 +86,11 @@ namespace gpg
   class RVectorType_UnitWeaponPtr final : public gpg::RType, public gpg::RIndexed
   {
   public:
-    /**
-     * Address: 0x005DFC50 (FUN_005DFC50, gpg::RVectorType_UnitWeapon_P::dtr)
-     */
     ~RVectorType_UnitWeaponPtr() override = default;
 
     [[nodiscard]] const char* GetName() const override;
 
     /**
-     * Address: 0x005DB9A0 (FUN_005DB9A0, gpg::RVectorType_UnitWeapon_P::GetLexical)
-     *
-     * What it does:
      * Appends `size=<count>` suffix to the base lexical representation for
      * one `vector<UnitWeapon*>` payload.
      */
@@ -124,18 +99,12 @@ namespace gpg
     void Init() override;
 
     /**
-     * Address: 0x005DC4E0 (FUN_005DC4E0, gpg::RVectorType_UnitWeapon_P::SerLoad)
-     *
-     * What it does:
      * Deserializes one `fa::vector<moho::UnitWeapon*>` payload from archive
      * count + reflected pointer lanes.
      */
     static void SerLoad(gpg::ReadArchive* archive, void* objectPtr, int version, gpg::RRef* ownerRef);
 
     /**
-     * Address: 0x005DC5F0 (FUN_005DC5F0, gpg::RVectorType_UnitWeapon_P::SerSave)
-     *
-     * What it does:
      * Save mirror of `SerLoad`: writes the element count, then each weapon as
      * an unowned tracked pointer.
      */
@@ -149,17 +118,11 @@ namespace gpg
   class RVectorType_CAcquireTargetTaskPtr final : public gpg::RType, public gpg::RIndexed
   {
   public:
-    /**
-     * Address: 0x005DFCB0 (FUN_005DFCB0, gpg::RVectorType_CAcquireTargetTask_P::dtr)
-     */
     ~RVectorType_CAcquireTargetTaskPtr() override = default;
 
     [[nodiscard]] const char* GetName() const override;
 
     /**
-     * Address: 0x005DBB50 (FUN_005DBB50, gpg::RVectorType_CAcquireTargetTask_P::GetLexical)
-     *
-     * What it does:
      * Appends `size=<count>` suffix to the base lexical representation for
      * one `vector<CAcquireTargetTask*>` payload.
      */
@@ -168,18 +131,12 @@ namespace gpg
     void Init() override;
 
     /**
-     * Address: 0x005DC660 (FUN_005DC660, gpg::RVectorType_CAcquireTargetTask_P::SerLoad)
-     *
-     * What it does:
      * Deserializes one `fa::vector<moho::CAcquireTargetTask*>` payload from
      * archive count + pointer lanes.
      */
     static void SerLoad(gpg::ReadArchive* archive, void* objectPtr, int version, gpg::RRef* ownerRef);
 
     /**
-     * Address: 0x005DC770 (FUN_005DC770, gpg::RVectorType_CAcquireTargetTask_P::SerSave)
-     *
-     * What it does:
      * Serializes one `fa::vector<moho::CAcquireTargetTask*>` payload as
      * count + unowned reflected pointer lanes.
      */
@@ -276,9 +233,6 @@ namespace
 } // namespace
 
 /**
- * Address: 0x005DF8C0 (FUN_005DF8C0, moho::RListenerRType_EAiAttackerEvent::RListenerRType_EAiAttackerEvent)
- *
- * What it does:
  * Pre-registers `Listener<EAiAttackerEvent>` RTTI during object construction.
  */
 moho::RListenerRType_EAiAttackerEvent::RListenerRType_EAiAttackerEvent()
@@ -288,10 +242,6 @@ moho::RListenerRType_EAiAttackerEvent::RListenerRType_EAiAttackerEvent()
 }
 
 /**
- * Address: 0x005DB790 (FUN_005DB790, Moho::RBroadcasterRType_EAiAttackerEvent::GetName)
- * Address: 0x00BF8580 (FUN_00BF8580, atexit destructor of GetName's cached name)
- *
- * What it does:
  * Builds the runtime type name `Broadcaster<EAiAttackerEvent>` once from the
  * registered enum reflection type name and returns it.
  */
@@ -302,10 +252,6 @@ const char* moho::RBroadcasterRType_EAiAttackerEvent::GetName() const
 }
 
 /**
- * Address: 0x005DB850 (FUN_005DB850, Moho::RListenerRType_EAiAttackerEvent::GetName)
- * Address: 0x00BF8550 (FUN_00BF8550, atexit destructor of GetName's cached name)
- *
- * What it does:
  * Builds the runtime type name `Listener<EAiAttackerEvent>` once from the
  * registered enum reflection type name and returns it.
  */
@@ -316,9 +262,6 @@ const char* moho::RListenerRType_EAiAttackerEvent::GetName() const
 }
 
 /**
- * Address: 0x005DC400 (FUN_005DC400, Moho::RBroadcasterRType_EAiAttackerEvent::SerLoad)
- *
- * What it does:
  * Reads listener pointers until a null sentinel and relinks each listener's
  * intrusive broadcaster node before the destination broadcaster sentinel.
  */
@@ -345,12 +288,8 @@ void moho::RBroadcasterRType_EAiAttackerEvent::SerLoad(
 }
 
 /**
- * Address: 0x005DC470 (FUN_005DC470, Moho::RBroadcasterRType_EAiAttackerEvent::SerSave)
- *
- * What it does:
- * Serializes one intrusive `Broadcaster<EAiAttackerEvent>` lane by writing
- * each linked listener as an unowned pointer and terminating with one null
- * pointer record.
+ * Serializes one intrusive `Broadcaster<EAiAttackerEvent>` lane by writing each linked listener as an unowned pointer
+ * and terminating with one null pointer record.
  */
 void moho::RBroadcasterRType_EAiAttackerEvent::SerSave(
   gpg::WriteArchive* const archive,
@@ -378,10 +317,6 @@ void moho::RBroadcasterRType_EAiAttackerEvent::SerSave(
 }
 
 /**
- * Address: 0x005DB900 (FUN_005DB900, gpg::RVectorType_UnitWeapon_P::GetName)
- * Address: 0x00BF8520 (FUN_00BF8520, atexit destructor of GetName's cached name)
- *
- * What it does:
  * Formats the reflected type name for `fa::vector<moho::UnitWeapon*>` once
  * from `UnitWeapon::GetPointerType()` and returns it.
  */
@@ -392,9 +327,6 @@ const char* gpg::RVectorType_UnitWeaponPtr::GetName() const
 }
 
 /**
- * Address: 0x005DB9A0 (FUN_005DB9A0, gpg::RVectorType_UnitWeapon_P::GetLexical)
- *
- * What it does:
  * Appends `size=<count>` suffix to the base lexical representation for one
  * `vector<UnitWeapon*>` payload.
  */
@@ -419,15 +351,8 @@ void gpg::RVectorType_UnitWeaponPtr::Init()
 }
 
 /**
- * Address: 0x005DC4E0 (FUN_005DC4E0, gpg::RVectorType_UnitWeapon_P::SerLoad)
- *
- * IDA signature:
- * void __cdecl sub_5DC4E0(gpg::ReadArchive *a2, _DWORD *arg4);
- *
- * What it does:
- * Reads a uint element count, then that many reflected `moho::UnitWeapon*`
- * entries via ReadPointer_UnitWeapon, and replaces the destination
- * `fa::vector<moho::UnitWeapon*>` storage in a single assignment.
+ * Reads a uint element count, then that many reflected `moho::UnitWeapon*` entries via ReadPointer_UnitWeapon, and
+ * replaces the destination `fa::vector<moho::UnitWeapon*>` storage in a single assignment.
  */
 void gpg::RVectorType_UnitWeaponPtr::SerLoad(
   gpg::ReadArchive* const archive,
@@ -458,15 +383,8 @@ void gpg::RVectorType_UnitWeaponPtr::SerLoad(
 }
 
 /**
- * Address: 0x005DC5F0 (FUN_005DC5F0, gpg::RVectorType_UnitWeapon_P::SerSave)
- *
- * IDA signature:
- * void __cdecl sub_5DC5F0(BinaryWriteArchive* archive, int storage);
- *
- * What it does:
- * Save mirror of `SerLoad`: writes the element count, then each weapon as an
- * unowned tracked pointer. Without this the type could read a weapon-pointer
- * vector back but had no way to write one.
+ * Save mirror of `SerLoad`: writes the element count, then each weapon as an unowned tracked pointer. Without this the
+ * type could read a weapon-pointer vector back but had no way to write one.
  */
 void gpg::RVectorType_UnitWeaponPtr::SerSave(
   gpg::WriteArchive* const archive,
@@ -532,10 +450,6 @@ void gpg::RVectorType_UnitWeaponPtr::SetCount(
 }
 
 /**
- * Address: 0x005DBAB0 (FUN_005DBAB0, gpg::RVectorType_CAcquireTargetTask_P::GetName)
- * Address: 0x00BF84F0 (FUN_00BF84F0, atexit destructor of GetName's cached name)
- *
- * What it does:
  * Formats the reflected type name for `fa::vector<moho::CAcquireTargetTask*>`
  * once from `CAcquireTargetTask::GetPointerType()` and returns it.
  */
@@ -546,9 +460,6 @@ const char* gpg::RVectorType_CAcquireTargetTaskPtr::GetName() const
 }
 
 /**
- * Address: 0x005DBB50 (FUN_005DBB50, gpg::RVectorType_CAcquireTargetTask_P::GetLexical)
- *
- * What it does:
  * Appends `size=<count>` suffix to the base lexical representation for one
  * `vector<CAcquireTargetTask*>` payload.
  */
@@ -573,9 +484,6 @@ void gpg::RVectorType_CAcquireTargetTaskPtr::Init()
 }
 
 /**
- * Address: 0x005DC660 (FUN_005DC660, gpg::RVectorType_CAcquireTargetTask_P::SerLoad)
- *
- * What it does:
  * Deserializes one `vector<CAcquireTargetTask*>` payload from archive count +
  * pointer lanes and replaces destination storage in one assignment.
  */
@@ -608,9 +516,6 @@ void gpg::RVectorType_CAcquireTargetTaskPtr::SerLoad(
 }
 
 /**
- * Address: 0x005DC770 (FUN_005DC770, gpg::RVectorType_CAcquireTargetTask_P::SerSave)
- *
- * What it does:
  * Serializes one `vector<CAcquireTargetTask*>` payload as count + unowned
  * reflected pointer entries.
  */
@@ -680,28 +585,17 @@ void gpg::RVectorType_CAcquireTargetTaskPtr::SetCount(
 }
 
 /**
- * Address: 0x005D6A80 (FUN_005D6A80)
- *
- * What it does:
  * Installs the interface vtable; the `Broadcaster` base self-links the
  * listener ring.
  */
 IAiAttacker::IAiAttacker() = default;
 
 /**
- * Address: 0x005D5780 (FUN_005D5780, scalar deleting destructor)
- * Address: 0x005D56D0 (FUN_005D56D0, the body alone, reached from the unwind
- *   states of both `CAiAttackerImpl` constructors and its destructor)
- *
- * What it does:
  * Nothing of its own: the `Broadcaster` base's destructor unlinks the listener ring.
  */
 IAiAttacker::~IAiAttacker() = default;
 
 /**
- * Address: 0x005DF860 (FUN_005DF860, preregister_RBroadcasterRType_EAiAttackerEvent)
- *
- * What it does:
  * Constructs/preregisters RTTI metadata for `Broadcaster<EAiAttackerEvent>`.
  */
 gpg::RType* moho::preregister_RBroadcasterRType_EAiAttackerEvent()
@@ -712,9 +606,6 @@ gpg::RType* moho::preregister_RBroadcasterRType_EAiAttackerEvent()
 }
 
 /**
- * Address: 0x00BCEAA0 (FUN_00BCEAA0, sub_BCEAA0)
- *
- * What it does:
  * Registers the broadcaster reflection lane for `EAiAttackerEvent` and
  * installs process-exit cleanup.
  */
@@ -724,9 +615,6 @@ void moho::register_RBroadcasterRType_EAiAttackerEvent()
 }
 
 /**
- * Address: 0x00BCEAC0 (FUN_00BCEAC0, register_RListenerRType_EAiAttackerEvent)
- *
- * What it does:
  * Registers the listener reflection lane for `EAiAttackerEvent` and installs
  * process-exit cleanup.
  */
@@ -736,9 +624,6 @@ void moho::register_RListenerRType_EAiAttackerEvent()
 }
 
 /**
- * Address: 0x005DF920 (FUN_005DF920, preregister_RVectorType_UnitWeaponPtr)
- *
- * What it does:
  * Constructs/preregisters RTTI metadata for
  * `fa::vector<moho::UnitWeapon*>`.
  */
@@ -750,9 +635,6 @@ gpg::RType* moho::preregister_RVectorType_UnitWeaponPtr()
 }
 
 /**
- * Address: 0x005DF990 (FUN_005DF990, preregister_RVectorType_CAcquireTargetTaskPtr)
- *
- * What it does:
  * Constructs/preregisters RTTI metadata for
  * `fa::vector<moho::CAcquireTargetTask*>`.
  */
@@ -764,9 +646,6 @@ gpg::RType* moho::preregister_RVectorType_CAcquireTargetTaskPtr()
 }
 
 /**
- * Address: 0x00BCEAE0 (FUN_00BCEAE0, sub_BCEAE0)
- *
- * What it does:
  * Registers `fa::vector<UnitWeapon*>` reflection metadata and installs
  * process-exit cleanup.
  */
@@ -776,9 +655,6 @@ void moho::register_RVectorType_UnitWeaponPtr()
 }
 
 /**
- * Address: 0x00BCEB00 (FUN_00BCEB00, sub_BCEB00)
- *
- * What it does:
  * Registers `fa::vector<CAcquireTargetTask*>` reflection metadata and
  * installs process-exit cleanup.
  */

@@ -8,9 +8,6 @@ namespace gpg::gal
   {
 
     /**
-     * Address: 0x0094ABF0 (FUN_0094ABF0)
-     *
-     * What it does:
      * Maps one D3D declaration type token to the element byte-width used
      * when accumulating stream strides.
      */
@@ -59,9 +56,6 @@ namespace gpg::gal
   } // namespace
 
   /**
-   * Address: 0x0094AED0 (FUN_0094AED0)
-   *
-   * What it does:
    * Default-constructs an empty format: no declaration, format code `0x17`
    * (the "no format" code the destructor also leaves behind).
    */
@@ -72,9 +66,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x0094B0A0 (FUN_0094B0A0, gpg::gal::VertexFormatD3D9::VertexFormatD3D9)
-   *
-   * What it does:
    * Adopts `vertexDeclaration` as the declaration for format `formatCode`
    * and computes the per-stream strides.
    */
@@ -88,12 +79,8 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x0094AEF0 (FUN_0094AEF0)
-   *
-   * What it does:
-   * Replaces the declaration and format code, then rebuilds the byte stride
-   * of every stream the format's element table reads (each stream's stride
-   * is its furthest element end).
+   * Replaces the declaration and format code, then rebuilds the byte stride of every stream the format's element table
+   * reads (each stream's stride is its furthest element end).
    */
   void VertexFormatD3D9::SetFormatDeclaration(
     const std::uint32_t formatCode,
@@ -128,13 +115,8 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x0094ACC0 (FUN_0094ACC0)
-   * Address: 0x0094AD40 (FUN_0094AD40, slot 0: the scalar deleting destructor)
-   *
-   * What it does:
    * Releases the declaration and leaves format code `0x17`, then the
-   * `VertexFormat` base destructor frees the stride vector (inlined,
-   * 0x0094AD03..0x0094AD23).
+   * `VertexFormat` base destructor frees the stride vector (inlined).
    */
   VertexFormatD3D9::~VertexFormatD3D9()
   {
@@ -142,9 +124,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x0094AC90 (FUN_0094AC90)
-   *
-   * What it does:
    * Releases the retained vertex-declaration handle and restores the
    * default format code lane (`0x17`).
    */
@@ -155,9 +134,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x0094AD60 (FUN_0094AD60, gpg::gal::VertexFormatD3D9::GetDeclaration)
-   *
-   * What it does:
    * Returns the retained D3D9 vertex-declaration handle and throws when unset.
    */
   IDirect3DVertexDeclaration9* VertexFormatD3D9::GetDeclaration()

@@ -40,9 +40,9 @@ namespace
   // "No receiver for message type" warnings logged per connection.
   constexpr std::uint32_t kMaxUnroutedMessageWarnings = 8;
 
-  // Engine addition (wld_PreciseSharedStart): connections holding a queued ready message that has
-  // not left yet, and the packet that carried it on each connection once it has (both guarded by
-  // the connector lock).
+  // Added in our engine implementation (wld_PreciseSharedStart): connections holding a queued
+  // ready message that has not left yet, and the packet that carried it on each connection once
+  // it has (both guarded by the connector lock).
   struct SReadyCarrier
   {
     const CNetUDPConnection* mConnection;
@@ -51,9 +51,9 @@ namespace
   std::vector<const CNetUDPConnection*> gReadyAwaitingDeparture;
   std::vector<SReadyCarrier> gReadyCarriers;
 
-  // Engine addition, issue #529 (net_DuplicateGapMs): per connection, the DATA packets whose copy is due (oldest
-  // first) and when it last resent one. Every use but the destructor's holds the connector lock; the destructor may
-  // run on another thread, hence the table's own lock.
+  // Added in our engine implementation, issue #529 (net_DuplicateGapMs): per connection, the DATA packets whose
+  // copy is due (oldest first) and when it last resent one. Every use but the destructor's holds the connector
+  // lock; the destructor may run on another thread, hence the table's own lock.
   struct SDuplicates
   {
     struct SDue
@@ -78,9 +78,6 @@ namespace
 } // namespace
 
 /**
- * Address: 0x00485BE0 (FUN_00485BE0)
- *
- * What it does:
  * Returns remote IPv4 host address in host byte order.
  */
 u_long CNetUDPConnection::GetAddr()
@@ -89,9 +86,6 @@ u_long CNetUDPConnection::GetAddr()
 }
 
 /**
- * Address: 0x00485BF0 (FUN_00485BF0)
- *
- * What it does:
  * Returns remote UDP port in host byte order.
  */
 uint16_t CNetUDPConnection::GetPort()
@@ -100,9 +94,6 @@ uint16_t CNetUDPConnection::GetPort()
 }
 
 /**
- * Address: 0x00485BA0 (FUN_00485BA0)
- *
- * What it does:
  * Returns the current UDP connection state lane.
  */
 ENetConnectionState CNetUDPConnection::GetConnectionState() const noexcept
@@ -111,9 +102,6 @@ ENetConnectionState CNetUDPConnection::GetConnectionState() const noexcept
 }
 
 /**
- * Address: 0x00485BB0 (FUN_00485BB0)
- *
- * What it does:
  * Returns whether state is still before errored lane (`< kNetStateErrored`).
  */
 bool CNetUDPConnection::IsBeforeErroredState() const noexcept
@@ -122,9 +110,6 @@ bool CNetUDPConnection::IsBeforeErroredState() const noexcept
 }
 
 /**
- * Address: 0x00485BD0 (FUN_00485BD0)
- *
- * What it does:
  * Returns whether destroy was already requested.
  */
 bool CNetUDPConnection::IsDestroyScheduled() const noexcept
@@ -133,9 +118,6 @@ bool CNetUDPConnection::IsDestroyScheduled() const noexcept
 }
 
 /**
- * Address: 0x00485BC0 (FUN_00485BC0)
- *
- * What it does:
  * Returns whether this connection has already been fully destroyed.
  */
 bool CNetUDPConnection::IsDestroyedFlagSet() const noexcept
@@ -144,10 +126,6 @@ bool CNetUDPConnection::IsDestroyedFlagSet() const noexcept
 }
 
 /**
- * Address: 0x00489550 (FUN_00489550)
- * Address: 0x10082F50 (sub_10082F50)
- *
- * What it does:
  * Returns filtered ping in milliseconds under connector lock.
  */
 float CNetUDPConnection::GetPing()
@@ -157,10 +135,6 @@ float CNetUDPConnection::GetPing()
 }
 
 /**
- * Address: 0x00489590 (FUN_00489590)
- * Address: 0x10082F90 (sub_10082F90)
- *
- * What it does:
  * Returns milliseconds elapsed since last received packet, or -1 when no packet was seen.
  */
 float CNetUDPConnection::GetTime()
@@ -175,10 +149,6 @@ float CNetUDPConnection::GetTime()
 }
 
 /**
- * Address: 0x00489130 (FUN_00489130)
- * Address: 0x10082B30 (sub_10082B30)
- *
- * What it does:
  * Queues bytes from NetDataSpan [start, end) into the pending output stream/filter,
  * schedules send deadline, updates queued-byte MD5/counters, and signals socket event.
  */
@@ -197,7 +167,8 @@ void CNetUDPConnection::Write(
     mPendingOutputData.VirtWrite(reinterpret_cast<const char*>(begin), len);
   }
 
-  // Engine addition (wld_PreciseSharedStart): the ready message is timed when it leaves (SendPacket).
+  // Added in our engine implementation (wld_PreciseSharedStart): the ready message is timed when it
+  // leaves (SendPacket).
   if (
     len != 0 && begin[0] == std::to_underlying(EClientMsg::CLIMSG_Ready) &&
     std::find(gReadyAwaitingDeparture.begin(), gReadyAwaitingDeparture.end(), this) == gReadyAwaitingDeparture.end()
@@ -239,9 +210,6 @@ void CNetUDPConnection::Write(
 }
 
 /**
- * Address: 0x004893F0 (FUN_004893F0)
- *
- * What it does:
  * Closes outbound stream/filter state once, marks output shutdown, and wakes the
  * connector worker event.
  */
@@ -267,9 +235,6 @@ void CNetUDPConnection::Close()
 }
 
 /**
- * Address: 0x004894C0 (FUN_004894C0)
- *
- * What it does:
  * Formats the remote endpoint as "host:port".
  */
 fa::string CNetUDPConnection::ToString()
@@ -279,9 +244,6 @@ fa::string CNetUDPConnection::ToString()
 }
 
 /**
- * Address: 0x00489660 (FUN_00489660)
- *
- * What it does:
  * Requests connection teardown, closes output path, and wakes the connector.
  */
 void CNetUDPConnection::ScheduleDestroy()
@@ -302,10 +264,6 @@ void CNetUDPConnection::SetWindow(
 }
 
 /**
- * Address: 0x00485D30 (FUN_00485D30)
- * Address: 0x1007F7E0 (sub_1007F7E0)
- *
- * What it does:
  * Initializes UDP connection transport state, inserts the connection into the
  * connector list, and configures send compression/filtering.
  */
@@ -338,9 +296,9 @@ CNetUDPConnection::CNetUDPConnection(
   // Init small scratch buffers
   std::memset(mNonceA, 0, sizeof(mNonceA));
   std::memset(mNonceB, 0, sizeof(mNonceB));
-  // Engine addition (net_LateConnectGuard, issue #529): a nonce of our own, so the peer's late CONNECT can be told
-  // from a new one (ProcessConnect). A shipped peer only echoes it back in its ANSWER. Only the handshake reads these
-  // bytes; they never reach the sim.
+  // Added in our engine implementation (net_LateConnectGuard, issue #529): a nonce of our own, so the peer's late
+  // CONNECT can be told from a new one (ProcessConnect). A shipped peer only echoes it back in its ANSWER. Only the
+  // handshake reads these bytes; they never reach the sim.
   if (net_LateConnectGuard != 0) {
     std::random_device random;
     for (std::size_t i = 0; i < sizeof(mNonceA); i += sizeof(std::uint32_t)) {
@@ -384,7 +342,6 @@ CNetUDPConnection::CNetUDPConnection(
   mSendBy.mTime = 0;
 
   // Link this connection into connector's intrusive list
-  // ASM: uses node at +0x410; do the same in Attach().
   connector.RelinkConnectionToFront(*this);
 
   // Whoever sends a CONNECT creates a pending connection, on the connector
@@ -394,7 +351,7 @@ CNetUDPConnection::CNetUDPConnection(
     ? gpg::STR_Printf("%s:%d", NET_GetDottedOctetFromUInt32(address).c_str(), static_cast<int>(port))
     : CNetUDPConnection::ToString();
 
-  // Select SEND compression (controlled by Moho::net_CompressionMethod)
+  // Select SEND compression (controlled by moho::net_CompressionMethod)
   switch (mOurCompressionMethod) {
   case NETCOMP_None:
     gpg::Logf("NET: using no compression for sends to %s.", peerName.c_str());
@@ -429,16 +386,13 @@ CNetUDPConnection::CNetUDPConnection(
 }
 
 /**
- * Address: 0x00486150 (FUN_00486150)
- * Address: 0x1007FC10 (sub_1007FC10)
- *
- * What it does:
  * Recycles queued packet nodes, tears down optional filter streams, and unlinks
  * this connection from the connector intrusive list.
  */
 CNetUDPConnection::~CNetUDPConnection()
 {
-  // Engine addition (wld_PreciseSharedStart): a connection that goes before its ready message left.
+  // Added in our engine implementation (wld_PreciseSharedStart): a connection that goes before its
+  // ready message left.
   gReadyAwaitingDeparture.erase(
     std::remove(gReadyAwaitingDeparture.begin(), gReadyAwaitingDeparture.end(), this), gReadyAwaitingDeparture.end()
   );
@@ -453,9 +407,9 @@ CNetUDPConnection::~CNetUDPConnection()
     gReadyCarriers.end()
   );
 
-  NET_ForgetGameChannel(this); // engine addition (net_GameChannel)
+  NET_ForgetGameChannel(this); // Added in our engine implementation (net_GameChannel)
   {
-    SDuplicateTable& t = Duplicates(); // engine addition (net_DuplicateGapMs)
+    SDuplicateTable& t = Duplicates(); // Added in our engine implementation (net_DuplicateGapMs)
     const std::scoped_lock lock(t.mLock);
     t.mByConnection.erase(this);
   }
@@ -501,16 +455,11 @@ CNetUDPConnection::~CNetUDPConnection()
   }
 
   // The ctor links this node into CNetUDPConnector::mConnections; the
-  // `gpg::DListItem` base's destructor takes it out (0x00486110 is that
-  // destructor's unwind copy).
+  // `gpg::DListItem` base's destructor takes it out.
 }
 
 /**
- * Address: 0x00486910 (FUN_00486910)
- *
- * What it does:
- * Transitions to established state, injects ConnMade marker into input stream,
- * and configures inbound decompression filter.
+ * Transitions to established state, injects ConnMade marker into input stream.
  */
 void CNetUDPConnection::CreateFilterStream()
 {
@@ -519,7 +468,8 @@ void CNetUDPConnection::CreateFilterStream()
   CMessage msg(EMatchLobbyMsg::LOBMSG_ConnMade);
   mInputBuffer.Write(msg.mBuff.Data(), msg.mBuff.Size());
 
-  // Engine addition (net_GameChannel): from here on the stream may travel on the game channel.
+  // Added in our engine implementation (net_GameChannel): from here on the stream may travel
+  // on the game channel.
   (void)StartGameChannel();
 
   if (mReceivedCompressionMethod == NETCOMP_None) {
@@ -533,16 +483,12 @@ void CNetUDPConnection::CreateFilterStream()
 
   gpg::Logf("NET: using deflate compression for receives from %s", ToString().c_str());
 
-  // 0x00486A6A pushes 0 (inflate); the send-side filter in the ctor pushes 1.
   const auto* const old = mFilterStream;
   mFilterStream = new gpg::ZLibOutputFilterStream(&mInputBuffer, gpg::FLOP_Inflate);
   delete old;
 }
 
 /**
- * Address: 0x00486380 (FUN_00486380)
- *
- * What it does:
  * Validates CONNECT handshake packets, updates nonce/compression handshake
  * state, and handles invalid state transitions.
  */
@@ -564,10 +510,10 @@ bool CNetUDPConnection::ProcessConnect(
     return true;
   }
 
-  // Engine addition (net_LateConnectGuard, issue #529): a connection that is up and gets a newer CONNECT with the
-  // nonce it already shook hands with sees a copy the peer sent while it was still connecting, overtaken on the way
-  // by the DATA the peer sent once our ANSWER arrived. The peer is up too; the shipped code below would end this
-  // connection, and while the map loads nothing accepts the pending one the connector then makes for the peer.
+  // Added in our engine implementation (net_LateConnectGuard, issue #529): a connection that is up and gets a newer
+  // CONNECT with the nonce it already shook hands with sees a copy the peer sent while it was still connecting,
+  // overtaken on the way by the DATA the peer sent once our ANSWER arrived. The peer is up too, and while the map
+  // loads nothing accepts the pending one the connector then makes for the peer.
   if (
     net_LateConnectGuard != 0 && (mState == kNetStateEstablishing || mState == kNetStateTimedOut) &&
     std::any_of(
@@ -652,9 +598,6 @@ bool CNetUDPConnection::ProcessConnect(
 }
 
 /**
- * Address: 0x004865E0 (FUN_004865E0)
- *
- * What it does:
  * Validates ANSWER handshake packets and completes negotiated receive setup.
  */
 void CNetUDPConnection::ProcessAnswer(
@@ -759,9 +702,6 @@ void CNetUDPConnection::ProcessAnswer(
 }
 
 /**
- * Address: 0x00486B10 (FUN_00486B10)
- *
- * What it does:
  * Validates peer ACK window, updates ping timing, releases acknowledged
  * reliable packets, and advances remote expected sequence tracker.
  */
@@ -859,8 +799,9 @@ bool CNetUDPConnection::ProcessAckInternal(
     }
   }
 
-  // Engine addition (issue #237), off by default: resend a packet the peer
-  // reports 3 later packets past without waiting for its resend timer.
+  // Added in our engine implementation (issue #237), off by default: resend a
+  // packet the peer reports 3 later packets past without waiting for its resend
+  // timer.
   if (NET_FastRetransmitEnabled()) {
     FastRetransmitFromMask(expected, earlyMask);
   }
@@ -873,17 +814,7 @@ bool CNetUDPConnection::ProcessAckInternal(
   return true;
 }
 
-/**
- * Engine addition (issue #237), not in the binary.
- *
- * What it does:
- * With the ACKed packets gone, makes every unACKed packet that the peer's
- * early mask shows at least 3 later packets past due now, unless it was sent
- * less than one round trip ago, and puts it back in send-time order
- * (`SendData` only looks at the head). The last send time is the scheduled
- * resend time less the delay `SendPacket` added, which it computed before
- * counting that send.
- */
+/** Added in our engine implementation (issue #237). */
 void CNetUDPConnection::FastRetransmitFromMask(
   const uint16_t expected,
   const uint32_t earlyMask
@@ -918,9 +849,6 @@ void CNetUDPConnection::FastRetransmitFromMask(
 }
 
 /**
- * Address: 0x00486DB0 (FUN_00486DB0)
- *
- * What it does:
  * Applies ACK processing, inserts/filters incoming DATA by sequence window,
  * drains in-order payloads into input stream, and rebuilds early ACK mask.
  */
@@ -985,7 +913,7 @@ void CNetUDPConnection::ProcessData(
     return;
   }
 
-  // 0x00486F50: only an inserted packet refreshes the receive time.
+  // Only an inserted packet refreshes the receive time.
   mLastRecv = packet->mSentTime;
 
   // Drain in-order packets from the head
@@ -1034,9 +962,6 @@ void CNetUDPConnection::ProcessData(
 }
 
 /**
- * Address: 0x00487310 (FUN_00487310)
- *
- * What it does:
  * ACK wrapper that refreshes last receive timestamp on successful ACK handling.
  */
 bool CNetUDPConnection::ProcessAck(
@@ -1052,9 +977,6 @@ bool CNetUDPConnection::ProcessAck(
 }
 
 /**
- * Address: 0x00487340 (FUN_00487340)
- *
- * What it does:
  * KEEPALIVE wrapper that applies ACK handling and updates response tracking.
  */
 bool CNetUDPConnection::ProcessKeepAlive(
@@ -1071,9 +993,6 @@ bool CNetUDPConnection::ProcessKeepAlive(
 }
 
 /**
- * Address: 0x00487370 (FUN_00487370)
- *
- * What it does:
  * Processes remote GOODBYE by closing receive side and transitioning to errored
  * end-of-input state when needed.
  */
@@ -1095,7 +1014,6 @@ bool CNetUDPConnection::ProcessGoodbye(
       try {
         mFilterStream->Close(gpg::Stream::ModeBoth); // VirtClose(2)
       } catch (const std::exception& e) {
-        // 0x00487401: a GOODBYE before the deflate stream ended.
         gpg::Logf("Error decompressing data from %s: %s", ToString().c_str(), e.what());
         mState = kNetStateErrored;
       }
@@ -1114,9 +1032,6 @@ bool CNetUDPConnection::ProcessGoodbye(
 }
 
 /**
- * Address: 0x00488170 (FUN_00488170)
- *
- * What it does:
  * Calculates exponential resend delay (microseconds) clamped by net resend CVars.
  */
 int64_t CNetUDPConnection::CalcResendDelay(
@@ -1127,9 +1042,8 @@ int64_t CNetUDPConnection::CalcResendDelay(
 }
 
 /**
- * The body of CalcResendDelay (0x00488170) for a given resend count (engine
- * addition, issue #237: FastRetransmitFromMask needs the count of the last
- * send, one below the packet's).
+ * The body of CalcResendDelay for a given resend count (added in our engine implementation, issue #237:
+ * FastRetransmitFromMask needs the count of the last send, one below the packet's).
  */
 int64_t CNetUDPConnection::CalcResendDelayForCount(
   int rc
@@ -1162,9 +1076,6 @@ int64_t CNetUDPConnection::CalcResendDelayForCount(
 }
 
 /**
- * Address: 0x00488260 (Moho::CNetUDPConnection::GetSentTime)
- *
- * What it does:
  * Returns remaining send backlog budget in bytes (rate-shaped by net_MaxSendRate),
  * or 0 and clears mSendTime when the budget has expired.
  */
@@ -1183,16 +1094,8 @@ int CNetUDPConnection::GetSentTime(
 }
 
 /**
- * Address: 0x004882C0 (FUN_004882C0, inlined/chunk helper lane)
- * Address: 0x0048AC40 (inlined helper inside FUN_0048AC40)
- *
- * What it does:
- * Helper used by connector send loop to convert per-connection backlog into
- * timeout ms against net_MaxBacklog.
- *
- * Binary note:
- * In FA this logic is inlined in CNetUDPConnector::SendData (0x0048AC40),
- * not a standalone method symbol.
+ * Helper used by connector send loop to convert per-connection backlog into timeout ms against net_MaxBacklog. Binary
+ * note: In FA this logic is inlined in CNetUDPConnector::SendData, not a standalone method symbol.
  */
 int CNetUDPConnection::GetBacklogTimeout(
   const int64_t time,
@@ -1210,9 +1113,6 @@ int CNetUDPConnection::GetBacklogTimeout(
 }
 
 /**
- * Address: 0x004881F0 (FUN_004881F0)
- *
- * What it does:
  * Returns non-negative milliseconds until `time` relative to connector clock.
  */
 int CNetUDPConnection::TimeSince(
@@ -1227,9 +1127,6 @@ int CNetUDPConnection::TimeSince(
 }
 
 /**
- * Address: 0x00488300 (FUN_00488300)
- *
- * What it does:
  * Main per-connection send scheduler: emits control/data frames, retries
  * unacked payloads, handles timeouts, and returns next wake timeout (ms).
  */
@@ -1285,10 +1182,12 @@ int CNetUDPConnection::SendData()
       }
       mState = kNetStateTimedOut;
     } else if (InGameChannel()) {
-      // Engine addition (net_GameChannel): the stream goes on the game channel.
+      // Added in our engine implementation (net_GameChannel): the stream goes
+      // on the game channel.
       return GameChannelSendData(curTime);
     } else {
-      // Engine addition, issue #529 (net_DuplicateGapMs): the copies that are due, before anything else.
+      // Added in our engine implementation, issue #529 (net_DuplicateGapMs): the copies that are due,
+      // before anything else.
       (void)SendDueDuplicates(curTime);
       SNetPacket* packet = nullptr;
       if (!mUnAckedPayloads.empty() && curTime >= mUnAckedPayloads.ListGetNext()->mSentTime) {
@@ -1302,7 +1201,7 @@ int CNetUDPConnection::SendData()
       } else if (curTime >= mLastKeepAlive + mKeepAliveFreqUs) {
         packet = NewPacket(true, 0, PT_KeepAlive);
       } else if (mInResponseTo != 0 && curTime >= mSendBy.mTime) {
-        // 0x004885D9: a bare ACK only while a received packet is owed one.
+        // A bare ACK only while a received packet is owed one.
         packet = NewPacket(true, 0, PT_Ack);
       }
 
@@ -1311,11 +1210,10 @@ int CNetUDPConnection::SendData()
       }
 
       // Zero asks the connector to call again at once. With nothing sent,
-      // flushed data is waiting on a full window: calling again changes
-      // nothing until a timer below is due, and the binary (0x00488610) spun
-      // here holding the connector lock -- the game thread with it -- for as
-      // long as the peer withheld its ACKs. Sleep to the next timer instead;
-      // the peer's ACK wakes the connector through the socket event.
+      // flushed data is waiting on a full window: calling again changes nothing
+      // until a timer below is due -- the game thread with it -- for as long as
+      // the peer withheld its ACKs. Sleep to the next timer instead; the peer's
+      // ACK wakes the connector through the socket event.
       if (packet && (mFlushedOutputData || mPendingOutputData.GetLength() > 0x1F1)) {
         return 0;
       }
@@ -1359,13 +1257,6 @@ int CNetUDPConnection::SendData()
   }
 }
 
-/**
- * Address: 0x00488730 (FUN_00488730)
- *
- * What it does:
- * Determines whether payload/EOF packet emission is due given send windows and
- * output flush state.
- */
 bool CNetUDPConnection::HasPacketWaiting(
   const int64_t nowUs
 )
@@ -1402,9 +1293,6 @@ bool CNetUDPConnection::HasPacketWaiting(
 }
 
 /**
- * Address: 0x00488980 (FUN_00488980)
- *
- * What it does:
  * Builds next DATA packet from pending output stream and updates send counters.
  */
 SNetPacket* CNetUDPConnection::ReadPacket()
@@ -1458,9 +1346,6 @@ SNetPacket* CNetUDPConnection::ReadPacket()
 }
 
 /**
- * Address: 0x00488810 (FUN_00488810)
- *
- * What it does:
  * Builds a CONNECT control packet with current nonce/time/compression.
  */
 SNetPacket* CNetUDPConnection::NewConnectPacket() const
@@ -1485,9 +1370,6 @@ SNetPacket* CNetUDPConnection::NewConnectPacket() const
 }
 
 /**
- * Address: 0x004888C0 (FUN_004888C0)
- *
- * What it does:
  * Builds an ANSWER control packet with local/remote nonce fields.
  */
 SNetPacket* CNetUDPConnection::NewAnswerPacket() const
@@ -1514,9 +1396,6 @@ SNetPacket* CNetUDPConnection::NewAnswerPacket() const
 }
 
 /**
- * Address: 0x00488AA0 (FUN_00488AA0)
- *
- * What it does:
  * Builds a GOODBYE control packet (empty payload).
  */
 SNetPacket* CNetUDPConnection::NewGoodbyePacket() const
@@ -1530,9 +1409,6 @@ SNetPacket* CNetUDPConnection::NewGoodbyePacket() const
 }
 
 /**
- * Address: 0x00488B20 (FUN_00488B20)
- *
- * What it does:
  * Allocates/reuses a packet node, resets metadata, and fills transport header
  * fields with optional sequence inheritance.
  */
@@ -1577,9 +1453,6 @@ SNetPacket* CNetUDPConnection::NewPacket(
 }
 
 /**
- * Address: 0x00488D80 (FUN_00488D80)
- *
- * What it does:
  * Emits a packet to socket, updates resend/sequence/keepalive bookkeeping, and
  * records send diagnostics.
  */
@@ -1587,12 +1460,13 @@ void CNetUDPConnection::SendPacket(
   SNetPacket* packet
 )
 {
-  // Engine addition (wld_PreciseSharedStart): the first new payload after a queued ready message
-  // carries it; a resend of older data goes before it and says nothing about it. A resend of the
-  // carrier moves the time, as the peer times the copy that reached it: a lost first copy would
-  // otherwise leave the two players a whole resend wait apart on the shared start. When only the
-  // ACK was lost the peer timed the earlier copy, so that gap remains; the reply echoes the last
-  // serial it saw (`AdoptPacket`) either way, and nothing here can tell the two cases apart.
+  // Added in our engine implementation (wld_PreciseSharedStart): the first new payload after a
+  // queued ready message carries it; a resend of older data goes before it and says nothing
+  // about it. A resend of the carrier moves the time, as the peer times the copy that reached
+  // it: a lost first copy would otherwise leave the two players a whole resend wait apart on the
+  // shared start. When only the ACK was lost the peer timed the earlier copy, so that gap
+  // remains; the reply echoes the last serial it saw (`AdoptPacket`) either way, and nothing
+  // here can tell the two cases apart.
   if (packet->header.mType == PT_Data && packet->header.mPayloadLength != 0) {
     if (packet->mResendCount != 0) {
       for (const SReadyCarrier& carrier : gReadyCarriers) {
@@ -1620,7 +1494,8 @@ void CNetUDPConnection::SendPacket(
 
   const auto payloadLen = static_cast<int>(packet->GetPayloadSize());
   const auto payload = static_cast<const char*>(packet->GetPayload());
-  // Engine addition (issue #232): an in-process transport for this address.
+  // Added in our engine implementation (issue #232): an in-process transport
+  // for this address.
   if (
     !NET_PeerTransportsActive() ||
     !NET_SendThroughPeerTransport(mConnector, mAddr, mPort, payload, static_cast<std::size_t>(payloadLen))
@@ -1639,8 +1514,8 @@ void CNetUDPConnection::SendPacket(
     gNetTraffic.resends.fetch_add(1, std::memory_order_relaxed);
   }
 
-  // Engine addition, issue #529 (net_DuplicateGapMs): a new DATA packet's copy is due a gap later while this
-  // connection has resent something lately; a resend marks the connection as lossy.
+  // Added in our engine implementation, issue #529 (net_DuplicateGapMs): a new DATA packet's copy is due a
+  // gap later while this connection has resent something lately; a resend marks the connection as lossy.
   if (packet->header.mType == PT_Data && packet->header.mPayloadLength != 0 && net_DuplicateGapMs > 0) {
     SDuplicateTable& t = Duplicates();
     const std::scoped_lock lock(t.mLock);
@@ -1653,9 +1528,8 @@ void CNetUDPConnection::SendPacket(
   }
 
   if (packet->header.mType == PT_Data) {
-    // 0x00488E62..0x00488E6D: the delay uses the count before this send
-    // (call 0x00488170, then `add [ebx+10h], 1`), so the first resend waits
-    // one base delay, not two.
+    // The delay uses the count before this send, so the first resend waits one
+    // base delay, not two.
     packet->mSentTime = nowUs + CalcResendDelay(packet); // microseconds
     ++packet->mResendCount;
     InsertUnAckedSorted(packet);
@@ -1675,16 +1549,11 @@ void CNetUDPConnection::SendPacket(
   ++mNextSerialNumber;
   mInResponseTo = 0;
 
-  // Not in the binary: bytes still in the output filter (`mOutputFlushPending`, with deflate on) keep
-  // their deadline. The binary cleared it whenever the flushed buffer was empty, so an ACK or a resend
-  // sent while a message sat in the filter -- an ACK falls due on the very microsecond the message's
-  // deadline expires, since `HasPacketWaiting` holds data until `now > mSendBy` and the ACK goes at
-  // `now >= mSendBy` -- left nothing to wake the connector for it (`SendData` only waits on a set
-  // deadline), and the message stayed in the filter until the next one was written. A ready message
-  // queued at the start of the long first frame of play waited out the whole frame, some 250 ms.
-  // Behind a full window the bytes cannot go anyway (`HasPacketWaiting`), and an expired deadline
-  // kept there would take every later ACK at once instead of after net_AckDelay (`AdoptPacket` only
-  // arms a clear deadline); the peer's ACK wakes the connector when the window opens.
+  // A ready message queued at the start of the long first frame of play waited out the whole frame,
+  // some 250 ms. Behind a full window the bytes cannot go anyway (`HasPacketWaiting`), and an
+  // expired deadline kept there would take every later ACK at once instead of after net_AckDelay
+  // (`AdoptPacket` only arms a clear deadline); the peer's ACK wakes the connector when the window
+  // opens.
   const bool sendWindowOpen = static_cast<int16_t>(mNextSequenceNumber - mRemoteExpectedSequenceNumber) <= 32;
   if (mPendingOutputData.GetLength()) {
     // time in us
@@ -1709,16 +1578,8 @@ void CNetUDPConnection::SendPacket(
 }
 
 /**
- * Engine addition, issue #529 (net_DuplicateGapMs).
- *
- * What it does:
- * Sends a copy of an unacked DATA packet: its first send's serial, answering nothing (`mInResponseTo` 0), so the peer
- * takes no ping sample from it (`UpdatePingInfoFromPacket` skips a packet that answers nothing). The peer's receive
- * path (`ProcessData`, 0x00486DB0) acks and adopts every DATA packet before it drops a repeat, so a copy that comes
- * after the peer's answer to the first send makes it answer that serial once more, late; with copies on, our ping takes
- * only the first answer to each serial. A copy with a serial of its own and the response owed now (a resend's header)
- * gave both sides answers that skip the peer's ack delay: in the loopback test the ping went from 24 to 4 ms, and the
- * resend timers follow the ping. The packet keeps its resend deadline, count and place in the unacked list.
+ * Added in our engine implementation, issue #529 (net_DuplicateGapMs). Sends a copy of an unacked DATA packet: its
+ * first send's serial, answering nothing (`mInResponseTo` 0).
  */
 void CNetUDPConnection::SendDuplicate(
   SNetPacket* packet,
@@ -1785,10 +1646,6 @@ int CNetUDPConnection::SendDueDuplicates(
 }
 
 /**
- * Address: 0x00487590 (FUN_00487590)
- * Address: 0x10080FD0 (sub_10080FD0)
- *
- * What it does:
  * Flushes receive filter/input stream while input is still open.
  */
 void CNetUDPConnection::FlushInput()
@@ -1798,13 +1655,10 @@ void CNetUDPConnection::FlushInput()
       try {
         mFilterStream->VirtFlush();
       } catch (const std::exception& e) {
-        // 0x004875F8: the peer's deflate data is corrupt.
         gpg::Logf("Error decompressing data from %s: %s", ToString().c_str(), e.what());
         mInputBuffer.Close(gpg::Stream::ModeBoth);
         mState = kNetStateErrored;
         mReceivedEndOfInput = true;
-        // The binary went on to flush the input stream it had just closed,
-        // which throws; stop here instead.
         return;
       }
     }
@@ -1813,15 +1667,8 @@ void CNetUDPConnection::FlushInput()
 }
 
 /**
- * Address: 0x004879E0 (FUN_004879E0, inlined/chunk helper lane)
- * Address: 0x0048B7F0 (inlined helper inside FUN_0048B7F0)
- *
- * What it does:
- * Flushes pending output/filter streams and snapshots currently flushed bytes.
- *
- * Binary note:
- * In FA this logic is inlined in CNetUDPConnector::Push (0x0048B7F0),
- * not a standalone CNetUDPConnection symbol.
+ * Flushes pending output/filter streams and snapshots currently flushed bytes. Binary note: In FA this logic is inlined
+ * in CNetUDPConnector::Push, not a standalone CNetUDPConnection symbol.
  */
 bool CNetUDPConnection::FlushOutput()
 {
@@ -1836,11 +1683,6 @@ bool CNetUDPConnection::FlushOutput()
 }
 
 /**
- * Address: 0x004876A0 (FUN_004876A0)
- * Address: 0x100810D0 (sub_100810D0)
- * Address: 0x100813A0 (sub_100810D0, alias/chunk export)
- *
- * What it does:
  * Drains framed messages from input stream, updates dispatch stats, forwards to
  * per-type receiver, and emits EOF/errored disconnect notifications.
  */
@@ -1933,7 +1775,7 @@ void CNetUDPConnection::DispatchFromInput()
 
   if (!mInputBuffer.CanRead() && mInputBuffer.VirtAtEnd()) {
     mDispatchedEndOfInput = true;
-    // 0x00487971: the notice lives on the stack; nothing keeps it.
+    // The notice lives on the stack; nothing keeps it.
     CMessage lost{
       mState == kNetStateErrored ? EMatchLobbyMsg::LOBMSG_ConnLostErrored : EMatchLobbyMsg::LOBMSG_ConnLostEof
     };
@@ -1942,10 +1784,6 @@ void CNetUDPConnection::DispatchFromInput()
 }
 
 /**
- * Address: 0x00487B90 (FUN_00487B90)
- * Address: 0x10081570 (sub_10081570)
- *
- * What it does:
  * Dumps detailed per-connection transport/queue/timing/hash diagnostics.
  */
 void CNetUDPConnection::Debug()
@@ -2008,9 +1846,6 @@ void CNetUDPConnection::Debug()
 }
 
 /**
- * Address: 0x00488220 (FUN_00488220)
- *
- * What it does:
  * Adopts peer serial as response target and schedules ACK deadline if idle.
  */
 void CNetUDPConnection::AdoptPacket(
@@ -2027,13 +1862,8 @@ void CNetUDPConnection::AdoptPacket(
 }
 
 /**
- * Address: <synthetic helper; inlined in the binary's decompression error
- *   handler at 0x0048710B>
- *
- * What it does:
- * Drops the inflate filter, closes the input stream and marks the connection
- * errored: DATA after this is discarded, and dispatch reports
- * `LOBMSG_ConnLostErrored` once the buffered messages are delivered.
+ * handler> Drops the inflate filter, closes the input stream and marks the connection errored: DATA after this is
+ * discarded, and dispatch reports `LOBMSG_ConnLostErrored` once the buffered messages are delivered.
  */
 void CNetUDPConnection::AbortInput()
 {
@@ -2048,9 +1878,6 @@ void CNetUDPConnection::AbortInput()
 }
 
 /**
- * Address: 0x004874C0 (FUN_004874C0)
- *
- * What it does:
  * Updates rolling ping/jitter statistics from packet response serial timing.
  */
 void CNetUDPConnection::UpdatePingInfoFromPacket(
@@ -2083,9 +1910,9 @@ void CNetUDPConnection::UpdatePingInfoFromPacket(
     // Reset keep-alive cadence to 2s (microseconds)
     mKeepAliveFreqUs = 2'000'000;
 
-    // Engine addition, issue #529 (net_DuplicateGapMs): with copies on, a serial is timed by its first answer only. A
-    // copy reaching the peer after its answer makes it answer that serial once more, late (SendDuplicate). The mark
-    // can't match a later serial at this slot: those are src plus a multiple of 128.
+    // Added in our engine implementation, issue #529 (net_DuplicateGapMs): with copies on, a serial is timed by its
+    // first answer only. A copy reaching the peer after its answer makes it answer that serial once more, late
+    // (SendDuplicate). The mark can't match a later serial at this slot: those are src plus a multiple of 128.
     if (net_DuplicateGapMs > 0) {
       mTimings[index].mSource = static_cast<uint16_t>(src + 0x40);
     }
@@ -2093,9 +1920,6 @@ void CNetUDPConnection::UpdatePingInfoFromPacket(
 }
 
 /**
- * Alias of FUN_00486DB0 (non-canonical helper lane).
- *
- * What it does:
  * Inserts DATA packet into future-queue sorted by sequence and rejects duplicates.
  */
 bool CNetUDPConnection::InsertEarlySorted(
@@ -2103,8 +1927,6 @@ bool CNetUDPConnection::InsertEarlySorted(
 )
 {
   // Walk list to find insertion point (first element with seq > p->seq).
-  // 0x00486F0B scans before it unlinks: a duplicate must stay linked in the
-  // connector's receive batch, or nothing ever frees it.
   SNetPacket* insertBefore = nullptr;
   for (auto* cur : mEarlyPackets.owners()) {
     if (cur->header.mSequenceNumber == packet->header.mSequenceNumber) {
@@ -2133,9 +1955,6 @@ bool CNetUDPConnection::InsertEarlySorted(
 }
 
 /**
- * Alias of FUN_00486DB0 (non-canonical helper lane).
- *
- * What it does:
  * Pops the oldest packet from the early/future queue.
  */
 SNetPacket* CNetUDPConnection::EarlyPopFront()
@@ -2150,9 +1969,6 @@ SNetPacket* CNetUDPConnection::EarlyPopFront()
 }
 
 /**
- * Alias of FUN_00486DB0 (non-canonical helper lane).
- *
- * What it does:
  * Recomputes ACK early-mask bits from queued future packet sequences.
  */
 void CNetUDPConnection::EarlyRebuildAckMask(
@@ -2170,9 +1986,6 @@ void CNetUDPConnection::EarlyRebuildAckMask(
 }
 
 /**
- * Alias of FUN_00486DB0 (non-canonical helper lane).
- *
- * What it does:
  * Consumes one in-order DATA packet payload into input pipeline and advances
  * expected sequence/input-end state.
  */
@@ -2214,7 +2027,6 @@ void CNetUDPConnection::ConsumeInputBytes(
       mInputBuffer.Write(payload, size);
     }
   } catch (const std::exception& e) {
-    // 0x0048710B: the peer's deflate data is corrupt.
     gpg::Logf("Error decompressing data from %s: %s", ToString().c_str(), e.what());
     AbortInput();
   }
@@ -2238,7 +2050,6 @@ void CNetUDPConnection::ConsumeEndOfInput()
     try {
       mFilterStream->Close(gpg::Stream::ModeBoth);
     } catch (const std::exception& e) {
-      // 0x004871E9: end of input before the deflate stream ended.
       gpg::Logf("Error decompressing data from %s: %s", ToString().c_str(), e.what());
       mState = kNetStateErrored;
     }
@@ -2251,9 +2062,6 @@ void CNetUDPConnection::ConsumeEndOfInput()
 }
 
 /**
- * Address: 0x00485AA0 (FUN_00485AA0)
- *
- * What it does:
  * Compares expected and received 32-byte nonce lanes.
  */
 bool CNetUDPConnection::ReceiverNonceDiffers32(
@@ -2265,9 +2073,6 @@ bool CNetUDPConnection::ReceiverNonceDiffers32(
 }
 
 /**
- * Alias of FUN_00488D80 (non-canonical helper lane).
- *
- * What it does:
  * Inserts outbound DATA packet into resend queue ordered by scheduled send time.
  */
 void CNetUDPConnection::InsertUnAckedSorted(

@@ -34,32 +34,20 @@ namespace
 
 namespace moho
 {
-  /**
-   * Address: 0x0050F020 (FUN_0050F020, Moho::REffectBlueprintTypeInfo::REffectBlueprintTypeInfo)
-   */
   REffectBlueprintTypeInfo::REffectBlueprintTypeInfo()
     : gpg::RType()
   {
     gpg::PreRegisterRType(typeid(REffectBlueprint), this);
   }
 
-  /**
-   * Address: 0x0050F0C0 (FUN_0050F0C0, scalar deleting destructor thunk)
-   */
   REffectBlueprintTypeInfo::~REffectBlueprintTypeInfo() = default;
 
-  /**
-   * Address: 0x0050F0B0 (FUN_0050F0B0)
-   */
   const char* REffectBlueprintTypeInfo::GetName() const
   {
     return "REffectBlueprint";
   }
 
   /**
-   * Address: 0x00510CF0 (FUN_00510CF0, Moho::REffectBlueprintTypeInfo::AddBase_RObject)
-   *
-   * What it does:
    * Registers `gpg::RObject` as this type's reflected base at offset 0 - single
    * inheritance, so the sub-object starts where the object does.
    */
@@ -73,9 +61,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0050F080 (FUN_0050F080)
-   *
-   * What it does:
    * Sets `REffectBlueprint` size, registers `RObject` base metadata, and
    * publishes base effect-blueprint fields.
    */
@@ -89,9 +74,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0050F160 (FUN_0050F160, Moho::REffectBlueprintTypeInfo::AddFields)
-   *
-   * What it does:
    * Registers reflected `REffectBlueprint` field lanes and field metadata text.
    */
   void REffectBlueprintTypeInfo::AddFields()
@@ -102,9 +84,6 @@ namespace moho
     AddField<bool>("LowFidelity", offsetof(REffectBlueprint, LowFidelity), 3, "Allowed in low fidelity");
   }
 
-  /**
-   * Address: 0x00BC8050 (FUN_00BC8050, register_REffectBlueprintTypeInfo)
-   */
   void register_REffectBlueprintTypeInfo()
   {
     (void)AcquireREffectBlueprintTypeInfo();

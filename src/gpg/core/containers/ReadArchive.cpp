@@ -158,9 +158,6 @@ namespace
   // REF_UpcastPtr sequence at the call site.
 
   /**
-   * Address: 0x0065AF60 (FUN_0065AF60, gpg::RRef::Upcast_CParticleTexture)
-   *
-   * What it does:
    * Upcasts one reflected reference to `moho::CParticleTexture`, returning null when
    * the reference does not denote that type.
    */
@@ -183,18 +180,12 @@ namespace
     {}
 
     /**
-     * Address: 0x00904810 (FUN_00904810)
-     *
-     * What it does:
      * Runs non-deleting teardown for one binary-read archive lane, releasing
      * file shared-owner state before base `ReadArchive` destruction.
      */
     ~BinaryReadArchive() override = default;
 
     /**
-     * Address: 0x00904960 (FUN_00904960, gpg::BinaryReadArchive::ReadBytes)
-     *
-     * What it does:
      * Reads one contiguous byte range from the backing FILE and throws
      * serialization failure on EOF/read errors.
      */
@@ -203,8 +194,6 @@ namespace
       const size_t byteCount
     ) override
     {
-      // Ground truth is exactly this shape, and the details matter:
-      //
       //   if (fread(a2, a3, 1u, this->str) != 1) {
       //     if (feof(this->str))  throw runtime_error("eof");
       //     if (ferror(this->str)) throw runtime_error("noread");
@@ -230,9 +219,6 @@ namespace
     }
 
     /**
-     * Address: 0x00905600 (FUN_00905600, BinaryReadArchive::ReadString)
-     *
-     * What it does:
      * Reads one length-prefixed string payload by first loading a 32-bit byte
      * count, resizing the destination string, and then reading raw bytes.
      */
@@ -257,13 +243,6 @@ namespace
       }
     }
 
-    /**
-     * Address: 0x009055F0 (FUN_009055F0, BinaryReadArchive::ReadFloat)
-     * Address: 0x0098FEC0 (FUN_0098FEC0)
-     *
-     * What it does:
-     * Reads one 32-bit float lane from the binary archive stream.
-     */
     void ReadFloat(
       float* const value
     ) override
@@ -272,9 +251,6 @@ namespace
     }
 
     /**
-     * Address: 0x009055E0 (FUN_009055E0, BinaryReadArchive::ReadDouble)
-     *
-     * What it does:
      * Reads one 64-bit primitive lane used by this archive vtable slot.
      */
     void ReadUInt64(
@@ -285,9 +261,6 @@ namespace
     }
 
     /**
-     * Address: 0x009055D0 (FUN_009055D0, BinaryReadArchive::ReadInt64)
-     *
-     * What it does:
      * Reads one signed 64-bit primitive lane from the stream.
      */
     void ReadInt64(
@@ -298,27 +271,21 @@ namespace
     }
 
     /**
-     * Address: 0x009055C0 (FUN_009055C0, BinaryReadArchive::ReadULong)
-     *
-     * What it does:
      * Reads one unsigned long lane from the stream.
      */
     void ReadULong(
       unsigned long* const value
     ) override
     {
-      // The archive's long is 32 bits (the 2007 x86 format). Read it as such and widen, so an
-      // LP64 `unsigned long` (Linux) gets all of its bytes set (plan WPL.6, C3); on Windows the
-      // two types are the same.
+      // The archive's long is 32 bits. Read it as such and widen, so an LP64 `unsigned long`
+      // (Linux) gets all of its bytes set (plan WPL.6, C3); on Windows the two types are the
+      // same.
       std::uint32_t stored = 0;
       ReadULong2(&stored);
       *value = static_cast<unsigned long>(stored);
     }
 
     /**
-     * Address: 0x009055B0 (FUN_009055B0, BinaryReadArchive::ReadLong)
-     *
-     * What it does:
      * Reads one signed long lane from the stream.
      */
     void ReadLong(
@@ -332,10 +299,6 @@ namespace
     }
 
     /**
-     * Address: 0x009055A0 (FUN_009055A0, BinaryReadArchive::ReadUInt)
-     * Address: 0x009C6860 (FUN_009C6860)
-     *
-     * What it does:
      * Thunk lane that forwards 32-bit primitive reads to `ReadInt2`.
      */
     void ReadUInt(
@@ -346,9 +309,6 @@ namespace
     }
 
     /**
-     * Address: 0x00905590 (FUN_00905590, BinaryReadArchive::ReadInt)
-     *
-     * What it does:
      * Thunk lane forwarding signed 32-bit reads to `ReadUInt2`.
      */
     void ReadInt(
@@ -359,9 +319,6 @@ namespace
     }
 
     /**
-     * Address: 0x00905580 (FUN_00905580, BinaryReadArchive::ReadUShort)
-     *
-     * What it does:
      * Reads one unsigned 16-bit primitive lane from the stream.
      */
     void ReadUShort(
@@ -372,9 +329,6 @@ namespace
     }
 
     /**
-     * Address: 0x00905570 (FUN_00905570, BinaryReadArchive::ReadShort)
-     *
-     * What it does:
      * Reads one signed 16-bit primitive lane from the stream.
      */
     void ReadShort(
@@ -385,9 +339,6 @@ namespace
     }
 
     /**
-     * Address: 0x00905560 (FUN_00905560, BinaryReadArchive::ReadUByte)
-     *
-     * What it does:
      * Reads one unsigned byte lane through the shared one-byte read helper.
      */
     void ReadUByte(
@@ -398,9 +349,6 @@ namespace
     }
 
     /**
-     * Address: 0x00905550 (FUN_00905550, BinaryReadArchive::ReadByte)
-     *
-     * What it does:
      * Reads one signed byte lane through the shared one-byte read helper.
      */
     void ReadByte(
@@ -411,9 +359,6 @@ namespace
     }
 
     /**
-     * Address: 0x00905540 (FUN_00905540, BinaryReadArchive::ReadBool)
-     *
-     * What it does:
      * Thunk lane forwarding bool reads to `ReadBool2`.
      */
     void ReadBool(
@@ -424,9 +369,6 @@ namespace
     }
 
     /**
-     * Address: 0x00905670 (FUN_00905670, BinaryReadArchive::NextToken)
-     *
-     * What it does:
      * Reads one marker byte and maps lexical archive tokens (`} N 0 * {`) to
      * runtime `ArchiveToken` integers; throws on unknown marker bytes.
      */
@@ -455,12 +397,8 @@ namespace
 
   private:
     /**
-     * Address: 0x00904AB0 (FUN_00904AB0, BinaryReadArchive::ReadBool2)
-     *
-     * What it does:
-     * Reads one byte lane from the backing FILE and throws
-     * `SerializationError("eof")`/`SerializationError("noread")` on stream
-     * failure states.
+     * Reads one byte lane from the backing FILE and throws `SerializationError("eof")`/`SerializationError("noread")`
+     * on stream failure states.
      */
     void ReadBool2(
       void* const outValue
@@ -479,9 +417,6 @@ namespace
     }
 
     /**
-     * Address: 0x00904B40 (FUN_00904B40)
-     *
-     * What it does:
      * One-byte signed lane helper used by `ReadByte`.
      */
     void ReadByte2(
@@ -492,9 +427,6 @@ namespace
     }
 
     /**
-     * Address: 0x00904BD0 (FUN_00904BD0)
-     *
-     * What it does:
      * One-byte unsigned lane helper used by `ReadUByte`.
      */
     void ReadUByte2(
@@ -505,9 +437,6 @@ namespace
     }
 
     /**
-     * Address: 0x00904C60 (FUN_00904C60)
-     *
-     * What it does:
      * Two-byte signed lane helper used by `ReadShort`.
      */
     void ReadShort2(
@@ -518,9 +447,6 @@ namespace
     }
 
     /**
-     * Address: 0x00904CF0 (FUN_00904CF0)
-     *
-     * What it does:
      * Two-byte unsigned lane helper used by `ReadUShort`.
      */
     void ReadUShort2(
@@ -531,12 +457,8 @@ namespace
     }
 
     /**
-     * Address: 0x00904D80 (FUN_00904D80, BinaryReadArchive::ReadUInt2)
-     *
-     * What it does:
      * Reads one 32-bit lane directly from the backing FILE and throws
-     * `SerializationError("eof")`/`SerializationError("noread")` on stream
-     * failure states.
+     * `SerializationError("eof")`/`SerializationError("noread")` on stream failure states.
      */
     void ReadUInt2(
       void* const outValue
@@ -555,9 +477,6 @@ namespace
     }
 
     /**
-     * Address: 0x00904E10 (FUN_00904E10, BinaryReadArchive::ReadInt2)
-     *
-     * What it does:
      * Thunk lane forwarding 32-bit primitive reads to `ReadUInt2`.
      */
     void ReadInt2(
@@ -568,9 +487,6 @@ namespace
     }
 
     /**
-     * Address: 0x00904EA0 (FUN_00904EA0)
-     *
-     * What it does:
      * Signed long lane helper used by `ReadLong`.
      */
     void ReadLong2(
@@ -581,9 +497,6 @@ namespace
     }
 
     /**
-     * Address: 0x00904F30 (FUN_00904F30)
-     *
-     * What it does:
      * Unsigned long lane helper used by `ReadULong`.
      */
     void ReadULong2(
@@ -594,9 +507,6 @@ namespace
     }
 
     /**
-     * Address: 0x00904FC0 (FUN_00904FC0)
-     *
-     * What it does:
      * Signed 64-bit lane helper used by `ReadInt64`.
      */
     void ReadInt642(
@@ -607,10 +517,7 @@ namespace
     }
 
     /**
-     * Address: 0x00905050 (FUN_00905050)
-     *
-     * What it does:
-     * 64-bit lane helper used by the vtable slot recovered as `ReadUInt64`.
+     * 64-bit lane helper used by the vtable slot as `ReadUInt64`.
      */
     void ReadUInt642(
       void* const outValue
@@ -620,9 +527,6 @@ namespace
     }
 
     /**
-     * Address: 0x009050E0 (FUN_009050E0)
-     *
-     * What it does:
      * 32-bit float lane helper used by `ReadFloat`.
      */
     void ReadFloat2(
@@ -632,13 +536,13 @@ namespace
       ReadBytes(static_cast<char*>(outValue), sizeof(float));
     }
 
-    // `gpg::CreateBinaryReadArchive` (0x009048B0) allocates 0x44 and sets
-    // three members in this order: the shared owner's `px` at +0x38 and
-    // `pn.pi_` at +0x3C, then a plain duplicate of the same handle at +0x40.
-    // Every read slot dereferences that duplicate rather than the smart
-    // pointer -- `BinaryReadArchive::ReadBytes` (0x00904960) is
-    // `fread(..., this->str)`, and its `feof`/`ferror` retries use it too.
-    // Keeping it is what makes this class 0x44 rather than 0x40.
+    // `gpg::CreateBinaryReadArchive` allocates 0x44 and sets three members in
+    // this order: the shared owner's `px` at +0x38 and `pn.pi_` at +0x3C, then
+    // a plain duplicate of the same handle at +0x40. Every read slot
+    // dereferences that duplicate rather than the smart pointer --
+    // `BinaryReadArchive::ReadBytes` is `fread(..., this->str)`, and its
+    // `feof`/`ferror` retries use it too. Keeping it is what makes this class
+    // 0x44 rather than 0x40.
     std::shared_ptr<std::FILE> mFile;   // +0x38
     std::FILE* mCachedFile = nullptr;   // +0x40
   };
@@ -648,23 +552,7 @@ namespace
   class TextReadArchive : public gpg::ReadArchive
   {
   public:
-    /**
-     * Address: 0x00939330 (FUN_00939330, ??0TextReadArchive@@QAE@ABV?$shared_ptr@Vistream@std@@@boost@@@Z)
-     * Mangled: ??0TextReadArchive@@QAE@ABV?$shared_ptr@Vistream@std@@@boost@@@Z
-     *
-     * IDA signature:
-     * TextReadArchive *__thiscall TextReadArchive::TextReadArchive(TextReadArchive *this, boost::shared_ptr_istream
-     * *a2);
-     *
-     * What it does:
-     * Runs `gpg::ReadArchive` base construction, installs the
-     * `TextReadArchive` vtable, then copies the caller's
-     * `boost::shared_ptr<std::istream>` into the owning slot (retaining its
-     * control block via `add_ref_copy()`) and caches the raw
-     * `std::istream*` separately for the hot `Read*` accessor paths.
-     * Finishes by clearing the stream's error state via
-     * `std::ios_base::clear`.
-     */
+    /** Runs `gpg::ReadArchive` base construction, installs the `TextReadArchive` vtable. */
     explicit TextReadArchive(
       const std::shared_ptr<std::istream>& stream
     )
@@ -675,23 +563,12 @@ namespace
     }
 
     /**
-     * Address: 0x00939700 (FUN_00939700, ??1TextReadArchive@@QAE@@Z)
-     *
-     * What it does:
      * Releases the stream shared-owner lane and then runs `gpg::ReadArchive`
-     * base destruction. Both halves are compiler-emitted, so the body is
-     * empty: 0x0093971E-0x00939755 is `boost::detail::shared_count::
-     * ~shared_count` inlined (`lock xadd [pi+4], -1`, then vtable slot 1
-     * `dispose()`, then `lock xadd [pi+8], -1`, then slot 2 `destroy()`) and
-     * the `call 0x952E40` at 0x00939761 is the `~ReadArchive` base chain.
-     * The binary writes no member null-outs on this path.
+     * base destruction.
      */
     ~TextReadArchive() override = default;
 
     /**
-     * Address: 0x0093E770 (FUN_0093E770, TextReadArchive::ReadDouble)
-     *
-     * What it does:
      * Extracts one unsigned 64-bit token from the text stream lane.
      */
     void ReadUInt64(
@@ -702,9 +579,6 @@ namespace
     }
 
     /**
-     * Address: 0x0093E760 (FUN_0093E760, TextReadArchive::ReadInt64)
-     *
-     * What it does:
      * Extracts one signed 64-bit token from the text stream lane.
      */
     void ReadInt64(
@@ -715,9 +589,6 @@ namespace
     }
 
     /**
-     * Address: 0x0093E750 (FUN_0093E750, TextReadArchive::ReadULong)
-     *
-     * What it does:
      * Extracts one unsigned long token from the text stream lane.
      */
     void ReadULong(
@@ -728,9 +599,6 @@ namespace
     }
 
     /**
-     * Address: 0x0093E740 (FUN_0093E740, TextReadArchive::ReadLong)
-     *
-     * What it does:
      * Extracts one signed long primitive from the text stream lane.
      */
     void ReadLong(
@@ -741,9 +609,6 @@ namespace
     }
 
     /**
-     * Address: 0x0093E730 (FUN_0093E730, TextReadArchive::ReadUInt)
-     *
-     * What it does:
      * Extracts one unsigned 32-bit primitive from the text stream lane.
      */
     void ReadUInt(
@@ -754,9 +619,6 @@ namespace
     }
 
     /**
-     * Address: 0x0093E720 (FUN_0093E720, TextReadArchive::ReadInt)
-     *
-     * What it does:
      * Extracts one signed 32-bit primitive from the text stream lane.
      */
     void ReadInt(
@@ -767,9 +629,6 @@ namespace
     }
 
     /**
-     * Address: 0x0093E710 (FUN_0093E710, TextReadArchive::ReadUShort)
-     *
-     * What it does:
      * Extracts one unsigned 16-bit primitive from the text stream lane.
      */
     void ReadUShort(
@@ -780,9 +639,6 @@ namespace
     }
 
     /**
-     * Address: 0x0093E700 (FUN_0093E700, TextReadArchive::ReadShort)
-     *
-     * What it does:
      * Extracts one signed 16-bit primitive from the text stream lane.
      */
     void ReadShort(
@@ -793,9 +649,6 @@ namespace
     }
 
     /**
-     * Address: 0x0093E6E0 (FUN_0093E6E0, TextReadArchive::ReadUByte)
-     *
-     * What it does:
      * Reads one integer token from the text stream and truncates it to the low
      * unsigned-byte lane.
      */
@@ -809,9 +662,6 @@ namespace
     }
 
     /**
-     * Address: 0x0093E6C0 (FUN_0093E6C0, TextReadArchive::ReadByte)
-     *
-     * What it does:
      * Reads one integer token from the text stream and truncates it to the low
      * signed-byte lane.
      */
@@ -825,9 +675,6 @@ namespace
     }
 
     /**
-     * Address: 0x0093E6B0 (FUN_0093E6B0, TextReadArchive::ReadBool)
-     *
-     * What it does:
      * Extracts one bool token from the text archive stream lane.
      */
     void ReadBool(
@@ -838,9 +685,6 @@ namespace
     }
 
     /**
-     * Address: 0x0093B760 (FUN_0093B760, TextReadArchive::ReadBytes)
-     *
-     * What it does:
      * Reads `byteCount` raw bytes from the text stream, one whitespace-separated
      * hexadecimal token per byte.
      */
@@ -859,9 +703,6 @@ namespace
     }
 
     /**
-     * Address: 0x0093ECE0 (FUN_0093ECE0, TextReadArchive::ReadFloat)
-     *
-     * What it does:
      * Reads one float token; the sentinel text "1.#INF" decodes to +infinity,
      * otherwise the token is parsed as a floating-point value.
      */
@@ -881,12 +722,8 @@ namespace
     }
 
     /**
-     * Address: 0x0093E780 (FUN_0093E780, TextReadArchive::ReadString)
-     *
-     * What it does:
-     * Parses one double-quoted string primitive, decoding backslash escapes
-     * (`\n`, `\t`, `\"`, `\\`, and up to 3-digit octal `\NNN`) into `out`.
-     * Throws SerializationError on a malformed or truncated primitive.
+     * Parses one double-quoted string primitive, decoding backslash escapes (`\n`, `\t`, `\"`, `\\`, and up to 3-digit
+     * octal `\NNN`) into `out`. Throws SerializationError on a malformed or truncated primitive.
      */
     void ReadString(
       fa::string* const out
@@ -956,12 +793,8 @@ namespace
     }
 
     /**
-     * Address: 0x0093B810 (FUN_0093B810, TextReadArchive::NextMarker)
-     *
-     * What it does:
-     * Reads one section-marker token from the text stream and maps it to the
-     * archive marker code (`N`=1, `0`=2, `*`=3, `{`=4, `}`=0); throws on any
-     * other character.
+     * Reads one section-marker token from the text stream and maps it to the archive marker code (`N`=1, `0`=2, `*`=3,
+     * `{`=4, `}`=0); throws on any other character.
      */
     int NextMarker() override
     {
@@ -986,14 +819,12 @@ namespace
       }
     }
 
-    // The ctor at 0x00939330 fills three lanes in declaration order: the
-    // shared owner's `px` at +0x38 (0x0093935E) and `pn.pi_` at +0x3C
-    // (0x0093936E, retained by the `lock xadd [pi+4], 1` at 0x0093937B),
-    // then a plain duplicate of the same handle at +0x40 (0x00939381).
-    // Every read slot dereferences that duplicate rather than the smart
-    // pointer -- exactly as the sibling `BinaryReadArchive` caches its
-    // `std::FILE*`. Keeping it is what makes this class 0x44 rather than
-    // 0x40, which is the size `CreateTextReadArchive` allocates.
+    // The ctor fills three lanes in declaration order: the shared owner's `px`
+    // at +0x38 and `pn.pi_` at +0x3C, then a plain duplicate of the same handle
+    // at +0x40. Every read slot dereferences that duplicate rather than the
+    // smart pointer -- exactly as the sibling `BinaryReadArchive` caches its
+    // `std::FILE*`. Keeping it is what makes this class 0x44 rather than 0x40,
+    // which is the size `CreateTextReadArchive` allocates.
     std::shared_ptr<std::istream> mStream;   // +0x38
     std::istream* mCachedStream = nullptr;   // +0x40
   };
@@ -1001,9 +832,6 @@ namespace
   SCFA_LAYOUT_ASSERT(sizeof(TextReadArchive) == 0x44, "TextReadArchive size must be 0x44");
 
   /**
-   * Address: 0x00952C90 (FUN_00952C90)
-   *
-   * What it does:
    * Appends one reflected `TypeHandle` lane to the archive-local handle table,
    * preserving the in-capacity fast path and vector-growth fallback behavior.
    */
@@ -1019,35 +847,19 @@ namespace
 } // namespace
 
 /**
- * Address: 0x00939800 (FUN_00939800,
- * ?CreateTextReadArchive@gpg@@YAPAVReadArchive@1@ABV?$shared_ptr@Vistream@std@@@boost@@@Z) Mangled:
- * ?CreateTextReadArchive@gpg@@YAPAVReadArchive@1@ABV?$shared_ptr@Vistream@std@@@boost@@@Z
- *
- * IDA signature:
- * gpg::ReadArchive *__cdecl gpg::CreateTextReadArchive(boost::shared_ptr_istream *a1);
- *
- * What it does:
- * Heap-allocates and constructs one `TextReadArchive` bound to the given
- * input stream, returning it through the polymorphic `gpg::ReadArchive*`
- * factory interface. Returns `nullptr` if allocation fails.
+ * Heap-allocates and constructs one `TextReadArchive` bound to the given input stream, returning it through the
+ * polymorphic `gpg::ReadArchive*` factory interface. Returns `nullptr` if allocation fails.
  */
 ReadArchive* gpg::CreateTextReadArchive(
   const std::shared_ptr<std::istream>& stream
 )
 {
-  // `push 44h` at 0x00939816 is sizeof(TextReadArchive) now that the class
-  // declares its own stream lanes, so the size comes from the type instead of
-  // a literal. The binary calls the plain `operator new` (??2@YAPAXI@Z) and
-  // MSVC8 emits its own null check at 0x00939823 before running the ctor,
-  // returning null on failure; `std::nothrow` is how that reads in C++20, and
-  // matches the sibling `CreateBinaryReadArchive`.
+  // `push 44h` is sizeof(TextReadArchive) now that the class declares its own
+  // stream lanes, so the size comes from the type instead of a literal.
   return new (std::nothrow) TextReadArchive(stream);
 }
 
 /**
- * Address: 0x00952B60 (FUN_00952B60, ??0ReadArchive@gpg@@QAE@XZ)
- *
- * What it does:
  * Initializes read-archive type/pointer tracking lanes and refreshes global
  * serializer helper registrations used by reflection load paths.
  */
@@ -1060,20 +872,11 @@ ReadArchive::ReadArchive()
 }
 
 /**
- * Address: 0x00952E40 (FUN_00952E40, ??1ReadArchive@gpg@@UAE@XZ)
- * Address: 0x00953700 (FUN_00953700, scalar deleting destructor thunk)
- *
- * What it does:
- * Destroys read-archive bookkeeping state. Binary body is the compiler-emitted
- * defaulted destructor (sets vtable + member subobject teardown).
+ * Destroys read-archive bookkeeping state.
  */
 ReadArchive::~ReadArchive() = default;
 
 /**
- * Address: 0x00952F10 (FUN_00952F10)
- * Demangled: gpg::ReadArchive::ReadTypeHandle
- *
- * What it does:
  * Reads or resolves reflected type/version handle from archive token stream.
  */
 TypeHandle ReadArchive::ReadTypeHandle()
@@ -1112,10 +915,6 @@ TypeHandle ReadArchive::ReadTypeHandle()
 }
 
 /**
- * Address: 0x00953DA0 (FUN_00953DA0)
- * Demangled: public: void __thiscall gpg::ReadArchive::Read(class gpg::RType const *,void *,class gpg::RRef const &)
- *
- * What it does:
  * Reads one typed object payload using reflection serializer callbacks.
  */
 void ReadArchive::Read(
@@ -1173,9 +972,6 @@ void ReadArchive::Read(
 }
 
 /**
- * Address: 0x0065A810 (FUN_0065A810, gpg::ReadArchive::ReadPointer_CParticleTexture)
- *
- * What it does:
  * Reads one tracked pointer lane, enforces `UNOWNED -> SHARED` ownership
  * transition, and upcasts the pointee to `moho::CParticleTexture`.
  */
@@ -1222,12 +1018,8 @@ ReadArchive* ReadArchive::ReadPointer_CParticleTexture(
 }
 
 /**
- * Address: 0x00763C80 (FUN_00763C80, gpg::ReadArchive::ReadPointer_Listener_NavPath)
- *
- * What it does:
- * Reads one tracked pointer lane and upcasts it to
- * `moho::Listener<const moho::SNavPath&>`, raising `SerializationError` when
- * the pointer is not Listener<NavPath const &>-compatible.
+ * Reads one tracked pointer lane and upcasts it to `moho::Listener<const moho::SNavPath&>`, raising
+ * `SerializationError` when the pointer is not Listener<NavPath const &>-compatible.
  */
 ReadArchive* ReadArchive::ReadPointer_Listener_NavPath(
   moho::Listener<const moho::SNavPath&>** const outValue,
@@ -1267,15 +1059,8 @@ ReadArchive* ReadArchive::ReadPointer_Listener_NavPath(
 }
 
 /**
- * Address: 0x007638D0 (FUN_007638D0)
- *
- * What it does:
- * Repeatedly reads `Listener<const SNavPath&>` pointers from `archive` and
- * relinks each non-null listener node into the intrusive ring immediately
- * before the broadcaster sentinel `listHead`. `listHead` is the reflected
- * object (`typeid(moho::Broadcaster<const NavPath&>)`), whose ring head is
- * at offset 0 -- the FUN_007638D0 asm links each node before `listHead`
- * itself.
+ * Repeatedly reads `Listener<const SNavPath&>` pointers from `archive` and relinks each non-null listener node into the
+ * intrusive ring immediately before the broadcaster sentinel `listHead`.
  */
 void gpg::ReadAndLinkNavPathListeners(
   ReadArchive* const archive,
@@ -1298,9 +1083,6 @@ void gpg::ReadAndLinkNavPathListeners(
 }
 
 /**
- * Address: 0x006EB9E0 (FUN_006EB9E0, gpg::ReadArchive::ReadPointerWeak_IFormationInstance)
- *
- * What it does:
  * Reads one tracked pointer lane, enforces `UNOWNED -> SHARED` ownership
  * transition, and upcasts the pointee to `moho::IFormationInstance`.
  */
@@ -1348,10 +1130,6 @@ ReadArchive* ReadArchive::ReadPointerWeak_IFormationInstance(
 }
 
 /**
- * Address: 0x00953B30 (FUN_00953B30)
- * Demangled: public: class gpg::ReadArchive & __thiscall gpg::ReadArchive::TrackPointer(class gpg::RRef const &)
- *
- * What it does:
  * Appends one tracked-pointer table lane for an object that already exists
  * at the time its serializer starts reading nested payload.
  */
@@ -1364,30 +1142,8 @@ ReadArchive& ReadArchive::TrackPointer(
 }
 
 /**
- * Address: 0x00952BD0 (FUN_00952BD0)
- * Demangled: public: virtual void __thiscall gpg::ReadArchive::EndSection(bool)
- *
- * What it does:
- * Releases tracked pointer/type-handle section state, including releasing
- * shared control blocks for tracked shared-pointer lanes.
- *
- * The state this deletes on is `Unowned`, not `Owned`, and the binary is
- * explicit about it: the loop tests `cmp dword ptr [eax+esi+10h], 1` at
- * 0x00952C03 and skips the delete on anything else, while
- * `SerConstructResult::SetUnowned` (0x0094F630) writes 1 at 0x0094F668 and
- * `SetOwned` (0x0094F5E0) writes 2 at 0x0094F614.
- *
- * The names read backwards until you take them from the construct helper's
- * point of view rather than the archive's. `SetOwned` means "this object is
- * already owned by someone else, so the archive must not free it";
- * `SetUnowned` means "nobody else has claimed this one", which makes the
- * archive responsible for it. So deleting exactly the `Unowned` entries is
- * what keeps a construct helper's cached instances alive.
- *
- * `CSndParamsConstruct::Construct` (0x004E0E10) is the case that makes this
- * load-bearing: it resolves the key through `FindOrCreateSndParamsByKey`,
- * which hands back a permanently cached, shared `CSndParams`, and then marks
- * it `SetOwned`. Deleting on `Owned` freed those out from under the cache.
+ * Releases tracked pointer/type-handle section state, including releasing shared control blocks for tracked
+ * shared-pointer lanes.
  */
 void ReadArchive::EndSection(
   const bool
@@ -1404,15 +1160,8 @@ void ReadArchive::EndSection(
 }
 
 /**
- * Address: 0x009048B0 (FUN_009048B0)
- * Mangled: ?CreateBinaryReadArchive@gpg@@YAPAVReadArchive@1@ABV?$shared_ptr@U_iobuf@@@boost@@@Z
- *
- * What it does:
  * Allocates one file-backed concrete `ReadArchive` (BinaryReadArchive) bound to
- * the given stdio stream for save/load serializers. The binary performs no
- * validity check on the stream: it allocates with non-throwing new (returning
- * null on allocation failure) and constructs unconditionally -- matching the
- * write-side CreateBinaryWriteArchive.
+ * the given stdio stream for save/load serializers.
  */
 ReadArchive* gpg::CreateBinaryReadArchive(
   const std::shared_ptr<std::FILE>& file

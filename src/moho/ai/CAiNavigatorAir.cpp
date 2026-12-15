@@ -30,7 +30,7 @@ namespace
     const std::uint8_t footprintAxisSize
   ) noexcept
   {
-    // Bare fistp (0x005A4B49 / 0x005A4B6E): round to nearest, ties to even.
+    // Bare fistp: round to nearest, ties to even.
     return static_cast<std::int16_t>(std::lrintf(worldCoord - (static_cast<float>(footprintAxisSize) * 0.5f)));
   }
 
@@ -49,8 +49,7 @@ namespace
       return true;
     }
 
-    // The queue holds `WeakPtr<CUnitCommand>`; the binary's `slot == 0 ||
-    // slot == 4` pair is the null test on the decoded command.
+    // The queue holds `WeakPtr<CUnitCommand>`.
     return begin->GetObjectPtr() == nullptr;
   }
 
@@ -76,9 +75,6 @@ namespace
 
 gpg::RType* CAiNavigatorAir::sType = nullptr;
 
-/**
- * Address: 0x005A5390 (FUN_005A5390, default ctor)
- */
 CAiNavigatorAir::CAiNavigatorAir()
   : CAiNavigatorImpl()
   , mDestinationEntity{}
@@ -88,9 +84,6 @@ CAiNavigatorAir::CAiNavigatorAir()
   , mPad89{0, 0, 0}
 {}
 
-/**
- * Address: 0x005A4880 (FUN_005A4880, unit ctor)
- */
 CAiNavigatorAir::CAiNavigatorAir(
   Unit* const unit
 )
@@ -102,18 +95,12 @@ CAiNavigatorAir::CAiNavigatorAir(
   , mPad89{0, 0, 0}
 {}
 
-/**
- * Address: 0x005A53F0 (FUN_005A53F0, scalar deleting thunk/core dtor)
- */
 CAiNavigatorAir::~CAiNavigatorAir()
 {
   mDestinationEntity.ResetFromObject(nullptr);
 }
 
 /**
- * Address: 0x005A9100 (FUN_005A9100, Moho::CAiNavigatorAir::MemberDeserialize)
- *
- * What it does:
  * Loads base navigator state, destination weak link, current target, goal
  * position, and formation-tracking flag.
  */
@@ -138,9 +125,6 @@ void CAiNavigatorAir::MemberDeserialize(
 }
 
 /**
- * Address: 0x005A91F0 (FUN_005A91F0, Moho::CAiNavigatorAir::MemberSerialize)
- *
- * What it does:
  * Saves base navigator state, destination weak link, current target, goal
  * position, and formation-tracking flag.
  */
@@ -161,9 +145,6 @@ void CAiNavigatorAir::MemberSerialize(
   archive->WriteBool(mTrackFormationTarget != 0u);
 }
 
-/**
- * Address: 0x005A4C60 (FUN_005A4C60)
- */
 void CAiNavigatorAir::SetGoal(
   const SAiNavigatorGoal& goal
 )
@@ -175,8 +156,8 @@ void CAiNavigatorAir::SetGoal(
   mTrackFormationTarget = 0;
   mDestinationEntity.ResetFromObject(nullptr);
 
-  // 0x005A4CB7..0x005A4D29: the chosen cell's centre at terrain/water
-  // height (COORDS_ToWorldPos), not at the aircraft's own altitude.
+  // The chosen cell's centre at terrain/water height (COORDS_ToWorldPos), not
+  // at the aircraft's own altitude.
   const SOCellPos goalCell = BuildGoalCell(goal);
   mGoalPos = COORDS_ToWorldPos(mUnit->SimulationRef->mMapData, goalCell, mUnit->GetFootprint());
   mCurrentTargetPos = mGoalPos;
@@ -196,17 +177,14 @@ void CAiNavigatorAir::SetGoal(
 
   mStatus = AINAVSTATUS_Steering;
 
-  // 0x005A4D38..0x005A4D6F: track the formation target while the unit belongs
-  // to a formation running a Form* command.
+  // Track the formation target while the unit belongs to a formation running a
+  // Form* command.
   if (mIgnoreFormation == 0u) {
     IFormationInstance* const formation = mUnit->GetFormation();
     mTrackFormationTarget = static_cast<std::uint8_t>(formation != nullptr && formation->CommandIsForm());
   }
 }
 
-/**
- * Address: 0x005A4A70 (FUN_005A4A70)
- */
 void CAiNavigatorAir::SetDestUnit(
   Entity* const destinationEntity
 )
@@ -215,9 +193,6 @@ void CAiNavigatorAir::SetDestUnit(
   UpdateCurrentTargetFromDestinationEntity();
 }
 
-/**
- * Address: 0x005A4F00 (FUN_005A4F00)
- */
 void CAiNavigatorAir::AbortMove()
 {
   if (mUnit && mUnit->UnitMotion) {
@@ -226,11 +201,11 @@ void CAiNavigatorAir::AbortMove()
       const moho::math::Vector3f stopPos = EstimateAirAbortStopPosition(*mUnit);
       mUnit->UnitMotion->Stop(&stopPos);
     } else if (blueprint) {
-      // 0x005A4F54-0x005A5064: no acceleration or zero-speed gate. The speed
-      // sums `(vz*vz + vy*vy) + vx*vx`, the braking distance is
+      // No acceleration or zero-speed gate. The speed sums
+      // `(vz*vz + vy*vy) + vx*vx`, the braking distance is
       // `(10*speed)^2 / (MaxAcceleration*2)`, the velocity is turned into a
-      // direction by `moho::math::Vector3f::Normalize` (0x00452AF0, zero below 1e-6), and the
-      // unit is always stopped at `position + dir * braking`.
+      // direction by `moho::math::Vector3f::Normalize` (zero below 1e-6), and
+      // the unit is always stopped at `position + dir * braking`.
       moho::math::Vector3f direction = mUnit->GetVelocity();
       const float speedTimesTen =
         std::sqrt(((direction.z * direction.z) + (direction.y * direction.y)) + (direction.x * direction.x)) * 10.0f;
@@ -253,9 +228,6 @@ void CAiNavigatorAir::AbortMove()
   CAiNavigatorImpl::AbortMove();
 }
 
-/**
- * Address: 0x005A5080 (FUN_005A5080)
- */
 void CAiNavigatorAir::SetSpeedThroughGoal(
   const bool enabled
 )
@@ -268,17 +240,11 @@ void CAiNavigatorAir::SetSpeedThroughGoal(
   mUnit->AiSteering->CalcAtTopSpeed1(enabled);
 }
 
-/**
- * Address: 0x005A50B0 (FUN_005A50B0)
- */
 moho::math::Vector3f CAiNavigatorAir::GetCurrentTargetPos() const
 {
   return mCurrentTargetPos;
 }
 
-/**
- * Address: 0x005A49F0 (FUN_005A49F0)
- */
 moho::math::Vector3f CAiNavigatorAir::GetGoalPos() const
 {
   if (mStatus == AINAVSTATUS_Steering) {
@@ -291,22 +257,13 @@ moho::math::Vector3f CAiNavigatorAir::GetGoalPos() const
   return mUnit->GetPosition();
 }
 
-/**
- * Address: 0x005A4E50 (FUN_005A4E50)
- */
 bool CAiNavigatorAir::HasGoodPath() const
 {
   return mStatus == AINAVSTATUS_Steering;
 }
 
-/**
- * Address: 0x005A4E60 (FUN_005A4E60)
- */
 bool CAiNavigatorAir::FollowingLeader() const
 {
-  // 0x005A4E64..0x005A4E6E gates on the unit belonging to a formation
-  // (`Unit::GetFormation`, 0x006A9720), not on the navigator's own
-  // formation-tracking flag.
   if (!mUnit || mUnit->GetFormation() == nullptr) {
     return false;
   }
@@ -318,9 +275,6 @@ bool CAiNavigatorAir::FollowingLeader() const
   return true;
 }
 
-/**
- * Address: 0x005A4A40 (FUN_005A4A40)
- */
 void CAiNavigatorAir::IgnoreFormation(
   const bool ignore
 )
@@ -331,17 +285,11 @@ void CAiNavigatorAir::IgnoreFormation(
   }
 }
 
-/**
- * Address: 0x005A4A60 (FUN_005A4A60)
- */
 bool CAiNavigatorAir::IsIgnoringFormation() const
 {
   return mIgnoreFormation != 0;
 }
 
-/**
- * Address: 0x005A48E0 (FUN_005A48E0)
- */
 bool CAiNavigatorAir::AtGoal() const
 {
   if (!mUnit) {
@@ -358,9 +306,6 @@ bool CAiNavigatorAir::AtGoal() const
   return currentCellX == goalCellX && currentCellZ == goalCellZ;
 }
 
-/**
- * Address: 0x005A49E0 (FUN_005A49E0)
- */
 bool CAiNavigatorAir::CanPathTo(
   moho::math::Vector3f* outTargetPos,
   const SAiNavigatorGoal& goal
@@ -371,9 +316,6 @@ bool CAiNavigatorAir::CanPathTo(
   return true;
 }
 
-/**
- * Address: 0x005A50D0 (FUN_005A50D0, CAiNavigatorAir::Execute)
- */
 int CAiNavigatorAir::Execute()
 {
   if (mStatus != AINAVSTATUS_Steering || !mUnit) {
@@ -413,17 +355,12 @@ int CAiNavigatorAir::Execute()
   if (mUnit->IsUnitState(UNITSTATE_Refueling)) {
     // `FocusEntityRef` is an *entity* weak ref, so the decoded pointer is an
     // `Entity*` and has to be narrowed before any `Unit` member is touched.
-    // 0x005A52F9 does exactly that: it decodes the slot to `slot - 4` and then
-    // dispatches vtable +0x10 - `Entity::IsUnit`, the first virtual Entity adds
-    // after CScriptObject's four - with no arguments, and uses the *returned*
-    // pointer for everything that follows.
     //
     // The previous form decoded the slot straight to `Unit*`. That is a
     // different pointer: `Unit` is `IUnit, Entity`, so the Entity subobject
     // sits at +0x08 and `IsUnit()` adjusts by that much. Skipping the call left
     // every member access eight bytes low, against IUnit's vtable rather than
     // its own. The formation lead a few lines down genuinely does not need this
-    // - its chain is a `WeakPtr<Unit>` (Unit.cpp:15770) and 0x005A4DCE
     // dispatches slot 0 on `slot - 4` directly - which is why only this site
     // narrows.
     Entity* const focusEntity = mUnit->FocusEntityRef.GetObjectPtr();
@@ -443,9 +380,6 @@ int CAiNavigatorAir::Execute()
   return 1;
 }
 
-/**
- * Address: 0x005A4B00 (FUN_005A4B00, helper used by FUN_005A4C60)
- */
 SOCellPos CAiNavigatorAir::BuildGoalCell(
   const SAiNavigatorGoal& goal
 ) const
@@ -494,9 +428,6 @@ SOCellPos CAiNavigatorAir::BuildGoalCell(
   return SOCellPos{static_cast<std::int16_t>(bestX), static_cast<std::int16_t>(bestZ)};
 }
 
-/**
- * Address: 0x005A4A90 (FUN_005A4A90, helper chain)
- */
 void CAiNavigatorAir::ApplyCurrentTargetToMotion()
 {
   if (!mUnit || !mUnit->UnitMotion) {
@@ -512,9 +443,6 @@ void CAiNavigatorAir::ApplyCurrentTargetToMotion()
   mUnit->UnitMotion->SetTarget(mCurrentTargetPos, moho::math::Vector3f::Zero(), targetLayer);
 }
 
-/**
- * Address: 0x005A4EA0 (FUN_005A4EA0)
- */
 void CAiNavigatorAir::UpdateCurrentTargetFromDestinationEntity()
 {
   Entity* const destinationEntity = mDestinationEntity.GetObjectPtr();
@@ -523,9 +451,6 @@ void CAiNavigatorAir::UpdateCurrentTargetFromDestinationEntity()
     return;
   }
 
-  // 0x005A4EC3 passes `&destination->Position` (Entity +0xAC) straight to
-  // motion and never writes `mCurrentTargetPos` - the chase target lives on
-  // the entity, so re-reading it each retarget is the point.
   if (mUnit && mUnit->UnitMotion) {
     mUnit->UnitMotion->SetTarget(
       destinationEntity->mVarDat.mCurTransform.pos_, moho::math::Vector3f::Zero(), LAYER_None
@@ -534,17 +459,14 @@ void CAiNavigatorAir::UpdateCurrentTargetFromDestinationEntity()
   mStatus = AINAVSTATUS_Steering;
 }
 
-/**
- * Address: 0x005A4D80 (FUN_005A4D80)
- */
 void CAiNavigatorAir::UpdateCurrentTargetFromFormation()
 {
   if (!mUnit || mTrackFormationTarget == 0u || mIgnoreFormation != 0u || mUnit->IsUnitState(UNITSTATE_Ferrying)) {
     return;
   }
 
-  // 0x005A4DAD..0x005A4DDB: only a unit still in a formation, with a leader
-  // other than itself, keeps tracking; anything else falls back to the goal.
+  // Only a unit still in a formation, with a leader other than itself, keeps
+  // tracking; anything else falls back to the goal.
   Unit* const leaderUnit =
     (mUnit->GetFormation() != nullptr) ? mUnit->mInfoCache.mFormationLeadRef.GetObjectPtr() : nullptr;
   if (leaderUnit == nullptr || leaderUnit == mUnit) {
@@ -554,8 +476,8 @@ void CAiNavigatorAir::UpdateCurrentTargetFromFormation()
     return;
   }
 
-  // 0x005A4DDD..0x005A4DF2: a leader without a navigator, or one that is not
-  // steering, leaves the current target alone for this tick.
+  // A leader without a navigator, or one that is not steering, leaves the
+  // current target alone for this tick.
   if (leaderUnit->AiNavigator == nullptr || !leaderUnit->AiNavigator->HasGoodPath()) {
     return;
   }
@@ -566,9 +488,6 @@ void CAiNavigatorAir::UpdateCurrentTargetFromFormation()
 
 namespace moho
 {
-  /**
-   * Address: 0x005A5640 (FUN_005A5640)
-   */
   void CAiNavigatorAir::MemberConstruct(
     gpg::ReadArchive&,
     const int,
@@ -579,49 +498,22 @@ namespace moho
     result.SetUnowned(gpg::MakeRRef(new CAiNavigatorAir()), 0u);
   }
 
-  /**
-   * `gpg::SerConstructHelper<CAiNavigatorAir>`, vtable 0x00E1C140.
-   *
-   * Address: 0x00BCC840 (FUN_00BCC840 -- constructs the global and registers its destructor.)
-   * Address: 0x00BF6F40 (FUN_00BF6F40 -- the global's destructor.)
-   * Address: 0x005A74D0 (FUN_005A74D0 -- `Init`.)
-   * Address: 0x005A5630 (FUN_005A5630 -- `Construct`, a forward to `MemberConstruct`.)
-   * Address: 0x005A7ED0 (FUN_005A7ED0 -- `Delete`.)
-   */
   struct CAiNavigatorAirConstruct : gpg::SerConstructHelper<CAiNavigatorAir>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010AE848 -- process-global `CAiNavigatorAirConstruct` singleton.
   moho::CAiNavigatorAirConstruct gCAiNavigatorAirConstruct;
 } // namespace
 
 namespace moho
 {
-  /**
-   * `gpg::SerSaveLoadHelper<CAiNavigatorAir>`, vtable 0x00E1C150.
-   *
-   * Address: 0x00BCC880 (FUN_00BCC880 -- constructs the global and registers its destructor.)
-   * Address: 0x00BF6F70 (FUN_00BF6F70 -- the global's destructor.)
-   * Address: 0x005A7F30 (FUN_005A7F30 -- an unreferenced copy of `Deserialize`.)
-   * Address: 0x005A7F40 (FUN_005A7F40 -- an unreferenced copy of `Serialize`.)
-   * Address: 0x005A8950 (FUN_005A8950 -- an unreferenced copy of `Deserialize`.)
-   * Address: 0x005A8960 (FUN_005A8960 -- an unreferenced copy of `Serialize`.)
-   * Address: 0x005A5700 (FUN_005A5700 -- an unreferenced copy of the global's destructor.)
-   * Address: 0x005A5730 (FUN_005A5730 -- an unreferenced copy of the global's destructor.)
-   * Address: 0x005A5760 (FUN_005A5760 -- an unreferenced copy of the global's destructor.)
-   * Address: 0x005A7550 (FUN_005A7550 -- `Init`.)
-   * Address: 0x005A56D0 (FUN_005A56D0 -- `Deserialize`, a forward to `MemberDeserialize`.)
-   * Address: 0x005A56E0 (FUN_005A56E0 -- `Serialize`, a forward to `MemberSerialize`.)
-   */
   struct CAiNavigatorAirSerializer : gpg::SerSaveLoadHelper<CAiNavigatorAir>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010AEC28 -- process-global `CAiNavigatorAirSerializer` singleton.
   moho::CAiNavigatorAirSerializer gCAiNavigatorAirSerializer;
 } // namespace

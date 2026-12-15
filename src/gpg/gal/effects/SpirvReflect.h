@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// FAF addition, not in the shipped binary.
+// Added in our engine implementation.
 //
 // The little SPIR-V reading the Vulkan backend needs: the stage interface of
 // a DXC-compiled shader (each input or output variable's Location, the HLSL
@@ -47,16 +47,14 @@ namespace gpg::gal::effects
   [[nodiscard]] SpirvInterface ReflectSpirvInterface(const std::vector<std::uint8_t>& code);
 
   /**
-   * Returns `code` without the reflection decorations -fspv-reflect adds
-   * (UserSemantic / UserTypeGOOGLE and their SPV_GOOGLE extensions), so the
-   * module needs no VK_GOOGLE_* device extension.
+   * Returns `code` without the reflection decorations -fspv-reflect adds (UserSemantic / UserTypeGOOGLE and their
+   * SPV_GOOGLE extensions), so the module needs no VK_GOOGLE_* device extension.
    */
   [[nodiscard]] std::vector<std::uint8_t> StripSpirvReflection(const std::vector<std::uint8_t>& code);
 
   /**
-   * Engine addition (ren_UsedTextureTable): bit b for every image variable of descriptor set 0 at binding b (0..63) the
-   * module declares - DXC removes the resources a shader doesn't read - so with -fvk-t-shift 0 the texture registers it
-   * reads; all bits when the code can't be read.
+   * Added in our engine implementation (ren_UsedTextureTable): bit b for every image variable of descriptor set 0 at
+   * binding b (0..63) the module declares - DXC removes the resources a shader doesn't read.
    */
   [[nodiscard]] std::uint64_t ReflectSpirvTextureSlots(const std::vector<std::uint8_t>& code);
 
@@ -67,14 +65,8 @@ namespace gpg::gal::effects
   );
 
   /**
-   * The locations for PatchSpirvInputLocations that link a pixel shader to a vertex shader, by input id:
-   * each input takes the location of the vertex output with its semantic, as Direct3D links stages. An
-   * input no output writes, which Direct3D reads as an undefined value, is invalid in Vulkan wherever it
-   * lands (VUID-RuntimeSpirv-OpEntryPoint-08743); it takes locations of its own, so that they at least are
-   * the device's: in the pixel shader's order, the highest that are free for all it takes (an array or a
-   * matrix takes one per element or column), at most `lastLocation`, the device's last fragment input
-   * location (VkPhysicalDeviceLimits::maxFragmentInputComponents, four components each). One that finds no
-   * such locations (more inputs than the device has locations) is left out and keeps its own.
+   * The locations for PatchSpirvInputLocations that link a pixel shader to a vertex shader, by input id: each input
+   * takes the location of the vertex output with its semantic, as Direct3D links stages.
    */
   [[nodiscard]] std::map<std::uint32_t, std::uint32_t>
   LinkPixelInputLocations(const SpirvInterface& vertex, const SpirvInterface& pixel, std::uint32_t lastLocation);

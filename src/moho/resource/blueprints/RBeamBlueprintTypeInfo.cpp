@@ -68,9 +68,6 @@ namespace
   }
 
   /**
-   * Address: 0x00510530 (FUN_00510530)
-   *
-   * What it does:
    * Binds the callback lanes used by `RBeamBlueprintTypeInfo` for object
    * allocation, placement construction, deletion, and destruction.
    */
@@ -98,32 +95,20 @@ namespace
 
 namespace moho
 {
-  /**
-   * Address: 0x0050FA30 (FUN_0050FA30, Moho::RBeamBlueprintTypeInfo::RBeamBlueprintTypeInfo)
-   */
   RBeamBlueprintTypeInfo::RBeamBlueprintTypeInfo()
     : gpg::RType()
   {
     gpg::PreRegisterRType(typeid(RBeamBlueprint), this);
   }
 
-  /**
-   * Address: 0x0050FAF0 (FUN_0050FAF0, Moho::RBeamBlueprintTypeInfo::dtr)
-   */
   RBeamBlueprintTypeInfo::~RBeamBlueprintTypeInfo() = default;
 
-  /**
-   * Address: 0x0050FAE0 (FUN_0050FAE0, Moho::RBeamBlueprintTypeInfo::GetName)
-   */
   const char* RBeamBlueprintTypeInfo::GetName() const
   {
     return "RBeamBlueprint";
   }
 
   /**
-   * Address: 0x00510F90 (FUN_00510F90, Moho::RBeamBlueprintTypeInfo::AddBase_REffectBlueprint)
-   *
-   * What it does:
    * Registers `REffectBlueprint` as this type's reflected base at offset 0 - single
    * inheritance, so the sub-object starts where the object does.
    */
@@ -134,9 +119,6 @@ namespace moho
     gpg::AddReflectedBase<moho::REffectBlueprint>(typeInfo);
   }
 
-  /**
-   * Address: 0x0050FA90 (FUN_0050FA90, Moho::RBeamBlueprintTypeInfo::Init)
-   */
   void RBeamBlueprintTypeInfo::Init()
   {
     size_ = sizeof(RBeamBlueprint);
@@ -147,9 +129,6 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x0050FB90 (FUN_0050FB90, Moho::RBeamBlueprintTypeInfo::AddFields)
-   */
   void RBeamBlueprintTypeInfo::AddFields(
     gpg::RType* const typeInfo
   )
@@ -175,9 +154,6 @@ namespace moho
     typeInfo->AddField<std::int32_t>("Blendmode", offsetof(RBeamBlueprint, BlendMode), 3, "blendmode of this beam");
   }
 
-  /**
-   * Address: 0x00BC80B0 (FUN_00BC80B0, register_RBeamBlueprintTypeInfo)
-   */
   void register_RBeamBlueprintTypeInfo()
   {
     (void)AcquireRBeamBlueprintTypeInfo();

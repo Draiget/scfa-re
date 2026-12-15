@@ -24,9 +24,6 @@ namespace
   }
 
   /**
-   * Address: 0x00650680 (FUN_00650680)
-   *
-   * What it does:
    * Registers one debug-overlay descriptor pair for navigator-path rendering.
    */
   void RegisterRDebugNavPathOverlayClass(
@@ -39,25 +36,13 @@ namespace
 
 namespace moho
 {
-  /**
-   * Address: 0x00650650 (FUN_00650650, scalar deleting destructor thunk)
-   */
   RDebugNavPathTypeInfo::~RDebugNavPathTypeInfo() = default;
 
-  /**
-   * Address: 0x00650640 (FUN_00650640, Moho::RDebugNavPathTypeInfo::GetName)
-   */
   const char* RDebugNavPathTypeInfo::GetName() const
   {
     return "RDebugNavPath";
   }
 
-  /**
-   * Address: 0x006505F0 (FUN_006505F0, Moho::RDebugNavPathTypeInfo::Init)
-   *
-   * IDA signature:
-   * void __thiscall Moho::RDebugNavPathTypeInfo::Register(gpg::RDbgOverlayType *this);
-   */
   void RDebugNavPathTypeInfo::Init()
   {
     size_ = sizeof(RDebugNavPath);
@@ -74,18 +59,12 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x00650C90 (FUN_00650C90, Moho::RDebugNavPathTypeInfo::NewRef)
-   */
   gpg::RRef RDebugNavPathTypeInfo::NewRef()
   {
     RDebugNavPath* const object = new (std::nothrow) RDebugNavPath();
     return MakeTypedRef(object);
   }
 
-  /**
-   * Address: 0x00650D00 (FUN_00650D00, Moho::RDebugNavPathTypeInfo::CtrRef)
-   */
   gpg::RRef RDebugNavPathTypeInfo::CtrRef(
     void* const objectStorage
   )
@@ -94,9 +73,6 @@ namespace moho
     return MakeTypedRef(object);
   }
 
-  /**
-   * Address: 0x00650CE0 (FUN_00650CE0, Moho::RDebugNavPathTypeInfo::Delete)
-   */
   void RDebugNavPathTypeInfo::Delete(
     void* const objectStorage
   )
@@ -105,9 +81,6 @@ namespace moho
     delete object;
   }
 
-  /**
-   * Address: 0x00650D40 (FUN_00650D40, Moho::RDebugNavPathTypeInfo::Destruct)
-   */
   void RDebugNavPathTypeInfo::Destruct(
     void* const objectStorage
   )
@@ -115,9 +88,6 @@ namespace moho
     gpg::DestructInStorage<RDebugNavPath>(objectStorage);
   }
 
-  /**
-   * Address: 0x00651050 (FUN_00651050, Moho::RDebugNavPathTypeInfo::AddBase_RDebugOverlay)
-   */
   void RDebugNavPathTypeInfo::AddBase_RDebugOverlay(
     gpg::RType* const typeInfo
   )

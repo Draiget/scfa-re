@@ -2,10 +2,10 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// Engine addition (issue #480): what the touch layer (TouchLayer.cpp) gives the touch scheme Griff's half in the engine
-// (Griff.cpp), and what it reads of it. A call gives a task on the game's thread (src/platform/sdl/TouchSdl.h) in the
-// order of the input, and a read takes what the game last published. Places are the picture's pixels. Any thread,
-// unless it says otherwise.
+// Added in our engine implementation (issue #480): what the touch layer (TouchLayer.cpp) gives the touch scheme Griff's
+// half in the engine (Griff.cpp), and what it reads of it. A call gives a task on the game's thread
+// (src/platform/sdl/TouchSdl.h) in the order of the input, and a read takes what the game last published. Places are
+// the picture's pixels. Any thread, unless it says otherwise.
 
 #include <array>
 #include <cstdint>

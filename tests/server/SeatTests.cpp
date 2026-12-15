@@ -1,8 +1,8 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// Engine addition, dedicated server: a player's seat (remote/ServerClient.h) with a real client
-// manager: it keeps up with the server's beats whatever its player does, takes only what a player
-// may send, and ends as a lockstep ejection ends.
+// Added in our engine implementation, dedicated server: a player's seat (remote/ServerClient.h)
+// with a real client manager: it keeps up with the server's beats whatever its player does, takes
+// only what a player may send, and ends as a lockstep ejection ends.
 //
 // Build: cmake --build --preset linux-clang-x64-release-plain --target scfa_seat_tests
 // Run:   build/linux-clang-x64-release-plain/scfa_seat_tests   (exit code = failures)

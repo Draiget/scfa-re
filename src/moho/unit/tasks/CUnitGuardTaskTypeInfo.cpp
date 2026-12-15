@@ -21,10 +21,6 @@ namespace
 namespace moho
 {
   /**
-   * Address: 0x00610ED0 (FUN_00610ED0, preregister_CUnitGuardTaskTypeInfo)
-   * Address: 0x00BF9E80 (FUN_00BF9E80, atexit destructor of the CUnitGuardTaskTypeInfo object)
-   *
-   * What it does:
    * Constructs/preregisters the startup `CUnitGuardTaskTypeInfo`
    * reflection lane.
    */
@@ -41,9 +37,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00610F30 (FUN_00610F30, Moho::CUnitGuardTaskTypeInfo::Init)
-   *
-   * What it does:
    * Sets reflected object size/callback lanes, then registers
    * `CCommandTask` and `Listener<ECommandEvent>` base metadata.
    */
@@ -65,9 +58,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00614A70 (FUN_00614A70, Moho::CUnitGuardTaskTypeInfo::AddBase_CCommandTask)
-   *
-   * What it does:
    * Registers `CCommandTask` as the primary reflection base.
    */
   void __stdcall CUnitGuardTaskTypeInfo::AddBase_CCommandTask(
@@ -78,9 +68,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00614AD0 (FUN_00614AD0, Moho::CUnitGuardTaskTypeInfo::AddBase_Listener_ECommandEvent)
-   *
-   * What it does:
    * Registers `Listener<ECommandEvent>` as the secondary reflection base at
    * offset `0x34`.
    */
@@ -94,9 +81,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00614950 (FUN_00614950, Moho::CUnitGuardTaskTypeInfo::NewRef)
-   *
-   * What it does:
    * Allocates one `CUnitGuardTask` and returns a typed reflection ref.
    */
   gpg::RRef CUnitGuardTaskTypeInfo::NewRef()
@@ -108,9 +92,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006149F0 (FUN_006149F0, Moho::CUnitGuardTaskTypeInfo::CtrRef)
-   *
-   * What it does:
    * Constructs one `CUnitGuardTask` in caller-provided storage and returns a
    * typed reflection ref.
    */
@@ -129,9 +110,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006149D0 (FUN_006149D0, Moho::CUnitGuardTaskTypeInfo::Delete)
-   *
-   * What it does:
    * Deletes one heap-owned `CUnitGuardTask`.
    */
   void CUnitGuardTaskTypeInfo::Delete(
@@ -142,9 +120,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00614A60 (FUN_00614A60, Moho::CUnitGuardTaskTypeInfo::Destruct)
-   *
-   * What it does:
    * Runs the in-place `CUnitGuardTask` destructor body.
    */
   void CUnitGuardTaskTypeInfo::Destruct(

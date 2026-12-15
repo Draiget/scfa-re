@@ -1,6 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// FAF addition, not in the shipped binary: textures, targets, buffers, vertex
+// Added in our engine implementation: textures, targets, buffers, vertex
 // formats, pipeline state and cursor of the Direct3D 11 gal backend.
 
 #include <utility>
@@ -765,10 +765,8 @@ namespace gpg::gal
   namespace
   {
     /**
-     * A 32x32 colour cursor from the cursor texture, as the D3D10 backend's
-     * `BuildCursorIcon` (0x008F8130) builds it: rows bottom-up, red and blue
-     * swapped. Our textures keep D3D9's byte order (B8G8R8A8), so the swap of
-     * the D3D10 (R8G8B8A8) path is not wanted here.
+     * A 32x32 colour cursor from the cursor texture, as the D3D10 backend's `BuildCursorIcon` builds it: rows
+     * bottom-up, red and blue swapped.
      */
     HICON BuildCursorIcon(
       const int hotspotX,

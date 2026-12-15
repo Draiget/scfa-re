@@ -2,9 +2,9 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// Engine addition: the FAF servers the game signs in to and where it keeps its sign-in, shared by the game's launcher
-// (moho/app/OnlineLauncher.cpp) and scfa-re-setup (tools/setup), which signs in for the game and hands the sign-in to
-// it in the same file (issue #648).
+// Added in our engine implementation: the FAF servers the game signs in to and where it keeps its sign-in, shared by
+// the game's launcher (moho/app/OnlineLauncher.cpp) and scfa-re-setup (tools/setup), which signs in for the game and
+// hands the sign-in to it in the same file (issue #648).
 
 #include <filesystem>
 #include <span>
@@ -46,16 +46,14 @@ namespace scfa::update
   [[nodiscard]] std::string ReadServerChoice(const std::filesystem::path& dataFolder);
 
   /**
-   * Where the game keeps its sign-in: %LOCALAPPDATA%, $XDG_DATA_HOME or ~/.local/share, then scfa-re/online.
-   * A build before 2026-12-08 kept it in faf-re/online: that folder is moved over the first time, so the player stays
-   * signed in; when it can't be moved (another copy of the game has it open) it is used where it is.
+   * Where the game keeps its sign-in: %LOCALAPPDATA%, $XDG_DATA_HOME or ~/.local/share, then scfa-re/online. A build
+   * before 2026-12-08 kept it in faf-re/online: that folder is moved over the first time.
    */
   [[nodiscard]] std::filesystem::path GameDataFolder();
 
   /**
    * How the game signs in to `server`: its addresses, the FAF client's id, the lobby's scopes, and the label its token
-   * is sealed under. SCFA_ONLINE_OAUTH and SCFA_ONLINE_API, test hooks unset for players, point it at another FAF stack
-   * (a local one).
+   * is sealed under.
    */
   [[nodiscard]] scfa::online::FafEndpoints GameEndpoints(const FafServer& server);
 } // namespace scfa::update

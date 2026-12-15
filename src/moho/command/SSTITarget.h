@@ -19,18 +19,12 @@ namespace moho
   struct SSTITarget
   {
     /**
-     * Address: 0x0055B3A0 (FUN_0055B3A0, Moho::SSTITarget::MemberDeserialize)
-     *
-     * What it does:
      * Reads target-kind enum, then conditionally deserializes either entity-id
      * payload or ground-position payload.
      */
     void MemberDeserialize(gpg::ReadArchive* archive);
 
     /**
-     * Address: 0x0055B460 (FUN_0055B460, Moho::SSTITarget::MemberSerialize)
-     *
-     * What it does:
      * Writes target-kind enum, then conditionally serializes either entity-id
      * payload or ground-position payload.
      */
@@ -40,7 +34,7 @@ namespace moho
     union
     {
       std::uint32_t mEntityId; // +0x04 (serialized raw id for AITARGET_Entity)
-      std::uint32_t mEnt;      // legacy alias used by recovered callsites
+      std::uint32_t mEnt;      // legacy alias used by callsites
     };
     moho::math::Vector3f mPos; // +0x08
   };
@@ -51,15 +45,8 @@ namespace moho
   SCFA_LAYOUT_ASSERT(sizeof(SSTITarget) == 0x14, "SSTITarget size must be 0x14");
 
   /**
-   * The binary's `class Moho::EntId`, kept here purely as the distinct RTTI key
-   * the reflected entity-id descriptor registers under.
-   *
-   * `preregister_EntIdTypeInfo` (0x00557DB0) pushes `??_R0?AVEntId@Moho@@@8` at
-   * 0x00557DE4 — a `?AV` *class* type descriptor, not `int`'s. `EntId` is
-   * therefore its own C++ type in the original source, which is what keeps the
-   * reflected `EntId` descriptor from colliding with `int`'s in the
-   * type_info-keyed preregistration map. `EntIdTypeInfo::Init` sets
-   * `size_ = 4`, so the class holds exactly one 32-bit id.
+   * `EntIdTypeInfo::Init` sets `size_ = 4`, so the class holds exactly one
+   * 32-bit id.
    *
    * The engine-wide `typedef int32_t EntId` in Entity.h / Sim.h / IUnit.h is an
    * interim model of the same 4-byte value; converting those 324 call sites to
@@ -88,17 +75,11 @@ namespace moho
   SCFA_LAYOUT_ASSERT(sizeof(EntIdValue) == 0x04, "moho::EntIdValue size must be 0x04");
 
   /**
-   * Address: 0x00557DB0 (FUN_00557DB0, preregister_EntIdTypeInfo)
-   *
-   * What it does:
    * Constructs/preregisters RTTI metadata for `EntId`.
    */
   [[nodiscard]] gpg::RType* preregister_EntIdTypeInfo();
 
   /**
-   * Address: 0x0055AFE0 (FUN_0055AFE0, preregister_SSTITargetTypeInfo)
-   *
-   * What it does:
    * Constructs/preregisters RTTI metadata for `SSTITarget`.
    */
   [[nodiscard]] gpg::RType* preregister_SSTITargetTypeInfo();

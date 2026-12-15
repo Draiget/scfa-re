@@ -15,9 +15,6 @@
 // objects query CPlatoon RTTI during static initialization.
 namespace
 {
-  /**
-   * Address: 0x00C00530 (FUN_00C00530, atexit destructor of the moho::CPlatoonTypeInfo object)
-   */
   [[nodiscard]] moho::CPlatoonTypeInfo* AcquireCPlatoonTypeInfo()
   {
     static moho::CPlatoonTypeInfo sInstance;
@@ -29,9 +26,6 @@ namespace
 namespace moho
 {
   /**
-   * Address: 0x00724A60 (FUN_00724A60, construct-and-preregister worker)
-   *
-   * What it does:
    * Preregisters `CPlatoon` RTTI so lookup resolves to this type helper.
    */
   CPlatoonTypeInfo::CPlatoonTypeInfo()
@@ -40,15 +34,9 @@ namespace moho
     gpg::PreRegisterRType(typeid(CPlatoon), this);
   }
 
-  /**
-   * Address: 0x00724AF0 (FUN_00724AF0, scalar deleting thunk)
-   */
   CPlatoonTypeInfo::~CPlatoonTypeInfo() = default;
 
   /**
-   * Address: 0x00724AE0 (FUN_00724AE0)
-   *
-   * What it does:
    * Returns the reflection type name literal for CPlatoon.
    */
   const char* CPlatoonTypeInfo::GetName() const
@@ -57,11 +45,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0072ABD0 (FUN_0072ABD0,
-   * ?AddBase_CSCcriptObject@CPlatoonTypeInfo@Moho@@ — the retail symbol
-   * carries the doubled-C typo)
-   *
-   * What it does:
    * Resolves (and caches) the `CScriptObject` reflection type, then appends it
    * as a zero-offset reflected base of this descriptor.
    */
@@ -77,9 +60,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00724AC0 (FUN_00724AC0)
-   *
-   * What it does:
    * Writes `size_` for CPlatoon, runs base-init, registers the `CScriptObject`
    * reflected base, then finalizes the descriptor.
    */
@@ -92,9 +72,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00BDAC60 (FUN_00BDAC60, register_CPlatoonTypeInfo)
-   *
-   * What it does:
    * Registers the `CPlatoon` type-info object and installs process-exit cleanup.
    */
   void register_CPlatoonTypeInfo()

@@ -34,9 +34,6 @@ namespace
   }
 
   /**
-   * Address: 0x00510B10 (FUN_00510B10, Moho::REmitterBlueprintTypeInfo::NewRef)
-   *
-   * What it does:
    * Allocates one `REmitterBlueprint`, runs constructor initialization, and
    * returns a typed reflection reference.
    */
@@ -64,9 +61,6 @@ namespace
   }
 
   /**
-   * Address: 0x00510510 (FUN_00510510)
-   *
-   * What it does:
    * Binds the callback lanes used by `REmitterBlueprintTypeInfo` for object
    * allocation, placement construction, deletion, and destruction.
    */
@@ -94,32 +88,20 @@ namespace
 
 namespace moho
 {
-  /**
-   * Address: 0x0050F460 (FUN_0050F460, Moho::REmitterBlueprintTypeInfo::REmitterBlueprintTypeInfo)
-   */
   REmitterBlueprintTypeInfo::REmitterBlueprintTypeInfo()
     : gpg::RType()
   {
     gpg::PreRegisterRType(typeid(REmitterBlueprint), this);
   }
 
-  /**
-   * Address: 0x0050F520 (FUN_0050F520, Moho::REmitterBlueprintTypeInfo::dtr)
-   */
   REmitterBlueprintTypeInfo::~REmitterBlueprintTypeInfo() = default;
 
-  /**
-   * Address: 0x0050F510 (FUN_0050F510, Moho::REmitterBlueprintTypeInfo::GetName)
-   */
   const char* REmitterBlueprintTypeInfo::GetName() const
   {
     return "REmitterBlueprint";
   }
 
   /**
-   * Address: 0x00510EB0 (FUN_00510EB0, Moho::REmitterBlueprintTypeInfo::AddBase_REffectBlueprint)
-   *
-   * What it does:
    * Registers `REffectBlueprint` as this type's reflected base at offset 0 - single
    * inheritance, so the sub-object starts where the object does.
    */
@@ -130,9 +112,6 @@ namespace moho
     gpg::AddReflectedBase<moho::REffectBlueprint>(typeInfo);
   }
 
-  /**
-   * Address: 0x0050F4C0 (FUN_0050F4C0, Moho::REmitterBlueprintTypeInfo::Init)
-   */
   void REmitterBlueprintTypeInfo::Init()
   {
     size_ = sizeof(REmitterBlueprint);
@@ -143,9 +122,6 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x0050F5C0 (FUN_0050F5C0, Moho::REmitterBlueprintTypeInfo::AddFields)
-   */
   void REmitterBlueprintTypeInfo::AddFields(
     gpg::RType* const typeInfo
   )
@@ -306,9 +282,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00510BB0 (FUN_00510BB0, Moho::REmitterBlueprintTypeInfo::CtrRef)
-   *
-   * What it does:
    * Placement-constructs one `REmitterBlueprint` in caller storage and
    * returns a typed reflection ref.
    */
@@ -324,9 +297,6 @@ namespace moho
     return MakeEmitterBlueprintRef(object);
   }
 
-  /**
-   * Address: 0x00BC8090 (FUN_00BC8090, register_REmitterBlueprintTypeInfo)
-   */
   void register_REmitterBlueprintTypeInfo()
   {
     (void)AcquireREmitterBlueprintTypeInfo();

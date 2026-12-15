@@ -24,55 +24,34 @@ namespace gpg
   class RFastVectorType<moho::CountedPtr_CParticleTexture> final : public gpg::RType, public gpg::RIndexed
   {
   public:
-    /**
-     * Address: 0x0065ACE0 (FUN_0065ACE0, gpg::RFastVectorType_CountedPtr_CParticleTexture::dtr)
-     */
     ~RFastVectorType() override;
     [[nodiscard]] const char* GetName() const override;
     /**
-     * Address: 0x00659F20 (FUN_00659F20, gpg::RFastVectorType_CountedPtr_CParticleTexture::GetLexical)
-     *
-     * What it does:
      * Returns base lexical text plus reflected vector size for one
      * `fastvector<CountedPtr<CParticleTexture>>` instance.
      */
     [[nodiscard]] fa::string GetLexical(const gpg::RRef& ref) const override;
     /**
-     * Address: 0x00659FB0 (FUN_00659FB0, gpg::RFastVectorType_CountedPtr_CParticleTexture::IsIndexed)
-     *
-     * What it does:
      * Returns this indexed-interface lane for
      * `fastvector<CountedPtr<CParticleTexture>>` reflection.
      */
     [[nodiscard]] const gpg::RIndexed* IsIndexed() const override;
     /**
-     * Address: 0x00659F00 (FUN_00659F00, gpg::RFastVectorType_CountedPtr_CParticleTexture::Init)
-     *
-     * What it does:
      * Configures reflected element size/version and binds counted-pointer
      * fastvector serializer callbacks.
      */
     void Init() override;
     /**
-     * Address: 0x0065A020 (FUN_0065A020, gpg::RFastVectorType_CountedPtr_CParticleTexture::SubscriptIndex)
-     *
-     * What it does:
      * Builds one reflected element reference for
      * `fastvector<CountedPtr<CParticleTexture>>[ind]`.
      */
     gpg::RRef SubscriptIndex(void* obj, int ind) const override;
     /**
-     * Address: 0x00659FC0 (FUN_00659FC0, gpg::RFastVectorType_CountedPtr_CParticleTexture::GetCount)
-     *
-     * What it does:
      * Returns runtime element count for one reflected
      * `fastvector<CountedPtr<CParticleTexture>>`.
      */
     size_t GetCount(void* obj) const override;
     /**
-     * Address: 0x00659FD0 (FUN_00659FD0, gpg::RFastVectorType_CountedPtr_CParticleTexture::SetCount)
-     *
-     * What it does:
      * Resizes one reflected `fastvector<CountedPtr<CParticleTexture>>` and
      * default-fills new lanes.
      */
@@ -90,18 +69,12 @@ namespace
   using CountedPtrType = moho::RCountedPtrType<moho::CParticleTexture>;
   using CountedPtrFastVectorType = gpg::RFastVectorType<moho::CountedPtr_CParticleTexture>;
 
-  /**
-   * Address: 0x00BFBBD0 (FUN_00BFBBD0, atexit destructor of the CountedPtrType object)
-   */
   [[nodiscard]] CountedPtrType* AcquireCountedPtrCParticleTextureType()
   {
     static CountedPtrType sInstance;
     return &sInstance;
   }
 
-  /**
-   * Address: 0x00BFBB70 (FUN_00BFBB70, atexit destructor of the CountedPtrFastVectorType object)
-   */
   [[nodiscard]] CountedPtrFastVectorType* AcquireCountedPtrFastVectorType()
   {
     static CountedPtrFastVectorType sInstance;
@@ -160,9 +133,6 @@ namespace
   }
 
   /**
-   * Address: 0x0065A4C0 (FUN_0065A4C0, gpg::RFastVectorType_CountedPtr_CParticleTexture::SerLoad)
-   *
-   * What it does:
    * Loads one reflected `fastvector<CountedPtr<CParticleTexture>>` payload
    * from archive count + lanes.
    */
@@ -182,9 +152,9 @@ namespace
     unsigned int count = 0;
     archive->ReadUInt(&count);
 
-    // `fastvector<CountedPtr<CParticleTexture>>::resize` (0x00657900, cited on
-    // FastVector.h): released on shrink, retained on grow, through CountedPtr's
-    // own destructor and copy constructor.
+    // `fastvector<CountedPtr<CParticleTexture>>::resize`: released on shrink,
+    // retained on grow, through CountedPtr's own destructor and copy
+    // constructor.
     const moho::CountedPtr_CParticleTexture fill{};
     vec.resize(static_cast<std::size_t>(count), fill);
 
@@ -196,9 +166,6 @@ namespace
   }
 
   /**
-   * Address: 0x0065A570 (FUN_0065A570, gpg::RFastVectorType_CountedPtr_CParticleTexture::SerSave)
-   *
-   * What it does:
    * Saves one reflected `fastvector<CountedPtr<CParticleTexture>>` payload as
    * archive count + lanes.
    */
@@ -229,9 +196,6 @@ namespace
 namespace moho
 {
   /**
-   * Address: 0x004954E0 (FUN_004954E0, sub_4954E0)
-   *
-   * What it does:
    * Returns the raw particle-texture pointer lane from one counted-pointer
    * wrapper.
    */
@@ -243,9 +207,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x004954B0 (FUN_004954B0, sub_4954B0)
-   *
-   * What it does:
    * Releases one counted particle-texture pointer lane and clears it.
    */
   void ResetCountedParticleTexturePtr(
@@ -259,9 +220,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x004954F0 (FUN_004954F0, sub_4954F0)
-   *
-   * What it does:
    * Rebinds one counted particle-texture pointer lane while preserving
    * intrusive reference-count semantics.
    */
@@ -289,9 +247,6 @@ namespace moho
     return target;
   }
 
-  /**
-   * Address: 0x0065AAD0 family
-   */
   RCountedPtrType<moho::CParticleTexture>::RCountedPtrType()
     : gpg::RType()
     , gpg::RIndexed()
@@ -300,19 +255,12 @@ namespace moho
   }
 
   /**
-   * Address: 0x0065AC80 (FUN_0065AC80, Moho::RCountedPtrType_CParticleTexture::dtr)
-   *
-   * What it does:
    * Releases dynamic reflection field/base lanes and resets object vtable to
    * `gpg::RObject` during teardown.
    */
   RCountedPtrType<moho::CParticleTexture>::~RCountedPtrType() = default;
 
   /**
-   * Address: 0x00659BC0 (FUN_00659BC0, Moho::RCountedPtrType_CParticleTexture::GetName)
-   * Address: 0x00BFBAB0 (FUN_00BFBAB0, atexit destructor of GetName's cached name)
-   *
-   * What it does:
    * Builds `CountedPtr<CParticleTexture>` once from the resolved
    * particle-texture type name and returns it.
    */
@@ -323,9 +271,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00659C80 (FUN_00659C80, Moho::RCountedPtrType_CParticleTexture::GetLexical)
-   *
-   * What it does:
    * Returns `"NULL"` for empty counted pointers; otherwise returns bracketed
    * pointee lexical text for the texture object.
    */
@@ -344,9 +289,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00659E00 (FUN_00659E00, Moho::RCountedPtrType_CParticleTexture::IsIndexed)
-   *
-   * What it does:
    * Returns this indexed-interface lane for counted-pointer reflection.
    */
   const gpg::RIndexed* RCountedPtrType<moho::CParticleTexture>::IsIndexed() const
@@ -355,9 +297,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00659E10 (FUN_00659E10, Moho::RCountedPtrType_CParticleTexture::IsPointer)
-   *
-   * What it does:
    * Returns this pointer/indexed interface lane for counted-pointer reflection.
    */
   const gpg::RIndexed* RCountedPtrType<moho::CParticleTexture>::IsPointer() const
@@ -366,9 +305,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00659C60 (FUN_00659C60, Moho::RCountedPtrType_CParticleTexture::Init)
-   *
-   * What it does:
    * Configures reflected counted-pointer size/version and binds serializer
    * callbacks.
    */
@@ -381,9 +317,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00659E30 (FUN_00659E30, Moho::RCountedPtrType_CParticleTexture::SubscriptIndex)
-   *
-   * What it does:
    * Builds one reflected pointer reference to the counted texture lane.
    */
   gpg::RRef RCountedPtrType<moho::CParticleTexture>::SubscriptIndex(
@@ -396,9 +329,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00659E20 (FUN_00659E20, Moho::RCountedPtrType_CParticleTexture::GetCount)
-   *
-   * What it does:
    * Returns `1` when counted pointer stores a texture; otherwise returns `0`.
    */
   size_t RCountedPtrType<moho::CParticleTexture>::GetCount(
@@ -410,9 +340,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0065A430 (FUN_0065A430, Moho::RCountedPtrType_CParticleTexture::SerLoad)
-   *
-   * What it does:
    * Loads one counted-pointer texture lane through shared-pointer archive path.
    */
   void RCountedPtrType<moho::CParticleTexture>::SerLoad(
@@ -426,9 +353,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0065A490 (FUN_0065A490, Moho::RCountedPtrType_CParticleTexture::SerSave)
-   *
-   * What it does:
    * Saves one counted-pointer texture lane through shared-pointer archive path.
    */
   void RCountedPtrType<moho::CParticleTexture>::SerSave(
@@ -442,9 +366,6 @@ namespace moho
   }
 
   /**
-   * Alias of FUN_0065AAD0 (non-canonical helper lane).
-   *
-   * What it does:
    * Constructs/preregisters RTTI metadata for `CountedPtr<CParticleTexture>`.
    */
   gpg::RType* preregister_CountedPtrCParticleTextureType()
@@ -456,9 +377,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00BD4140 (FUN_00BD4140, register_CountedPtrCParticleTextureType)
-   *
-   * What it does:
    * Registers `CountedPtr<CParticleTexture>` reflection.
    */
   void register_CountedPtrCParticleTextureType()
@@ -467,9 +385,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0065AB40 (FUN_0065AB40, preregister_FastVectorCountedPtrCParticleTextureType)
-   *
-   * What it does:
    * Constructs/preregisters RTTI metadata for `fastvector<CountedPtr<CParticleTexture>>`.
    */
   gpg::RType* preregister_FastVectorCountedPtrCParticleTextureType()
@@ -480,9 +395,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00BD4160 (FUN_00BD4160, register_FastVectorCountedPtrCParticleTextureType)
-   *
-   * What it does:
    * Registers `fastvector<CountedPtr<CParticleTexture>>` reflection.
    */
   void register_FastVectorCountedPtrCParticleTextureType()
@@ -494,19 +406,12 @@ namespace moho
 namespace gpg
 {
   /**
-   * Address: 0x0065ACE0 (FUN_0065ACE0, gpg::RFastVectorType_CountedPtr_CParticleTexture::dtr)
-   *
-   * What it does:
    * Releases reflection field/base lanes for counted-pointer fastvector
    * descriptor teardown.
    */
   RFastVectorType<moho::CountedPtr_CParticleTexture>::~RFastVectorType() = default;
 
   /**
-   * Address: 0x00659E60 (FUN_00659E60, gpg::RFastVectorType_CountedPtr_CParticleTexture::GetName)
-   * Address: 0x00BFBA80 (FUN_00BFBA80, atexit destructor of GetName's cached name)
-   *
-   * What it does:
    * Builds `fastvector<CountedPtr<CParticleTexture>>` once from the resolved
    * counted-particle-texture type name and returns it.
    */
@@ -518,9 +423,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x00659F20 (FUN_00659F20, gpg::RFastVectorType_CountedPtr_CParticleTexture::GetLexical)
-   *
-   * What it does:
    * Returns base lexical text plus reflected vector size for one
    * `fastvector<CountedPtr<CParticleTexture>>` instance.
    */
@@ -533,9 +435,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x00659FB0 (FUN_00659FB0, gpg::RFastVectorType_CountedPtr_CParticleTexture::IsIndexed)
-   *
-   * What it does:
    * Returns this indexed-interface lane for
    * `fastvector<CountedPtr<CParticleTexture>>` reflection.
    */
@@ -545,9 +444,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x00659F00 (FUN_00659F00, gpg::RFastVectorType_CountedPtr_CParticleTexture::Init)
-   *
-   * What it does:
    * Configures reflected element size/version and binds counted-pointer
    * fastvector serializer callbacks.
    */
@@ -564,9 +460,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x0065A020 (FUN_0065A020, gpg::RFastVectorType_CountedPtr_CParticleTexture::SubscriptIndex)
-   *
-   * What it does:
    * Builds one reflected element reference for
    * `fastvector<CountedPtr<CParticleTexture>>[ind]`.
    */
@@ -592,9 +485,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x00659FC0 (FUN_00659FC0, gpg::RFastVectorType_CountedPtr_CParticleTexture::GetCount)
-   *
-   * What it does:
    * Returns runtime element count for one reflected
    * `fastvector<CountedPtr<CParticleTexture>>`.
    */
@@ -615,9 +505,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x00659FD0 (FUN_00659FD0, gpg::RFastVectorType_CountedPtr_CParticleTexture::SetCount)
-   *
-   * What it does:
    * Resizes one reflected `fastvector<CountedPtr<CParticleTexture>>` and
    * default-fills new lanes.
    */
@@ -631,7 +518,7 @@ namespace gpg
     }
 
     auto& vec = *static_cast<gpg::core::FastVectorInline<moho::CountedPtr_CParticleTexture>*>(obj);
-    // `fastvector<CountedPtr<CParticleTexture>>::resize` (0x00657900, cited on FastVector.h).
+    // `fastvector<CountedPtr<CParticleTexture>>::resize`.
     const moho::CountedPtr_CParticleTexture fill{};
     vec.resize(static_cast<std::size_t>(count), fill);
   }

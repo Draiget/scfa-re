@@ -19,13 +19,8 @@ namespace
 namespace moho
 {
   /**
-   * Address: 0x00770AC0 (FUN_00770AC0, static-init lane)
-   * Address: 0x00C02000 (FUN_00C02000, atexit destructor of the EBeamParamTypeInfo object; registered by 0x00BDCE80)
-   *
-   * What it does:
-   * Constructs the static descriptor on first call; the constructor is what
-   * performs the `PreRegisterRType`, so one construction is the whole
-   * registration.
+   * Constructs the static descriptor on first call; the constructor is what performs the `PreRegisterRType`, so one
+   * construction is the whole registration.
    */
   gpg::REnumType* preregister_EBeamParamTypeInfo()
   {
@@ -35,9 +30,6 @@ namespace moho
 } // namespace moho
 
 /**
- * Address: 0x00770AC0 (FUN_00770AC0)
- *
- * What it does:
  * Preregisters the reflected `EBeamParam` enum metadata.
  */
 EBeamParamTypeInfo::EBeamParamTypeInfo()
@@ -45,15 +37,9 @@ EBeamParamTypeInfo::EBeamParamTypeInfo()
   gpg::PreRegisterRType(typeid(EBeamParam), this);
 }
 
-/**
- * Address: 0x00770B50 (FUN_00770B50, scalar deleting thunk)
- */
 EBeamParamTypeInfo::~EBeamParamTypeInfo() = default;
 
 /**
- * Address: 0x00770B40 (FUN_00770B40)
- *
- * What it does:
  * Returns the reflection type name literal for EBeamParam.
  */
 const char* EBeamParamTypeInfo::GetName() const
@@ -62,9 +48,6 @@ const char* EBeamParamTypeInfo::GetName() const
 }
 
 /**
- * Address: 0x00770B80 (FUN_00770B80)
- *
- * What it does:
  * Registers EBeamParam enum option names/values.
  */
 void EBeamParamTypeInfo::AddEnums()
@@ -99,9 +82,6 @@ void EBeamParamTypeInfo::AddEnums()
 }
 
 /**
- * Address: 0x00770B20 (FUN_00770B20)
- *
- * What it does:
  * Writes enum width, registers enum values, then finalizes metadata.
  */
 void EBeamParamTypeInfo::Init()

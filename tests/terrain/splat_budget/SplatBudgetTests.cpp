@@ -119,9 +119,8 @@ namespace
     }
   }
 
-  // The collectors restart an atlas walk by clearing output, not by preparing a
-  // new view or releasing its storage. Exercise that storage/budget contract at
-  // every growth boundary; this is not a call to UpdateRenderContext itself.
+  // The collectors restart an atlas walk by clearing output, not by preparing a new view or releasing its storage.
+  // Exercise that storage/budget contract at every growth boundary; this is not a call to UpdateRenderContext itself.
   template <std::size_t N>
   void CheckAtlasRestartStorage()
   {

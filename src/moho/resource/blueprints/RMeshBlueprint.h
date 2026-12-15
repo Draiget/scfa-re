@@ -25,9 +25,6 @@ namespace moho
   class RScmResource;
 
   /**
-   * Address: 0x005184C0 (FUN_005184C0)
-   *
-   * What it does:
    * Reflection type init for a single mesh LOD descriptor (`sizeof = 0xCC`).
    */
   struct RMeshBlueprintLOD
@@ -46,72 +43,36 @@ namespace moho
     std::uint8_t mPadCB{0};      // +0xCB
 
     /**
-     * Address: 0x005183D0 (FUN_005183D0)
-     * Mangled: ??0RMeshBlueprintLOD@Moho@@QAE@XZ
-     *
-     * What it does:
      * Default-initializes one mesh LOD descriptor with empty string lanes,
      * default cutoff, and disabled bool flags.
      */
     RMeshBlueprintLOD();
 
     /**
-     * Address: 0x0051A0F0 (FUN_0051A0F0, Moho::RMeshBlueprintLOD::RMeshBlueprintLOD)
-     * Mangled: ??0RMeshBlueprintLOD@Moho@@QAE@ABV01@@Z
-     *
-     * What it does:
      * Copy-constructs one mesh LOD descriptor including all path string lanes
      * and scalar flags.
      */
     RMeshBlueprintLOD(const RMeshBlueprintLOD& other);
 
     /**
-     * Address: 0x00519800 (FUN_00519800)
-     * Mangled: ??1RMeshBlueprintLOD@Moho@@QAE@XZ
-     *
-     * What it does:
-     * Releases the seven path-name lanes. Compiler-generated: the binary
-     * tears the strings down in reverse declaration order, from mShaderName
-     * back to mMeshName, and touches nothing else - the trailing float and
-     * flag bytes need no cleanup.
-     *
-     * Declared out of line so the emitted symbol matches the binary's; every
-     * LOD destruction, including each element of
-     * `fa::vector<RMeshBlueprintLOD>`, goes through it.
+     * Releases the seven path-name lanes.
      */
     ~RMeshBlueprintLOD();
 
     /**
-     * Address: 0x0051B080 (FUN_0051B080)
-     * Mangled: ??4RMeshBlueprintLOD@Moho@@QAEAAV01@ABV01@@Z
-     *
-     * IDA signature:
-     * int __usercall sub_51B080@<eax>(int a1@<edi>, int a2@<esi>);
-     *
-     * What it does:
-     * Copy-assigns every LOD field in-place: 7 `fa::string` lanes via
-     * `std::string::assign(src, 0, npos)`, the `mLodCutoff` float, and the
-     * three `{mScrolling, mOcclude, mSilhouette}` byte flags. Returns `this`
-     * as the call result to match the VC8 operator= ABI.
+     * Copy-assigns every LOD field in-place: 7 `fa::string` lanes via `std::string::assign(src, 0, npos)`, the
+     * `mLodCutoff` float, and the three `{mScrolling, mOcclude, mSilhouette}` byte flags.
      */
     RMeshBlueprintLOD& operator=(const RMeshBlueprintLOD& other);
 
     /**
-     * Address: 0x00518870 (FUN_00518870)
-     * Mangled: ?Init@RMeshBlueprintLOD@Moho@@QAEXABV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@I@Z
-     *
-     * What it does:
-     * Resolves mesh/material texture names for this LOD from source path and
-     * fallback naming rules (`_lod%d.scm`, `_albedo.dds`, `_normalsTS.dds`,
-     * `_SpecTeam.dds`, `_lookup.dds`).
+     * Resolves mesh/material texture names for this LOD from source path and fallback naming rules (`_lod%d.scm`,
+     * `_albedo.dds`, `_normalsTS.dds`, `_SpecTeam.dds`, `_lookup.dds`).
      */
     void Init(const fa::string& sourcePath, std::uint32_t lodIndex);
   };
 
   /**
-   * Address: 0x00518710 (FUN_00518710)
-   *
-   * What it does:
    * Reflection type init for `RMeshBlueprint` (`sizeof = 0x80`) and fields:
    * `LODs` (+0x60), `IconFadeInZoom` (+0x70), `SortOrder` (+0x74),
    * `UniformScale` (+0x78), `StraddleWater` (+0x7C).
@@ -119,18 +80,13 @@ namespace moho
   struct RMeshBlueprint : public RBlueprint
   {
     /**
-     * What it does:
-     * Reads the owning rules and the blueprint id and hands back the rules'
-     * own `RMeshBlueprint` (owned by the rules, so the archive may not delete it).
-     * Inlined into `SerConstructHelper<RMeshBlueprint>::Construct` 0x005190A0.
+     * Reads the owning rules and the blueprint id and hands back the rules' own `RMeshBlueprint` (owned by the rules,
+     * so the archive may not delete it). Inlined into `SerConstructHelper<RMeshBlueprint>::Construct`.
      */
     static void
     MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
 
     /**
-     * Address: 0x00518FC0 (FUN_00518FC0)
-     *
-     * What it does:
      * Saves the owning rules (unowned) and the blueprint id for
      * `MemberConstruct` to look the blueprint up by.
      */
@@ -150,72 +106,35 @@ namespace moho
     static gpg::RType* sType;
 
     /**
-     * Address: 0x005283A0 (FUN_005283A0)
-     * Mangled: ??0RMeshBlueprint@Moho@@QAE@@Z
-     *
-     * What it does:
-     * Forwards to `RBlueprint` base ctor; all member defaults are handled by
-     * in-class initializers (`mLods` empty, `mIconFadeInZoom/mSortOrder = 0`,
-     * `mUniformScale = 1.0`, `mStraddleWater = 0`).
+     * Forwards to `RBlueprint` base ctor; all member defaults are handled by in-class initializers (`mLods` empty,
+     * `mIconFadeInZoom/mSortOrder = 0`, `mUniformScale = 1.0`, `mStraddleWater = 0`).
      */
     RMeshBlueprint(RRuleGameRules* owner, const RResId& resId);
 
     /**
-     * Address: 0x00528410 (FUN_00528410, Moho::RMeshBlueprint::dtr, scalar-deleting
-     * destructor, D0 variant)
-     * Address: 0x00528440 (FUN_00528440, complete-object destructor, D1 variant)
-     *
-     * What it does:
-     * Tears down `mLods`' backing storage (`~vector<RMeshBlueprintLOD>`,
-     * destroying each live `RMeshBlueprintLOD` element first), then chains into
-     * the `RBlueprint` base destructor. The D0 variant additionally frees `this`
-     * when the low bit of its `deleteFlag` argument is set (ordinary C++ `delete`
-     * semantics, not modeled as a separate function).
+     * Tears down `mLods`' backing storage (`~vector<RMeshBlueprintLOD>`, destroying each live `RMeshBlueprintLOD`
+     * element first), then chains into the `RBlueprint` base destructor.
      */
     ~RMeshBlueprint();
 
     /**
-     * Address: 0x00528360 (FUN_00528360)
-     * Mangled: ?GetClass@RMeshBlueprint@Moho@@UBEPAVRType@gpg@@XZ
-     *
-     * What it does:
      * Returns cached reflection descriptor for `RMeshBlueprint`.
      */
     [[nodiscard]] gpg::RType* GetClass() const;
 
     /**
-     * Address: 0x00528380 (FUN_00528380)
-     * Mangled: ?GetDerivedObjectRef@RMeshBlueprint@Moho@@UAE?AVRRef@gpg@@XZ
-     *
-     * What it does:
      * Packs `{this, GetClass()}` as a reflection reference handle.
      */
     gpg::RRef GetDerivedObjectRef();
 
     /**
-     * Address: 0x00518EB0 (FUN_00518EB0)
-     * Mangled: ?OnInitBlueprint@RMeshBlueprint@Moho@@MAEXXZ
-     *
-     * What it does:
      * Initializes each LOD entry using blueprint source-path derived rules.
      */
     void OnInitBlueprint();
 
     /**
-     * Address: 0x0067A5B0 (FUN_0067A5B0, Moho::RMeshBlueprint::GetMesh)
-     *
-     * IDA signature:
-     * boost::shared_ptr<RScmResource> *__cdecl Moho::RMeshBlueprint::GetMesh(
-     *     boost::shared_ptr<RScmResource> *out,
-     *     Moho::RMeshBlueprint *this);
-     *
-     * What it does:
-     * Returns the first successfully loaded SCM model resource across this
-     * blueprint's LOD chain. Walks `mLods` in order, dispatches each
-     * non-empty `mMeshName` through `RES_GetResource` with the cached
-     * `RScmResource` reflection descriptor, and returns the first non-empty
-     * shared lock. Returns an empty `boost::shared_ptr<RScmResource>` when
-     * no LOD has a mesh name or none resolves to a live resource.
+     * Returns the first successfully loaded SCM model resource across this blueprint's LOD chain. Walks `mLods` in
+     * order.
      */
     [[nodiscard]] std::shared_ptr<RScmResource> GetMesh() const;
   };

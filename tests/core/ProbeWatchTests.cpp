@@ -59,7 +59,7 @@ TEST(
   EXPECT_FALSE(gpg::diag::ParseWatchSpec(""));
   EXPECT_FALSE(gpg::diag::ParseProbeSpec(nullptr));
   EXPECT_FALSE(gpg::diag::ParseProbeSpec(""));
-  EXPECT_FALSE(gpg::diag::ParseProbeSpec("0"));        // no address
+  EXPECT_FALSE(gpg::diag::ParseProbeSpec("0"));
   EXPECT_FALSE(gpg::diag::ParseProbeSpec(":ecx+474")); // an expression without an address
   EXPECT_FALSE(gpg::diag::ParseFadepProbeRequest(nullptr));
   EXPECT_FALSE(gpg::diag::ParseFadepProbeRequest("FADeepProbe nothing"));

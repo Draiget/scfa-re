@@ -31,34 +31,22 @@ namespace moho
   {
   public:
     /**
-     * Address: 0x00509DF0 (FUN_00509DF0, Moho::EAllianceTypeInfo::dtr)
-     *
-     * What it does:
      * Scalar deleting-destructor lane for the `EAlliance` enum descriptor.
      */
     ~EAllianceTypeInfo() override;
 
     /**
-     * Address: 0x00509DE0 (FUN_00509DE0, Moho::EAllianceTypeInfo::GetName)
-     *
-     * What it does:
      * Returns the reflected type label for `EAlliance`.
      */
     [[nodiscard]] const char* GetName() const override;
 
     /**
-     * Address: 0x00509DC0 (FUN_00509DC0, Moho::EAllianceTypeInfo::Init)
-     *
-     * What it does:
      * Writes the enum width, installs values, and finalizes metadata.
      */
     void Init() override;
 
   private:
     /**
-     * Address: 0x00509E20 (FUN_00509E20, Moho::EAllianceTypeInfo::AddEnums)
-     *
-     * What it does:
      * Registers the `ALLIANCE_` enum names and values.
      */
     void AddEnums();
@@ -67,9 +55,6 @@ namespace moho
   SCFA_LAYOUT_ASSERT(sizeof(EAllianceTypeInfo) == 0x78, "EAllianceTypeInfo size must be 0x78");
 
   /**
-   * Address: 0x00BC7A10 (FUN_00BC7A10, register_EAllianceTypeInfo)
-   *
-   * What it does:
    * Runs `EAlliance` typeinfo preregistration.
    */
   void register_EAllianceTypeInfo();

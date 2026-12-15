@@ -11,9 +11,9 @@
 #include "moho/resource/blueprints/REmitterBlueprint.h"
 #include "moho/resource/blueprints/RTrailBlueprint.h"
 
-// Engine addition (server mode, plan WP9.3): see CHostedEffectManager.h. Each create follows its
-// `CEffectManagerImpl` namesake (CEffectManagerImpl.cpp, the addresses there) step for step; only the entity is a
-// followed target, and the blueprint comes looked up.
+// Added in our engine implementation (server mode, plan WP9.3): see CHostedEffectManager.h. Each create follows
+// its `CEffectManagerImpl` namesake (CEffectManagerImpl.cpp, the addresses there) step for step; only the entity
+// is a followed target, and the blueprint comes looked up.
 
 namespace moho
 {
@@ -111,7 +111,6 @@ namespace moho
     if (effect == nullptr) {
       return nullptr;
     }
-    // FUN_00659390: only the matrix, then `Interpolate` (CEffectManagerImpl.cpp, `ApplyBoneTransformToEffect`).
     const VTransform boneTransform = target.BoneWorld(bone);
     effect->mMatrix.Set(boneTransform.orient_, boneTransform.pos_);
     effect->Interpolate();
@@ -130,7 +129,6 @@ namespace moho
     if (effect == nullptr) {
       return nullptr;
     }
-    // FUN_00659300: the position into slot 0, then `Interpolate` (`ApplyEntityWorldPositionToEffect`).
     effect->SetNParam(0, &target.Current().pos_.x, 3);
     effect->Interpolate();
     ApplyFidelity(effect, blueprint);
@@ -199,7 +197,6 @@ namespace moho
     if (effect == nullptr) {
       return nullptr;
     }
-    // As 0x00656020: attached before it is linked, by entity for bone -1, else by bone.
     if (target != nullptr) {
       if (bone == -1) {
         Attach(*effect, std::move(target));
@@ -252,7 +249,8 @@ namespace moho
     if (effect == nullptr) {
       return nullptr;
     }
-    // `CEfxBeam::AttachEntityToEntity` (0x00655B50): the source by bone, then the end's target and its bone.
+    // `CEfxBeam::AttachEntityToEntity`: the source by bone, then the end's
+    // target and its bone.
     AttachBone(*effect, std::move(source), sourceBone);
     effect->mEnd.mParentBoneIndex = targetBone < 0 ? 0 : targetBone;
     mFollows[effect].end = std::move(target);
@@ -265,7 +263,8 @@ namespace moho
     Target target
   )
   {
-    // `CEffectImpl::SetEntity` (0x006592D0) with a target: attached, the target's history starts again, interpolated.
+    // `CEffectImpl::SetEntity` with a target: attached, the target's history
+    // starts again, interpolated.
     CEffectImpl& impl = static_cast<CEffectImpl&>(effect);
     impl.mNewAttachment = 1;
     if (target != nullptr && !EFFECT_LifetimeOnly()) {
@@ -281,7 +280,7 @@ namespace moho
     const int bone
   )
   {
-    // `CEffectImpl::SetBone` (0x00659280) with a target.
+    // `CEffectImpl::SetBone` with a target.
     CEffectImpl& impl = static_cast<CEffectImpl&>(effect);
     impl.mNewAttachment = 1;
     impl.mEntityInfo.mParentBoneIndex = bone < 0 ? 0 : bone;

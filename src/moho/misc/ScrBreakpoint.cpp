@@ -28,11 +28,6 @@ namespace
 } // namespace
 
 /**
- * Address: 0x004B01D0 (FUN_004B01D0, Moho::ScrBreakpoint::ScrBreakpoint)
- *
- * fa::string const &,int
- *
- * What it does:
  * Initializes one breakpoint with enabled-state lane set true, copies the
  * name string, and stores the line lane.
  */
@@ -54,15 +49,6 @@ moho::ScrBreakpoint::ScrBreakpoint(
 }
 
 /**
- * Address: 0x004B0210 (FUN_004B0210, Moho::ScrBreakpoint::~ScrBreakpoint)
- * Also emitted at: 0x004B0130 -- the scalar deleting destructor MSVC
- * generates for any polymorphic class with a virtual destructor (this class
- * declares `virtual ~ScrBreakpoint()`, no other base). No source line maps
- * to that emission; a standalone `DestructScrBreakpointDeleting` free
- * function previously modelled it as if it needed its own source-level
- * caller, but nothing ever called it (removed).
- *
- * What it does:
  * Resets breakpoint name storage to empty SSO state.
  */
 moho::ScrBreakpoint::~ScrBreakpoint()
@@ -71,9 +57,6 @@ moho::ScrBreakpoint::~ScrBreakpoint()
 }
 
 /**
- * Address: 0x004B03A0 (FUN_004B03A0, Moho::ScrBreakpoint::AsString)
- *
- * What it does:
  * Serializes breakpoint state into `enabled|disabled:line:name`.
  */
 fa::string moho::ScrBreakpoint::AsString() const
@@ -91,11 +74,6 @@ fa::string moho::ScrBreakpoint::AsString() const
 }
 
 /**
- * Address: 0x004B0240 (FUN_004B0240, Moho::ScrBreakpoint::FromString)
- *
- * fa::string const &
- *
- * What it does:
  * Parses one serialized `enabled:line:name` string and applies parsed state
  * when all three lanes are present.
  */

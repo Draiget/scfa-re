@@ -87,43 +87,7 @@ namespace
   float sGcWindowSeconds = 0.0f;
   float sGcSecondsPerFrame = 1.0f / 30.0f;
 
-  /**
-   * Work budget for one incremental-GC slice, in 5.1 singlestep work units.
-   *
-   * Units. The collector's work unit is one byte of object payload touched by
-   * the mark phase (`IncrPropagateMark` returns `sizeof(Table) + payload`, so a
-   * full mark phase of a heap costs about as many units as the heap has bytes)
-   * plus a small sweep overhead (10 units per swept object) and 100 units per
-   * finalizer. `global_State::nblocks` is the number of bytes the VM has
-   * allocated, so it is the natural scale for "how much work is one cycle".
-   *
-   * Formula. A cycle must fit into the five-second window in which the shipped
-   * collector would have run (the UI forces a cycle every five seconds), so the
-   * per-cycle work is spread over the frames of that window:
-   *
-   *   cycleWork = (heapBytes + debtBytes) * 2
-   *   budget    = cycleWork * (secondsPerFrame / 5 s)
-   *
-   * The factor 2 covers the sweep and finalizer overhead on top of the mark
-   * phase (mark ~= heapBytes). `debtBytes` is the allocation debt past the
-   * pause threshold (`nblocks - GCthreshold`, or the collector's own
-   * `gcdebt` when it is larger): a heap that grew a lot since the last cycle
-   * gets proportionally more work per frame, so the debt is paid down at the
-   * same rate as it accumulates.
-   *
-   * Because the budget is derived from the measured frame time, the total work
-   * per five-second window is frame-rate independent: `budget * frames =
-   * cycleWork`, and `frames = 5 s / secondsPerFrame`. A cycle therefore
-   * completes inside one five-second window at any frame rate, while a single
-   * frame never does more than its proportional share of it.
-   *
-   * Bounds. The minimum keeps the previous fixed 512 units for small heaps
-   * (a heap of a few hundred KB needs far less than 512 units per frame to
-   * keep up), and the maximum caps a single frame at 65536 units (~64 KB of
-   * mark traversal, tens of microseconds) so a huge heap cannot stall a frame;
-   * a heap too large for the cap simply finishes its cycle over more than one
-   * five-second window instead of hitching the frame.
-   */
+  /** Work budget for one incremental-GC slice, in 5.1 singlestep work units. Units. */
   int ComputeIncrementalGcWorkBudget(
     global_State* const g
   )
@@ -166,9 +130,6 @@ namespace
   }
 
   /**
-   * Address: 0x0084E6F0 (FUN_0084E6F0, funcReleaseRange_WeakPtrFrame)
-   *
-   * What it does:
    * Releases one half-open range of `boost::shared_ptr<CMauiFrame>` elements.
    */
   void ReleaseFrameSharedPtrRange(
@@ -213,9 +174,6 @@ namespace
   }
 
   /*
-   * Address: 0x00796F30 (FUN_00796F30, boost::shared_ptr<Moho::CMauiFrame>::shared_ptr(CMauiFrame*))
-   *
-   * What it does:
    * Constructs one `boost::shared_ptr<CMauiFrame>` from one raw frame pointer
    * in caller-provided storage.
    *
@@ -231,15 +189,8 @@ namespace
   }
 
   /**
-   * Republishes the whole engine-statistics tree as the `__EngineStats` global.
-   *
-   * `STAT_GetLuaTable` is the recursive serializer: it assigns the node's own
-   * table, fills in `Name`/`Value` through `StatItem::ToLua`, and then emits a
-   * `Children` array holding one such table per child. Calling `ToLua` directly
-   * here instead produced a root node with no `Children` at all, which is what
-   * `/lua/system/performance.lua:711` walks - `for k, stat in
-   * engineStats.Children do` raised "attempt to loop over field `Children' (a
-   * nil value)" on every UI tick.
+   * Republishes the whole engine-statistics tree as the `__EngineStats` global. `STAT_GetLuaTable` is the recursive
+   * serializer: it assigns the node's own table, fills in `Name`/`Value` through `StatItem::ToLua`.
    */
   void PublishEngineStatsToLua(
     LuaPlus::LuaState* const state
@@ -249,8 +200,7 @@ namespace
       return;
     }
 
-    // Built before the globals lookup, as the binary does: the serializer takes
-    // the stat tree's lock and can run script-visible allocation.
+    // Built before the globals lookup.
     LuaPlus::LuaObject engineStatsTable{};
     {
       const gpg::gal::CpuProfileScope profileStats("UiStatsBuild"); // FAF instrumentation
@@ -262,7 +212,7 @@ namespace
   }
 
   /*
-   * Engine addition (ui_EngineStatsOnDemand), not in the binary: `__EngineStats` is a fixed, empty proxy table whose
+   * Added in our engine implementation (ui_EngineStatsOnDemand): `__EngineStats` is a fixed, empty proxy table whose
    * `__index` builds the statistics tree the first time a UI frame reads it and answers every read of that frame from
    * the same table. The original rebuilds the tree every frame whether or not any script looks at it, which was about
    * 0.14 ms and 264 of the UI's 302 Lua allocations a frame (issue 455's profile). Every reader in FAF's Lua reads a
@@ -358,9 +308,6 @@ namespace
 } // namespace
 
 /**
- * Address: 0x0084C9C0 (FUN_0084C9C0)
- *
- * What it does:
  * Initializes inline-storage vectors, cursor-link state, and defaults.
  */
 moho::CUIManager::CUIManager()
@@ -378,9 +325,6 @@ moho::CUIManager::CUIManager()
 {}
 
 /**
- * Address: 0x0084CA30 (FUN_0084CA30)
- *
- * What it does:
  * Core UI-manager teardown for cursor-link and frame shared-ownership lanes.
  */
 void moho::CUIManager::DestroyCore()
@@ -398,9 +342,6 @@ void moho::CUIManager::DestroyCore()
 }
 
 /**
- * Address: 0x0084CA90 (FUN_0084CA90)
- *
- * What it does:
  * Full deleting-destructor behavior before object deallocation.
  */
 void moho::CUIManager::DeleteDtor()
@@ -411,9 +352,6 @@ void moho::CUIManager::DeleteDtor()
   DestroyCore();
 }
 
-/**
- * Address: 0x0084CB30 (FUN_0084CB30)
- */
 bool moho::CUIManager::Init()
 {
   if (!mFrames.Empty()) {
@@ -429,9 +367,6 @@ bool moho::CUIManager::Init()
   return true;
 }
 
-/**
- * Address: 0x0084CB70 (FUN_0084CB70)
- */
 int moho::CUIManager::AddFrame(
   ShellWindow* const inputWindow,
   ShellWindow* const eventHostWindow
@@ -463,9 +398,6 @@ void moho::CUIManager::SetFrameLuaState(
   mLuaState = state;
 }
 
-/**
- * Address: 0x0084CC50 (FUN_0084CC50)
- */
 bool moho::CUIManager::SetNewLuaState(
   LuaPlus::LuaState* const state
 )
@@ -491,8 +423,8 @@ bool moho::CUIManager::SetNewLuaState(
     mFrames.ResetStorageToInline();
   }
 
-  // 0x0084CD5D-0x0084CD72: the old state's cursor is deleted (`[mCursor - 4]`, vtable +0x08, the
-  // deleting destructor, with 1); the new state's `SetupUI` makes its own. Its weak link clears itself.
+  // The old state's cursor is deleted (`[mCursor - 4]`, vtable +0x08, the deleting destructor, with 1);
+  // the new state's `SetupUI` makes its own. Its weak link clears itself.
   delete GetCursor();
   SetFrameLuaState(state);
 
@@ -525,8 +457,8 @@ bool moho::CUIManager::SetNewLuaState(
     moho::CMauiFrame* const frameView = frame.get();
     frameView->mRenderPass = 8;
 
-    // Sized from the input window, not the host: both GetClientSize calls
-    // (0x0084CEAE / 0x0084CED7) go through `mInputWindows` (+0x38).
+    // Sized from the input window, not the host: both GetClientSize calls go
+    // through `mInputWindows` (+0x38).
     const int width = mInputWindows[head]->GetClientSize().x;
     const int height = mInputWindows[head]->GetClientSize().y;
 
@@ -536,9 +468,8 @@ bool moho::CUIManager::SetNewLuaState(
     CScriptLazyVar_float::SetValue(&frameView->mHeightLV, static_cast<float>(height));
 
     if (frameView->mEventHandler != nullptr) {
-      // Pushed, then told which window it is on (0x0084CF66, 0x0084CF7C):
-      // wheel events arrive in screen coordinates and are converted to client
-      // space through that window.
+      // Pushed, then told which window it is on: wheel events arrive in screen
+      // coordinates and are converted to client space through that window.
       mInputWindows[head]->PushEventHandler(frameView->mEventHandler);
       frameView->mEventHandler->mWindow = mInputWindows[head];
     }
@@ -553,17 +484,11 @@ bool moho::CUIManager::SetNewLuaState(
   return true;
 }
 
-/**
- * Address: 0x0084D150 (FUN_0084D150)
- */
 bool moho::CUIManager::HasFrames() const
 {
   return !mFrames.Empty();
 }
 
-/**
- * Address: 0x0084D010 (FUN_0084D010)
- */
 void moho::CUIManager::ClearFrames()
 {
   if (!mFrames.Empty()) {
@@ -598,9 +523,6 @@ void moho::CUIManager::ClearFrames()
   SetFrameLuaState(nullptr);
 }
 
-/**
- * Address: 0x0084D160 (FUN_0084D160)
- */
 void moho::CUIManager::UpdateFrameRate(
   const float deltaSeconds
 )
@@ -628,7 +550,8 @@ void moho::CUIManager::UpdateFrameRate(
     MAUI_UpdateCursor(cursor);
   }
 
-  // Engine addition (UI scaling and DPI): tells the UI when the window's display scale changed.
+  // Added in our engine implementation (UI scaling and DPI): tells the UI when the window's
+  // display scale changed.
   UI_NoteDisplayScale(mLuaState);
 
   if (mLuaState != nullptr) {
@@ -722,9 +645,6 @@ void moho::UI_ProcessIdleGC()
   }
 }
 
-/**
- * Address: 0x0084D310 (FUN_0084D310)
- */
 bool moho::CUIManager::DoBeat()
 {
   SCFA_PROFILE_ZONE_NAMED("UI::Beat");
@@ -733,9 +653,6 @@ bool moho::CUIManager::DoBeat()
   return UI_LuaBeat();
 }
 
-/**
- * Address: 0x0084D320 (FUN_0084D320)
- */
 void moho::CUIManager::SetMinimized(
   const bool minimized
 )
@@ -747,9 +664,6 @@ void moho::CUIManager::SetMinimized(
   }
 }
 
-/**
- * Address: 0x0084D360 (FUN_0084D360)
- */
 void moho::CUIManager::ClearChildren(
   const int frameIdx
 )
@@ -770,9 +684,6 @@ void moho::CUIManager::ClearChildren(
   mFrames[static_cast<std::size_t>(frameIdx)]->ClearChildren();
 }
 
-/**
- * Address: 0x0084CFC0 (FUN_0084CFC0)
- */
 void moho::CUIManager::OnResize(
   const int frameIdx,
   const int width,
@@ -792,9 +703,6 @@ void moho::CUIManager::OnResize(
   MAUI_OnApplicationResize(frameIdx, width, height);
 }
 
-/**
- * Address: 0x0084D3C0 (FUN_0084D3C0)
- */
 void moho::CUIManager::SetUIControlsAlpha(
   const float alpha
 )
@@ -802,17 +710,11 @@ void moho::CUIManager::SetUIControlsAlpha(
   mUIControlsAlpha = alpha;
 }
 
-/**
- * Address: 0x0084D3D0 (FUN_0084D3D0)
- */
 float moho::CUIManager::GetUIControlsAlpha() const
 {
   return mUIControlsAlpha;
 }
 
-/**
- * Address: 0x0084D000 (FUN_0084D000)
- */
 void moho::CUIManager::SetCursor(
   CMauiCursor* const cursor
 )
@@ -820,17 +722,11 @@ void moho::CUIManager::SetCursor(
   mCursor.ResetFromObject(cursor);
 }
 
-/**
- * Address: 0x0084C920 (FUN_0084C920)
- */
 moho::CMauiCursor* moho::CUIManager::GetCursor() const
 {
   return mCursor.GetObjectPtr();
 }
 
-/**
- * Address: 0x0084D520 (FUN_0084D520)
- */
 void moho::CUIManager::ValidateFrame(
   const int frameIdx
 )
@@ -846,9 +742,6 @@ void moho::CUIManager::ValidateFrame(
   }
 }
 
-/**
- * Address: 0x0084D550 (FUN_0084D550)
- */
 void moho::CUIManager::RenderFrames(
   const int head,
   CD3DPrimBatcher* const primBatcher
@@ -869,9 +762,6 @@ void moho::CUIManager::RenderFrames(
   primBatcher->Flush();
 }
 
-/**
- * Address: 0x0084D5D0 (FUN_0084D5D0)
- */
 void moho::CUIManager::DrawUI(
   const int head,
   CD3DPrimBatcher* const primBatcher
@@ -893,9 +783,6 @@ void moho::CUIManager::DrawUI(
   primBatcher->Flush();
 }
 
-/**
- * Address: 0x0084D650 (FUN_0084D650)
- */
 void moho::CUIManager::DrawHead(
   const int head,
   CD3DPrimBatcher* const primBatcher
@@ -916,9 +803,6 @@ void moho::CUIManager::DrawHead(
   primBatcher->Flush();
 }
 
-/**
- * Address: 0x0084D6D0 (FUN_0084D6D0)
- */
 void moho::CUIManager::GetControlAtCursor(
   int* const outViewport,
   float* const outX,
@@ -948,9 +832,6 @@ void moho::CUIManager::GetControlAtCursor(
   }
 }
 
-/**
- * Address: 0x0084D810 (FUN_0084D810)
- */
 void moho::CUIManager::DumpControlsUnderMouse()
 {
   const ShellPoint mouse = ShellGetMousePosition();
@@ -972,9 +853,6 @@ void moho::CUIManager::DumpControlsUnderMouse()
   UI_DumpCurrentInputCapture();
 }
 
-/**
- * Address: 0x0084D8E0 (FUN_0084D8E0)
- */
 void moho::CUIManager::DebugMouseOverControl(
   CD3DPrimBatcher* const primBatcher
 )

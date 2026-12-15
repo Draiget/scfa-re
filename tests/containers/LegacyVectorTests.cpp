@@ -614,10 +614,10 @@ TEST(
   EXPECT_EQ(Tracked::badAccesses, 0);
 }
 
-// Bug: emplace_back (an engine addition; MSVC8 had none) grows the storage before it constructs
-// the new element, so an argument that refers into the vector is read after it was destroyed
-// and freed. std::vector supports this. Minimal input: a full vector<Tracked> {10, 11, 12, 13}
-// and emplace_back(v[1]); the copy reads a destroyed Tracked.
+// Bug: emplace_back (added in our engine implementation; MSVC8 had none) grows the storage
+// before it constructs the new element, so an argument that refers into the vector is read
+// after it was destroyed and freed. std::vector supports this. Minimal input: a full
+// vector<Tracked> {10, 11, 12, 13} and emplace_back(v[1]); the copy reads a destroyed Tracked.
 TEST(
   FaVector,
   DISABLED_EmplaceBackOfAnOwnElementAtCapacity

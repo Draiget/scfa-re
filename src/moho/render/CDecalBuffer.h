@@ -42,17 +42,11 @@ namespace moho
   {
   public:
     /**
-     * Address: 0x0077F160 (FUN_0077F160)
-     *
-     * What it does:
      * Saves this object's members.
      */
     void MemberSerialize(gpg::WriteArchive* ar) const;
 
     /**
-     * Address: 0x0077F0F0 (FUN_0077F0F0)
-     *
-     * What it does:
      * Loads this object's members.
      */
     void MemberDeserialize(gpg::ReadArchive* ar);
@@ -60,7 +54,6 @@ namespace moho
     static gpg::RType* sType;
 
     /**
-     * What it does:
      * Returns cached reflection descriptor for `CDecalBuffer`.
      */
     [[nodiscard]]
@@ -68,41 +61,26 @@ namespace moho
 
   public:
     /**
-     * Address: 0x00779170 (FUN_00779170)
-     *
-     * What it does:
      * Initializes decal runtime storage (id pool, handle list, start-tick buckets).
      */
     CDecalBuffer();
 
     /**
-     * Address: 0x00779170 (FUN_00779170)
-     *
-     * What it does:
      * Initializes decal runtime storage bound to a Sim owner.
      */
     explicit CDecalBuffer(Sim* sim);
 
     /**
-     * Address: 0x00779270 (FUN_00779270)
-     *
-     * What it does:
      * Destroys live decal handles and releases container backing storage.
      */
     ~CDecalBuffer();
 
     /**
-     * Address: 0x00779710 (FUN_00779710)
-     *
-     * What it does:
      * Advances decal lifetime queues and performs per-tick decal cleanup.
      */
     void CleanupTick();
 
     /**
-     * Address: 0x007793D0 (FUN_007793D0, Moho::CDecalBuffer::CreateHandle)
-     *
-     * What it does:
      * Creates one script-visible decal handle, links it into active tracking,
      * and initializes per-army visibility flags for the new decal.
      */
@@ -110,32 +88,17 @@ namespace moho
     CDecalHandle* CreateHandle(const SDecalInfo& info);
 
     /**
-     * Address: 0x00779D70 (FUN_00779D70)
-     *
-     * IDA signature:
-     * void __stdcall sub_779D70(Moho::CDecalBuffer *buf, gpg::ReadArchive *ar);
-     *
-     * What it does:
-     * Load counterpart of `WriteDecalHandles`: reads owned `CDecalHandle`
-     * pointers until the null sentinel, tail-links each one into the intrusive
-     * handle list, and - gated on a non-zero start tick, exactly as
-     * `CreateHandle` gates it - re-registers the handle in its start-tick
-     * bucket tree.
+     * Load counterpart of `WriteDecalHandles`: reads owned `CDecalHandle` pointers until the null sentinel, tail-links
+     * each one into the intrusive handle list, and - gated on a non-zero start tick.
      */
     void ReadDecalHandles(gpg::ReadArchive* ar);
 
     /**
-     * Address: 0x00779680 (FUN_00779680, sub_779680)
-     *
-     * What it does:
      * Removes one handle from active tracking, queues object-id retirement, and deletes the handle.
      */
     void DestroyHandle(CDecalHandle* handle);
 
     /**
-     * Address: 0x00779BB0 (FUN_00779BB0, Moho::CDecalBuffer::SwapVectors)
-     *
-     * What it does:
      * Swaps runtime storage pointers for both decal publish vectors:
      * visible decals and pending hide object-id lanes.
      */
@@ -143,24 +106,17 @@ namespace moho
 
   private:
     /**
-     * What it does:
      * Delegates one recycle-window tick to `IdPool::Update`.
      */
     void AdvanceIdPoolWindow();
 
     /**
-     * Address: 0x00779040 (FUN_00779040, sub_779040)
-     *
-     * What it does:
      * Tests whether an observer army may currently detect a decal owned by `sourceArmy`.
      */
     [[nodiscard]]
     bool IsDecalVisibleForArmy(const CArmyImpl* sourceArmy, const SDecalInfo& info, CArmyImpl* observerArmy) const;
 
     /**
-     * Address: 0x00778730 (FUN_00778730, sub_778730)
-     *
-     * What it does:
      * Computes world-space XZ AABB bounds for a rotated decal quad.
      */
     static void
@@ -176,10 +132,10 @@ namespace moho
     fa::vector<std::uint32_t> mPendingHideObjectIds; // +0x0CDC
     std::uint32_t mPendingHideObjectIdsAux;          // +0x0CEC
 #if SCFA_ARCH_64BIT
-    /// Engine addition (sim_DecalSettledSkip): the decals `CleanupTick` still visits, in handle-list order. A decal
-    /// leaves it once its flags hold every bit a visit could set (`mSettledMask`) and its focus state is what a visit
-    /// would leave; then a visit changes nothing until the alliances, the army list or the focus army change, which
-    /// puts every decal back (`mActiveValid`).
+    /// Added in our engine implementation (sim_DecalSettledSkip): the decals `CleanupTick` still visits, in
+    /// handle-list order. A decal leaves it once its flags hold every bit a visit could set (`mSettledMask`) and its
+    /// focus state is what a visit would leave; then a visit changes nothing until the alliances, the army list or
+    /// the focus army change, which puts every decal back (`mActiveValid`).
     CDecalActiveList mActiveHead;
     std::uint32_t mSettledMask = 0;
     std::int32_t mSettledFocus = -2;
@@ -188,7 +144,8 @@ namespace moho
 #endif
   };
 
-  /// Engine addition: see `CDecalBuffer::mActiveHead` (64-bit).
+  /// Added in our engine implementation: see `CDecalBuffer::mActiveHead`
+  /// (64-bit).
   extern bool sim_DecalSettledSkip;
 
   SCFA_LAYOUT_ASSERT(offsetof(CDecalBuffer, mSim) == 0x0000, "CDecalBuffer::mSim offset must be 0x0000");

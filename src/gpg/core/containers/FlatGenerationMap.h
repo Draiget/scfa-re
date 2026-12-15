@@ -11,8 +11,9 @@
 namespace gpg::core
 {
   /**
-   * Engine addition: a map from 32-bit keys to small values for scratch data
-   * that is filled and thrown away many times, such as one search's records.
+   * Added in our engine implementation: a map from 32-bit keys to small values
+   * for scratch data that is filled and thrown away many times, such as one
+   * search's records.
    *
    * Open addressing with linear probing over one array, Fibonacci hashing (a
    * multiply and a shift, no division), and kept at most half full. Clear()

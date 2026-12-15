@@ -41,7 +41,7 @@ namespace moho
     }
   } // namespace
 
-  // wxURL (0x00848050's parse) took the scheme as the text before the first ':' (a letter, then
+  // wxURL took the scheme as the text before the first ':' (a letter, then
   // letters, digits, '+', '-' or '.') and refused a URL without one.
   void OpenAllowedUrl(
     const std::wstring& url

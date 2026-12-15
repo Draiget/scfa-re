@@ -72,7 +72,7 @@ namespace
     CHECK(PlanReset(fullscreen, ChainState{1280U, 720U, true, 60U}, false, false) == ResetAction::Recreate);
     CHECK(PlanReset(fullscreen, ChainState{1920U, 1080U, true, 144U}, false, false) == ResetAction::Recreate);
 
-    // A minimised window keeps its chain; recovery overrides everything.
+    // A minimised window keeps its chain.
     CHECK(PlanReset(windowed, ChainState{1280U, 720U, false, 0U}, true, false) == ResetAction::None);
     CHECK(PlanReset(windowed, windowed, false, true) == ResetAction::Recreate);
     CHECK(PlanReset(windowed, windowed, true, true) == ResetAction::Recreate);

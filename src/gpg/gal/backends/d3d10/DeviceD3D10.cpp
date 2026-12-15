@@ -7,7 +7,6 @@ namespace gpg::gal
   namespace
   {
 
-    // Address: 0x00D43078 (DAT_00D43078)
     constexpr std::uint32_t kPrimitiveTopologyByToken[15] = {
       0U,
       1U,
@@ -26,10 +25,8 @@ namespace gpg::gal
       4U,
     };
 
-    // Address: 0x00D430A0 (DAT_00D430A0)
     constexpr std::int32_t kImageFileFormatByToken[5] = {0, 1, 3, 3, 4};
 
-    // Address: 0x00D487AC (DAT_00D487AC)
     constexpr std::uint32_t kDepthStencilDxgiByToken[8] = {
       0U,
       40U,
@@ -132,9 +129,6 @@ namespace gpg::gal
     }
 
     /**
-     * Address: 0x008EA950 (FUN_008EA950)
-     *
-     * What it does:
      * Appends one validated multisample option (`type/quality/label`) into one
      * head capability list.
      */
@@ -178,11 +172,6 @@ namespace gpg::gal
     }
 
     /**
-     * Address: 0x008F8890 (FUN_008F8890)
-     *
-     * DXGI_SWAP_CHAIN_DESC *,Head const *
-     *
-     * What it does:
      * Clears one swap-chain descriptor and populates presentation lanes from
      * one `Head` runtime view when a native window handle is present.
      */
@@ -208,23 +197,13 @@ namespace gpg::gal
       outDesc->BufferUsage = 48U;
       outDesc->BufferCount = 2U;
       outDesc->OutputWindow = static_cast<HWND>(head->mWindow);
-      // Inverted on purpose: the binary writes DXGI's `Windowed` as
-      // `mWindowed == 0`, and only takes the refresh rate above when
-      // `mWindowed` is set -- a rate that matters only full-screen. So this
-      // lane behaves as a full-screen flag whatever `Head` calls it.
+      // So this lane behaves as a full-screen flag whatever `Head` calls it.
       outDesc->Windowed = head->mWindowed ? FALSE : TRUE;
       outDesc->SwapEffect = DXGI_SWAP_EFFECT_DISCARD;
       outDesc->Flags = 0U;
       return outDesc;
     }
 
-    /**
-     * Address: 0x00902D90 (FUN_00902D90, func_Fmt_Gal_to_DXGI)
-     *
-     * What it does:
-     * Converts GAL render-target format token to DXGI format token through the
-     * recovered 10-entry render-target mapping table.
-     */
     int MapGalRenderTargetFormatToDxgi(
       const int galFormat
     )
@@ -239,11 +218,8 @@ namespace gpg::gal
     }
 
     /**
-     * Address: 0x0094B170 (FUN_0094B170)
-     *
-     * What it does:
-     * Maps depth-stencil format token to DXGI format through the recovered
-     * `DAT_00D487AC` lookup lane.
+     * Maps depth-stencil format token to DXGI format through the `DAT_00D487AC`
+     * lookup lane.
      */
     int ResolveDepthStencilFormatToDxgi(
       const int formatToken
@@ -253,9 +229,6 @@ namespace gpg::gal
     }
 
     /**
-     * Address: 0x008FDA10 (FUN_008FDA10)
-     *
-     * What it does:
      * Resolves the retained signature-effect pass for one vertex format token and
      * writes pass-desc IA signature lanes for input-layout creation.
      */
@@ -279,21 +252,16 @@ namespace gpg::gal
     }
   } // namespace
 
-  // FAF addition, not in the shipped binary. GPG's D3D10 SetColorWriteState
-  // and SetWireframeState (0x008FE6F0, 0x008FE6E0) are empty, so the engine's
-  // colour-write masks (13 call sites) and wireframe toggle did nothing under
-  // /D3D10. These hold what the engine last asked for; one device exists at a
-  // time, and the binary-sized PipelineStateD3D10 has no room for them.
+  // Added in our engine implementation. These hold what the engine last asked
+  // for; one device exists at a time.
   UINT8 sColorWriteMask = D3D10_COLOR_WRITE_ENABLE_ALL;
   bool sWireframe = false;
   namespace
   {
 
     /**
-     * FAF addition. The D3D9 backend's mask for the two flags
-     * (`PipelineStateD3D9::SetColorWriteState`, 0x009461F0): both or neither
-     * write everything, colour alone RGB, alpha alone A. D3D10's write-enable
-     * bits are D3D9's.
+     * The D3D9 backend's mask for the two flags (`PipelineStateD3D9::SetColorWriteState`): both or neither write
+     * everything, colour alone RGB, alpha alone A. D3D10's write-enable bits are D3D9's.
      */
     [[nodiscard]] UINT8 ColorWriteMask(
       const bool writeColor,
@@ -311,13 +279,8 @@ namespace gpg::gal
   } // namespace
 
   /**
-   * Address: 0x00900450 (FUN_00900450)
-   * Address: 0x009005E0 (FUN_009005E0, slot 0: the scalar deleting destructor)
-   *
-   * What it does:
-   * Releases the device objects and unloads the D3D10 modules; the member
-   * destructors then run in reverse declaration order (cursor, pipeline
-   * state, swap chains, adapters, device context, log, output context).
+   * Releases the device objects and unloads the D3D10 modules; the member destructors then run in reverse declaration
+   * order (cursor, pipeline state, swap chains, adapters, device context, log, output context).
    */
   DeviceD3D10::~DeviceD3D10()
   {
@@ -325,15 +288,8 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x009001B0 (FUN_009001B0)
-   *
-   * What it does:
-   * Releases the head targets, every swap chain and adapter in place (the
-   * vectors keep their slots; the member destructors free them), the pipeline
-   * state, the factory, the device, both helper effects and the RTT quad and
-   * layout (not the RTT technique, which the effect owns), puts the cursor
-   * back, resets the context, and unloads the three libraries. The exports
-   * resolved from them are left as they were.
+   * Releases the head targets, every swap chain and adapter in place (the vectors keep their slots; the member
+   * destructors free them), the pipeline state, the factory, the device.
    */
   void DeviceD3D10::Shutdown()
   {
@@ -369,9 +325,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008F8860 (FUN_008F8860)
-   *
-   * What it does:
    * Forwards to the linked `D3D10CreateBlob`.
    */
   HRESULT DeviceD3D10::CreateBlob(
@@ -383,9 +336,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008F8880 (FUN_008F8880)
-   *
-   * What it does:
    * Forwards to the linked `D3DX10SaveTextureToMemory`.
    */
   HRESULT DeviceD3D10::SaveTextureToMemory(
@@ -398,21 +348,12 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008FE5D0 (FUN_008FE5D0)
-   *
-   * What it does:
-   * Installs the vtable, builds the output context at +0x04, zeroes the
-   * module, export and COM lanes, builds the embedded `DeviceContext(Unset)` at
-   * +0x60 and the cursor at +0x11C. Every one of those is a member
-   * initializer on the class, so the body is empty: this used to be a free
-   * factory that `new`ed an overlay and then reset each member by hand.
+   * Installs the vtable, builds the output context at +0x04, zeroes the module, export and COM lanes, builds the
+   * embedded `DeviceContext(Unset)` at +0x60 and the cursor at +0x11C.
    */
   DeviceD3D10::DeviceD3D10() = default;
 
   /**
-   * Address: 0x008F86B0 (FUN_008F86B0)
-   *
-   * What it does:
    * Returns the address of the retained device log-storage lane at `this+0x50`.
    */
   void* DeviceD3D10::GetLog()
@@ -421,11 +362,7 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008F86C0 (FUN_008F86C0)
-   *
-   * What it does:
-   * `lea eax, [ecx+0x60]`: the address of the embedded context. (An earlier
-   * recovery read the dword at +0x60 instead - the context's vptr.)
+   * (the context's vptr.)
    */
   DeviceContext* DeviceD3D10::GetDeviceContext()
   {
@@ -433,9 +370,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008F86D0 (FUN_008F86D0)
-   *
-   * What it does:
    * Returns the current thread-id snapshot lane from `this+0x4C`.
    */
   int DeviceD3D10::GetCurThreadId()
@@ -443,27 +377,11 @@ namespace gpg::gal
     return mCurThreadId;
   }
 
-  /**
-   * Address: 0x008F86E0 (FUN_008F86E0)
-   *
-   * What it does:
-   * Preserves the binary no-op virtual slot.
-   */
   void DeviceD3D10::Func1() const {}
 
   /**
-   * Address: 0x008F86F0 (FUN_008F86F0)
-   *
-   * What it does:
-   * The shipped body is a bare `ret 8`, which left the options screen with no
-   * resolutions under /D3D10.
-   *
-   * FAF addition: fills `outModes` the way the D3D9 backend does (0x008F0170),
-   * from the modes `SetupDXGIDevice` already enumerated for the adapter's
-   * outputs. Only the swap chain's format is listed (`BuildSwapChainDescFromHead`
-   * asks for R8G8B8A8_UNORM); the enumeration covers eight formats, so taking
-   * them all would repeat each resolution. An index past the adapter list
-   * leaves the list empty, as on D3D9.
+   * Added in our engine implementation: fills `outModes` the way the D3D9 backend does, from the modes
+   * `SetupDXGIDevice` already enumerated for the adapter's outputs.
    */
   void DeviceD3D10::GetModesForAdapter(
     fa::vector<HeadAdapterMode>& outModes,
@@ -490,9 +408,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008FD2E0 (FUN_008FD2E0)
-   *
-   * What it does:
    * Dynamically resolves required D3D10/D3DX10/DXGI module exports used by
    * backend startup.
    */
@@ -531,9 +446,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00900A70 (FUN_00900A70)
-   *
-   * What it does:
    * Enumerates DXGI adapters, probes adapter output mode caches, and stores
    * valid adapters into the backend adapter list.
    */
@@ -562,9 +474,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008FDB80 (FUN_008FDB80)
-   *
-   * What it does:
    * Builds RTT helper effect/state resources (effect, technique, quad VB,
    * and input layout) used by stretch-rect paths.
    */
@@ -645,9 +554,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008FF5B0 (FUN_008FF5B0)
-   *
-   * What it does:
    * Copies the requested device context into runtime, validates requested
    * head count, and populates per-head format/sample capability lanes.
    */
@@ -754,11 +660,8 @@ namespace gpg::gal
   }
 
   /**
-   * FAF addition, not in the shipped binary.
-   *
-   * What it does:
-   * Asks the device whether the format's DXGI equivalent can be a 2D texture
-   * that shaders sample.
+   * Added in our engine implementation. Asks the device whether the format's DXGI equivalent can be a 2D texture that
+   * shaders sample.
    */
   bool DeviceD3D10::SupportsVertexTextureFormat(
     const std::uint32_t textureFormat
@@ -775,9 +678,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008FD500 (FUN_008FD500)
-   *
-   * What it does:
    * Creates per-head backbuffer render/depth target wrappers and stores
    * them in the runtime output-context array.
    */
@@ -840,12 +740,8 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00900B30 (FUN_00900B30)
-   *
-   * What it does:
-   * Executes full D3D10 startup setup chain for one requested device
-   * context (dynamic link, DXGI/device/swapchain/effects/state/capability
-   * initialization).
+   * Executes full D3D10 startup setup chain for one requested device context (dynamic link,
+   * DXGI/device/swapchain/effects/state/capability initialization).
    */
   void DeviceD3D10::Setup(
     DeviceContext* const context
@@ -916,12 +812,8 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008FAB80 (FUN_008FAB80)
-   *
-   * What it does:
-   * Validates one head index against the device context's head count
-   * (`sizeof(Head)` is 0x80, the `>> 7` of `size()`) and returns that head's
-   * output context from `mHeadOutputContexts`.
+   * Validates one head index against the device context's head count (`sizeof(Head)` is 0x80, the `>> 7` of `size()`)
+   * and returns that head's output context from `mHeadOutputContexts`.
    */
   OutputContext* DeviceD3D10::GetHeadOutputContext(
     const unsigned int headIndex
@@ -935,9 +827,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008FAC50 (FUN_008FAC50)
-   *
-   * What it does:
    * The const overload of `GetHeadOutputContext`; same body.
    */
   const OutputContext* DeviceD3D10::GetHeadOutputContext(
@@ -952,9 +841,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008FA220 (FUN_008FA220)
-   *
-   * What it does:
    * Returns a new reference to the device's pipeline state.
    */
   std::shared_ptr<PipelineState> DeviceD3D10::GetPipelineState()
@@ -963,16 +849,8 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008FEA00 (FUN_008FEA00)
-   * Slot: 9
-   *
-   * What it does:
-   * Copies the context and defines the 20 D3D10 state macros on the copy
-   * (`EffectContext::DefineMacro`, which throws on a duplicate key), then
-   * compiles the caller's source with the copy's macros. The copy and the
-   * error text go out of scope before the effect is wrapped (0x008FEF4D, then
-   * `new` at 0x008FEF5A), and the define array is never freed -- the binary
-   * has no `delete[]` for it on any path, the same as the D3D9 builder's.
+   * Copies the context and defines the 20 D3D10 state macros on the copy (`EffectContext::DefineMacro`, which throws on
+   * a duplicate key), then compiles the caller's source with the copy's macros.
    */
   std::shared_ptr<Effect> DeviceD3D10::CreateEffect(
     const EffectContext& context
@@ -1043,12 +921,8 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008FAD20 (FUN_008FAD20)
-   *
-   * What it does:
-   * Creates one texture (from in-memory file data, or empty at the context's
-   * size and format) with its shader-resource view and wraps both in a
-   * `TextureD3D10`.
+   * Creates one texture (from in-memory file data, or empty at the context's size and format) with its shader-resource
+   * view and wraps both in a `TextureD3D10`.
    */
   std::shared_ptr<Texture> DeviceD3D10::CreateTexture(
     const TextureContext* const context
@@ -1135,12 +1009,8 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008FB1D0 (FUN_008FB1D0)
-   *
-   * What it does:
-   * Creates one render-target/shader-resource 2D texture with its RTV and
-   * SRV, sets a viewport covering it, and wraps all three in a
-   * `RenderTargetD3D10`.
+   * Creates one render-target/shader-resource 2D texture with its RTV and SRV, sets a viewport covering it, and wraps
+   * all three in a `RenderTargetD3D10`.
    */
   std::shared_ptr<RenderTarget> DeviceD3D10::CreateRenderTarget(
     const RenderTargetContext* const context
@@ -1197,12 +1067,8 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008FA6B0 (FUN_008FA6B0)
-   *
-   * What it does:
-   * Returns an empty `CubeRenderTargetD3D10`. Its constructor (0x008F7F80)
-   * takes the context but only default-constructs its own copy, and the
-   * D3D10 backend never creates a native cube texture.
+   * Returns an empty `CubeRenderTargetD3D10`. Its constructor takes the context but only default-constructs its own
+   * copy, and the D3D10 backend never creates a native cube texture.
    */
   std::shared_ptr<CubeRenderTarget> DeviceD3D10::CreateCubeRenderTarget(
     const CubeRenderTargetContext* const context
@@ -1212,9 +1078,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008FB570 (FUN_008FB570)
-   *
-   * What it does:
    * Creates one depth texture with its DSV (plus an SRV when the context asks
    * for a sampleable target) and wraps them in a `DepthStencilTargetD3D10`.
    */
@@ -1277,12 +1140,8 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008FE220 (FUN_008FE220)
-   *
-   * What it does:
-   * Builds the input layout for gal vertex format `formatToken` against the
-   * signature effect's pass for that format and wraps it in a
-   * `VertexFormatD3D10`.
+   * Builds the input layout for gal vertex format `formatToken` against the signature effect's pass for that format and
+   * wraps it in a `VertexFormatD3D10`.
    */
   std::shared_ptr<VertexFormat> DeviceD3D10::CreateVertexFormat(
     const std::uint32_t formatToken
@@ -1306,9 +1165,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008FB8D0 (FUN_008FB8D0)
-   *
-   * What it does:
    * Creates one GPU vertex buffer and the staging buffer `Lock` maps, and
    * wraps both in a `VertexBufferD3D10`.
    */
@@ -1348,9 +1204,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008FBB60 (FUN_008FBB60)
-   *
-   * What it does:
    * Creates one GPU index buffer and the staging buffer `Lock` maps, and
    * wraps both in an `IndexBufferD3D10`.
    */
@@ -1391,9 +1244,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008FC540 (FUN_008FC540)
-   *
-   * What it does:
    * Reads one colour target back into a texture with one native
    * `CopyResource` from the target's texture into the destination's.
    */
@@ -1416,13 +1266,8 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008FC290 (FUN_008FC290)
-   *
-   * What it does:
-   * Copies from source to destination target directly when their size and
-   * format match; otherwise draws the source's SRV into the destination's
-   * RTV through the RTT effect. On D3D10 only the destination rectangle's
-   * top-left corner is used.
+   * Copies from source to destination target directly when their size and format match; otherwise draws the source's
+   * SRV into the destination's RTV through the RTT effect.
    */
   void DeviceD3D10::StretchRect(
     const std::shared_ptr<RenderTarget>& source,
@@ -1485,13 +1330,8 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008F8920 (FUN_008F8920)
-   *
-   * What it does:
-   * Saves the viewport, covers the destination with one when there is a
-   * destination, saves the bound targets, binds the RTT layout, quad strip and
-   * destination, then draws the four-vertex strip once per RTT pass with
-   * `g_txSource` set to `source`, and restores the viewport and targets.
+   * Saves the viewport, covers the destination with one when there is a destination, saves the bound targets, binds the
+   * RTT layout, quad strip and destination.
    */
   void DeviceD3D10::StretchRectBlit(
     const UINT width,
@@ -1541,10 +1381,7 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008FBDF0 (FUN_008FBDF0)
-   *
-   * What it does:
-   * Copies matching texture contexts directly; otherwise executes recovered
+   * Copies matching texture contexts directly; otherwise executes
    * memory-encode/decode fallback before the final destination copy.
    */
   void DeviceD3D10::UpdateSurface(
@@ -1611,8 +1448,7 @@ namespace gpg::gal
       ThrowDeviceD3D10Hresult(1112, result);
     }
 
-    // The SDK constructor's defaults (the out-of-line copy is 0x008F8670),
-    // then one mip level of DXT5.
+    // The SDK constructor's defaults, then one mip level of DXT5.
     D3DX10_IMAGE_LOAD_INFO loadInfo;
     loadInfo.MipLevels = 1U;
     loadInfo.Format = DXGI_FORMAT_BC3_UNORM;
@@ -1648,9 +1484,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008FC9B0 (FUN_008FC9B0)
-   *
-   * What it does:
    * Writes one colour target's texture to `filePath`, mapping `fileFormat`
    * through the image-format table at `DAT_00D430A0`.
    */
@@ -1671,12 +1504,8 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008FC6B0 (FUN_008FC6B0)
-   *
-   * What it does:
-   * Encodes one texture in image format `fileFormat`: to `filePath` when
-   * `outBuffer` is null, otherwise into `outBuffer` through a D3DX memory
-   * blob.
+   * Encodes one texture in image format `fileFormat`: to `filePath` when `outBuffer` is null, otherwise into
+   * `outBuffer` through a D3DX memory blob.
    */
   void DeviceD3D10::SaveTexture(
     const std::shared_ptr<Texture>& texture,
@@ -1732,13 +1561,8 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008FCAC0 (FUN_008FCAC0)
-   *
-   * void const *,uint32_t,gpg::MemBuffer<char> *,uint32_t *,int *
-   *
-   * What it does:
-   * Builds one texture resource from in-memory bytes, stages it for CPU read,
-   * then copies mapped texture blocks into caller memory and writes width/height.
+   * void const *,uint32_t,gpg::MemBuffer<char> *,uint32_t *,int * Builds one texture resource from in-memory bytes,
+   * stages it for CPU read, then copies mapped texture blocks into caller memory and writes width/height.
    */
   void DeviceD3D10::GetTexture2D(
     const void* const sourceData,
@@ -1771,8 +1595,6 @@ namespace gpg::gal
     ID3D10Texture2D* sourceTexture = nullptr;
     static_cast<void>(decodedResource->QueryInterface(IID_PPV_ARGS(&sourceTexture)));
     if (sourceTexture == nullptr) {
-      // Kept from the binary: without the interface it uses the resource as a
-      // 2D texture anyway.
       sourceTexture = static_cast<ID3D10Texture2D*>(decodedResource);
       sourceTexture->AddRef();
     }
@@ -1834,13 +1656,8 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008FA260 (FUN_008FA260)
-   *
-   * boost::weak_ptr<void> *,boost::shared_ptr<void>
-   *
-   * What it does:
-   * Clears caller weak-handle output lane and consumes one temporary shared
-   * handle by value.
+   * boost::weak_ptr<void> *,boost::shared_ptr<void> Clears caller weak-handle output lane and consumes one temporary
+   * shared handle by value.
    */
   std::weak_ptr<void>* DeviceD3D10::Func7(
     std::weak_ptr<void>* const outWeakHandle,
@@ -1853,9 +1670,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008F8700 (FUN_008F8700)
-   *
-   * What it does:
    * D3D10 cannot save a cube target: the body is a bare `ret 8`.
    */
   void DeviceD3D10::SaveCubeRenderTarget(
@@ -1867,60 +1681,26 @@ namespace gpg::gal
     static_cast<void>(filePath);
   }
 
-  /**
-   * Address: 0x008F8720 (FUN_008F8720)
-   *
-   * What it does:
-   * Preserves the binary no-op virtual slot.
-   */
   void DeviceD3D10::Reset() {}
 
   /**
-   * Address: 0x008F8710 (FUN_008F8710)
-   *
    * int
-   *
-   * What it does:
-   * Preserves the binary no-op virtual slot (`retn 4` shape).
    */
   void DeviceD3D10::Reset(
     DeviceContext* const /*context*/
   )
   {}
 
-  /**
-   * Address: 0x008F8730 (FUN_008F8730)
-   *
-   * What it does:
-   * Preserves the binary "device-ready" lane by returning success (`0`).
-   */
   int DeviceD3D10::TestCooperativeLevel()
   {
     return 0;
   }
 
-  /**
-   * Address: 0x008F8740 (FUN_008F8740)
-   *
-   * What it does:
-   * Preserves the binary no-op begin-scene slot.
-   */
   void DeviceD3D10::BeginScene() {}
 
-  /**
-   * Address: 0x008F8750 (FUN_008F8750)
-   *
-   * What it does:
-   * Preserves the binary no-op end-scene slot.
-   */
   void DeviceD3D10::EndScene() {}
 
   /**
-   * Address: 0x008F8760 (FUN_008F8760)
-   *
-   * CursorContext const *
-   *
-   * What it does:
    * Tail-delegates to the retained `CursorD3D10` lane at `this+0x11C` and
    * rebuilds/applies cursor icon state from caller context.
    */
@@ -1932,9 +1712,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008F8770 (FUN_008F8770)
-   *
-   * What it does:
    * Tail-delegates to retained cursor lane initialization (`CursorD3D10::InitCursor`).
    */
   void DeviceD3D10::InitCursor()
@@ -1942,15 +1719,7 @@ namespace gpg::gal
     static_cast<void>(mCursor.InitCursor());
   }
 
-  /**
-   * Address: 0x008F8780 (FUN_008F8780)
-   *
-   * bool
-   *
-   * What it does:
-   * Tail-delegates to retained cursor show/hide loop control
-   * (`CursorD3D10::ShowCursor`).
-   */
+  /** bool Tail-delegates to retained cursor show/hide loop control (`CursorD3D10::ShowCursor`). */
   int DeviceD3D10::ShowCursor(
     const bool show
   )
@@ -1959,11 +1728,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008F8790 (FUN_008F8790)
-   *
-   * void const *
-   *
-   * What it does:
    * Copies one caller viewport payload and binds it as the single native D3D10 viewport.
    */
   void DeviceD3D10::SetViewport(
@@ -1981,11 +1745,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008F87F0 (FUN_008F87F0)
-   *
-   * void *
-   *
-   * What it does:
    * Fetches one native viewport payload and copies it back into caller memory.
    */
   void DeviceD3D10::GetViewport(
@@ -2005,9 +1764,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008FCEA0 (FUN_008FCEA0)
-   *
-   * What it does:
    * Presents each retained swap-chain slot and throws `gpg::gal::Error` on the
    * first failing HRESULT.
    */
@@ -2022,9 +1778,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008FCF90 (FUN_008FCF90)
-   *
-   * What it does:
    * Validates the topology, binds the native primitive topology, then dispatches
    * `Draw` vs `DrawInstanced` using the instance count at `this+0xD8`.
    */
@@ -2032,8 +1785,8 @@ namespace gpg::gal
     const DrawContext* const context
   )
   {
-    // D3D10's Draw takes the vertex count as is (`mov edx,[edi+8]` at
-    // 0x008FD05D); only the D3D9 backend converts it to primitives.
+    // D3D10's Draw takes the vertex count as is; only the D3D9 backend converts
+    // it to primitives.
     if (context->topology_ == 0) {
       ThrowInvalidTopologyError(1561);
     }
@@ -2042,7 +1795,7 @@ namespace gpg::gal
       static_cast<D3D10_PRIMITIVE_TOPOLOGY>(ResolvePrimitiveTopology(context->topology_))
     );
 
-    // Slot 0's frequency is the instance count (0x008FD049 reads this+0xD8).
+    // Slot 0's frequency is the instance count.
     const UINT instanceCount = static_cast<UINT>(mStreamFrequencies[0]);
     if (instanceCount > 1U) {
       mDevice->DrawInstanced(context->vertexCount_, instanceCount, context->startVertex_, 0U);
@@ -2050,14 +1803,11 @@ namespace gpg::gal
       mDevice->Draw(context->vertexCount_, context->startVertex_);
     }
 
-    // FAF instrumentation (see gpg/gal/DrawStatistics.h); not in the binary.
+    // FAF instrumentation (see gpg/gal/DrawStatistics.h).
     RecordDraw(context->GetPrimitiveCount(), context->vertexCount_);
   }
 
   /**
-   * Address: 0x008FD0A0 (FUN_008FD0A0)
-   *
-   * What it does:
    * Validates the topology, binds the native primitive topology, then
    * dispatches `DrawIndexed` vs `DrawIndexedInstanced`.
    */
@@ -2065,8 +1815,7 @@ namespace gpg::gal
     const DrawIndexedContext* const context
   )
   {
-    // As above: DrawIndexed takes the index count as is (`mov edx,[edi+0x10]`
-    // at 0x008FD16E).
+    // As above: DrawIndexed takes the index count as is.
     if (context->topology_ == 0) {
       ThrowInvalidTopologyError(1580);
     }
@@ -2075,7 +1824,7 @@ namespace gpg::gal
       static_cast<D3D10_PRIMITIVE_TOPOLOGY>(ResolvePrimitiveTopology(context->topology_))
     );
 
-    // Slot 0's frequency is the instance count (0x008FD159 reads this+0xD8).
+    // Slot 0's frequency is the instance count.
     const UINT instanceCount = static_cast<UINT>(mStreamFrequencies[0]);
     if (instanceCount > 1U) {
       mDevice->DrawIndexedInstanced(context->indexCount_, instanceCount, context->startIndex_, 0, 0U);
@@ -2083,16 +1832,11 @@ namespace gpg::gal
       mDevice->DrawIndexed(context->indexCount_, context->startIndex_, 0);
     }
 
-    // FAF instrumentation (see gpg/gal/DrawStatistics.h); not in the binary.
+    // FAF instrumentation (see gpg/gal/DrawStatistics.h).
     RecordDraw(context->GetPrimitiveCount(), context->vertexCount_);
   }
 
   /**
-   * Address: 0x008F94B0 (FUN_008F94B0)
-   *
-   * OutputContext const *
-   *
-   * What it does:
    * Copies one output-context snapshot into retained device state, resolves
    * active render/depth view handles, and dispatches native target clear.
    */
@@ -2120,13 +1864,8 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008F9510 (FUN_008F9510)
-   *
-   * bool,bool,bool,uint32_t,float,int
-   *
-   * What it does:
-   * Clears the bound colour view with the unpacked ARGB colour, and the
-   * depth-stencil view with the depth/stencil flags that were asked for.
+   * bool,bool,bool,uint32_t,float,int Clears the bound colour view with the unpacked ARGB colour, and the depth-stencil
+   * view with the depth/stencil flags that were asked for.
    */
   void DeviceD3D10::Clear(
     const bool clearColor,
@@ -2150,9 +1889,7 @@ namespace gpg::gal
     }
 
     if (clearColor && (renderTargetView != nullptr)) {
-      // FAF fix: the shipped body converts each 0-255 channel to float and
-      // stops there (`cvtsi2ss` with no scale), so every nonzero channel
-      // cleared to 1.0. ClearRenderTargetView takes normalized colours.
+      // ClearRenderTargetView takes normalized colours.
       constexpr float kChannelScale = 1.0f / 255.0f;
       float clearColorRgba[4] = {
         static_cast<float>((packedColor >> 16U) & 0xFFU) * kChannelScale,
@@ -2178,12 +1915,6 @@ namespace gpg::gal
     }
   }
 
-  /**
-   * Address: 0x008FE6D0 (FUN_008FE6D0)
-   *
-   * What it does:
-   * Preserves the binary no-op fog-state lane.
-   */
   void DeviceD3D10::SetFogState(
     const bool /*enable*/,
     const Matrix* const /*projection*/,
@@ -2194,12 +1925,8 @@ namespace gpg::gal
   {}
 
   /**
-   * Address: 0x008FE6E0 (FUN_008FE6E0)
-   *
-   * What it does:
-   * The shipped body is empty. FAF addition: records the toggle; every effect
-   * pass applied afterwards draws wireframe unless it sets its own fill mode
-   * (`ApplyStateOverrides`).
+   * Added in our engine implementation: records the toggle; every effect pass applied afterwards draws wireframe unless
+   * it sets its own fill mode (`ApplyStateOverrides`).
    */
   void DeviceD3D10::SetWireframeState(
     const bool enabled
@@ -2209,12 +1936,8 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008FE6F0 (FUN_008FE6F0)
-   *
-   * What it does:
-   * The shipped body is empty. FAF addition: records the mask the D3D9 backend
-   * would use; every effect pass applied afterwards writes only those
-   * channels unless it restricts its own (`ApplyStateOverrides`).
+   * Added in our engine implementation: records the mask the D3D9 backend would use; every effect pass applied
+   * afterwards writes only those channels unless it restricts its own (`ApplyStateOverrides`).
    */
   void DeviceD3D10::SetColorWriteState(
     const bool writeColor,
@@ -2225,9 +1948,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008F95F0 (FUN_008F95F0)
-   *
-   * What it does:
    * Clears shader-resource bindings for 128 texture slots on the retained
    * technique-state native device lane.
    */
@@ -2237,11 +1957,8 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008F9600 (FUN_008F9600)
-   *
-   * What it does:
    * Binds `vertexFormat`'s input layout (through
-   * `VertexFormatD3D10::ValidateLayoutOrThrow`, 0x008F962B).
+   * `VertexFormatD3D10::ValidateLayoutOrThrow`).
    */
   void DeviceD3D10::SetVertexDeclaration(
     const std::shared_ptr<VertexFormat> vertexFormat
@@ -2251,13 +1968,8 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008F9690 (FUN_008F9690)
-   *
-   * What it does:
-   * Binds `vertexBuffer` on input slot `streamSlot`, starting `startVertex`
-   * vertices in, and records `streamFrequencyToken` for the slot. D3D10 has
-   * no stream frequency of its own: the draws read slot 0's value back as the
-   * instance count.
+   * Binds `vertexBuffer` on input slot `streamSlot`, starting `startVertex` vertices in, and records
+   * `streamFrequencyToken` for the slot.
    */
   void DeviceD3D10::SetVertexBuffer(
     const std::uint32_t streamSlot,
@@ -2277,9 +1989,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008F9760 (FUN_008F9760)
-   *
-   * What it does:
    * Binds `indexBuffer` as the index source at offset 0, 32-bit for index
    * format 2 and 16-bit otherwise.
    */
@@ -2293,23 +2002,11 @@ namespace gpg::gal
     mDevice->IASetIndexBuffer(nativeIndexBuffer, indexFormat, 0U);
   }
 
-  /**
-   * Address: 0x008F9810 (FUN_008F9810)
-   *
-   * What it does:
-   * `mov ecx, [ecx+0xB4]; jmp`: the pipeline state's `BeginTechnique`.
-   */
   void DeviceD3D10::BeginTechnique()
   {
     mPipelineState->BeginTechnique();
   }
 
-  /**
-   * Address: 0x008F9820 (FUN_008F9820)
-   *
-   * What it does:
-   * `mov ecx, [ecx+0xB4]; jmp`: the pipeline state's (empty) `EndTechnique`.
-   */
   void DeviceD3D10::EndTechnique()
   {
     mPipelineState->EndTechnique();

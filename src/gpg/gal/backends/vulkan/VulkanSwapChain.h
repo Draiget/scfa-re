@@ -1,9 +1,9 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// FAF addition: what DeviceVulkan::CreateSwapChain makes a window's swap chain with, from what its surface
-// supports, and when a suboptimal one is made again. A desktop surface has all the engine asks for; Android's
-// window surfaces have no B8G8R8A8 format, only INHERIT for composite alpha, and a current transform that turns
-// the image on a phone's portrait panel.
+// Added in our engine implementation: what DeviceVulkan::CreateSwapChain makes a window's swap chain with, from
+// what its surface supports, and when a suboptimal one is made again. A desktop surface has all the engine asks
+// for; Android's window surfaces have no B8G8R8A8 format, only INHERIT for composite alpha, and a current
+// transform that turns the image on a phone's portrait panel.
 #pragma once
 
 #include <algorithm>
@@ -15,11 +15,8 @@
 namespace gpg::gal::vulkan
 {
   /**
-   * B8G8R8A8_UNORM, the engine's back buffer format, else R8G8B8A8_UNORM, in sRGB's nonlinear colour space:
-   * the back buffer target stays B8G8R8A8 to the engine, and copies and readbacks put the channels in order
-   * (OtherChannelOrder). Without `bgra` (SCFA_GAL_NO_BGRA) B8G8R8A8 is left out, and only R8G8B8A8 will do.
-   * VK_FORMAT_UNDEFINED when the surface has neither that will do. A surface that lists no format, which
-   * Vulkan does not allow, is taken to have B8G8R8A8_UNORM.
+   * B8G8R8A8_UNORM, the engine's back buffer format, else R8G8B8A8_UNORM, in sRGB's nonlinear colour space: the back
+   * buffer target stays B8G8R8A8 to the engine, and copies and readbacks put the channels in order (OtherChannelOrder).
    */
   inline VkSurfaceFormatKHR ChooseSurfaceFormat(
     const std::vector<VkSurfaceFormatKHR>& formats,
@@ -73,9 +70,8 @@ namespace gpg::gal::vulkan
   }
 
   /**
-   * The identity where the surface allows it: the engine draws upright, and the compositor turns the image to
-   * the display. The current transform says how the display stands against the panel's own orientation (a
-   * phone's panel is portrait, the game landscape); a swap chain made with it promises images turned already.
+   * The identity where the surface allows it: the engine draws upright, and the compositor turns the image to the
+   * display.
    */
   inline VkSurfaceTransformFlagBitsKHR SwapChainPreTransform(
     const VkSurfaceCapabilitiesKHR& capabilities
@@ -108,13 +104,8 @@ namespace gpg::gal::vulkan
   }
 
   /**
-   * Whether a scaled head's swap chain of `extent`, made with `preTransform`, that an acquire or a present
-   * answered VK_SUBOPTIMAL_KHR is made again before the next acquire. Android 10 and later answer it to every
-   * present while a swap chain's pre-transform is not the window's current transform, which SwapChainPreTransform's
-   * identity is on a turned phone panel: a new one would take the identity again and be as suboptimal, after a
-   * wait for the device, every frame. Such a swap chain is made again only where a new one would differ: in size,
-   * or in pre-transform (a surface without the identity, whose transform the swap chain took, has turned since).
-   * Any other is made again as before; a desktop surface answers it when the window's size changed.
+   * Whether a scaled head's swap chain of `extent`, made with `preTransform`, that an acquire or a present answered
+   * VK_SUBOPTIMAL_KHR is made again before the next acquire.
    */
   inline bool RemakeSuboptimalSwapChain(
     const VkSurfaceCapabilitiesKHR& capabilities,
@@ -130,9 +121,8 @@ namespace gpg::gal::vulkan
   }
 
   /**
-   * Whether `first` and `second` are 8-bit RGBA and BGRA, one each, of one encoding (both UNORM or both sRGB):
-   * the same pixels with red and blue in each other's place, which vkCmdCopyImage copies as bits and a blit of
-   * the same size puts in order. Between UNORM and sRGB a blit would convert the values as well.
+   * Whether `first` and `second` are 8-bit RGBA and BGRA, one each, of one encoding (both UNORM or both sRGB): the same
+   * pixels with red and blue in each other's place.
    */
   inline bool OtherChannelOrder(
     const VkFormat first,

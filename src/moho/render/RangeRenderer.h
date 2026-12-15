@@ -45,20 +45,10 @@ namespace moho
    * (build/selected/highlighted) and by extract/submit chains.
    */
   /**
-   * Address: 0x007F0ED0 (FUN_007F0ED0, sub_7F0ED0)
-   *
-   * What it does:
    * The implicit copy assignment MSVC emits for this record: the extractor
    * name's `_Tidy`-then-assign, the category filter's word-vector rebind, and
    * a straight copy of the three colours and two radius pairs. No source line
    * of its own - `mRangeProfiles[name] = profile` is what reaches it.
-   * Address: 0x007EE860 (FUN_007EE860 -- the implicit destructor: the category-word set rebinds to its inline block and
-   * the extractor string tidies. Twelve callers, every erase and tidy of the two containers that hold one; callers
-   * 0x007EE5A0, 0x007EFD00, 0x007F1490; formerly `ResetRangeRenderProfileTransientState` in RangeRenderer.cpp (RULE
-   * ONE), removed 2026-09-11.) Address: 0x007EE8B0 (FUN_007EE8B0 -- the copy constructor: the string is assigned, the
-   * category-word set rebinds through `ResetFrom`, the colours and radii copy field by field. Eight callers; callers
-   * 0x007EE5A0, 0x007F3330, 0x007F3430; formerly `CopyRangeRenderProfileTransientState` in RangeRenderer.cpp (RULE
-   * ONE), removed 2026-09-11.)
    */
   struct SRangeRenderProfile
   {
@@ -91,12 +81,11 @@ namespace moho
    * The registry of range profiles, keyed on the extractor name the profile
    * was registered under.
    *
-   * The node is 0xC0 bytes (its allocator, `FUN_007F3670`, computes
-   * `lea edx,[ecx+ecx*2]; shl edx,6`) with the key at `node+0x10` and the
-   * profile at `node+0x30`: `_Lbound` (`FUN_007F13A0`) hands `node+0x10` to
-   * the key comparison as `this` and reads `_Mysize` at `this+0x14`, which is
-   * the 0x1C `fa::string` layout. The value therefore starts four bytes
-   * past the end of the key, and the node four past the end of the links -
+   * The node is 0xC0 bytes (its allocator) with the key at `node+0x10` and the
+   * profile at `node+0x30`: `_Lbound` hands `node+0x10` to the key comparison
+   * as `this` and reads `_Mysize` at `this+0x14`, which is the 0x1C
+   * `fa::string` layout. The value therefore starts four bytes past the end of
+   * the key, and the node four past the end of the links -
    * `SRangeRenderProfile` is 8-aligned, because `EntityCategorySet` is.
    */
   using SRangeRenderProfileMap = fa::map<fa::string, SRangeRenderProfile>;
@@ -106,86 +95,42 @@ namespace moho
     "SRangeRenderProfileMap::value_type size must be 0xA8"
   );
 
-  /**
-   * VFTABLE: 0x00E3F918
-   * COL:     0x00E9843C
-   */
   class RangeRenderer
   {
   public:
     /**
-     * Address: 0x007EDD60 (FUN_007EDD60, Moho::RangeRenderer::RangeRenderer)
-     *
-     * What it does:
      * Initializes range-render profile containers and render resource ownership lanes.
      */
     RangeRenderer();
 
     /**
-     * Address: 0x007EDE00 (FUN_007EDE00, Moho::RangeRenderer::dtr)
-     * Address: 0x007EDE50 (FUN_007EDE50, Moho::RangeRenderer::~RangeRenderer)
-     *
-     * What it does:
      * Tears down render resources and range-profile tree ownership state.
      */
     virtual ~RangeRenderer();
 
     /**
-     * Address: 0x007EDFE0 (FUN_007EDFE0, Moho::RangeRenderer::Init)
-     *
-     * What it does:
      * Builds static ring geometry buffers and uploads range ring index topology.
      */
     void Init();
 
     /**
-     * Engine addition (`ren_GpuRanges`): counts the ring templates `Init` has written. The GPU path
-     * keeps its own copy of the template and compares this count, not the vertex buffer's address: a
-     * new buffer can be allocated where the freed one was while holding another map's heights.
+     * Added in our engine implementation (`ren_GpuRanges`): counts the ring templates `Init` has written. The GPU path
+     * keeps its own copy of the template and compares this count.
      */
     [[nodiscard]] static std::uint64_t TemplateGeneration() noexcept;
 
     /**
-     * Address: 0x007EEA00 (FUN_007EEA00, Moho::RangeRenderer::Render)
-     *
-     * IDA signature (compiler-invented register convention, `retn 0Ch`):
-     * void __usercall Render(CWldSession *session@<ecx>, CameraImpl *camera@<ebx>,
-     *                        RangeRenderer *renderer, unsigned headIndex, float alpha);
-     *
-     * The camera parameter is `CameraImpl`, not `Cartographic`. EBX is never
-     * written in the body (inbound register argument) and is dispatched at
-     * `+0x08` (0x007EEA87) and `+0xA4` (0x007EEA90), then forwarded as the EDX
-     * register argument of `func_RenderRings` where `+0x08`, `+0x4C` and `+0x50`
-     * are used. `??_7CameraImpl@Moho@@6B@` (0x00E3C474) holds 0x007A6A00
-     * (`CameraGetView`, slot 2), 0x007A6CA0 (`CameraGetTargetZoom`, slot 19),
-     * 0x007A7310 (`GetMaxZoom`, slot 20) and 0x007A7910
-     * (`GetArmyUnitsInFrustum`, slot 41) at exactly those offsets. Both callers
-     * load EBX from `IRenderWorldView::GetCamera()`: `Moho::Cartographic::Render`
-     * at 0x007D183F-0x007D1A2C and `Moho::WRenViewport::Render` at
-     * 0x007F940E-0x007F944B.
-     *
-     * The full render chain below it is now recovered: `func_RenderBuildRings`,
-     * `func_RenderRings`, `func_Draw_Rings`, `sub_7EF280` and `sub_7EF420` all
-     * live in `RangeRenderer.cpp`. `sub_7EF1C0` (the final selection-bounds
-     * ring pass) remains `blocked` on named `UserArmy` selection-bounds
-     * fields owned by a different in-flight recovery pass - see the
-     * `Render()` definition's own comment for the exact blocker.
+     * The camera parameter is `CameraImpl`, not `Cartographic`.
      */
     void Render(CWldSession* worldSession, CameraImpl* camera, unsigned int viewportHeadIndex, float alpha);
 
     /**
-     * Address: 0x007EE950 (FUN_007EE950, Moho::RangeRenderer::MoveCategories)
-     *
-     * What it does:
      * Rebuilds the visible-profile vector from category-name keys using the
      * profile map tree.
      */
     void MoveCategories(const fa::vector<fa::string>& categories);
 
     /**
-     * Address: 0x007EE430 (FUN_007EE430, sub_7EE430)
-     *
-     * What it does:
      * Releases dynamic/static ring geometry resources and resets runtime counters.
      */
     void ResetRenderResources() noexcept;
@@ -216,12 +161,8 @@ namespace moho
   SCFA_LAYOUT_ASSERT(sizeof(RangeRenderer) == 0x94, "RangeRenderer size must be 0x94");
 
   /**
-   * Address: 0x007EE5A0 (FUN_007EE5A0, sub_7EE5A0)
-   *
-   * What it does:
-   * Finds-or-inserts one range-profile map entry by extractor name, copies one
-   * category-filter payload, and stores packed build/selected/highlight colors
-   * plus inner/outer ring radius parameters.
+   * Finds-or-inserts one range-profile map entry by extractor name, copies one category-filter payload, and stores
+   * packed build/selected/highlight colors plus inner/outer ring radius parameters.
    */
   void ApplyRangeProfileFilterToRenderer(
     std::uint32_t highlightedColorPacked,
@@ -236,25 +177,12 @@ namespace moho
 
   /**
    * Output ring extraction payload vector accepted by `func_ExtractRanges`.
-   * The binary appends one entry per successfully extracted candidate using
-   * `AppendRangeExtractionPayload` lane behavior.
    */
   using SRangeExtractionPayloadVector = fa::vector<SRangeExtractionPayload>;
 
   /**
-   * Address: 0x007EF0B0 (FUN_007EF0B0, Moho::func_ExtractRanges)
-   *
-   * What it does:
-   * Per-visible-profile extraction pass: resolves the registered range
-   * extractor for the profile's extractor name, iterates over a pre-collected
-   * pool of candidate selection weak-refs to user entities, gates each
-   * candidate by typed live-unit checks (not-being-built, is-user-unit, not
-   * dead/destroy-queued, blueprint present), filters by the profile's
-   * category set, and appends successful extractor payloads to the output
-   * ring extraction payload vector.
-   *
-   * Engine addition: candidates in `skippedUnits` (sorted; may be null) are
-   * left out; see `RangeRenderer::Render`.
+   * Per-visible-profile extraction pass: resolves the registered range extractor for the profile's extractor name,
+   * iterates over a pre-collected pool of candidate selection weak-refs to user entities.
    */
   void func_ExtractRanges(
     const gpg::fastvector<WeakPtr<UserEntity>>& candidatePool,

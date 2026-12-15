@@ -23,9 +23,6 @@ namespace
     return out;
   }
 
-  /**
-   * Address: 0x00C081C0 (FUN_00C081C0, atexit destructor of the SSessionSaveDataTypeInfo object)
-   */
   [[nodiscard]] SSessionSaveDataTypeInfo& AcquireSSessionSaveDataTypeInfo()
   {
     static SSessionSaveDataTypeInfo sInstance;
@@ -42,31 +39,19 @@ namespace
   SSessionSaveDataTypeInfoBootstrap gSSessionSaveDataTypeInfoBootstrap;
 } // namespace
 
-/**
- * Address: 0x00897300 (FUN_00897300, Moho::SSessionSaveDataTypeInfo::SSessionSaveDataTypeInfo)
- */
 SSessionSaveDataTypeInfo::SSessionSaveDataTypeInfo()
   : gpg::RType()
 {
   gpg::PreRegisterRType(typeid(SSessionSaveData), this);
 }
 
-/**
- * Address: 0x008973B0 (FUN_008973B0)
- */
 SSessionSaveDataTypeInfo::~SSessionSaveDataTypeInfo() = default;
 
-/**
- * Address: 0x008973A0 (FUN_008973A0)
- */
 const char* SSessionSaveDataTypeInfo::GetName() const
 {
   return "SSessionSaveData";
 }
 
-/**
- * Address: 0x00897360 (FUN_00897360)
- */
 void SSessionSaveDataTypeInfo::Init()
 {
   SCFA_LAYOUT_ASSERT(sizeof(moho::SSessionSaveData) == 0x0C, "moho::SSessionSaveData is 0x0C bytes on x86");
@@ -82,18 +67,12 @@ void SSessionSaveDataTypeInfo::Init()
   Finish();
 }
 
-/**
- * Address: 0x0089A2E0 (FUN_0089A2E0, Moho::SSessionSaveDataTypeInfo::NewRef)
- */
 gpg::RRef SSessionSaveDataTypeInfo::NewRef()
 {
   SSessionSaveData* const object = new (std::nothrow) SSessionSaveData();
   return MakeSSessionSaveDataRef(object);
 }
 
-/**
- * Address: 0x0089A3C0 (FUN_0089A3C0, Moho::SSessionSaveDataTypeInfo::CtrRef)
- */
 gpg::RRef SSessionSaveDataTypeInfo::CtrRef(
   void* const objectStorage
 )
@@ -102,9 +81,6 @@ gpg::RRef SSessionSaveDataTypeInfo::CtrRef(
   return MakeSSessionSaveDataRef(object);
 }
 
-/**
- * Address: 0x0089A380 (FUN_0089A380, Moho::SSessionSaveDataTypeInfo::Delete)
- */
 void SSessionSaveDataTypeInfo::Delete(
   void* const objectStorage
 )
@@ -117,9 +93,6 @@ void SSessionSaveDataTypeInfo::Delete(
   delete object;
 }
 
-/**
- * Address: 0x0089A450 (FUN_0089A450, Moho::SSessionSaveDataTypeInfo::Destruct)
- */
 void SSessionSaveDataTypeInfo::Destruct(
   void* const objectStorage
 )
@@ -128,9 +101,6 @@ void SSessionSaveDataTypeInfo::Destruct(
   object->~SSessionSaveData();
 }
 
-/**
- * Address: 0x00BE7770 (FUN_00BE7770)
- */
 void moho::register_SSessionSaveDataTypeInfoStartup()
 {
   (void)AcquireSSessionSaveDataTypeInfo();

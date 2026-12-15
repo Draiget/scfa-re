@@ -15,9 +15,6 @@ namespace
 {
   using TypeInfo = moho::CUnitFerryTaskTypeInfo;
 
-  /**
-   * Address: 0x00BF9D40 (FUN_00BF9D40, atexit destructor of the CUnitFerryTaskTypeInfo object)
-   */
   [[nodiscard]] TypeInfo& AcquireTypeInfo()
   {
     static TypeInfo sInstance;
@@ -32,9 +29,6 @@ namespace
   }
 
   /**
-   * Address: 0x0060FFB0 (FUN_0060FFB0)
-   *
-   * What it does:
    * Binds lifecycle callback lanes (`new/ctor/delete/destruct`) for one
    * `CUnitFerryTaskTypeInfo` descriptor.
    */
@@ -52,31 +46,19 @@ namespace
 
 namespace moho
 {
-  /**
-   * Address: 0x0060DB00 (FUN_0060DB00)
-   */
   CUnitFerryTaskTypeInfo::CUnitFerryTaskTypeInfo()
     : gpg::RType()
   {
     gpg::PreRegisterRType(typeid(CUnitFerryTask), this);
   }
 
-  /**
-   * Address: 0x0060DBB0 (FUN_0060DBB0, scalar deleting thunk)
-   */
   CUnitFerryTaskTypeInfo::~CUnitFerryTaskTypeInfo() = default;
 
-  /**
-   * Address: 0x0060DBA0 (FUN_0060DBA0, Moho::CUnitFerryTaskTypeInfo::GetName)
-   */
   const char* CUnitFerryTaskTypeInfo::GetName() const
   {
     return "CUnitFerryTask";
   }
 
-  /**
-   * Address: 0x0060DB60 (FUN_0060DB60, Moho::CUnitFerryTaskTypeInfo::Init)
-   */
   void CUnitFerryTaskTypeInfo::Init()
   {
     size_ = sizeof(CUnitFerryTask);
@@ -86,9 +68,6 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x006104B0 (FUN_006104B0, Moho::CUnitFerryTaskTypeInfo::AddBase_CCommandTask)
-   */
   void __stdcall CUnitFerryTaskTypeInfo::AddBase_CCommandTask(
     gpg::RType* const typeInfo
   )
@@ -96,18 +75,12 @@ namespace moho
     gpg::AddReflectedBase<moho::CCommandTask>(typeInfo);
   }
 
-  /**
-   * Address: 0x006101B0 (FUN_006101B0, Moho::CUnitFerryTaskTypeInfo::NewRef)
-   */
   gpg::RRef CUnitFerryTaskTypeInfo::NewRef()
   {
     auto* const object = new (std::nothrow) CUnitFerryTask();
     return MakeCUnitFerryTaskRef(object);
   }
 
-  /**
-   * Address: 0x00610280 (FUN_00610280, Moho::CUnitFerryTaskTypeInfo::CtrRef)
-   */
   gpg::RRef CUnitFerryTaskTypeInfo::CtrRef(
     void* const objectStorage
   )
@@ -116,9 +89,6 @@ namespace moho
     return MakeCUnitFerryTaskRef(object);
   }
 
-  /**
-   * Address: 0x00610260 (FUN_00610260, Moho::CUnitFerryTaskTypeInfo::Delete)
-   */
   void CUnitFerryTaskTypeInfo::Delete(
     void* const objectStorage
   )
@@ -126,9 +96,6 @@ namespace moho
     delete static_cast<CUnitFerryTask*>(objectStorage);
   }
 
-  /**
-   * Address: 0x00610330 (FUN_00610330, Moho::CUnitFerryTaskTypeInfo::Destruct)
-   */
   void CUnitFerryTaskTypeInfo::Destruct(
     void* const objectStorage
   )
@@ -141,9 +108,6 @@ namespace moho
     object->~CUnitFerryTask();
   }
 
-  /**
-   * Address: 0x00BD08E0 (FUN_00BD08E0, register_CUnitFerryTaskTypeInfo)
-   */
   void register_CUnitFerryTaskTypeInfo()
   {
     (void)AcquireTypeInfo();

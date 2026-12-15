@@ -4,9 +4,10 @@
 
 #include <cstdint>
 
-// Engine addition (issue #407): what src/platform/sdl/WindowSdl.cpp asks of the system it runs on.
-// src/platform/windows/WindowSdlWindows.cpp and src/platform/posix/WindowSdlPosix.cpp implement it;
-// the shared file holds nothing that only one system needs.
+// Added in our engine implementation (issue #407): what src/platform/sdl/WindowSdl.cpp asks of the
+// system it runs on. src/platform/windows/WindowSdlWindows.cpp and
+// src/platform/posix/WindowSdlPosix.cpp implement it; the shared file holds nothing that only one
+// system needs.
 
 struct SDL_Window;
 
@@ -32,9 +33,8 @@ namespace platform::window::sdl
   void OnDisplaysChanged();
   // A Windows virtual-key code (or VK_LBUTTON, VK_MBUTTON, VK_RBUTTON) went down or up.
   void OnKey(int virtualKey, bool down);
-  // A key going down with these SDL modifiers (SDL_Keymod) is the system's or the app's shortcut, not
-  // game input: on macOS anything pressed with Command (Cmd+Q, Cmd+H, Cmd+M, Cmd+Tab, ...), as Windows
-  // keeps Windows-key combinations from the game. Its release still reaches the game. False elsewhere.
+  // A key going down with these SDL modifiers (SDL_Keymod) is the system's or the app's shortcut, not game input: on
+  // macOS anything pressed with Command (Cmd+Q, Cmd+H, Cmd+M, Cmd+Tab, ...).
   [[nodiscard]] bool IsSystemShortcut(int virtualKey, unsigned int sdlModifiers);
   // The cursor moved to this screen position.
   void OnCursorMoved(int screenX, int screenY);
@@ -76,8 +76,7 @@ namespace platform::window::sdl
   [[nodiscard]] float ScreenMillimetres();
   // The handler platform::window::SetCursorRequestHandler set, or null.
   [[nodiscard]] bool CallCursorRequestHandler(SDL_Window* window);
-  // A size the engine gives in pixels (as GetBounds reports it) in SDL's window units, which are
-  // points on a display with more than one pixel per point (a Retina display's 2.0), for
-  // SDL_SetWindowSize. The same number where pixels and window units match (Windows).
+  // A size the engine gives in pixels (as GetBounds reports it) in SDL's window units, which are points on a display
+  // with more than one pixel per point (a Retina display's 2.0), for SDL_SetWindowSize.
   [[nodiscard]] int PixelsToWindowUnits(SDL_Window* window, int pixels);
 } // namespace platform::window::sdl

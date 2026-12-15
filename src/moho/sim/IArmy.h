@@ -41,15 +41,10 @@ namespace moho
    * This class is NOT polymorphic. Three independent pieces of binary evidence
    * say so, and the tree had it wrong until 2026-09-17:
    *
-   * - Its typeinfo size is 0x1E0 (FUN_00550B20), which is exactly
-   *   0x80 + 0x160 -- there is no room for a vfptr.
-   * - Every accessor reads its payload at `this + 0`. `IsCivilian`
-   *   (0x00707CA0) is `mov al, [eax+0x3C]`, `SetShowScoreFlag` (0x00707C90) is
-   *   `mov [eax+0x188], cl`, `IsEnemy` (0x005D5540) reads the enemy set at
-   *   `[edx+0x100]`.
-   * - `CArmyImpl`'s RTTI base-class array places it at mdisp=8, and every call
-   *   site adjusts for that: `CAiAttackerImpl::FindBestEnemy` loads the army
-   *   and does `add edx, 8` before `call 0x5D5540` (0x005D7C24).
+   * - Its typeinfo size is 0x1E0, which is exactly 0x80 + 0x160 -- there is
+   *   no room for a vfptr.
+   * - Every accessor reads its payload at `this + 0`.
+   * - `CArmyImpl`'s RTTI base-class array places it at mdisp=8.
    *
    * `SimArmy` introduces the vtable. Because `SEconTotals` holds two u64
    * storage lanes this class is 8-byte aligned, so MSVC puts the base after
@@ -69,63 +64,41 @@ namespace moho
     [[nodiscard]] static gpg::RType* StaticGetClass();
 
     /**
-     * Address: 0x006FD520 (FUN_006FD520, Moho::IArmy::IArmy)
-     *
-     * What it does:
      * Constructs the two replicated payload members in declaration order:
-     * `SSTIArmyConstantData` (FUN_006FD330) then `SSTIArmyVariableData`
-     * (FUN_006FD390).
+     * `SSTIArmyConstantData` then `SSTIArmyVariableData`.
      */
     IArmy();
 
     /**
-     * Address: 0x006FD570 (FUN_006FD570, Moho::IArmy::~IArmy)
-     *
-     * What it does:
      * Destroys `mVarDat` then `mConstDat`. Non-virtual: reached only through
-     * `SimArmy`'s destructor (via 0x006FDB00).
+     * `SimArmy`'s destructor.
      */
     ~IArmy();
 
     /**
-     * Address: 0x005517A0 (FUN_005517A0, Moho::IArmy::MemberDeserialize)
-     *
-     * What it does:
      * Deserializes the fixed `SSTIArmyConstantData` (+0x00) and
      * `SSTIArmyVariableData` (+0x80) lanes of the IArmy payload.
      */
     void MemberDeserialize(gpg::ReadArchive* archive);
 
     /**
-     * Address: 0x00551820 (FUN_00551820, Moho::IArmy::MemberSerialize)
-     *
-     * What it does:
      * Serializes the fixed `SSTIArmyConstantData` (+0x00) and
      * `SSTIArmyVariableData` (+0x80) lanes of the IArmy payload.
      */
     void MemberSerialize(gpg::WriteArchive* archive) const;
 
     /**
-     * Address: 0x00579430 (FUN_00579430, Moho::IArmy::GetAllianceWith)
-     *
-     * What it does:
      * Resolves alliance relation against `other` using the neutral/ally/enemy
      * relation bitsets, defaulting to neutral.
      */
     [[nodiscard]] EAlliance GetAllianceWith(const IArmy* other) const;
 
     /**
-     * Address: 0x005D5540 (FUN_005D5540, Moho::IArmy::IsEnemy)
-     *
-     * What it does:
      * Returns whether `armyIndex` is present in the enemy relation bitset.
      */
     [[nodiscard]] bool IsEnemy(std::uint32_t armyIndex) const;
 
     /**
-     * Address: 0x00707CA0 (FUN_00707CA0)
-     *
-     * What it does:
      * Returns the constant-data civilian flag.
      */
     [[nodiscard]] bool IsCivilian() const;

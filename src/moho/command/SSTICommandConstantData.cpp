@@ -38,9 +38,6 @@ namespace moho
   gpg::RType* SSTICommandConstantData::sType = nullptr;
 
   /**
-   * Address: 0x00552630 (FUN_00552630, preregister_SSTICommandConstantDataTypeInfo)
-   *
-   * What it does:
    * Constructs/preregisters RTTI metadata for `SSTICommandConstantData`.
    */
   gpg::RType* preregister_SSTICommandConstantDataTypeInfo()
@@ -50,9 +47,6 @@ namespace moho
     return &typeInfo;
   }
 
-  /**
-   * Address: 0x00554630 (FUN_00554630, Moho::SSTICommandConstantData::MemberDeserialize)
-   */
   void SSTICommandConstantData::MemberDeserialize(
     gpg::ReadArchive* const archive
   )
@@ -72,16 +66,11 @@ namespace moho
     (void)archive->ReadPointer(&blueprint, &ownerRef);
     archive->ReadString(&unk2);
 
-    // Engine addition (replay keyframes): the binary does not save the formation script, so an order
-    // loaded before it first moves builds no formation.
     if (gSimExactArchive.load(std::memory_order_relaxed)) {
       archive->ReadInt(&mFormationScriptIndex);
     }
   }
 
-  /**
-   * Address: 0x005546C0 (FUN_005546C0, Moho::SSTICommandConstantData::MemberSerialize)
-   */
   void SSTICommandConstantData::MemberSerialize(
     gpg::WriteArchive* const archive
   ) const
@@ -123,21 +112,11 @@ GPG_PREREGISTER_INIT(
 
 namespace moho
 {
-  /**
-   * `gpg::SerSaveLoadHelper<SSTICommandConstantData>`, vtable 0x00E17A74.
-   *
-   * Address: 0x00BC9CA0 (FUN_00BC9CA0 -- constructs the global and registers its destructor.)
-   * Address: 0x00BF49F0 (FUN_00BF49F0 -- the global's destructor.)
-   * Address: 0x00552E00 (FUN_00552E00 -- `Init`.)
-   * Address: 0x00552810 (FUN_00552810 -- `Deserialize`, a forward to `MemberDeserialize`.)
-   * Address: 0x00552820 (FUN_00552820 -- `Serialize`, a forward to `MemberSerialize`.)
-   */
   struct SSTICommandConstantDataSerializer : gpg::SerSaveLoadHelper<SSTICommandConstantData>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010AC540 -- process-global `SSTICommandConstantDataSerializer` singleton.
   moho::SSTICommandConstantDataSerializer gSSTICommandConstantDataSerializer;
 } // namespace

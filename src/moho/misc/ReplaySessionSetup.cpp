@@ -1,9 +1,10 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// Engine addition (dedicated-server plan WPL.4, WPR.11): VCR_SetupReplaySession,
-// which reads a replay file into a replay session's launch info, moved unchanged
-// out of moho/misc/SessionStartup.cpp (the front end's session launch, user side):
-// headless and the game server set up replay sessions without a user side.
+// Added in our engine implementation (dedicated-server plan WPL.4, WPR.11):
+// VCR_SetupReplaySession, which reads a replay file into a replay session's launch
+// info, moved unchanged out of moho/misc/SessionStartup.cpp (the front end's
+// session launch, user side): headless and the game server set up replay sessions
+// without a user side.
 #include "moho/misc/SessionStartup.h"
 
 #include <utility>
@@ -42,14 +43,15 @@
 #include "moho/sim/FafGameVersion.h"
 #include "moho/sim/WldSessionInfo.h"
 
-// Engine addition: helpers shared with the file these functions came from.
+// Added in our engine implementation: helpers shared with the file these
+// functions came from.
 namespace
 {
   using moho::ELinkStreamMode;
 
-  // Engine addition: /noversioncheck at runtime. The in-game launcher turns it on, so its replays screen plays
-  // replays of any FAF game version, with the engine patches of the nearest version this engine models (their own
-  // game files come later). Off by default: the original game refuses them.
+  // Added in our engine implementation: /noversioncheck at runtime. The in-game launcher turns it on, so its
+  // replays screen plays replays of any FAF game version, with the engine patches of the nearest version this
+  // engine models (their own game files come later). Off by default: the original game refuses them.
   bool rep_PlayAnyVersion = false;
   moho::TConVar<bool> gTConVar_rep_PlayAnyVersion(
     "rep_PlayAnyVersion",
@@ -59,11 +61,8 @@ namespace
   );
 
   /**
-   * Address: 0x00875690 (FUN_00875690, func_OpenGPGNet)
-   *
-   * What it does:
    * Opens one local file stream for replay/network URI fallback according to
-   * recovered launcher link mode semantics.
+   * launcher link mode semantics.
    */
   [[nodiscard]] std::unique_ptr<gpg::Stream> OpenLinkStream(
     const gpg::StrArg filename,
@@ -84,9 +83,6 @@ namespace
     }
   }
   /**
-   * Address: 0x008754D0 (FUN_008754D0, sub_8754D0)
-   *
-   * What it does:
    * Connects to launcher link host endpoint, emits one mode byte plus replay request
    * path payload, and returns the live TCP stream lane.
    */
@@ -133,9 +129,6 @@ namespace
   }
 
   /**
-   * Address: 0x00875770 (FUN_00875770, func_GPGNetOpenURI)
-   *
-   * What it does:
    * Resolves `gpgnet://` URI streams or falls back to local file open policy
    * for plain/drive-letter paths.
    */
@@ -167,12 +160,8 @@ namespace
   }
 
   /**
-   * Address: 0x007CB8E0 (FUN_007CB8E0, func_CopyLaunchInfoBasePtr)
-   *
-   * What it does:
-   * Copies one `shared_ptr<LaunchInfoNew>` lane into a
-   * `shared_ptr<LaunchInfoBase>` output slot through swap-based temporary
-   * ownership transfer.
+   * Copies one `shared_ptr<LaunchInfoNew>` lane into a `shared_ptr<LaunchInfoBase>` output slot through swap-based
+   * temporary ownership transfer.
    */
   std::shared_ptr<moho::LaunchInfoBase>* CopyLaunchInfoBasePtr(
     std::shared_ptr<moho::LaunchInfoBase>* const outBase,
@@ -201,15 +190,15 @@ void moho::VCR_WriteReplayHeader(
   constexpr std::uint8_t kReplayUnitSourceListEnd = 0xFFu;
 
   const LaunchInfoNew* const launchInfo = sessionInfo.mLaunchInfo->GetNew();
-  // FAF addition: the build is the game version this session runs as (`SCFA_BeginSession` ran
-  // before the sink was opened), so a replay always names the patches it was recorded with.
+  // Added in our engine implementation: the build is the game version this session runs as
+  // (`SCFA_BeginSession` ran before the sink was opened), so a replay always names the
+  // patches it was recorded with.
   stream.Write(gpg::STR_Printf("Supreme Commander v%1.2f.%4i", kReplayEngineVersion, SCFA_GetSessionGameVersion()));
   stream.Write("\r\n");
   stream.Write(kReplayFormatBanner, kReplayFormatBannerBytes);
   stream.Write(sessionInfo.mMapName);
-  // "\r\n\x1a" and its NUL, as retail writes it (0x00E49660, written at 0x008761ED in FUN_00875B60). Our readers
-  // stop at the NUL either way, but FAF's replay server skips exactly these 4 bytes: without the \x1a it misreads the
-  // rest of the header and throws the replay away.
+  // Our readers stop at the NUL either way, but FAF's replay server skips exactly these 4 bytes: without the \x1a it
+  // misreads the rest of the header and throws the replay away.
   stream.Write("\r\n\x1a");
 
   const std::int32_t gameModsBytes = static_cast<std::int32_t>(launchInfo->mGameMods.size());
@@ -262,12 +251,8 @@ std::unique_ptr<gpg::Stream> moho::VCR_OpenLinkStreamURI(
 namespace moho
 {
   /**
-   * Engine addition, not in the binary: whether the serialized Lua values a
-   * replay or saved game carries (game mods, scenario, army setups) decode.
-   * The session decodes them again with the same SCR_FromString when it
-   * starts, on the main, loader and sim threads, where a failure is not
-   * caught and ends the process. Checking them here lets the file be refused
-   * while its reader can still say so.
+   * Added in our engine implementation: whether the serialized Lua values a replay or saved game carries (game mods,
+   * scenario, army setups) decode.
    */
   bool LaunchInfoStringsDecode(
     const LaunchInfoBase& launchInfo,
@@ -352,18 +337,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x008765E0 (FUN_008765E0)
-   * Mangled:
-   * ?VCR_SetupReplaySession@Moho@@YA?AV?$auto_ptr@USWldSessionInfo@Moho@@@std@@VStrArg@gpg@@@Z
-   *
-   * What it does:
-   * Loads replay file payload, reconstructs `LaunchInfoNew`, and creates
-   * one replay `SWldSessionInfo` bootstrap object. A header naming a FAF game
-   * version outside `kFafGameVersionOldestSupported..kFafGameVersionLatest` is
-   * refused, unless `/noversioncheck` is on the command line; the recorded
-   * version selects the engine patches the replay plays with.
-   *
-   * Engine addition: a refusal says why through `failureReason`.
+   * Loads replay file payload, reconstructs `LaunchInfoNew`, and creates one replay `SWldSessionInfo` bootstrap object.
+   * A header naming a FAF game version outside `kFafGameVersionOldestSupported..kFafGameVersionLatest` is refused.
    */
   fa::auto_ptr<SWldSessionInfo> VCR_SetupReplaySession(
     const gpg::StrArg filename,
@@ -398,8 +373,8 @@ namespace moho
   }
 
   /**
-   * Engine addition (issue #275): `VCR_SetupReplaySession` from a stream already
-   * open, the body of the function at 0x008765E0 from its header read on.
+   * Added in our engine implementation (issue #275): `VCR_SetupReplaySession` from a stream already open, the body of
+   * the function from its header read on.
    */
   fa::auto_ptr<SWldSessionInfo> VCR_SetupReplaySessionFromStream(
     std::unique_ptr<gpg::Stream> replayStream,
@@ -416,10 +391,9 @@ namespace moho
       return fa::auto_ptr<SWldSessionInfo>();
     };
 
-    // Engine addition, not in the binary: the header is read under a handler.
-    // A replay is a file anyone can hand out, and the binary let a short or
-    // damaged header (PrematureEOF, InvalidFormat) end the process; such a
-    // replay is now refused like one of the wrong version.
+    // Added in our engine implementation: the header is read under a handler. A
+    // replay is a file anyone can hand out; such a replay is now refused like
+    // one of the wrong version.
     std::shared_ptr<LaunchInfoNew> launchInfo;
     BVIntSet replayCommandSources{};
     fa::string replayMapName{};
@@ -428,12 +402,11 @@ namespace moho
       fa::string replayVersion{};
       replayReader.ReadString(&replayVersion);
 
-      // The binary accepts only its own build ("Supreme Commander v1.50.3835"). This engine
-      // plays every FAF game version it models, each with that version's engine patches, so a
-      // replay is accepted when its build lies in that range.
+      // This engine plays every FAF game version it models, each with that version's engine
+      // patches, so a replay is accepted when its build lies in that range.
       int recordedGameVersion = SCFA_ParseReplayGameVersion(replayVersion.view());
       if (recordedGameVersion < kFafGameVersionOldestSupported || recordedGameVersion > kFafGameVersionLatest) {
-        // FAF addition, not in the shipped binary: /noversioncheck plays a replay
+        // Added in our engine implementation: /noversioncheck plays a replay
         // whose header names another engine version instead of refusing it, with
         // the patches of the nearest version this engine models.
         if (!CFG_GetArgOption("/noversioncheck", 0, nullptr) && !rep_PlayAnyVersion) {
@@ -461,11 +434,12 @@ namespace moho
         recordedGameVersion = playedGameVersion;
       }
 
-      // Engine addition (issue #535): the watcher simulates the game on its own game data, and the version above only
-      // picks the engine patches. A live stream on other data goes out of step at its first checksum, so it is
-      // refused before loading, with both versions named; only /noversioncheck overrides it, not rep_PlayAnyVersion,
-      // which the launcher's Replays page leaves on for versions this engine doesn't model. A replay file is only
-      // logged: the launcher plays files on their own version's files, and a file can be watched again.
+      // Added in our engine implementation (issue #535): the watcher simulates the game on its own game data, and the
+      // version above only picks the engine patches. A live stream on other data goes out of step at its first
+      // checksum, so it is refused before loading, with both versions named; only /noversioncheck overrides it, not
+      // rep_PlayAnyVersion, which the launcher's Replays page leaves on for versions this engine doesn't model. A
+      // replay file is only logged: the launcher plays files on their own version's files, and a file can be watched
+      // again.
       if (const int dataVersion = SCFA_GetGameDataVersion(); dataVersion != recordedGameVersion) {
         if (filename != nullptr && SCFA_IsLiveReplayStream(filename)) {
           const std::string mismatch = SCFA_LiveStreamDataMismatch(recordedGameVersion, dataVersion);
@@ -547,8 +521,9 @@ namespace moho
       replayReader.ReadExact(launchInfo->mInitSeed);
       launchInfo->mCommandSources.mOriginalSource = -1;
 
-      // Engine addition: the game settings in the header are decoded again when
-      // the session starts, where a malformed one is not caught.
+      // Added in our engine implementation: the game settings in the header are
+      // decoded again when the session starts, where a malformed one is not
+      // caught.
       if (!LaunchInfoStringsDecode(*launchInfo, launchInfo->mStrVec)) {
         gpg::Warnf("Unable to read the game settings in replay %s.", filename);
         return refuse("The game settings stored in the file are damaged.");
@@ -583,7 +558,8 @@ namespace moho
       IClient* const replayClient =
         sessionInfo->mClientManager->CreateReplayClient(&replayStreamOwnership, &replayCommandSources);
       if (skipBeats > 0) {
-        static_cast<CReplayClient*>(replayClient)->SkipBeats(skipBeats); // engine addition (replay keyframes)
+        static_cast<CReplayClient*>(replayClient)
+          ->SkipBeats(skipBeats); // Added in our engine implementation (replay keyframes)
       }
       if (replayStreamOwnership != nullptr) {
         delete replayStreamOwnership;

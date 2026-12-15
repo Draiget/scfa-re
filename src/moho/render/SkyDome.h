@@ -56,8 +56,6 @@ namespace moho
   SCFA_LAYOUT_ASSERT(sizeof(SkyDomeDecalUploadList) == 0x0C, "SkyDomeDecalUploadList size must be 0x0C");
 
   /**
-   * VFTABLE: 0x00E422A0
-   *
    * Manages the sky dome rendering state — atmosphere gradient, cumulus/cirrus
    * cloud layers, horizon lookup textures, and associated D3D vertex/index
    * buffers for the dome and decal geometry.
@@ -68,14 +66,6 @@ namespace moho
     /**
      * One per-cumulus-cloud instance record uploaded to the instanced cumulus
      * vertex stream (`mDecalVertBuf3`) by `RenderCumulus`.
-     *
-     * The stride is proven by the binary: `RenderCumulus` derives the cloud
-     * count as `(verts.end() - verts.begin()) / 0x3C` and uploads
-     * `count * 0x3C` bytes verbatim into the per-instance stream. The internal
-     * field decomposition is not separately observable from the render path
-     * (the records are copied as an opaque 0x3C-byte block), so the payload is
-     * modeled as a raw byte lane pending a producer-side recovery that reveals
-     * the named sub-fields.
      */
     struct CumulusVertex
     {
@@ -85,127 +75,76 @@ namespace moho
     SCFA_LAYOUT_ASSERT(sizeof(CumulusVertex) == 0x3C, "SkyDome::CumulusVertex size must be 0x3C");
 
     /**
-     * Address: 0x008149E0 (FUN_008149E0, ??0SkyDome@Moho@@QAE@XZ)
-     *
-     * What it does:
      * Initializes all sky dome rendering state to defaults — colors, texture
      * paths, inline vector storage, and null shared_ptr resource handles.
      */
     SkyDome();
 
     /**
-     * Address: 0x008175D0 (FUN_008175D0, Moho::SkyDome::Func1)
-     *
-     * Vtable slot 0 of ??_7SkyDome@Moho@@6B@ (0x00E422A0), the one slot of the
-     * `CResourceWatcher` base (RTTI lists it); it takes the changed path
-     * (`ret 4`). The destructor is slot 1. Its only reference in the binary is
-     * that vtable entry: the resource manager reaches it through the watches
-     * `CreateTextures` registers.
-     *
-     * What it does:
-     * Releases all D3D resource handles and resets rendering state, so the
-     * next render reloads the textures.
+     * The destructor is slot 1. Releases all D3D resource handles and resets rendering state, so the next render
+     * reloads the textures.
      */
     void OnResourceChanged(gpg::StrArg resourcePath) override;
 
     /**
-     * Address: 0x00814CD0 (FUN_00814CD0, ??1SkyDome@Moho@@UAE@XZ)
-     *
-     * Vtable slot 1; the shipped slot holds the scalar-deleting thunk at
-     * 0x00814CA0, which calls this body.
+     * Vtable slot 1; the shipped slot holds the scalar-deleting thunk, which
+     * calls this body.
      */
     virtual ~SkyDome();
 
     /**
-     * Address: 0x00815FA0 (FUN_00815FA0, ?Load@SkyDome@Moho@@QAEXIAAVBinaryReader@gpg@@@Z)
-     *
-     * What it does:
      * Loads sky dome configuration from binary archive.
      */
     void Load(unsigned int version, gpg::BinaryReader& reader);
 
     /**
-     * Address: 0x008164D0 (FUN_008164D0, ?Save@SkyDome@Moho@@QAEXAAVBinaryWriter@gpg@@@Z)
-     *
-     * What it does:
      * Saves sky dome configuration to binary archive.
      */
     void Save(gpg::BinaryWriter& writer);
 
     /**
-     * Address: 0x00817160 (FUN_00817160, ?Reset@SkyDome@Moho@@QAEXXZ)
-     *
-     * What it does:
      * Recreates all D3D resources from current configuration state.
      */
     void Reset();
 
     /**
-     * Address: 0x008158D0 (FUN_008158D0,
-     * ?SetCirrusContext@SkyDome@Moho@@QAEXMABV?$Vector3@M@Wm3@@ABV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z)
-     *
-     * What it does:
      * Restores cirrus scalar/vector context lanes, releases the previous
      * cirrus texture handle, and stores the new texture path.
      */
     void SetCirrusContext(float speed, const moho::math::Vector3f& direction, const fa::string& texturePath);
 
     /**
-     * Address: 0x00815230 (FUN_00815230, ?SetupHorizonAndCirrus@SkyDome@Moho@@...)
-     *
-     * What it does:
-     * Reconfigures the dome shape (origin/elevation/radius) and default
-     * tessellation, restores the horizon colour/size and sky colour, restores
-     * the fixed cirrus colour/texture context, and copies the static cirrus
-     * runtime table into the dome's cirrus-data lane. Invoked by
-     * CWldTerrainRes::Load/Reset after the terrain map bounds are known.
+     * Reconfigures the dome shape (origin/elevation/radius) and default tessellation, restores the horizon colour/size
+     * and sky colour, restores the fixed cirrus colour/texture context.
      */
     void SetupHorizonAndCirrus(const moho::math::Vector3f& domeOrigin, float waterElevation, float domeRadius);
 
     /**
-     * Address: 0x008177B0 (FUN_008177B0, ?CreateRenderAbility@SkyDome@Moho@@AAEXXZ)
-     *
-     * What it does:
      * Initializes the dome vertex format and associated vertex/index buffers.
      */
     void CreateRenderAbility();
 
     /**
-     * Address: 0x00817810 (FUN_00817810)
-     *
-     * What it does:
      * Looks up the sky dome shader effect from the active D3D device.
      */
     std::shared_ptr<gpg::gal::Effect> GetEffect();
 
     /**
-     * Address: 0x00817850 (FUN_00817850, ?CreateTextures@SkyDome@Moho@@AAEXXZ)
-     *
-     * What it does:
      * Loads all dome textures from D3D device resources.
      */
     void CreateTextures();
 
     /**
-     * Address: 0x008180A0 (FUN_008180A0, ?CreateDomeFormat@SkyDome@Moho@@AAEXXZ)
-     *
-     * What it does:
      * Creates the vertex format descriptor for dome geometry.
      */
     void CreateDomeFormat();
 
     /**
-     * Address: 0x00818630 (FUN_00818630, ?CreateDecalFormat@SkyDome@Moho@@AAEXXZ)
-     *
-     * What it does:
      * Creates the two vertex-format descriptors used by sky decal geometry.
      */
     void CreateDecalFormat();
 
     /**
-     * Address: 0x00818170 (FUN_00818170, ?CreateDomeVertexBuffer@SkyDome@Moho@@AAEXMMMHH@Z)
-     *
-     * What it does:
      * Builds dome vertex buffer with the specified spherical parameters.
      */
     void CreateDomeVertexBuffer(
@@ -217,87 +156,51 @@ namespace moho
     );
 
     /**
-     * Address: 0x00818410 (FUN_00818410, ?CreateDomeIndexBuffer@SkyDome@Moho@@AAEXHH@Z)
-     *
-     * What it does:
      * Builds dome index buffer from segment counts.
      */
     void CreateDomeIndexBuffer(int widthSegments, int heightSegments);
 
     /**
-     * Address: 0x00818780 (FUN_00818780, ?CreateDecalVertexBuffers@SkyDome@Moho@@AAEXXZ)
-     *
-     * What it does:
      * Creates and initializes all sky decal vertex-buffer lanes.
      */
     void CreateDecalVertexBuffers();
 
     /**
-     * Address: 0x00818A10 (FUN_00818A10, ?CreateDecalIndexBuffer@SkyDome@Moho@@AAEXXZ)
-     *
-     * What it does:
      * Creates and initializes the sky decal index buffer.
      */
     void CreateDecalIndexBuffer();
 
     /**
-     * Address: 0x0081A190 (FUN_0081A190, Moho::SkyDome::UpdateDecalBuffer)
-     *
-     * What it does:
      * Uploads queued sky-decal vertex records to the dynamic decal vertex
      * buffer and clears the pending rebuild latch.
      */
     void UpdateDecalBuffer();
 
   private:
-    // The per-head sky render dispatcher (FUN_007F80C0, PDB symbol
-    // ?Render@SkyDome@Moho@@QAEX...) compiles with a `this` that is actually a
-    // WRenViewport, not a SkyDome (its body reads WRenViewport fields mHead,
-    // mScreenPos, mScreenSize, mCam — all far beyond SkyDome's 0x224 layout).
-    // It is modeled as moho::WRenViewport::RenderSkyDome, which drives the
-    // private atmosphere/decal/cirrus/cumulus passes below. The original
-    // private access of those passes (mangled `AAE` = private __thiscall) is
-    // preserved by granting WRenViewport friendship rather than widening them
-    // to public.
+    // The per-head sky render dispatcher compiles with a `this` that is
+    // actually a WRenViewport, not a SkyDome (its body reads WRenViewport
+    // fields mHead, mScreenPos, mScreenSize, mCam — all far beyond SkyDome's
+    // 0x224 layout). It is modeled as moho::WRenViewport::RenderSkyDome, which
+    // drives the private atmosphere/decal/cirrus/cumulus passes below. The
+    // original private access of those passes is preserved by granting
+    // WRenViewport friendship rather than widening them to public.
     friend class WRenViewport;
 
     /**
-     * Address: 0x00818B40 (FUN_00818B40)
-     * Mangled: ?RenderAtmosphere@SkyDome@Moho@@AAEXABVGeomCamera3@2@@Z
-     *
-     * IDA signature:
-     * void __thiscall Moho::SkyDome::RenderAtmosphere(const GeomCamera3 &cam);
-     *
-     * What it does:
-     * Selects the "Atmosphere" technique and feeds the dome shader the camera
-     * view position/projection, horizon begin/end/colors, sky color, and the
-     * horizon lookup texture, then renders the dome geometry.
+     * Selects the "Atmosphere" technique and feeds the dome shader the camera view position/projection, horizon
+     * begin/end/colors, sky color, and the horizon lookup texture, then renders the dome geometry.
      */
     void RenderAtmosphere(const GeomCamera3& cam);
 
     /**
-     * Address: 0x008153C0 (FUN_008153C0)
-     *
-     * What it does:
-     * Clears the retained dome vertex-buffer handle, writes the incoming dome
-     * origin/shape lanes, and restores default tessellation lanes (`16x6`) plus
-     * the default start-angle lane (`1.2566371f`).
+     * Clears the retained dome vertex-buffer handle, writes the incoming dome origin/shape lanes, and restores default
+     * tessellation lanes (`16x6`) plus the default start-angle lane (`1.2566371f`).
      */
     void ResetDomeShape(const moho::math::Vector3f& domeOrigin, float domeHeight, float domeRadius) noexcept;
 
     /**
-     * Address: 0x008154A0 (FUN_008154A0)
-     *
-     * IDA signature:
-     * int __userpurge sub_8154A0(float *skyColor@<ebx>, SkyDome *this@<esi>,
-     *     float horizonSize, float *horizonColor);
-     *
-     * What it does:
-     * Clears the retained horizon-lookup texture handle, writes the incoming
-     * horizon size lane, and stores the horizon and sky colour vectors. The
-     * horizon-lookup path string is built/destroyed around this call by
-     * SetupHorizonAndCirrus but is not consumed here (threaded through as an
-     * ignored parameter so the caller keeps the original temporary lifetime).
+     * Clears the retained horizon-lookup texture handle, writes the incoming horizon size lane, and stores the horizon
+     * and sky colour vectors.
      */
     void ResetHorizonContext(
       const moho::math::Vector3f& skyColor,
@@ -307,65 +210,27 @@ namespace moho
     ) noexcept;
 
     /**
-     * Address: 0x00819650 (FUN_00819650)
-     * Mangled: ?RenderCirrus@SkyDome@Moho@@AAEXHMABVGeomCamera3@2@@Z
-     *
-     * IDA signature:
-     * void __thiscall Moho::SkyDome::RenderCirrus(int tick, float interpolant,
-     *     const GeomCamera3 &cam);
-     *
-     * What it does:
-     * Selects the "Cirrus" technique, feeds the tick/interpolant lanes plus the
-     * camera/cirrus parameters and cloud texture, then renders the dome
-     * geometry.
+     * Selects the "Cirrus" technique, feeds the tick/interpolant lanes plus the camera/cirrus parameters and cloud
+     * texture, then renders the dome geometry.
      */
     void RenderCirrus(int tick, float interpolant, const GeomCamera3& cam);
 
     /**
-     * Address: 0x00818FB0 (FUN_00818FB0)
-     * Mangled:
-     * ?RenderCumulus@SkyDome@Moho@@AAEXHMABVGeomCamera3@2@ABV?$vector@UCumulusVertex@SkyDome@Moho@@V?$allocator@UCumulusVertex@SkyDome@Moho@@@std@@@std@@@Z
-     *
-     * IDA signature:
-     * void __thiscall Moho::SkyDome::RenderCumulus(int head, float deltaFrame,
-     *     const GeomCamera3 &cam, const std::vector<CumulusVertex> &cumulusVertices);
-     *
-     * What it does:
-     * Uploads the per-cloud cumulus instance records, selects the "Cumulus"
-     * technique, binds the instanced quad/index streams plus cumulus textures,
-     * then issues one indexed draw per technique pass.
+     * Uploads the per-cloud cumulus instance records, selects the "Cumulus" technique, binds the instanced quad/index
+     * streams plus cumulus textures, then issues one indexed draw per technique pass.
      */
     void
     RenderCumulus(int head, float deltaFrame, const GeomCamera3& cam, const fa::vector<CumulusVertex>& cumulusVertices);
 
     /**
-     * Address: 0x00819C90 (FUN_00819C90)
-     * Mangled: ?RenderDecals@SkyDome@Moho@@AAEXABVGeomCamera3@2@@Z
-     *
-     * IDA signature:
-     * void __thiscall Moho::SkyDome::RenderDecals(const GeomCamera3 &cam);
-     *
-     * What it does:
-     * When decal records and both decal textures exist, flushes the decal
-     * upload buffer, selects the "Decal" technique, binds the decal streams and
-     * albedo/glow textures, then issues one indexed draw per technique pass.
+     * When decal records and both decal textures exist, flushes the decal upload buffer, selects the "Decal" technique,
+     * binds the decal streams and albedo/glow textures, then issues one indexed draw per technique pass.
      */
     void RenderDecals(const GeomCamera3& cam);
 
     /**
-     * Address: 0x00819AF0 (FUN_00819AF0)
-     * Mangled: ?RenderDomeUsing@SkyDome@Moho@@AAEXV?$shared_ptr@VEffectTechnique@gal@gpg@@@boost@@@Z
-     *
-     * IDA signature:
-     * void __stdcall Moho::SkyDome::RenderDomeUsing(boost::shared_ptr<gpg::gal::EffectTechnique> technique);
-     *
-     * What it does:
-     * Binds the dome vertex format/vertex buffer/index buffer, then iterates the
-     * technique passes issuing one indexed dome draw per pass.
-     *
-     * The runtime object is always the D3D9 backend technique; the parameter is
-     * typed as the concrete `EffectTechniqueD3D9` (the base `gpg::gal::EffectTechnique`
-     * is the pure-virtual skeleton and its inheritance is not yet recovered).
+     * Binds the dome vertex format/vertex buffer/index buffer, then iterates the technique passes issuing one indexed
+     * dome draw per pass.
      */
     void RenderDomeUsing(std::shared_ptr<gpg::gal::EffectTechnique> technique);
 
@@ -398,12 +263,7 @@ namespace moho
     std::shared_ptr<CD3DVertexFormat> mDomeFormat;            // +0x198
     std::shared_ptr<gpg::gal::VertexBuffer> mDomeVertBuf;     // +0x1A0
     std::shared_ptr<gpg::gal::IndexBuffer> mDomeIndexBuf;     // +0x1A8
-    // Texture lanes hold the GAL base texture extracted from each source
-    // RD3DTextureResource (CreateTextures @0x00817850 stores
-    // `resource->GetBaseTexture()` into these fields, and the render passes
-    // bind them directly to EffectVariableD3D9::SetTexture, which takes a
-    // shared_ptr<TextureD3D9>). They are GAL texture handles, not the owning
-    // resource wrappers.
+    // They are GAL texture handles, not the owning resource wrappers.
     std::shared_ptr<gpg::gal::Texture> mHorizonLookupTex;     // +0x1B0
     std::shared_ptr<gpg::gal::VertexBuffer> mDecalVertBuf1;   // +0x1B8
     std::shared_ptr<gpg::gal::IndexBuffer> mDecalIndexBuf;    // +0x1C0

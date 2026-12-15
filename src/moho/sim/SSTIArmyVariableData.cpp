@@ -17,9 +17,6 @@
 
 namespace
 {
-  /**
-   * Address: 0x00BF4810 (FUN_00BF4810, atexit destructor of the SSTIArmyVariableDataTypeInfo object)
-   */
   [[nodiscard]] moho::SSTIArmyVariableDataTypeInfo& AcquireSSTIArmyVariableDataTypeInfo()
   {
     static moho::SSTIArmyVariableDataTypeInfo sInstance;
@@ -43,9 +40,6 @@ namespace moho
   gpg::RType* SSTIArmyVariableData::sType = nullptr;
 
   /**
-   * Address: 0x006FD390 (FUN_006FD390, Moho::SSTIArmyVariableData::SSTIArmyVariableData)
-   *
-   * What it does:
    * Seeds default runtime values for army variable state and constructs the
    * textual/default category lanes expected by serializer/copy callers.
    */
@@ -71,9 +65,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0055FF80 (FUN_0055FF80, Moho::SSTIArmyVariableData::SSTIArmyVariableData copy-ctor)
-   *
-   * What it does:
    * Clones army-variable runtime payload lanes, including Set/category bitsets
    * and legacy vector/string state, from one source object.
    */
@@ -113,16 +104,10 @@ namespace moho
   }
 
   /**
-   * Address: 0x0055FEA0 (FUN_0055FEA0, Moho::SSTIArmyVariableData::~SSTIArmyVariableData)
-   *
-   * What it does:
    * Tears down set/vector/string member lanes for one army-variable payload.
    */
   SSTIArmyVariableData::~SSTIArmyVariableData() = default;
 
-  /**
-   * Address: 0x00551270 (FUN_00551270, Moho::SSTIArmyVariableData::MemberDeserialize)
-   */
   void SSTIArmyVariableData::MemberDeserialize(
     gpg::ReadArchive* const archive
   )
@@ -172,9 +157,6 @@ namespace moho
     archive->ReadFloat(&mHandicapExtra);
   }
 
-  /**
-   * Address: 0x00551500 (FUN_00551500, Moho::SSTIArmyVariableData::MemberSerialize)
-   */
   void SSTIArmyVariableData::MemberSerialize(
     gpg::WriteArchive* const archive
   ) const
@@ -213,31 +195,19 @@ namespace moho
     archive->WriteFloat(mHandicapExtra);
   }
 
-  /**
-   * Address: 0x005508C0 (FUN_005508C0, startup typeinfo constructor lane)
-   */
   SSTIArmyVariableDataTypeInfo::SSTIArmyVariableDataTypeInfo()
     : gpg::RType()
   {
     gpg::PreRegisterRType(typeid(SSTIArmyVariableData), this);
   }
 
-  /**
-   * Address: 0x00550950 (FUN_00550950, sub_550950)
-   */
   SSTIArmyVariableDataTypeInfo::~SSTIArmyVariableDataTypeInfo() = default;
 
-  /**
-   * Address: 0x00550940 (FUN_00550940, sub_550940)
-   */
   const char* SSTIArmyVariableDataTypeInfo::GetName() const
   {
     return "SSTIArmyVariableData";
   }
 
-  /**
-   * Address: 0x00550920 (FUN_00550920, sub_550920)
-   */
   void SSTIArmyVariableDataTypeInfo::Init()
   {
     size_ = sizeof(SSTIArmyVariableData);
@@ -246,9 +216,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00BC9AF0 (FUN_00BC9AF0, register_SSTIArmyVariableDataTypeInfo)
-   *
-   * What it does:
    * Constructs the startup `SSTIArmyVariableDataTypeInfo` object.
    */
   void register_SSTIArmyVariableDataTypeInfo()
@@ -257,17 +224,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00700280 (FUN_00700280, func_CopyArmyData)
-   *
-   * IDA signature:
-   * Moho::SSTIArmyVariableData *callcnv_E3 func_CopyArmyData@<eax>(
-   *     Moho::SSTIArmyVariableData *a1@<ebx>, Moho::SSTIArmyVariableData *a2);
-   *
-   * What it does:
-   * Assigns one `SSTIArmyVariableData` payload from `source` into
-   * `destination` and returns the destination pointer. Used by
-   * `CArmyImpl::CopyArmyVariableData` to publish the sim army state, and by
-   * `CWldSession::DoBeat` to fold each army update into its `UserArmy`.
+   * Assigns one `SSTIArmyVariableData` payload from `source` into `destination` and returns the destination pointer.
+   * Used by `CArmyImpl::CopyArmyVariableData` to publish the sim army state.
    */
   SSTIArmyVariableData* AssignArmyVariableData(
     const SSTIArmyVariableData& source,
@@ -296,25 +254,11 @@ GPG_PREREGISTER_INIT(
 
 namespace moho
 {
-  /**
-   * `gpg::SerSaveLoadHelper<SSTIArmyVariableData>`, vtable 0x00E17574.
-   *
-   * Address: 0x00BC9B10 (FUN_00BC9B10 -- constructs the global and registers its destructor.)
-   * Address: 0x00BF4870 (FUN_00BF4870 -- the global's destructor.)
-   * Address: 0x00550F20 (FUN_00550F20 -- an unreferenced copy of `Deserialize`.)
-   * Address: 0x00550F80 (FUN_00550F80 -- an unreferenced copy of `Deserialize`.)
-   * Address: 0x00550F30 (FUN_00550F30 -- an unreferenced copy of `Serialize`.)
-   * Address: 0x00550F90 (FUN_00550F90 -- an unreferenced copy of `Serialize`.)
-   * Address: 0x00550D90 (FUN_00550D90 -- `Init`.)
-   * Address: 0x00550A00 (FUN_00550A00 -- `Deserialize`, a forward to `MemberDeserialize`.)
-   * Address: 0x00550A10 (FUN_00550A10 -- `Serialize`, a forward to `MemberSerialize`.)
-   */
   struct SSTIArmyVariableDataSerializer : gpg::SerSaveLoadHelper<SSTIArmyVariableData>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010AC350 -- process-global `SSTIArmyVariableDataSerializer` singleton.
   moho::SSTIArmyVariableDataSerializer gSSTIArmyVariableDataSerializer;
 } // namespace

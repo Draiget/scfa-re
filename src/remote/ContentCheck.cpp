@@ -14,7 +14,7 @@
 #include "remote/net/Datagram.h"
 #include "remote/net/GameLinks.h"
 
-// Engine addition, server mode: see ContentCheck.h.
+// Added in our engine implementation, server mode: see ContentCheck.h.
 
 namespace scfa::remote
 {

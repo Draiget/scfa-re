@@ -16,9 +16,6 @@ namespace
 {
   using TypeInfo = moho::CFireWeaponTaskTypeInfo;
 
-  /**
-   * Address: 0x00BFE6B0 (FUN_00BFE6B0, atexit destructor of the CFireWeaponTaskTypeInfo object)
-   */
   [[nodiscard]] TypeInfo& AcquireTypeInfo()
   {
     static TypeInfo sInstance;
@@ -28,31 +25,19 @@ namespace
 
 namespace moho
 {
-  /**
-   * Address: 0x006D3AF0 (FUN_006D3AF0, Moho::CFireWeaponTaskTypeInfo::CFireWeaponTaskTypeInfo)
-   */
   CFireWeaponTaskTypeInfo::CFireWeaponTaskTypeInfo()
     : gpg::RType()
   {
     gpg::PreRegisterRType(typeid(CFireWeaponTask), this);
   }
 
-  /**
-   * Address: 0x006D3BA0 (FUN_006D3BA0, scalar deleting destructor thunk)
-   */
   CFireWeaponTaskTypeInfo::~CFireWeaponTaskTypeInfo() = default;
 
-  /**
-   * Address: 0x006D3B90 (FUN_006D3B90, ?GetName@CFireWeaponTaskTypeInfo@Moho@@UBEPBDXZ)
-   */
   const char* CFireWeaponTaskTypeInfo::GetName() const
   {
     return "CFireWeaponTask";
   }
 
-  /**
-   * Address: 0x006D3B50 (FUN_006D3B50, ?Init@CFireWeaponTaskTypeInfo@Moho@@UAEXXZ)
-   */
   void CFireWeaponTaskTypeInfo::Init()
   {
     size_ = sizeof(CFireWeaponTask);
@@ -68,9 +53,6 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x006DD350 (FUN_006DD350, Moho::CFireWeaponTaskTypeInfo::AddBase_CTask)
-   */
   void __stdcall CFireWeaponTaskTypeInfo::AddBase_CTask(
     gpg::RType* const typeInfo
   )
@@ -85,18 +67,12 @@ namespace moho
     gpg::AddReflectedBaseType(typeInfo, taskType);
   }
 
-  /**
-   * Address: 0x006DD000 (FUN_006DD000, Moho::CFireWeaponTaskTypeInfo::NewRef)
-   */
   gpg::RRef CFireWeaponTaskTypeInfo::NewRef()
   {
     auto* const task = new (std::nothrow) CFireWeaponTask();
     return gpg::RRef{task, gpg::LookupRType(typeid(CFireWeaponTask))};
   }
 
-  /**
-   * Address: 0x006DD090 (FUN_006DD090, Moho::CFireWeaponTaskTypeInfo::CtrRef)
-   */
   gpg::RRef CFireWeaponTaskTypeInfo::CtrRef(
     void* const objectStorage
   )
@@ -105,9 +81,6 @@ namespace moho
     return gpg::RRef{task, gpg::LookupRType(typeid(CFireWeaponTask))};
   }
 
-  /**
-   * Address: 0x006DD070 (FUN_006DD070, Moho::CFireWeaponTaskTypeInfo::Delete)
-   */
   void CFireWeaponTaskTypeInfo::Delete(
     void* const objectStorage
   )
@@ -115,9 +88,6 @@ namespace moho
     delete static_cast<CFireWeaponTask*>(objectStorage);
   }
 
-  /**
-   * Address: 0x006DD100 (FUN_006DD100, Moho::CFireWeaponTaskTypeInfo::Destruct)
-   */
   void CFireWeaponTaskTypeInfo::Destruct(
     void* const objectStorage
   )
@@ -130,9 +100,6 @@ namespace moho
     task->~CFireWeaponTask();
   }
 
-  /**
-   * Address: 0x00BD8870 (FUN_00BD8870, register_CFireWeaponTaskTypeInfo)
-   */
   void register_CFireWeaponTaskTypeInfo()
   {
     (void)AcquireTypeInfo();

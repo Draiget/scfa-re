@@ -1,6 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// Engine addition, not in the shipped binary (see GpuPathSettings.h).
+// Added in our engine implementation (see GpuPathSettings.h).
 
 #include "moho/render/GpuPathSettings.h"
 
@@ -28,9 +28,8 @@ namespace moho
   namespace
   {
     /**
-     * Engine addition: `d3d_PipelineCache` switches the on-disk pipeline cache (see
-     * gpg/gal/PipelineDiskCache.h). Off, pipelines are neither loaded from nor added to it;
-     * `/nopipelinecache` also keeps the file from being opened at device creation.
+     * Added in our engine implementation: `d3d_PipelineCache` switches the on-disk pipeline cache (see
+     * gpg/gal/PipelineDiskCache.h).
      */
     TConVar<bool> gTConVar_d3d_PipelineCache(
       "d3d_PipelineCache",
@@ -40,7 +39,10 @@ namespace moho
       &gpg::gal::gPipelineDiskCache
     );
 
-    /** Engine addition: `ren_CursorIconCache` (see gpg/gal/backends/common/WindowsCursor.h). */
+    /**
+     * Added in our engine implementation: `ren_CursorIconCache` (see
+     * gpg/gal/backends/common/WindowsCursor.h).
+     */
     TConVar<bool> gTConVar_ren_CursorIconCache(
       "ren_CursorIconCache",
       "Direct3D 12 and Vulkan: each mouse cursor image is read from the GPU once and kept (1, the default), or read "
@@ -52,7 +54,7 @@ namespace moho
     // The Direct3D 12 backend's switches; it is Windows-only (the Linux client, issue #255).
 #if SCFA_PLATFORM_WINDOWS
 
-    /** Engine addition: `d3d_PlacedResources` (see gpg/gal/PlacedResources.h). */
+    /** Added in our engine implementation: `d3d_PlacedResources` (see gpg/gal/PlacedResources.h). */
     TConVar<bool> gTConVar_d3d_PlacedResources(
       "d3d_PlacedResources",
       "Direct3D 12: place file textures and static buffers in large heaps created ahead of time (1, the default), "
@@ -61,7 +63,7 @@ namespace moho
       &gpg::gal::gPlacedResources
     );
 
-    /** Engine addition: `d3d_SharedBuffers` (see gpg/gal/PlacedResources.h). */
+    /** Added in our engine implementation: `d3d_SharedBuffers` (see gpg/gal/PlacedResources.h). */
     TConVar<bool> gTConVar_d3d_SharedBuffers(
       "d3d_SharedBuffers",
       "Direct3D 12: small static buffers sit at offsets inside large buffers (1, the default), or each takes at "
@@ -70,7 +72,7 @@ namespace moho
     );
 #endif
 
-    /** Engine addition: `ren_AsyncPipelines` (see gpg/gal/PipelineDefer.h). */
+    /** Added in our engine implementation: `ren_AsyncPipelines` (see gpg/gal/PipelineDefer.h). */
     TConVar<bool> gTConVar_ren_AsyncPipelines(
       "ren_AsyncPipelines",
       "Direct3D 12 and Vulkan: a pipeline the world's meshes, terrain or decals need for the first time is built on a "
@@ -80,7 +82,7 @@ namespace moho
       &gpg::gal::gAsyncPipelines
     );
 
-    /** Engine addition: `ren_PipelineSettle` (see gpg/gal/PipelineDefer.h). */
+    /** Added in our engine implementation: `ren_PipelineSettle` (see gpg/gal/PipelineDefer.h). */
     TConVar<bool> gTConVar_ren_PipelineSettle(
       "ren_PipelineSettle",
       "Direct3D 12 and Vulkan: for two frames after the world's pipelines were all replaced (a live video option "
@@ -90,7 +92,10 @@ namespace moho
       &gpg::gal::gPipelineSettle
     );
 
-    /** Engine addition: `ren_PipelineMemo` (see gpg/gal/backends/common/PipelineMemo.h). */
+    /**
+     * Added in our engine implementation: `ren_PipelineMemo` (see
+     * gpg/gal/backends/common/PipelineMemo.h).
+     */
     TConVar<bool> gTConVar_ren_PipelineMemo(
       "ren_PipelineMemo",
       "Direct3D 12 / Vulkan: a draw finds its pipeline in a small table of recent ones (1, the default), or always "
@@ -99,7 +104,10 @@ namespace moho
       &gpg::gal::gPipelineMemo
     );
 
-    /** Engine addition: `ren_UsedTextureTable` (see gpg/gal/backends/common/PipelineMemo.h). */
+    /**
+     * Added in our engine implementation: `ren_UsedTextureTable` (see
+     * gpg/gal/backends/common/PipelineMemo.h).
+     */
     TConVar<bool> gTConVar_ren_UsedTextureTable(
       "ren_UsedTextureTable",
       "Direct3D 12 / Vulkan: an effect pass keeps its texture table when only bindings its shaders don't read changed "
@@ -108,7 +116,10 @@ namespace moho
       &gpg::gal::gUsedTextureTable
     );
 
-    /** Engine addition: `ren_VulkanDynamicConstants` (see gpg/gal/backends/common/PipelineMemo.h). */
+    /**
+     * Added in our engine implementation: `ren_VulkanDynamicConstants` (see
+     * gpg/gal/backends/common/PipelineMemo.h).
+     */
     TConVar<bool> gTConVar_ren_VulkanDynamicConstants(
       "ren_VulkanDynamicConstants",
       "Vulkan: a draw whose shader constants changed binds one set per upload buffer with its constants' offset (1, "
@@ -117,7 +128,7 @@ namespace moho
       &gpg::gal::gVulkanDynamicConstants
     );
 
-    /** Engine addition: `ren_LockedRangeOnly` (see gpg/gal/PlacedResources.h). */
+    /** Added in our engine implementation: `ren_LockedRangeOnly` (see gpg/gal/PlacedResources.h). */
     TConVar<bool> gTConVar_ren_LockedRangeOnly(
       "ren_LockedRangeOnly",
       "Direct3D 12 / Vulkan: a dynamic buffer whose owner reads only what it just wrote copies only those bytes when "
@@ -125,7 +136,7 @@ namespace moho
       &gpg::gal::gLockedRangeOnly
     );
 
-    /** Engine change: `ren_CopyWrittenOnly` (see gpg/gal/PlacedResources.h). */
+    /** Changed in our engine implementation: `ren_CopyWrittenOnly` (see gpg/gal/PlacedResources.h). */
     TConVar<bool> gTConVar_ren_CopyWrittenOnly(
       "ren_CopyWrittenOnly",
       "Direct3D 12 / Vulkan: a dynamic buffer drawn reading only what was written since its last discard, such as the "
@@ -133,7 +144,7 @@ namespace moho
       &gpg::gal::gCopyWrittenOnly
     );
 
-    /** Engine addition: `ren_ReleaseBufferCopies` (see gpg/gal/PlacedResources.h). */
+    /** Added in our engine implementation: `ren_ReleaseBufferCopies` (see gpg/gal/PlacedResources.h). */
     TConVar<bool> gTConVar_ren_ReleaseBufferCopies(
       "ren_ReleaseBufferCopies",
       "Direct3D 12 / Vulkan: free the CPU copy of a static buffer its owner won't lock again, such as a mesh's (1, the "
@@ -141,7 +152,7 @@ namespace moho
       &gpg::gal::gReleaseBufferCopies
     );
 
-    /** Engine addition: `ren_VulkanScaledPresent` (see gpg/gal/PlacedResources.h). */
+    /** Added in our engine implementation: `ren_VulkanScaledPresent` (see gpg/gal/PlacedResources.h). */
     TConVar<bool> gTConVar_ren_VulkanScaledPresent(
       "ren_VulkanScaledPresent",
       "Vulkan: each head draws into an image of its own that is copied into the window's image at present, so a "
@@ -150,7 +161,7 @@ namespace moho
       &gpg::gal::gVulkanScaledPresent
     );
 
-    /** Engine addition: `ren_VulkanPreciseBarriers` (see gpg/gal/PlacedResources.h). */
+    /** Added in our engine implementation: `ren_VulkanPreciseBarriers` (see gpg/gal/PlacedResources.h). */
     TConVar<bool> gTConVar_ren_VulkanPreciseBarriers(
       "ren_VulkanPreciseBarriers",
       "Vulkan: a target switching between being drawn into, sampled and copied waits only for the work that used it "
@@ -158,7 +169,10 @@ namespace moho
       &gpg::gal::gVulkanPreciseBarriers
     );
 
-    /** Engine addition: `ren_TextureAnisotropy` (see gpg/gal/effects/TextureFiltering.h). */
+    /**
+     * Added in our engine implementation: `ren_TextureAnisotropy` (see
+     * gpg/gal/effects/TextureFiltering.h).
+     */
     TConVar<int> gTConVar_ren_TextureAnisotropy(
       "ren_TextureAnisotropy",
       "Direct3D 11, 12 and Vulkan: anisotropic filtering (2-16) for the tiled textures the effects sample trilinearly "
@@ -168,7 +182,10 @@ namespace moho
       &gpg::gal::effects::gTextureAnisotropy
     );
 
-    /** Engine addition: `ren_RayTracedShadows` (see gpg/gal/effects/RayTracedShadows.h, moho/render/RayScene.h). */
+    /**
+     * Added in our engine implementation: `ren_RayTracedShadows` (see gpg/gal/effects/RayTracedShadows.h,
+     * moho/render/RayScene.h).
+     */
     TConVar<int> gTConVar_ren_RayTracedShadows(
       "ren_RayTracedShadows",
       "Direct3D 12 and Vulkan with ray tracing (DXR 1.1 / VK_KHR_ray_query): sun shadows of the ground, units and "
@@ -178,7 +195,7 @@ namespace moho
       &gpg::gal::effects::gRayTracedShadows
     );
 
-    /** Engine addition: `d3d_UploadIdleMB` (see gpg/gal/PlacedResources.h). */
+    /** Added in our engine implementation: `d3d_UploadIdleMB` (see gpg/gal/PlacedResources.h). */
     TConVar<int> gTConVar_d3d_UploadIdleMB(
       "d3d_UploadIdleMB",
       "Direct3D 12: megabytes of idle upload pages kept for reuse; past it they are given back. Each page is 8 MB of "
@@ -186,7 +203,10 @@ namespace moho
       &gpg::gal::gUploadIdleMB
     );
 
-    /** Engine addition: `ren_DdsDirectLoad` (see gpg/gal/backends/common/ImageCodec.h). */
+    /**
+     * Added in our engine implementation: `ren_DdsDirectLoad` (see
+     * gpg/gal/backends/common/ImageCodec.h).
+     */
     TConVar<bool> gTConVar_ren_DdsDirectLoad(
       "ren_DdsDirectLoad",
       "Direct3D 12 / Vulkan: read DXT1/3/5 DDS textures straight from the file (1, the default) instead of decoding "
@@ -194,7 +214,7 @@ namespace moho
       &gpg::gal::imaging::gDdsDirectLoad
     );
 
-    /** Engine addition: `ren_PrepareDuringLoading` (see REN_PrepareGpuPaths). */
+    /** Added in our engine implementation: `ren_PrepareDuringLoading` (see REN_PrepareGpuPaths). */
     TConVar<bool> gTConVar_ren_PrepareDuringLoading(
       "ren_PrepareDuringLoading",
       "Build the GPU-driven render paths and the map's sky dome while the loading screen waits for the sim (1, the "
@@ -202,7 +222,10 @@ namespace moho
       &moho::ren_PrepareDuringLoading
     );
 
-    /** Engine addition: `ren_EffectFastScan` (see gpg/gal/backends/d3d11/EffectSourceD3D11.h). */
+    /**
+     * Added in our engine implementation: `ren_EffectFastScan` (see
+     * gpg/gal/backends/d3d11/EffectSourceD3D11.h).
+     */
     TConVar<bool> gTConVar_ren_EffectFastScan(
       "ren_EffectFastScan",
       "Read effect source with plain scans (1, the default) or with the std::regex searches they replaced (0), which "
@@ -211,7 +234,10 @@ namespace moho
       &gpg::gal::d3d11::gEffectFastScan
     );
 
-    /** Engine addition: `ren_BackgroundShaders` (see EffectProgram::PrepareInBackground). */
+    /**
+     * Added in our engine implementation: `ren_BackgroundShaders` (see
+     * EffectProgram::PrepareInBackground).
+     */
     TConVar<bool> gTConVar_ren_BackgroundShaders(
       "ren_BackgroundShaders",
       "Direct3D 12 / Vulkan: prepare every shader of an effect on low-priority background threads when the effect is "
@@ -220,7 +246,10 @@ namespace moho
       &gpg::gal::effects::gBackgroundShaders
     );
 
-    /** Engine addition: `ren_TextureDecodeCache` (see gpg/gal/backends/common/ImageCodec.h). */
+    /**
+     * Added in our engine implementation: `ren_TextureDecodeCache` (see
+     * gpg/gal/backends/common/ImageCodec.h).
+     */
     TConVar<bool> gTConVar_ren_TextureDecodeCache(
       "ren_TextureDecodeCache",
       "Direct3D 12 / Vulkan: keep textures that took D3DX11 more than 8 ms to decode (the original game's textures "
@@ -229,7 +258,10 @@ namespace moho
       &gpg::gal::imaging::gTextureDecodeCache
     );
 
-    /** Engine addition: `ren_TextureCacheWarm` (see gpg/gal/backends/common/ImageCodec.h). */
+    /**
+     * Added in our engine implementation: `ren_TextureCacheWarm` (see
+     * gpg/gal/backends/common/ImageCodec.h).
+     */
     TConVar<bool> gTConVar_ren_TextureCacheWarm(
       "ren_TextureCacheWarm",
       "Direct3D 12 / Vulkan on Windows: open every cached texture once on a background thread when the cache is first "

@@ -13,9 +13,6 @@ using namespace moho;
 
 namespace
 {
-  /**
-   * Address: 0x00BF79F0 (FUN_00BF79F0, atexit destructor of the IAiReconDBTypeInfo object)
-   */
   [[nodiscard]] IAiReconDBTypeInfo* AcquireIAiReconDBTypeInfo()
   {
     static IAiReconDBTypeInfo sInstance;
@@ -25,9 +22,6 @@ namespace
 } // namespace
 
 /**
- * Address: 0x005C2670 (FUN_005C2670, Moho::IAiReconDBTypeInfo::IAiReconDBTypeInfo)
- *
- * What it does:
  * Preregisters `IAiReconDB` RTTI into the reflection lookup table.
  */
 IAiReconDBTypeInfo::IAiReconDBTypeInfo()
@@ -35,22 +29,9 @@ IAiReconDBTypeInfo::IAiReconDBTypeInfo()
   gpg::PreRegisterRType(typeid(IAiReconDB), this);
 }
 
-/**
- * Address: 0x005C2700 (FUN_005C2700, scalar deleting thunk)
- *
- * What it does:
- * Uses compiler-emitted scalar-delete thunk behavior for `gpg::RType`
- * destruction and optional object free.
- */
 IAiReconDBTypeInfo::~IAiReconDBTypeInfo() = default;
 
 /**
- * Address: 0x005C26F0 (FUN_005C26F0)
- *
- * IDA signature:
- * const char *sub_5C26F0();
- *
- * What it does:
  * Returns `"IAiReconDB"` for reflection name lookup.
  */
 const char* IAiReconDBTypeInfo::GetName() const
@@ -59,12 +40,6 @@ const char* IAiReconDBTypeInfo::GetName() const
 }
 
 /**
- * Address: 0x005C26D0 (FUN_005C26D0)
- *
- * IDA signature:
- * void __thiscall Moho::IAiReconDBTypeInfo::Register(gpg::RType *this);
- *
- * What it does:
  * Sets reflected size to `sizeof(IAiReconDB)`, runs base `RType::Init()`,
  * then closes registration with `Finish()`.
  */
@@ -76,11 +51,7 @@ void IAiReconDBTypeInfo::Init()
 }
 
 /**
- * Address: 0x00BCDD80 (FUN_00BCDD80, register_IAiReconDBTypeInfo)
- *
- * What it does:
- * Constructs the recovered `IAiReconDBTypeInfo` helper and installs
- * process-exit cleanup.
+ * Constructs the `IAiReconDBTypeInfo` helper and installs process-exit cleanup.
  */
 void moho::register_IAiReconDBTypeInfo()
 {

@@ -46,10 +46,6 @@ namespace
 namespace moho
 {
   /**
-   * Address context:
-   * - recurring Lua callback-thunk context unwrap sequence.
-   *
-   * What it does:
    * Resolves LuaPlus wrapper state pointer from raw `lua_State` callback lane.
    */
   LuaPlus::LuaState* SCR_ResolveBindingState(
@@ -60,10 +56,6 @@ namespace moho
   }
 
   /**
-   * Address context:
-   * - recurring `CScrLuaInitFormSet` intrusive list lookup sequence.
-   *
-   * What it does:
    * Returns first init-form set whose name exactly matches `setName`.
    */
   CScrLuaInitFormSet* SCR_FindLuaInitFormSet(
@@ -86,9 +78,6 @@ namespace moho
   CScrLuaInitFormSet* CScrLuaInitFormSet::sSets = nullptr;
 
   /**
-   * Address: 0x004CCF80 (FUN_004CCF80, Moho::CScrLuaInitFormSet::CScrLuaInitFormSet)
-   *
-   * What it does:
    * Initializes the set name and inserts this set into the global set list.
    */
   CScrLuaInitFormSet::CScrLuaInitFormSet(
@@ -101,9 +90,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x004CCB90 (FUN_004CCB90, Moho::CScrLuaInitFormSet::GetFirst)
-   *
-   * What it does:
    * Returns the current head set pointer for Lua init form registration.
    */
   CScrLuaInitFormSet* CScrLuaInitFormSet::GetFirst()
@@ -112,9 +98,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x004CCBA0 (FUN_004CCBA0, Moho::CScrLuaInitFormSet::GetNext)
-   *
-   * What it does:
    * Returns the linked-list successor set.
    */
   CScrLuaInitFormSet* CScrLuaInitFormSet::GetNext()
@@ -123,9 +106,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x100158F0 (FUN_100158F0)
-   *
-   * What it does:
    * Performs a direct field copy of the 4-word set record.
    */
   CScrLuaInitFormSet& CScrLuaInitFormSet::operator=(
@@ -143,9 +123,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x004CCFA0 (FUN_004CCFA0, Moho::CScrLuaInitFormSet::AddInit)
-   *
-   * What it does:
    * Inserts an init form at the head of this set.
    */
   void CScrLuaInitFormSet::AddInit(
@@ -157,9 +134,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x100BEB20 (FUN_100BEB20)
-   *
-   * What it does:
    * Marks this set as registered and runs every linked init form.
    */
   void CScrLuaInitFormSet::RunInits(
@@ -173,9 +147,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x004CCFE0 (FUN_004CCFE0, Moho::CScrLuaInitFormSet::DumpDocs)
-   *
-   * What it does:
    * Emits Lua binding docs grouped by group/doc/name with nested gpg log contexts.
    */
   void CScrLuaInitFormSet::DumpDocs()
@@ -216,9 +187,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x004CD370 (FUN_004CD370, Moho::CScrLuaInitForm::CScrLuaInitForm)
-   *
-   * What it does:
    * Initializes metadata and links this form into the set head.
    */
   CScrLuaInitForm::CScrLuaInitForm(
@@ -235,9 +203,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x10015940 (FUN_10015940)
-   *
-   * What it does:
    * Copy-constructs the init-form metadata and chain link.
    */
   CScrLuaInitForm::CScrLuaInitForm(
@@ -250,10 +215,6 @@ namespace moho
   {}
 
   /**
-   * Address: 0x10015910 (FUN_10015910)
-   * Address: 0x004CCBB0 (FUN_004CCBB0, Moho::CScrLuaInitForm::GetName)
-   *
-   * What it does:
    * Returns this form's name string pointer.
    */
   const char* CScrLuaInitForm::GetName() const
@@ -262,10 +223,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x10015920 (FUN_10015920)
-   * Address: 0x004CCBC0 (FUN_004CCBC0, Moho::CScrLuaInitForm::GetGroupName)
-   *
-   * What it does:
    * Returns this form's grouping label pointer.
    */
   const char* CScrLuaInitForm::GetGroupName() const
@@ -274,9 +231,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x10015930 (FUN_10015930)
-   *
-   * What it does:
    * Returns this form's doc/source string pointer.
    */
   const char* CScrLuaInitForm::GetDocString() const

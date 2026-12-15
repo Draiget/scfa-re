@@ -24,9 +24,6 @@ namespace gpg::gal
     HeadSampleOption() = default;
 
     /**
-     * Address: 0x004369B0 (FUN_004369B0)
-     *
-     * What it does:
      * Copies one sample-option lane, including scalar sample settings and
      * owned label text.
      */
@@ -40,30 +37,18 @@ namespace gpg::gal
 
   SCFA_LAYOUT_ASSERT(sizeof(HeadSampleOption) == 0x24, "HeadSampleOption size must be 0x24");
 
-  /**
-   * VFTABLE: 0x00D42128
-   * COL:     0x00E5EB34
-   */
   class Head
   {
   public:
     /**
-     * Address: 0x008E6D80 (FUN_008E6D80, gpg::gal::Head::Head)
-     *
-     * What it does:
      * Initializes one GAL head descriptor and zeroes scalar/runtime
      * vector lanes.
      */
     Head();
 
     /**
-     * Address: 0x008E6E00 (FUN_008E6E00, gpg::gal::Head::Head)
-     *
-     * What it does:
-     * Initializes one GAL head descriptor from explicit adapter handle,
-     * window handle, windowed flag, pixel dimensions, and frames-per-second
-     * payload. Name/vector lanes are left empty and match the default-ctor
-     * state.
+     * Initializes one GAL head descriptor from explicit adapter handle, window handle, windowed flag, pixel dimensions,
+     * and frames-per-second payload. Name/vector lanes are left empty and match the default-ctor state.
      */
     Head(
       void* handle,
@@ -75,47 +60,29 @@ namespace gpg::gal
     );
 
     /**
-     * Address: 0x004368B0 (FUN_004368B0)
-     *
-     * What it does:
      * Copies one head descriptor lane, including nested sample/mode/format
      * vector payloads and owned display text.
      */
     Head(const Head& other);
 
     /**
-     * Address: 0x008D7310 (FUN_008D7310)
-     *
-     * What it does:
-     * Copies one head descriptor lane in-place, including owned text and
-     * nested vector payloads, without changing the vftable.
+     * Copies one head descriptor lane in-place, including owned text and nested
+     * vector payloads.
      */
     Head& operator=(const Head& other);
 
     /**
-     * Address: 0x008E6EA0 (FUN_008E6EA0, gpg::gal::Head::~Head)
-     * Address: 0x00436990 (FUN_00436990)
-     *
-     * What it does:
-     * Tears down `Head` vector/string payload lanes; `0x00436990` is the
-     * scalar-deleting thunk that dispatches here and conditionally frees
-     * `this`.
+     * Tears down `Head` vector/string payload lanes.
      */
     virtual ~Head();
 
     /**
-     * Address: 0x008E68E0 (FUN_008E68E0, gpg::gal::Head::HasCapability1)
-     *
-     * What it does:
      * Reports whether `format` appears in this head's first valid-format
      * list.
      */
     [[nodiscard]] bool HasCapability1(std::int32_t format) const;
 
     /**
-     * Address: 0x008E6910 (FUN_008E6910, gpg::gal::Head::HasCapability2)
-     *
-     * What it does:
      * Reports whether `format` appears in this head's second valid-format
      * list.
      */

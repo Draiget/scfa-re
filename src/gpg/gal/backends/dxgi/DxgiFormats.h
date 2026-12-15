@@ -2,8 +2,8 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// FAF addition, not in the shipped binary: the gal <-> DXGI format tables
-// shared by the Direct3D 11 and Direct3D 12 backends (Vulkan maps from DXGI).
+// Added in our engine implementation: the gal <-> DXGI format tables shared by
+// the Direct3D 11 and Direct3D 12 backends (Vulkan maps from DXGI).
 
 #include <cstdint>
 
@@ -12,9 +12,8 @@
 namespace gpg::gal::dxgi
 {
   /**
-   * gal texture format -> DXGI. Unlike the D3D10 table this maps the D3D9
-   * 32-bit formats onto the BGRA DXGI formats Direct3D 11 supports, so data
-   * the engine writes in D3D9 byte order (A8R8G8B8 = B,G,R,A) uploads as is.
+   * gal texture format -> DXGI. Unlike the D3D10 table this maps the D3D9 32-bit formats onto the BGRA DXGI formats
+   * Direct3D 11 supports, so data the engine writes in D3D9 byte order (A8R8G8B8 = B,G,R,A) uploads as is.
    */
   [[nodiscard]] DXGI_FORMAT TextureFormatToDxgi(std::uint32_t galFormat) noexcept;
 

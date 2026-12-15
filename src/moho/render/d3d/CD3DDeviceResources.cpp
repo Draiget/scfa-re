@@ -66,9 +66,6 @@ namespace moho
     }
 
     /**
-     * Address: 0x004422F0 (FUN_004422F0, sub_4422F0)
-     *
-     * What it does:
      * Returns true when one effect's source file path equals the requested path.
      */
     [[nodiscard]] bool EffectFilePathMatches(
@@ -80,28 +77,12 @@ namespace moho
     }
 
     /**
-     * Address: 0x00445620 (FUN_00445620, func_GetD3DTextureResource_fromPath)
-     *
-     * What it does:
      * Loads one `RD3DTextureResource` handle for a path through the active
      * texture factory lane.
      */
     /**
-     * Address: 0x00445620 (FUN_00445620, func_GetD3DTextureResource_fromPath)
-     *
-     * What it does:
-     * Resolves one texture resource by path through the resource manager,
-     * caching the `RD3DTextureResource` RType on first use.
-     *
-     * Going through `RES_GetResource` rather than straight at the factory is
-     * load-bearing: the manager resolves the path through the mounted VFS.
-     * Texture requests arrive as mount-point paths ("/textures/ui/common/game/
-     * cursors/selectable.dds") while the wait-handle set keys its zip entries by
-     * the archive-qualified physical path ("...\gamedata\textures.scd\textures\
-     * ui\..."). Skipping the resolve makes DISK_MemoryMapFile miss the zip map,
-     * fall through to CreateFileW on a path starting with a backslash, and hand
-     * back an empty buffer - which is why the cursor never got a texture and so
-     * was never uploaded to the device.
+     * Resolves one texture resource by path through the resource manager, caching the `RD3DTextureResource` RType on
+     * first use.
      */
     CD3DDeviceResources::TextureResourceHandle& GetD3DTextureResourceFromPath(
       CD3DDeviceResources::TextureResourceHandle& outTexture,
@@ -116,12 +97,7 @@ namespace moho
       return outTexture;
     }
 
-    /**
-     * Loads one texture resource straight from the factory, bypassing the
-     * resource manager. Only `Func7` (FUN_00441680) does this - its primary
-     * lane calls `CD3DTextureResourceFactory::LoadImpl` directly and only its
-     * fallback goes through the manager.
-     */
+    /** Loads one texture resource straight from the factory, bypassing the resource manager. Only `Func7` does this. */
     CD3DDeviceResources::TextureResourceHandle& LoadD3DTextureResourceFromFactory(
       CD3DDeviceResources::TextureResourceHandle& outTexture,
       const char* const path,
@@ -136,9 +112,6 @@ namespace moho
     }
 
     /**
-     * Address: 0x00445700 (FUN_00445700, Moho::RES_LoadPrefetchData)
-     *
-     * What it does:
      * Resolves one texture prefetch payload by path and throws when the payload
      * cannot be resolved.
      */
@@ -160,9 +133,6 @@ namespace moho
     }
 
     /**
-     * Address: 0x00446220 (FUN_00446220, sub_446220)
-     *
-     * What it does:
      * Scans one contiguous `CD3DEffect*` iterator range and returns the first
      * iterator whose `mFile` path equals the requested path.
      */
@@ -186,9 +156,6 @@ namespace moho
     }
 
     /**
-     * Address: 0x004458F0 (FUN_004458F0, sub_4458F0)
-     *
-     * What it does:
      * Materializes one local path-copy lane and forwards to the core effect-path
      * iterator search helper.
      */
@@ -206,9 +173,6 @@ namespace moho
   } // namespace
 
   /**
-   * Address: 0x00440490 (FUN_00440490)
-   *
-   * What it does:
    * Initializes D3D resource-owner state, embedded list heads/wrappers, and
    * vertex/effect cache vectors.
    */
@@ -229,17 +193,11 @@ namespace moho
   {}
 
   /**
-   * Address: 0x00440660 (FUN_00440660, non-deleting body)
-   *
-   * What it does:
    * Releases embedded sheet/target wrappers and clears vector storage.
    */
   CD3DDeviceResources::~CD3DDeviceResources() = default;
 
   /**
-   * Address: 0x00440DC0 (FUN_00440DC0)
-   *
-   * What it does:
    * Stores one global mip-skip level and reloads all tracked texture resources.
    */
   void CD3DDeviceResources::SetSkipMipLevels(
@@ -254,9 +212,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00440E00 (FUN_00440E00)
-   *
-   * What it does:
    * Returns the current global mip-skip level.
    */
   int CD3DDeviceResources::GetSkipMipLevels() const
@@ -265,9 +220,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00440E80 (FUN_00440E80)
-   *
-   * What it does:
    * Creates one render-target wrapper and links it into the render-target lane.
    */
   CD3DDeviceResources::RenderTargetHandle& CD3DDeviceResources::CreateRenderTarget(
@@ -291,9 +243,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00440E10 (FUN_00440E10)
-   *
-   * What it does:
    * Compatibility lane that forwards context payload into `CreateRenderTarget`.
    */
   CD3DDeviceResources::RenderTargetHandle& CD3DDeviceResources::Func3(
@@ -307,9 +256,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00440F80 (FUN_00440F80)
-   *
-   * What it does:
    * Creates one depth-stencil wrapper and links it into depth-stencil lane.
    */
   CD3DDeviceResources::DepthStencilHandle& CD3DDeviceResources::CreateDepthStencil(
@@ -333,9 +279,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00441080 (FUN_00441080)
-   *
-   * What it does:
    * Returns cached vertex format by token or creates/stores one on miss.
    */
   CD3DVertexFormat* CD3DDeviceResources::GetVertexFormat(
@@ -360,9 +303,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00441150 (FUN_00441150)
-   *
-   * What it does:
    * Creates one vertex sheet with internally-owned stream lanes and links it
    * into the matching availability list.
    */
@@ -379,9 +319,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x004411D0 (FUN_004411D0)
-   *
-   * What it does:
    * Creates one vertex-stream wrapper from format lane metadata.
    */
   CD3DVertexStream* CD3DDeviceResources::Func5(
@@ -404,9 +341,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00441260 (FUN_00441260)
-   *
-   * What it does:
    * Creates one vertex sheet from caller-provided stream lanes and links it
    * into the matching availability list.
    */
@@ -424,9 +358,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x004412E0 (FUN_004412E0)
-   *
-   * What it does:
    * Creates one index-sheet wrapper and links it into static/dynamic lane.
    */
   CD3DIndexSheet* CD3DDeviceResources::CreateIndexSheet(
@@ -444,9 +375,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00441370 (FUN_00441370)
-   *
-   * What it does:
    * Loads one texture resource by path, with optional fallback, and moves the
    * resolved resource node to the tracked texture list head.
    */
@@ -469,9 +397,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00441520 (FUN_00441520)
-   *
-   * What it does:
    * Resolves one prefetch payload for a texture path.
    */
   CD3DDeviceResources::PrefetchDataHandle& CD3DDeviceResources::LoadPrefetchData(
@@ -483,9 +408,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00441680 (FUN_00441680)
-   *
-   * What it does:
    * Legacy texture-load lane that performs fallback loading and list relink.
    */
   CD3DDeviceResources::TextureResourceHandle& CD3DDeviceResources::Func7(
@@ -509,9 +431,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00441810 (FUN_00441810)
-   *
-   * What it does:
    * Creates one in-memory texture resource wrapper from location+blob payload.
    */
   CD3DDeviceResources::TextureResourceHandle& CD3DDeviceResources::GetTextureSheet(
@@ -526,9 +445,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00441900 (FUN_00441900)
-   *
-   * What it does:
    * Creates one dynamic texture sheet, links it into tracking list, and
    * recreates the backing texture.
    */
@@ -556,9 +472,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00441AB0 (FUN_00441AB0)
-   *
-   * What it does:
    * Creates one non-archive dynamic texture sheet and recreates its texture.
    */
   CD3DDeviceResources::DynamicTextureSheetHandle& CD3DDeviceResources::NewDynamicTextureSheet(
@@ -584,9 +497,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00441BE0 (FUN_00441BE0)
-   *
-   * What it does:
    * Creates one archive-mode dynamic texture sheet and recreates its texture.
    */
   CD3DDeviceResources::DynamicTextureSheetHandle& CD3DDeviceResources::CreateDynamicTextureSheet(
@@ -612,9 +522,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00441D20 (FUN_00441D20)
-   *
-   * What it does:
    * Accepts a shader fill request and returns success. The original backend
    * leaves the texture unchanged and releases its copied strong handle.
    */
@@ -631,9 +538,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00441D60 (FUN_00441D60)
-   *
-   * What it does:
    * Copies one render-target surface into a dynamic texture sheet, allocating
    * a replacement sheet when current dimensions do not match.
    */
@@ -688,9 +592,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x004420A0 (FUN_004420A0)
-   *
-   * What it does:
    * Finds one compiled effect by exact name.
    */
   CD3DEffect* CD3DDeviceResources::FindEffect(
@@ -712,9 +613,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x004421C0 (FUN_004421C0)
-   *
-   * What it does:
    * Reacts to watched file changes by hot-reloading effect/texture resources.
    */
   void CD3DDeviceResources::OnDiskWatchEvent(
@@ -745,9 +643,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00442320 (FUN_00442320, sub_442320)
-   *
-   * What it does:
    * Rebuilds one effect from disk for hot-reload and replaces the previous
    * effect object in the active effect vector.
    */
@@ -779,9 +674,8 @@ namespace moho
     mEffects.push_back(replacementEffect);
   }
 
-  // Engine addition. It goes through ReloadEffectFile, which keeps retail's Sleep(100): every call stalls the frame by
-  // 100 ms. Fine at a map load; it is not for a per-frame path (a terrain rebuild, a map with water bodies after one
-  // without, or toggling ren_TerrainWaterLevels, pays it once).
+  // It goes through ReloadEffectFile. Fine at a map load; it is not for a per-frame path (a terrain rebuild, a map with
+  // water bodies after one without, or toggling ren_TerrainWaterLevels, pays it once).
   bool CD3DDeviceResources::ReloadEffectNamed(
     const char* const effectName
   )
@@ -797,9 +691,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x004424A0 (FUN_004424A0, Moho::CD3DDeviceResources::DevResInitResources)
-   *
-   * What it does:
    * Clears existing effects and compiles all `/effects/ *.fx` resources.
    */
   void CD3DDeviceResources::DevResInitResources()
@@ -841,9 +732,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x004427A0 (FUN_004427A0, Moho::CD3DDeviceResources::DumpPreloadedTextures)
-   *
-   * What it does:
    * Writes preloaded texture byte usage lines plus one total summary line.
    */
   void CD3DDeviceResources::DumpPreloadedTextures(
@@ -872,9 +760,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00430D29 (observed in FUN_00430C20 ctor tail)
-   *
-   * What it does:
    * Binds owning device pointer used by resource creation lanes.
    */
   void CD3DDeviceResources::SetDevice(
@@ -885,16 +770,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00440790 (FUN_00440790, Moho::CD3DDeviceResources::InitResources)
-   *
-   * bool devInit
-   *
-   * What it does:
-   * Recreates the device objects of every tracked resource after a device
-   * reset - vertex-sheet streams, index sheets, render targets, depth/stencil
-   * surfaces, dynamic textures, in that order - then either recompiles the
-   * effects (`devInit`) or tells each loaded effect the device was reset.
-   * The binary ignores every create call's result.
+   * bool devInit Recreates the device objects of every tracked resource after a device reset - vertex-sheet streams,
+   * index sheets, render targets, depth/stencil surfaces, dynamic textures, in that order.
    */
   void CD3DDeviceResources::InitResources(
     const bool devInit
@@ -931,9 +808,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00440BC0 (FUN_00440BC0, helper lane)
-   *
-   * What it does:
    * Deletes cached vertex-format wrappers and resets the active cache range.
    */
   void CD3DDeviceResources::ClearCachedVertexFormats()
@@ -945,9 +819,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00440D00 (FUN_00440D00)
-   *
-   * What it does:
    * Moves one vertex-sheet node into the static/dynamic ownership lane.
    */
   void CD3DDeviceResources::LinkVertexSheet(
@@ -964,9 +835,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00440D60 (FUN_00440D60)
-   *
-   * What it does:
    * Moves one index-sheet node into the static/dynamic ownership lane.
    */
   void CD3DDeviceResources::LinkIndexSheet(

@@ -114,9 +114,6 @@ namespace
     return false;
   }
 
-  /**
-   * Address: 0x00BFB100 (FUN_00BFB100, atexit destructor of the CRotateManipulatorTypeInfo object)
-   */
   [[nodiscard]] moho::CRotateManipulatorTypeInfo* AcquireCRotateManipulatorTypeInfo()
   {
     static moho::CRotateManipulatorTypeInfo sInstance;
@@ -124,9 +121,6 @@ namespace
   }
 
   /**
-   * Address: 0x00643410 (FUN_00643410)
-   *
-   * What it does:
    * Constructs and preregisters startup reflection metadata for
    * `CRotateManipulator`.
    */
@@ -138,9 +132,6 @@ namespace
   }
 
   /**
-   * Address: 0x00BD2FF0 (FUN_00BD2FF0, register_CRotateManipulatorTypeInfoStartup)
-   *
-   * What it does:
    * Constructs and preregisters the `CRotateManipulator` type-info object.
    */
   void register_CRotateManipulatorTypeInfoStartup()
@@ -159,9 +150,6 @@ namespace
   CRotateManipulatorTypeInfoStartupBootstrap gCRotateManipulatorTypeInfoStartupBootstrap;
 
   /**
-   * Address: 0x006452A0 (FUN_006452A0, sub_6452A0)
-   *
-   * What it does:
    * Resolves/caches reflection type metadata for `CRotateManipulator`.
    */
   [[nodiscard]] gpg::RType* CachedCRotateManipulatorType()
@@ -172,25 +160,12 @@ namespace
     return moho::CRotateManipulator::sType;
   }
 
-  // Address: 0x00BD3010 (FUN_00BD3010, register_CRotateManipulatorSerializer)
   // -- MSVC's own compiler-generated dynamic initializer for this global runs
-  // the real `gpg::SerSaveLoadHelper<CRotateManipulator>` ctor (self-links
-  // into `sNewHelpers`, binds `mLoadCallback`/`mSaveCallback` to the
-  // template's `Deserialize`/`Serialize`, installs the vtable) and registers
-  // the real destructor (0x00BFB160, no recovered mangled name; body
-  // confirmed via raw asm to just call `ResetLinks()`) via `atexit`. Dead
-  // zero-xref COMDAT duplicate ctors: 0x006435A0, 0x006452E0.
   moho::CRotateManipulatorSerializer gCRotateManipulatorSerializer;
 
   /**
-   * Address: 0x00BD3010 (FUN_00BD3010, register_CRotateManipulatorSerializer)
-   *
-   * What it does:
-   * Forces this translation unit's global `CRotateManipulatorSerializer`
-   * instance to link into the reflection bootstrap sequence. See the Doxygen
-   * comment on the declaration (CRotateManipulator.h) and on
-   * `gCRotateManipulatorSerializer` above for why this function's body has
-   * no field-setting logic of its own.
+   * Forces this translation unit's global `CRotateManipulatorSerializer` instance to link into the reflection bootstrap
+   * sequence.
    */
   void register_CRotateManipulatorSerializer()
   {
@@ -232,7 +207,8 @@ namespace
     }
 
 #if SCFA_ARCH_64BIT
-    // Engine addition (sim_PoseSleep): a script call on a manipulator may change what its pose step does.
+    // Added in our engine implementation (sim_PoseSleep): a script call on a manipulator may change what
+    // its pose step does.
     moho::POSE_WakeActor(
       static_cast<moho::IAniManipulator*>(static_cast<moho::CRotateManipulator*>(upcast.mObj))->mOwnerActor
     );
@@ -264,9 +240,6 @@ namespace moho
 } // namespace moho
 
 /**
- * Address: 0x006458A0 (FUN_006458A0, Moho::CRotateManipulator::MemberDeserialize)
- *
- * What it does:
  * Loads `IAniManipulator` base payload, then rotate-state flags, axis,
  * angular lanes, and follow-bone index.
  */
@@ -299,9 +272,6 @@ void moho::CRotateManipulator::MemberDeserialize(
 }
 
 /**
- * Address: 0x006459A0 (FUN_006459A0, Moho::CRotateManipulator::MemberSerialize)
- *
- * What it does:
  * Saves `IAniManipulator` base payload, then rotate-state flags, axis,
  * angular lanes, and follow-bone index.
  */
@@ -327,9 +297,6 @@ void moho::CRotateManipulator::MemberSerialize(
 }
 
 /**
- * Address: 0x00643630 (FUN_00643630)
- *
- * What it does:
  * Builds detached/default rotate-manipulator state for reflection
  * construction paths.
  */
@@ -348,9 +315,6 @@ moho::CRotateManipulator::CRotateManipulator()
 }
 
 /**
- * Address: 0x006436E0 (FUN_006436E0, ??0CRotateManipulator@Moho@@QAE@@Z)
- *
- * What it does:
  * Builds a rotate manipulator bound to one owner actor/bone with one
  * configured axis lane.
  */
@@ -383,9 +347,6 @@ moho::CRotateManipulator::CRotateManipulator(
 }
 
 /**
- * Address: 0x00643CF0 (FUN_00643CF0, Moho::CRotateManipulator::SetCurrentAngle)
- *
- * What it does:
  * Applies one immediate angle to the watched bone and marks that pose lane
  * to skip interpolation on the next frame.
  */
@@ -408,14 +369,11 @@ bool moho::CRotateManipulator::SetCurrentAngle(
   moho::EulerRollToQuat(&mAxis, &rotation, angleRadians);
   watchedBone->Rotate(rotation);
   mCurrentAngle = angleRadians;
-  ForgetPoseWrites(); // engine addition (sim_PoseSteadySkip)
+  ForgetPoseWrites(); // Added in our engine implementation (sim_PoseSteadySkip)
   return true;
 }
 
 /**
- * Address: 0x00643400 (FUN_00643400)
- *
- * What it does:
  * Sets spin-down mode flag lane.
  */
 void moho::CRotateManipulator::SetSpinDownEnabled(
@@ -426,9 +384,6 @@ void moho::CRotateManipulator::SetSpinDownEnabled(
 }
 
 /**
- * Address: 0x00643CD0 (FUN_00643CD0)
- *
- * What it does:
  * Updates follow-bone index and marks goal state dirty for next tick.
  */
 void moho::CRotateManipulator::SetFollowBoneTarget(
@@ -440,9 +395,6 @@ void moho::CRotateManipulator::SetFollowBoneTarget(
 }
 
 /**
- * Address: 0x00643860 (FUN_00643860, Moho::CRotateManipulator::MoveManipulator)
- *
- * What it does:
  * Advances rotate-manipulator angular lanes (goal/follow/spin-down logic),
  * writes one updated watched-bone quaternion, and updates task signal state.
  */
@@ -458,10 +410,7 @@ bool moho::CRotateManipulator::ManipulatorUpdate()
       const VTransform& composite = followBone->GetCompositeTransform();
       const float x =
         ((composite.orient_.x * composite.orient_.z) + (composite.orient_.w * composite.orient_.y)) * 2.0f;
-      // Heading is atan2(m02, m22), not atan2(m02, m00). Ground truth at
-      // 0x006438EB..0x0064390D forms `1 - 2*(q1*q1 + q2*q2)` - the x/y
-      // diagonal, m22 - and 0x00643913..0x00643925 passes it as atan2's
-      // second argument.
+      // Heading is atan2(m02, m22), not atan2(m02, m00).
       const float y =
         1.0f - (((composite.orient_.x * composite.orient_.x) + (composite.orient_.y * composite.orient_.y)) * 2.0f);
       mGoalAngle = fa::atan2(x, y);
@@ -483,10 +432,7 @@ bool moho::CRotateManipulator::ManipulatorUpdate()
 }
 
 /**
- * 0x00643950..0x00643B98 of `ManipulatorUpdate` (0x00643860) without its stores: the speed (+0x98), the angle
- * (+0x90) and the signal (+0x04, or EventSetSignaled(true)) the spin-down, goal or free-spin branch leaves, from the
- * goal angle as it stands. Its own function (engine refactor) so that `EvaluatePoseStep` predicts the step with the
- * same instructions.
+ * Its own function (engine refactor) so that `EvaluatePoseStep` predicts the step with the same instructions.
  */
 moho::CRotateManipulator::SRotateStep moho::CRotateManipulator::NextRotateStep() const
 {
@@ -496,10 +442,6 @@ moho::CRotateManipulator::SRotateStep moho::CRotateManipulator::NextRotateStep()
   if (mSpinDown != 0u && mAccel != 0.0f) {
     const float spinDownTargetSpeed = mTargetSpeed * kSpinDownTargetScale;
     if (speed > spinDownTargetSpeed) {
-      // 0x00643987..0x006439C3 compares the signed `mAccel` (not its
-      // magnitude) against `|speed|`: only an ordered `accel > |speed|` snaps
-      // to the spin-down speed; equality, a negative accel, or NaN steps by
-      // `_copysign(accel, -speed)`.
       if (mAccel > std::fabs(speed)) {
         speed = spinDownTargetSpeed;
       } else {
@@ -526,8 +468,8 @@ moho::CRotateManipulator::SRotateStep moho::CRotateManipulator::NextRotateStep()
     }
   } else {
     if (mAccel != 0.0f && speed != mTargetSpeed) {
-      // 0x00643B14..0x00643B52: same signed-accel test as the spin-down lane;
-      // only an ordered `accel > |diff|` snaps to the target speed.
+      // Same signed-accel test as the spin-down lane; only an ordered
+      // `accel > |diff|` snaps to the target speed.
       const float diff = mTargetSpeed - speed;
       if (mAccel > std::fabs(diff)) {
         speed = mTargetSpeed;
@@ -542,12 +484,7 @@ moho::CRotateManipulator::SRotateStep moho::CRotateManipulator::NextRotateStep()
   return SRotateStep{angle, speed, signal};
 }
 
-/**
- * Engine addition (sim_PoseSteadySkip), not in the binary. The update writes the speed, the angle and the signal,
- * and turns the watched bone by the angle about the axis; a follow bone also sets the goal angle from that bone's
- * composite (0x006438B5), which the pose gives only after this tick's earlier manipulators ran: such a rotator
- * counts as changing. Steady when the step would leave speed, angle and signal as they are (no waiter woken).
- */
+/** Added in our engine implementation (sim_PoseSteadySkip). */
 std::uint8_t moho::CRotateManipulator::EvaluatePoseStep(
   bool& outSteady
 ) const
@@ -572,9 +509,6 @@ std::uint8_t moho::CRotateManipulator::EvaluatePoseStep(
 }
 
 /**
- * Address: 0x00643D80 (FUN_00643D80, cfunc_CreateRotator)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to `cfunc_CreateRotatorL`.
  */
 int moho::cfunc_CreateRotator(
@@ -585,9 +519,6 @@ int moho::cfunc_CreateRotator(
 }
 
 /**
- * Address: 0x00643DA0 (FUN_00643DA0, func_CreateRotator_LuaFuncDef)
- *
- * What it does:
  * Publishes the global `CreateRotator(...)` Lua binder.
  */
 moho::CScrLuaInitForm* moho::func_CreateRotator_LuaFuncDef()
@@ -604,9 +535,6 @@ moho::CScrLuaInitForm* moho::func_CreateRotator_LuaFuncDef()
 }
 
 /**
- * Address: 0x00643E00 (FUN_00643E00, cfunc_CreateRotatorL)
- *
- * What it does:
  * Builds one `CRotateManipulator` from
  * `(unit, bone, axis, [goal], [speed], [accel], [goalspeed])`.
  */
@@ -638,7 +566,8 @@ int moho::cfunc_CreateRotatorL(
     LuaPlus::LuaState::Error(state, kInvalidAxisError, axisArg.GetString());
   }
 
-  moho::CRotateManipulator* const manipulator = [&] { // engine addition: made in the unit's part block (sim_UnitParts)
+  moho::CRotateManipulator* const manipulator =
+    [&] { // Added in our engine implementation: made in the unit's part block (sim_UnitParts)
     const moho::SUnitPartScope partScope(unit);
     return new moho::CRotateManipulator(axis, unit->SimulationRef, unit->AniActor, watchedBoneIndex);
   }();
@@ -674,9 +603,6 @@ int moho::cfunc_CreateRotatorL(
 }
 
 /**
- * Address: 0x00644280 (FUN_00644280, cfunc_CRotateManipulatorSetSpinDown)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to
  * `cfunc_CRotateManipulatorSetSpinDownL`.
  */
@@ -688,9 +614,6 @@ int moho::cfunc_CRotateManipulatorSetSpinDown(
 }
 
 /**
- * Address: 0x00644300 (FUN_00644300, cfunc_CRotateManipulatorSetSpinDownL)
- *
- * What it does:
  * Reads `(rotator, enabled)`, validates the rotator object, sets spin-down
  * mode, and returns the rotator Lua object.
  */
@@ -710,9 +633,6 @@ int moho::cfunc_CRotateManipulatorSetSpinDownL(
 }
 
 /**
- * Address: 0x006443F0 (FUN_006443F0, cfunc_CRotateManipulatorSetGoal)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to
  * `cfunc_CRotateManipulatorSetGoalL`.
  */
@@ -724,9 +644,6 @@ int moho::cfunc_CRotateManipulatorSetGoal(
 }
 
 /**
- * Address: 0x00644470 (FUN_00644470, cfunc_CRotateManipulatorSetGoalL)
- *
- * What it does:
  * Reads `(rotator, goalDegrees)`, validates numeric input, converts to
  * radians, stores goal angle, and updates triggered state.
  */
@@ -755,9 +672,6 @@ int moho::cfunc_CRotateManipulatorSetGoalL(
 }
 
 /**
- * Address: 0x00644710 (FUN_00644710, cfunc_CRotateManipulatorSetSpeed)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to
  * `cfunc_CRotateManipulatorSetSpeedL`.
  */
@@ -769,9 +683,6 @@ int moho::cfunc_CRotateManipulatorSetSpeed(
 }
 
 /**
- * Address: 0x00644790 (FUN_00644790, cfunc_CRotateManipulatorSetSpeedL)
- *
- * What it does:
  * Reads `(rotator, speedDegPerSec)`, validates numeric input, converts to
  * radians/sec, and stores runtime speed lane.
  */
@@ -803,9 +714,6 @@ int moho::cfunc_CRotateManipulatorSetTargetSpeed(
 }
 
 /**
- * Address: 0x00644930 (FUN_00644930, cfunc_CRotateManipulatorSetTargetSpeedL)
- *
- * What it does:
  * Reads `(rotator, targetSpeedDegPerSec)`, validates numeric input, converts
  * to radians/sec, stores target speed, and updates triggered state.
  */
@@ -833,9 +741,6 @@ int moho::cfunc_CRotateManipulatorSetTargetSpeedL(
 }
 
 /**
- * Address: 0x00644A80 (FUN_00644A80, cfunc_CRotateManipulatorSetAccel)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to
  * `cfunc_CRotateManipulatorSetAccelL`.
  */
@@ -847,9 +752,6 @@ int moho::cfunc_CRotateManipulatorSetAccel(
 }
 
 /**
- * Address: 0x00644B00 (FUN_00644B00, cfunc_CRotateManipulatorSetAccelL)
- *
- * What it does:
  * Reads `(rotator, accelDegPerSecSq)`, validates numeric input, converts to
  * radians/sec^2, and stores runtime acceleration lane.
  */
@@ -874,9 +776,6 @@ int moho::cfunc_CRotateManipulatorSetAccelL(
 }
 
 /**
- * Address: 0x00644C20 (FUN_00644C20, cfunc_CRotateManipulatorClearFollowBone)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to
  * `cfunc_CRotateManipulatorClearFollowBoneL`.
  */
@@ -888,9 +787,6 @@ int moho::cfunc_CRotateManipulatorClearFollowBone(
 }
 
 /**
- * Address: 0x00644CA0 (FUN_00644CA0, cfunc_CRotateManipulatorClearFollowBoneL)
- *
- * What it does:
  * Reads `(rotator)`, clears follow-bone target (`-1`) and marks goal state
  * dirty, then returns the rotator Lua object.
  */
@@ -910,9 +806,6 @@ int moho::cfunc_CRotateManipulatorClearFollowBoneL(
 }
 
 /**
- * Address: 0x00644D90 (FUN_00644D90, cfunc_CRotateManipulatorSetFollowBone)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to
  * `cfunc_CRotateManipulatorSetFollowBoneL`.
  */
@@ -924,9 +817,6 @@ int moho::cfunc_CRotateManipulatorSetFollowBone(
 }
 
 /**
- * Address: 0x00644E10 (FUN_00644E10, cfunc_CRotateManipulatorSetFollowBoneL)
- *
- * What it does:
  * Reads `(rotator, bone)`, resolves bone index through owner actor, assigns
  * follow-bone target, and returns the rotator Lua object.
  */
@@ -952,9 +842,6 @@ int moho::cfunc_CRotateManipulatorSetFollowBoneL(
 }
 
 /**
- * Address: 0x00644F30 (FUN_00644F30, cfunc_CRotateManipulatorGetCurrentAngle)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to
  * `cfunc_CRotateManipulatorGetCurrentAngleL`.
  */
@@ -966,9 +853,6 @@ int moho::cfunc_CRotateManipulatorGetCurrentAngle(
 }
 
 /**
- * Address: 0x00644FB0 (FUN_00644FB0, cfunc_CRotateManipulatorGetCurrentAngleL)
- *
- * What it does:
  * Reads `(rotator)`, pushes current angle in degrees, and returns one Lua
  * number.
  */
@@ -995,9 +879,6 @@ int moho::cfunc_CRotateManipulatorSetCurrentAngle(
 }
 
 /**
- * Address: 0x00645120 (FUN_00645120, cfunc_CRotateManipulatorSetCurrentAngleL)
- *
- * What it does:
  * Reads `(rotator, angleDegrees)`, validates numeric input, converts to
  * radians, applies current-angle lane, and raises Lua error on failure.
  */
@@ -1028,9 +909,6 @@ int moho::cfunc_CRotateManipulatorSetCurrentAngleL(
 }
 
 /**
- * Address: 0x006434B0 (FUN_006434B0, Moho::CRotateManipulatorTypeInfo::GetName)
- *
- * What it does:
  * Returns the literal type name "CRotateManipulator" for reflection.
  */
 const char* moho::CRotateManipulatorTypeInfo::GetName() const
@@ -1039,9 +917,6 @@ const char* moho::CRotateManipulatorTypeInfo::GetName() const
 }
 
 /**
- * Address: 0x006452C0 (FUN_006452C0)
- *
- * What it does:
  * Installs all reflection lifecycle callbacks on one type-info instance.
  */
 moho::CRotateManipulatorTypeInfo* moho::CRotateManipulatorTypeInfo::ConfigureLifecycleCallbacks(
@@ -1056,9 +931,6 @@ moho::CRotateManipulatorTypeInfo* moho::CRotateManipulatorTypeInfo::ConfigureLif
 }
 
 /**
- * Address: 0x00645380 (FUN_00645380)
- *
- * What it does:
  * Installs allocation and placement-construction callback lanes.
  */
 moho::CRotateManipulatorTypeInfo* moho::CRotateManipulatorTypeInfo::ConfigureCtorCallbacks(
@@ -1071,9 +943,6 @@ moho::CRotateManipulatorTypeInfo* moho::CRotateManipulatorTypeInfo::ConfigureCto
 }
 
 /**
- * Address: 0x00645390 (FUN_00645390)
- *
- * What it does:
  * Installs deletion and in-place destruction callback lanes.
  */
 moho::CRotateManipulatorTypeInfo* moho::CRotateManipulatorTypeInfo::ConfigureDtorCallbacks(
@@ -1086,9 +955,6 @@ moho::CRotateManipulatorTypeInfo* moho::CRotateManipulatorTypeInfo::ConfigureDto
 }
 
 /**
- * Address: 0x00643470 (FUN_00643470, Moho::CRotateManipulatorTypeInfo::Init)
- *
- * What it does:
  * Sets reflected size/callback lanes for `CRotateManipulator`, registers
  * `IAniManipulator` base metadata, then finalizes type initialization.
  */
@@ -1116,9 +982,6 @@ gpg::RRef moho::CRotateManipulatorTypeInfo::NewRef()
 }
 
 /**
- * Address: 0x00645440 (FUN_00645440, Moho::CRotateManipulatorTypeInfo::CtrRef)
- *
- * What it does:
  * Constructs one detached `CRotateManipulator` in caller-owned storage and
  * returns its typed reflection reference.
  */
@@ -1160,9 +1023,6 @@ void moho::CRotateManipulatorTypeInfo::AddBase_IAniManipulator(
 }
 
 /**
- * Address: 0x006456F0 (FUN_006456F0, gpg::RRef_CRotateManipulator)
- *
- * What it does:
  * Builds one typed reflection reference for `moho::CRotateManipulator*`,
  * preserving dynamic-derived ownership and base-offset adjustment.
  */
@@ -1194,14 +1054,8 @@ namespace
   /**
    * Drives this file's Lua binder definitions.
    *
-   * Each `func_*_LuaFuncDef` builds a function-local `CScrLuaBinder` and
-   * links it into its init-form set. In the shipped binary they are reached
-   * through compiler-generated dynamic initializers that the CRT's static-init
-   * array runs before `main`; nothing here reproduces that array, so a
-   * definition no source line names is never run - the binder is never
-   * constructed, the form never joins its set, and the Lua global or method it
-   * publishes is simply absent, with no diagnostic beyond FAF's own "access to
-   * nonexistent global variable".
+   * Each `func_*_LuaFuncDef` builds a function-local `CScrLuaBinder` and links
+   * it into its init-form set.
    *
    * This object is that call, and the source-level invocation that keeps these
    * definitions off the linker's dead-strip list.

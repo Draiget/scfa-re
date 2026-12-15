@@ -11,10 +11,6 @@
 
 namespace
 {
-  /**
-   * Address: 0x00BFA2B0 (FUN_00BFA2B0, atexit destructor of the CUnitReclaimTaskTypeInfo object; registered by
-   * 0x00BD17C0)
-   */
   [[nodiscard]] moho::CUnitReclaimTaskTypeInfo* AcquireCUnitReclaimTaskTypeInfo()
   {
     static moho::CUnitReclaimTaskTypeInfo sInstance;
@@ -42,9 +38,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0061EDA0 (FUN_0061EDA0, Moho::CUnitReclaimTaskTypeInfo::Init)
-   *
-   * What it does:
    * Sets reclaim-task reflected size/callback lanes, registers reflected base
    * slices, and finalizes type-info initialization.
    */
@@ -59,9 +52,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00620460 (FUN_00620460, callback shard)
-   *
-   * What it does:
    * Assigns all lifecycle callbacks (`NewRef`, `CtrRef`, delete, destruct)
    * to one reclaim-task type descriptor.
    */
@@ -75,9 +65,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00620520 (FUN_00620520, callback shard)
-   *
-   * What it does:
    * Assigns constructor-lane callbacks (`NewRef`, `CtrRef`) to one reclaim-task
    * type descriptor.
    */
@@ -91,9 +78,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00620530 (FUN_00620530, callback shard)
-   *
-   * What it does:
    * Assigns destructor-lane callbacks (delete + in-place destruct) to one
    * reclaim-task type descriptor.
    */
@@ -106,9 +90,6 @@ namespace moho
     return typeInfo;
   }
 
-  /**
-   * Address: 0x00620680 (FUN_00620680, Moho::CUnitReclaimTaskTypeInfo::AddBase_CCommandTask)
-   */
   void __stdcall CUnitReclaimTaskTypeInfo::AddBase_CCommandTask(
     gpg::RType* const typeInfo
   )
@@ -116,9 +97,6 @@ namespace moho
     gpg::AddReflectedBase<moho::CCommandTask>(typeInfo);
   }
 
-  /**
-   * Address: 0x006206E0 (FUN_006206E0, Moho::CUnitReclaimTaskTypeInfo::AddBase_Listener_ECommandEvent)
-   */
   void __stdcall CUnitReclaimTaskTypeInfo::AddBase_Listener_ECommandEvent(
     gpg::RType* const typeInfo
   )
@@ -128,18 +106,12 @@ namespace moho
     );
   }
 
-  /**
-   * Address: 0x00620560 (FUN_00620560, Moho::CUnitReclaimTaskTypeInfo::NewRef)
-   */
   gpg::RRef CUnitReclaimTaskTypeInfo::NewRef()
   {
     auto* const object = new (std::nothrow) moho::CUnitReclaimTask();
     return MakeCUnitReclaimTaskRef(static_cast<CUnitReclaimTask*>(object));
   }
 
-  /**
-   * Address: 0x00620600 (FUN_00620600, Moho::CUnitReclaimTaskTypeInfo::CtrRef)
-   */
   gpg::RRef CUnitReclaimTaskTypeInfo::CtrRef(
     void* const objectStorage
   )
@@ -149,9 +121,6 @@ namespace moho
     return MakeCUnitReclaimTaskRef(static_cast<CUnitReclaimTask*>(object));
   }
 
-  /**
-   * Address: 0x006205E0 (FUN_006205E0, Moho::CUnitReclaimTaskTypeInfo::Delete)
-   */
   void CUnitReclaimTaskTypeInfo::Delete(
     void* const objectStorage
   )
@@ -159,9 +128,6 @@ namespace moho
     delete static_cast<moho::CUnitReclaimTask*>(objectStorage);
   }
 
-  /**
-   * Address: 0x00620670 (FUN_00620670, Moho::CUnitReclaimTaskTypeInfo::Destruct)
-   */
   void CUnitReclaimTaskTypeInfo::Destruct(
     void* const objectStorage
   )

@@ -8,14 +8,6 @@ namespace gpg
   class ReadArchive;
   class WriteArchive;
 
-  /**
-   * Address: 0x00610EB0 (FUN_00610EB0 -- the implicit copy of one `Rect2i`
-   * into caller storage, four dwords wide: `SNavGoal::mPos2` handed out by a
-   * guard-task accessor. Zero callers, unreachable; formerly
-   * `CopySNavGoalTailDwordQuad` over a deleted overlay
-   * stand-in in moho/unit/tasks/CUnitGuardTask.cpp (RULE ONE), removed
-   * 2026-09-18.)
-   */
   template <typename T>
   struct Rect2
   {
@@ -27,9 +19,6 @@ namespace gpg
     T z1;
 
     /**
-     * Address: 0x00416F40 (FUN_00416F40, gpg::Rect2i::IsRegular)
-     *
-     * What it does:
      * Returns true when the rectangle does not have positive area.
      */
     [[nodiscard]] bool IsRegular() const noexcept
@@ -38,9 +27,6 @@ namespace gpg
     }
 
     /**
-     * Address: 0x00416F60 (FUN_00416F60, gpg::Rect2i::Contains)
-     *
-     * What it does:
      * Inclusive/exclusive point-in-rect test (`[x0,x1) x [z0,z1)`).
      */
     [[nodiscard]] bool Contains(
@@ -52,10 +38,6 @@ namespace gpg
     }
 
     /**
-     * Address: 0x00416C90 (FUN_00416C90, gpg::Rect2<float>::Overlaps)
-     * Address: 0x00416FC0 (FUN_00416FC0, strict Rect2 overlap)
-     *
-     * What it does:
      * Returns true when two rectangles overlap with strict interior
      * intersection and both have positive area.
      */
@@ -67,10 +49,6 @@ namespace gpg
     }
 
     /**
-     * Address: 0x00416CF0 (FUN_00416CF0, inclusive Rect2 overlap)
-     * Address: 0x00417010 (FUN_00417010, inclusive Rect2 overlap helper)
-     *
-     * What it does:
      * Returns true when the rectangles overlap or touch edges, while still
      * requiring both rectangles to have positive area.
      */
@@ -82,9 +60,6 @@ namespace gpg
     }
 
     /**
-     * Address: 0x00417060 (FUN_00417060, edge-touch helper)
-     *
-     * What it does:
      * Returns true when two positive-area rectangles touch exactly on one
      * border axis while overlapping on the other axis.
      */
@@ -108,9 +83,6 @@ namespace gpg
     }
 
     /**
-     * Address: 0x004170F0 (FUN_004170F0, clip/intersection helper)
-     *
-     * What it does:
      * Clips this rectangle to the overlap with `other`.
      */
     Rect2& IntersectWith(
@@ -133,14 +105,12 @@ namespace gpg
     }
 
     /**
-     * What it does:
      * Loads the four bounds. The `int` and `float` specializations read
      * them in different orders (Reflection.cpp).
      */
     void MemberDeserialize(ReadArchive* archive);
 
     /**
-     * What it does:
      * Saves the four bounds, in the same order as `MemberDeserialize`.
      */
     void MemberSerialize(WriteArchive* archive) const;

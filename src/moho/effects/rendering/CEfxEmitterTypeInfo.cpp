@@ -12,9 +12,6 @@
 
 namespace
 {
-  /**
-   * Address: 0x00BFBD50 (FUN_00BFBD50, atexit destructor of the moho::CEfxEmitterTypeInfo object)
-   */
   [[nodiscard]] moho::CEfxEmitterTypeInfo* AcquireCEfxEmitterTypeInfo()
   {
     static moho::CEfxEmitterTypeInfo sInstance;
@@ -35,10 +32,6 @@ namespace
 namespace moho
 {
   /**
-   * Address: 0x0065DFE0 (FUN_0065DFE0)
-   * Mangled: ??0CEfxEmitterTypeInfo@Moho@@QAE@@Z
-   *
-   * What it does:
    * Constructs base `RType` and preregisters the `CEfxEmitter` RTTI descriptor.
    */
   CEfxEmitterTypeInfo::CEfxEmitterTypeInfo()
@@ -48,31 +41,18 @@ namespace moho
   }
 
   /**
-   * Address: 0x0065E090 (FUN_0065E090, Moho::CEfxEmitterTypeInfo::dtr)
-   *
-   * What it does:
    * Releases reflected base/field vectors for `CEfxEmitterTypeInfo`.
    */
   CEfxEmitterTypeInfo::~CEfxEmitterTypeInfo() = default;
 
-  /**
-   * Address: 0x0065E080 (FUN_0065E080, Moho::CEfxEmitterTypeInfo::GetName)
-   */
   const char* CEfxEmitterTypeInfo::GetName() const
   {
     return "CEfxEmitter";
   }
 
   /**
-   * Address: 0x0065E040 (FUN_0065E040, Moho::CEfxEmitterTypeInfo::Init)
-   *
-   * What it does:
-   * Sets size, lifetime callbacks, initializes base reflection chain,
-   * adds CEffectImpl as reflected base, and finishes type registration.
-   *
-   * The NewRef/CtrRef/Delete/Destruct statics below provide the
-   * reflection lifecycle binding chain (allocate/in-place-construct/free/
-   * in-place-destroy) for `CEfxEmitter` instances.
+   * Sets size, lifetime callbacks, initializes base reflection chain, adds CEffectImpl as reflected base, and finishes
+   * type registration.
    */
   void CEfxEmitterTypeInfo::Init()
   {
@@ -90,14 +70,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x0065F790 (FUN_0065F790, Moho::CEfxEmitterTypeInfo::NewRef)
-   *
-   * What it does:
-   * Allocates one `CEfxEmitter` instance via the heap, default-constructs
-   * it, and returns a typed reflection reference wrapping the new object.
-   * On allocation failure (nothrow returns nullptr) the returned RRef is
-   * built from a nullptr object pointer, matching the binary's
-   * `v2 = 0; RRef_CEfxEmitter(&v5, v2)` fallback.
+   * Allocates one `CEfxEmitter` instance via the heap, default-constructs it, and returns a typed reflection reference
+   * wrapping the new object.
    */
   gpg::RRef CEfxEmitterTypeInfo::NewRef()
   {
@@ -108,13 +82,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x0065F830 (FUN_0065F830, Moho::CEfxEmitterTypeInfo::CtrRef)
-   *
-   * What it does:
-   * Placement-constructs one `CEfxEmitter` instance in caller-provided
-   * storage and returns a typed reflection reference. When the caller
-   * passes `nullptr` the constructor is skipped and the RRef is built
-   * from a nullptr object pointer.
+   * Placement-constructs one `CEfxEmitter` instance in caller-provided storage and returns a typed reflection
+   * reference.
    */
   gpg::RRef CEfxEmitterTypeInfo::CtrRef(
     void* const objectStorage
@@ -127,12 +96,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x0065F810 (FUN_0065F810, Moho::CEfxEmitterTypeInfo::Delete)
-   *
-   * What it does:
-   * Releases one heap-owned `CEfxEmitter` by invoking the virtual
-   * scalar-deleting destructor (vtable slot for `~CEfxEmitter`),
-   * which runs the destructor body and frees the storage block.
+   * Releases one heap-owned `CEfxEmitter` by invoking the virtual scalar-deleting destructor (vtable slot for
+   * `~CEfxEmitter`), which runs the destructor body and frees the storage block.
    */
   void CEfxEmitterTypeInfo::Delete(
     void* const objectStorage
@@ -144,12 +109,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x0065F8A0 (FUN_0065F8A0, Moho::CEfxEmitterTypeInfo::Destruct)
-   *
-   * What it does:
-   * Runs one in-place `CEfxEmitter` destructor through the virtual dtor
-   * slot without freeing the backing storage. Used by the reflection
-   * system when caller-owned storage must be retained after destruction.
+   * Runs one in-place `CEfxEmitter` destructor through the virtual dtor slot without freeing the backing storage. Used
+   * by the reflection system when caller-owned storage must be retained after destruction.
    */
   void CEfxEmitterTypeInfo::Destruct(
     void* const objectStorage
@@ -161,9 +122,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0065F9A0 (FUN_0065F9A0, Moho::CEfxEmitterTypeInfo::AddBase_CEffectImpl)
-   *
-   * What it does:
    * Looks up the CEffectImpl reflection type and registers it as a base class
    * at offset 0 for this type.
    */
@@ -175,9 +133,6 @@ namespace moho
   }
 
   /**
-   * Alias of FUN_0065DFE0 (non-canonical helper lane).
-   *
-   * What it does:
    * Constructs/preregisters startup RTTI metadata for `moho::CEfxEmitter`.
    */
   gpg::RType* register_CEfxEmitterTypeInfo_00()
@@ -188,9 +143,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00BD42F0 (FUN_00BD42F0, register_CEfxEmitterTypeInfo)
-   *
-   * What it does:
    * Registers `CEfxEmitter` RTTI bootstrap and installs process-exit cleanup.
    */
   void register_CEfxEmitterTypeInfoStartup()

@@ -20,17 +20,11 @@ namespace moho
     void Init() override;
 
     /**
-     * Address: 0x005FC480 (FUN_005FC480, Moho::CFactoryBuildTaskTypeInfo::NewRef)
-     *
-     * What it does:
      * Allocates one `CFactoryBuildTask` and returns a typed reflection ref.
      */
     static gpg::RRef NewRef();
 
     /**
-     * Address: 0x005FC520 (FUN_005FC520, Moho::CFactoryBuildTaskTypeInfo::CtrRef)
-     *
-     * What it does:
      * Placement-constructs one `CFactoryBuildTask` in caller storage and
      * returns a typed reflection ref.
      */
@@ -38,9 +32,6 @@ namespace moho
   };
 
   /**
-   * Address: 0x005FA130 (FUN_005FA130, preregister_CFactoryBuildTaskTypeInfo)
-   *
-   * What it does:
    * Constructs/preregisters the startup `CFactoryBuildTaskTypeInfo`
    * reflection lane.
    */

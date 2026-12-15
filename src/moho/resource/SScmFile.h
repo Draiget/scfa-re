@@ -12,13 +12,12 @@ namespace moho
   /**
    * One `.scm` mesh vertex as stored in the file image (0x44 bytes).
    *
-   * Three readers walk the vertex array: `RScmResource`'s constructor
-   * (0x00538BF0) takes the mesh bounding box over the positions,
-   * `CAniSkel::UpdateBoneBounds` (0x0054A540) grows each bone's box, and
-   * `HardwareMeshBatch::Initialize` (0x007E7540) copies every vertex into a
-   * `gpg::gal::MeshVertex` for the vertex formatter. The vector names come
-   * from that last copy (0x007E79B2..0x007E7A43): +0x0C lands in the
-   * formatter's NORMAL input, +0x18 in TANGENT, +0x24 in BINORMAL.
+   * Three readers walk the vertex array: `RScmResource`'s constructor takes the
+   * mesh bounding box over the positions, `CAniSkel::UpdateBoneBounds` grows
+   * each bone's box, and `HardwareMeshBatch::Initialize` copies every vertex
+   * into a `gpg::gal::MeshVertex` for the vertex formatter. The vector names
+   * come from that last copy: +0x0C lands in the formatter's NORMAL input,
+   * +0x18 in TANGENT, +0x24 in BINORMAL.
    */
   struct SScmVertex
   {
@@ -51,7 +50,7 @@ namespace moho
    * Header of an in-memory `.scm` model file.
    *
    * Field offsets follow the shipped SupCom SCM header layout and are
-   * byte-verified against the hardware-batch fill path (`FUN_007E7540`):
+   * byte-verified against the hardware-batch fill path:
    *   - `mVertexOffset` (+0x10) is the byte offset of the vertex array the
    *     fill loop reads from (`p + [p+0x10] + i*0x44`).
    *   - `mVertexCount` (+0x18) is the vertex count.
@@ -64,18 +63,18 @@ namespace moho
     std::uint32_t mBoneTableOffset; // +0x08
     /// Skinned bone count - the number of bones a pose blends and the number of
     /// GPU skinning-palette slots one instance of this mesh occupies.
-    /// `MeshBatch::Initialize` seeds `mBoneCount` from here (0x007E6FD8
-    /// `mov ecx, [edi+0Ch]`), and `MeshInstance::UpdateInterpolatedFields`
-    /// passes it to `CAniPose::InterpolatePose` (0x007DEDEF, same +0x0C).
-    /// Distinct from `mBoneTotalCount` at +0x2C, which also counts attachment
-    /// bones; their difference is `MeshBatch::mAttachCount`.
+    /// `MeshBatch::Initialize` seeds `mBoneCount` from here, and
+    /// `MeshInstance::UpdateInterpolatedFields` passes it to
+    /// `CAniPose::InterpolatePose` (same +0x0C). Distinct from
+    /// `mBoneTotalCount` at +0x2C, which also counts attachment bones; their
+    /// difference is `MeshBatch::mAttachCount`.
     std::uint32_t mSkinBoneCount; // +0x0C
     std::uint32_t mVertexOffset;  // +0x10 (byte offset of the SScmVertex array)
     std::uint8_t mUnknown14[0x04];
     std::uint32_t mVertexCount;     // +0x18
     std::uint32_t mIndexDataOffset; // +0x1C (SCM 16-bit index-data offset)
-    /// 16-bit index count; the triangle count is this divided by three
-    /// (0x007E6FC1 `mov ecx, [edi+20h]`, then the signed magic-divide by 3).
+    /// 16-bit index count; the triangle count is this divided by three (then
+    /// the signed magic-divide by 3).
     std::uint32_t mIndexCount; // +0x20
     std::uint8_t mUnknown24[0x08];
     /// Total bone-table entries, skinned bones plus attachment bones. Named
@@ -111,9 +110,8 @@ namespace moho
       return reinterpret_cast<const std::uint16_t*>(fileBase + file.mIndexDataOffset);
     }
 
-    /// Base pointer of the packed SCM bone-name string block, which starts
-    /// immediately after the fixed 0x40-byte on-disk header. File-image blob
-    /// access, same as `GetVertices`/`GetIndices`.
+    /// Base pointer of the packed SCM bone-name string block, which starts immediately after the fixed 0x40-byte
+    /// on-disk header. File-image blob access, same as `GetVertices`/`GetIndices`.
     [[nodiscard]] inline const char* GetBoneNames(
       const SScmFile& file
     ) noexcept
@@ -123,14 +121,8 @@ namespace moho
     }
 
     /**
-     * Address: 0x005379D0 (FUN_005379D0)
-     *
-     * Fills one scratch vector with a pointer per bone into the SCM bone-name
-     * string block, which starts at file offset 0x40 and stores the names
-     * back-to-back as null-terminated strings, so entry `i+1` begins one past
-     * entry `i`'s terminator. Shared by `CAniSkel`'s skeleton build and
-     * `MeshBatch::Initialize`'s bone-remap branch, which is why it lives here
-     * next to the file layout it walks rather than in either caller.
+     * Fills one scratch vector with a pointer per bone into the SCM bone-name string block, which starts at file offset
+     * 0x40 and stores the names back-to-back as null-terminated strings.
      */
     void FillBoneNamePointers(const SScmFile& file, fa::vector<const char*>& outNamePointers);
   } // namespace scm_file

@@ -7,9 +7,6 @@
 namespace moho
 {
   /**
-   * Address: 0x007705A0 (FUN_007705A0)
-   *
-   * What it does:
    * Emitter curve lanes used by particle emitters.
    */
   enum EEmitterCurve : std::int32_t

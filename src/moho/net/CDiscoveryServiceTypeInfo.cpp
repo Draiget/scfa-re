@@ -16,9 +16,6 @@ using namespace moho;
 namespace
 {
   /**
-   * Address: 0x007CB2A0 (FUN_007CB2A0)
-   *
-   * What it does:
    * Registers `CScriptObject` as one reflected `CDiscoveryService` base lane
    * at offset `+0x00`.
    */
@@ -29,9 +26,6 @@ namespace
     gpg::AddReflectedBase<CScriptObject>(typeInfo);
   }
 
-  /**
-   * Address: 0x00C03960 (FUN_00C03960, atexit destructor of the CDiscoveryServiceTypeInfo object)
-   */
   [[nodiscard]] CDiscoveryServiceTypeInfo& Acquire()
   {
     static CDiscoveryServiceTypeInfo sInstance;
@@ -48,31 +42,19 @@ namespace
   Bootstrap gBootstrap;
 } // namespace
 
-/**
- * Address: 0x007BF500 (FUN_007BF500, Moho::CDiscoveryServiceTypeInfo::CDiscoveryServiceTypeInfo)
- */
 CDiscoveryServiceTypeInfo::CDiscoveryServiceTypeInfo()
   : gpg::RType()
 {
   gpg::PreRegisterRType(typeid(CDiscoveryService), this);
 }
 
-/**
- * Address: 0x007BF5A0 (FUN_007BF5A0, scalar deleting thunk)
- */
 CDiscoveryServiceTypeInfo::~CDiscoveryServiceTypeInfo() = default;
 
-/**
- * Address: 0x007BF590 (FUN_007BF590, Moho::CDiscoveryServiceTypeInfo::GetName)
- */
 const char* CDiscoveryServiceTypeInfo::GetName() const
 {
   return "CDiscoveryService";
 }
 
-/**
- * Address: 0x007BF560 (FUN_007BF560, Moho::CDiscoveryServiceTypeInfo::Init)
- */
 void CDiscoveryServiceTypeInfo::Init()
 {
   SCFA_LAYOUT_ASSERT(sizeof(moho::CDiscoveryService) == 0x90, "moho::CDiscoveryService is 0x90 bytes on x86");
@@ -82,9 +64,6 @@ void CDiscoveryServiceTypeInfo::Init()
   Finish();
 }
 
-/**
- * Address: 0x00BDFD90 (FUN_00BDFD90, register_CDiscoveryServiceTypeInfo)
- */
 void moho::register_CDiscoveryServiceTypeInfoStartup()
 {
   (void)Acquire();

@@ -8,13 +8,8 @@ namespace gpg::gal
   {
 
     /**
-     * FAF addition. Lays the engine's colour-write mask and fill mode over the
-     * blend and rasterizer states an effect pass just bound, where the pass
-     * left them at their defaults (write everything, solid). A pass that
-     * restricts its own mask or draws wireframe keeps its choice, as a D3D9
-     * pass that sets COLORWRITEENABLE or FILLMODE overrides the backend's
-     * render state. D3D10 hands back the existing object for a description it
-     * has seen, so nothing needs caching here.
+     * Lays the engine's colour-write mask and fill mode over the blend and rasterizer states an effect pass just bound,
+     * where the pass left them at their defaults (write everything, solid).
      */
     void ApplyStateOverrides(
       ID3D10Device* const device
@@ -66,11 +61,6 @@ namespace gpg::gal
   } // namespace
 
   /**
-   * Address: 0x00900FF0 (FUN_00900FF0)
-   *
-   * char const *,void *,void *
-   *
-   * What it does:
    * Initializes wrapper state for one D3D10 technique and retains the backing
    * effect interface through `AddRef`.
    */
@@ -95,10 +85,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00900F50 (FUN_00900F50)
-   * Address: 0x00900FD0 (FUN_00900FD0, the scalar deleting destructor)
-   *
-   * What it does:
    * Releases the native effect. The name then goes as a member; the technique
    * handle and the begin/end flag are left as they are.
    */
@@ -108,9 +94,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00900EF0 (FUN_00900EF0)
-   *
-   * What it does:
    * Returns the wrapper's local technique name.
    */
   fa::string* EffectTechniqueD3D10::GetName()
@@ -119,9 +102,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00901110 (FUN_00901110)
-   *
-   * What it does:
    * Begins technique execution on the active device and returns pass count.
    */
   int EffectTechniqueD3D10::BeginTechnique()
@@ -143,9 +123,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00901290 (FUN_00901290)
-   *
-   * What it does:
    * Ends the active technique lane and clears begin/end tracking.
    */
   void EffectTechniqueD3D10::EndTechnique()
@@ -159,9 +136,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00901360 (FUN_00901360)
-   *
-   * What it does:
    * Applies a pass from the active D3D10 technique handle.
    */
   void EffectTechniqueD3D10::BeginPass(
@@ -177,14 +151,11 @@ namespace gpg::gal
       ThrowGalErrorFromHresult("EffectTechniqueD3D10.cpp", 93, result);
     }
 
-    // FAF addition (see ApplyStateOverrides); the shipped body ends at Apply.
+    // Added in our engine implementation (see ApplyStateOverrides).
     ApplyStateOverrides(static_cast<DeviceD3D10*>(Device::GetInstance())->mDevice);
   }
 
   /**
-   * Address: 0x009014D0 (FUN_009014D0)
-   *
-   * What it does:
    * Validates pass sequencing for the currently active technique.
    */
   void EffectTechniqueD3D10::EndPass()
@@ -195,9 +166,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00901580 (FUN_00901580)
-   *
-   * What it does:
    * Fetches a boolean annotation by name from the current technique handle.
    */
   bool EffectTechniqueD3D10::GetAnnotationBool(
@@ -225,9 +193,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00901710 (FUN_00901710)
-   *
-   * What it does:
    * Fetches an integer annotation by name from the current technique handle.
    */
   bool EffectTechniqueD3D10::GetAnnotationInt(
@@ -253,9 +218,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00901880 (FUN_00901880)
-   *
-   * What it does:
    * Fetches a float annotation by name from the current technique handle.
    */
   bool EffectTechniqueD3D10::GetAnnotationFloat(
@@ -281,9 +243,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x009019F0 (FUN_009019F0)
-   *
-   * What it does:
    * Fetches a string annotation by name from the current technique handle.
    */
   bool EffectTechniqueD3D10::GetAnnotationString(

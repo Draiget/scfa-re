@@ -28,9 +28,8 @@ namespace moho
 
   /**
    * Address evidence:
-   * - ctor use at 0x00893160 (FUN_00893160, CWldSession::CWldSession)
+   * - ctor use (CWldSession::CWldSession)
    *
-   * What it does:
    * Session bootstrap payload passed into world-session creation.
    */
   struct SWldSessionInfo
@@ -45,9 +44,6 @@ namespace moho
     std::uint32_t mSourceId;                       // 0x2C
 
     /**
-     * Address: 0x007C90E0 (FUN_007C90E0, ??1SWldSessionInfo@Moho@@QAE@@Z)
-     *
-     * What it does:
      * Releases owned client-manager bootstrap object, then tears down launch
      * info and map-name lanes via normal member destruction.
      */
@@ -77,9 +73,8 @@ namespace moho
 
   /**
    * Address evidence:
-   * - extracted by CWldSessionLoaderImpl path at 0x00886170 (FUN_00886170)
+   * - extracted by CWldSessionLoaderImpl path
    *
-   * What it does:
    * Transient loaded game objects transferred into CWldSession creation.
    */
   struct SWldGameData
@@ -95,13 +90,8 @@ namespace moho
   SCFA_LAYOUT_ASSERT(offsetof(SWldGameData, mWldMap) == 0x08, "SWldGameData::mWldMap offset must be 0x08");
 
   /**
-   * Address: 0x00885A20 (FUN_00885A20)
-   *
-   * What it does:
-   * Releases the three owned handles carried by one transient `SWldGameData`
-   * holder in the exact binary order (map, rules, lua state) so that
-   * `LoadGameData`'s SEH unwinder and `func_DoLoading`'s post-use cleanup see
-   * identical teardown semantics.
+   * Releases the three owned handles carried by one transient `SWldGameData` holder in the exact binary order (map,
+   * rules, lua state) so that `LoadGameData`'s SEH unwinder and `func_DoLoading`'s post-use cleanup see identical.
    */
   void ReleaseWldGameDataHandles(SWldGameData* gameData);
 
@@ -114,27 +104,17 @@ namespace moho
     kCompleted = 4,
   };
 
-  /**
-   * VFTABLE: 0x00E00A94
-   * COL: 0x00E5D738
-   */
   class XBackgroundTaskAborted : public std::exception
   {
   public:
     XBackgroundTaskAborted() noexcept = default;
 
     /**
-     * Address: 0x00412DC0 (FUN_00412DC0)
-     *
-     * What it does:
      * Copy-constructs background-task-aborted exception state.
      */
     XBackgroundTaskAborted(const XBackgroundTaskAborted& other) noexcept;
 
     /**
-     * Address: 0x00412DE0 (FUN_00412DE0)
-     *
-     * What it does:
      * Destroys background-task-aborted exception instance.
      */
     ~XBackgroundTaskAborted() noexcept override;
@@ -142,16 +122,12 @@ namespace moho
 
   // The worker hands the entry point a control whose `mHandle` is the load
   // control driving it, so progress reported from deep inside a load finds its
-  // way back. IDA types the second parameter `CWaitHandleSet**`, which is the
-  // same word seen without the one-pointer struct around it.
+  // way back.
   using WldScenarioLoadEntryFn = void (*)(SWldScenarioInfo*, CBackgroundTaskControl*);
 
   /**
    * Address evidence:
-   * - ctor/dtor helper usage at 0x00412B90 / 0x00412F00 path.
-   * - signal path at 0x00412FA0 / 0x004131A0.
    *
-   * What it does:
    * Legacy wake/signal primitive block embedded inside scenario load control.
    */
   struct SWldScenarioLoadWakeSet
@@ -186,19 +162,10 @@ namespace moho
 
   /**
    * Address evidence:
-   * - callback object placement at 0x00412B90 (+0x28..+0x47)
-   * - bind helper at 0x008868A0.
+   * - callback object placement (+0x28..+0x47)
+   * - bind helper.
    *
-   * What it does:
    * Stores loader worker entry callback and bound scenario owner.
-   * Address: 0x00886B00 (FUN_00886B00 -- `boost::detail::function::void_function_obj_invoker1<F, void,
-   * CBackgroundTaskControl*>::invoke` for this callback's in-buffer functor `F = bind_t<void, mf1<void,
-   * SWldScenarioInfo, CBackgroundTaskControl*>, list2<value<SWldScenarioInfo*>, arg<1>>>`: pushes the argument and
-   * calls the stored member pointer (+0x08, `WorldSessionUserLoad` 0x00885DE0) with the bound scenario (+0x0C) in ECX;
-   * no direct callers -- stored as the invoker slot (+4) of the static vtable at 0x010C79BC (manager 0x00886B20) by
-   * 0x00886986 (FUN_00886970, `assign_to` from the functor constructor 0x008868A0 that `CWldSessionLoaderImpl::Update`
-   * calls at 0x00885C95) and by the three register-shape installs at 0x008869F0, 0x00886A60 and 0x00886AB0; formerly
-   * `InvokeContextUnaryThunkRuntime` in moho/sim/SimRecoveryRuntime.cpp (RULE ONE), removed 2026-09-30.)
    */
   struct SWldScenarioLoadCallbackStorage
   {
@@ -229,10 +196,8 @@ namespace moho
 
   /**
    * Address evidence:
-   * - ctor alloc/construct at 0x00412B90 (FUN_00412b90, alloc size 0x70).
-   * - scheduler helpers at 0x00412FA0 / 0x00413110 / 0x004131A0.
+   * - ctor alloc/construct (alloc size 0x70).
    *
-   * What it does:
    * Per-scenario async load control object: thread state, stop/pause flags,
    * wake primitives, and bound worker callback payload.
    */
@@ -250,40 +215,19 @@ namespace moho
     bool mDisposeAfterWorkerExit;              // 0x6C
     std::uint8_t pad_6D[3];                    // 0x6D
 
-    /**
-     * Address: 0x00412B90 (FUN_00412b90)
-     */
     SWldScenarioLoadControl(const char* workerName, SWldScenarioInfo* owner, WldScenarioLoadEntryFn entryPoint);
 
-    /**
-     * Address: 0x00412F00 (FUN_00412F00) path (FUN_00412f00)
-     */
     ~SWldScenarioLoadControl();
 
-    /**
-     * Address: 0x00413110 (FUN_00413110)
-     */
     void RequestPause();
 
-    /**
-     * Address: 0x004131A0 (FUN_004131a0)
-     */
     void RequestStop();
 
-    /**
-     * Address: 0x00412FA0 (FUN_00412fa0)
-     */
     void StartOrResume(SWldScenarioLoadTask& ownerTask);
 
-    /**
-     * Address: 0x004132B0 (FUN_004132b0)
-     */
     void RunWorkerThread();
 
     /**
-     * Address: 0x00412C70 (FUN_00412C70, func_UpdateLoadingProgress)
-     *
-     * What it does:
      * Updates loader progress state, waits while pause is requested, and throws
      * `XBackgroundTaskAborted` when stop is requested.
      */
@@ -314,10 +258,7 @@ namespace moho
 
   /**
    * Address evidence:
-   * - used at 0x00885B61 / 0x00885D2E / 0x0088572D (control acquire/release path)
-   * - worker pointer used at 0x00885732..0x00885754
    *
-   * What it does:
    * Runtime async-load task pair attached to SWldScenarioInfo.
    */
   struct SWldScenarioLoadTask
@@ -325,20 +266,11 @@ namespace moho
     SWldScenarioLoadControl* mControl; // 0x00
     fa::thread* mWorkerThread;         // 0x04
 
-    /**
-     * Address: 0x00885460 (FUN_00885460)
-     */
     static SWldScenarioLoadTask*
     Create(const char* workerName, SWldScenarioInfo* owner, WldScenarioLoadEntryFn entryPoint);
 
-    /**
-     * Address: 0x008866A0 (FUN_008866a0)
-     */
     static void AssignWithRelease(SWldScenarioLoadTask*& slot, SWldScenarioLoadTask* replacement);
 
-    /**
-     * Address: 0x00412E00 (FUN_00412e00)
-     */
     void ReleaseOwnedResources();
   };
 
@@ -354,10 +286,9 @@ namespace moho
 
   /**
    * Address evidence:
-   * - ctor at 0x00885530 (FUN_00885530, alloc size 0x54)
-   * - cleanup path at 0x008857A0 (FUN_008857A0)
+   * - ctor (alloc size 0x54)
+   * - cleanup path
    *
-   * What it does:
    * Per-scenario loader entry tracked by CWldSessionLoaderImpl intrusive list.
    */
   struct SWldScenarioInfo : TDatListItem<SWldScenarioInfo, void>
@@ -377,17 +308,11 @@ namespace moho
     RRuleGameRules* mGameRules;      // 0x50
 
     /**
-     * Address: 0x00885530 (FUN_00885530, ??0struct_ScenarioInfo@@QAE@@Z)
-     *
-     * What it does:
      * Initializes list links, lower-cases map name, copies game-mods, and clears runtime owners.
      */
     SWldScenarioInfo(const char* mapName, const fa::string& gameMods);
 
     /**
-     * Address: 0x008857A0 (FUN_008857A0, sub_8857A0)
-     *
-     * What it does:
      * Releases owned runtime objects (rules/lua/map/load-task) and unlinks this node.
      */
     void ResetAndUnlink();
@@ -409,7 +334,6 @@ namespace moho
     "SWldScenarioInfo::mGameRules offset must be 0x50"
   );
 
-  // Compatibility aliases while names stabilize across recovery passes.
   using SGameData = SWldGameData;
   using SScenarioInfo = SWldScenarioInfo;
 } // namespace moho

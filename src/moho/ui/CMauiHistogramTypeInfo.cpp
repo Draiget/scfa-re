@@ -13,9 +13,6 @@ using namespace moho;
 
 namespace
 {
-  /**
-   * Address: 0x00C02F50 (FUN_00C02F50, atexit destructor of the CMauiHistogramTypeInfo object)
-   */
   [[nodiscard]] CMauiHistogramTypeInfo& AcquireCMauiHistogramTypeInfo()
   {
     static CMauiHistogramTypeInfo sInstance;
@@ -32,15 +29,8 @@ namespace
   CMauiHistogramTypeInfoBootstrap gCMauiHistogramTypeInfoBootstrap;
 
   /**
-   * Address: 0x00798950 (FUN_00798950, Moho::CMauiHistogramTypeInfo::AddBase_CMauiControl)
-   *
-   * What it does:
-   * Declares CMauiControl as CMauiHistogram's reflected base, at offset 0, resolving it
-   * through the cached `CMauiControl::sType` slot exactly as the binary does.
-   *
-   * Without the base edge the reflection graph has CMauiHistogram standing alone, so
-   * `RType::IsDerivedFrom` cannot walk from it to CScriptObject and every
-   * reflected reference built from a CMauiHistogram fails its upcast.
+   * Declares CMauiControl as CMauiHistogram's reflected base, at offset 0. Without the base edge the reflection graph
+   * has CMauiHistogram standing alone.
    */
   void AddCMauiControlBase(
     gpg::RType& typeInfo
@@ -50,38 +40,22 @@ namespace
   }
 } // namespace
 
-/**
- * Address: 0x00797650 (FUN_00797650, Moho::CMauiHistogramTypeInfo::CMauiHistogramTypeInfo)
- */
 CMauiHistogramTypeInfo::CMauiHistogramTypeInfo()
   : gpg::RType()
 {
   gpg::PreRegisterRType(typeid(CMauiHistogram), this);
 }
 
-/**
- * Address: 0x007976F0 (FUN_007976F0, Moho::CMauiHistogramTypeInfo::dtr)
- */
 CMauiHistogramTypeInfo::~CMauiHistogramTypeInfo() = default;
 
-/**
- * Address: 0x007976E0 (FUN_007976E0, Moho::CMauiHistogramTypeInfo::GetName)
- */
 const char* CMauiHistogramTypeInfo::GetName() const
 {
   return "CMauiHistogram";
 }
 
 /**
- * Address: 0x007976B0 (FUN_007976B0, Moho::CMauiHistogramTypeInfo::Init)
- *
- * IDA signature:
- * int __thiscall Moho::CMauiHistogramTypeInfo::Init(gpg::RType *this);
- *
- * What it does:
- * Sets the reflected size to 308 (0x134 - the size the binary hands to
- * `operator new` at the matching construction site), declares the CMauiControl
- * base, then runs the base initialiser and finishes the descriptor.
+ * Sets the reflected size to 308 (0x134), declares the CMauiControl base, then
+ * runs the base initialiser and finishes the descriptor.
  */
 void CMauiHistogramTypeInfo::Init()
 {
@@ -93,9 +67,6 @@ void CMauiHistogramTypeInfo::Init()
 }
 
 /**
- * Address: 0x00BDE7E0 (FUN_00BDE7E0, register_CMauiHistogramTypeInfoStartup)
- *
- * What it does:
  * Constructs the `CMauiHistogram` type-info object.
  */
 void moho::register_CMauiHistogramTypeInfoStartup()

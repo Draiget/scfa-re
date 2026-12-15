@@ -8,11 +8,7 @@
 namespace gpg
 {
   /**
-   * Reflection descriptor for `std::map<std::string,float>` (the shipped
-   * binary's real Dinkumware `std::_Tree` instantiation).
-   *
-   * VFTABLE: `gpg::RMapType<std::string,float>`
-   * COL: from startup lane around `FUN_006B16B0`.
+   * Reflection descriptor for `std::map<std::string,float>`.
    *
    * `objectPtr` in `SerLoad`/`SerSave`/`GetLexical` below is reinterpreted as
    * `fa::map<fa::string, float>*` -- the project's MSVC8-ABI-exact
@@ -31,49 +27,31 @@ namespace gpg
   class RMapStringFloatTypeInfo final : public gpg::RType
   {
   public:
-    /**
-     * Address: 0x006B1850 (FUN_006B1850, gpg::RMapType_string_float::dtr)
-     */
     ~RMapStringFloatTypeInfo() override = default;
 
     /**
-     * Address: 0x006AE290 (FUN_006AE290, gpg::RMapType_string_float::GetName)
-     *
-     * What it does:
      * Builds/caches the lexical map type label from runtime key/value RTTI
      * names and returns `"map<key,value>"`.
      */
     [[nodiscard]] const char* GetName() const override;
 
     /**
-     * Address: 0x006AE370 (FUN_006AE370, gpg::RMapType_string_float::GetLexical)
-     *
-     * What it does:
      * Formats inherited lexical text and appends current map element count.
      */
     [[nodiscard]] fa::string GetLexical(const gpg::RRef& ref) const override;
 
     /**
-     * Address: 0x006AF250 (FUN_006AF250, gpg::RMapType_string_float::SerLoad)
-     *
-     * What it does:
      * Clears destination map storage, then reads `count` key/value pairs and
      * inserts them into `std::map<std::string,float>`.
      */
     static void SerLoad(gpg::ReadArchive* archive, void* objectPtr, int version, gpg::RRef* ownerRef);
 
     /**
-     * Address: 0x006AF390 (FUN_006AF390, gpg::RMapType_string_float::SerSave)
-     *
-     * What it does:
      * Writes map size and serializes each key/value pair in map-order.
      */
     static void SerSave(gpg::WriteArchive* archive, void* objectPtr, int version, gpg::RRef* ownerRef);
 
     /**
-     * Address: 0x006AE350 (FUN_006AE350, gpg::RMapType_string_float::Init)
-     *
-     * What it does:
      * Initializes reflected size/version metadata and binds map serializer
      * callbacks.
      */
@@ -83,17 +61,11 @@ namespace gpg
   SCFA_LAYOUT_ASSERT(sizeof(RMapStringFloatTypeInfo) == 0x64, "RMapStringFloatTypeInfo size must be 0x64");
 
   /**
-   * Address: 0x006B16B0 (FUN_006B16B0, register_MapStringFloat_Type_00)
-   *
-   * What it does:
    * Constructs/preregisters RTTI for `std::map<std::string,float>`.
    */
   [[nodiscard]] gpg::RType* register_MapStringFloat_Type_00();
 
   /**
-   * Address: 0x00BD6BC0 (FUN_00BD6BC0, register_MapStringFloat_Type)
-   *
-   * What it does:
    * Registers `std::map<std::string,float>` RTTI.
    */
   void register_MapStringFloat_Type();

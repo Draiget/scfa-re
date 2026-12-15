@@ -11,32 +11,19 @@ namespace moho
   gpg::RType* RDebugOverlay::sType = nullptr;
 
   /**
-   * Address: 0x00651AE0 (FUN_00651AE0)
-   *
-   * What it does:
    * Initializes the debug-overlay base lane and seeds intrusive links as a
    * singleton ring.
    */
   RDebugOverlay::RDebugOverlay() = default;
 
-  /**
-   * Address: 0x0064C1E0 (FUN_0064C1E0, scalar deleting body)
-   * Address: 0x0064C1B0 (FUN_0064C1B0, non-deleting body)
-   */
   RDebugOverlay::~RDebugOverlay() = default;
 
-  /**
-   * Address: 0x00651AF0 (FUN_00651AF0, nullsub_1684)
-   */
   void RDebugOverlay::Tick(
     Sim* /*sim*/
   )
   {}
 
   /**
-   * Address: 0x006527B0 (FUN_006527B0, Moho::RDebugOverlay::NewPtr)
-   *
-   * What it does:
    * Creates one reflected object through `typeInfo`, upcasts it to
    * `RDebugOverlay`, and returns the typed object pointer.
    */

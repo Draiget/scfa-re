@@ -39,9 +39,8 @@ namespace moho
   float gCollisionBeamConeAxisScaleY = 0.0f;
 
   // `ManyToOneBroadcaster_ECollisionBeamEvent::sType` and its listener twin are
-  // `inline static` on the templates in moho/misc/ManyToOneBroadcaster.h now,
-  // one per instantiation as the binary has it; this file only registers and
-  // clears them.
+  // `inline static` on the templates in moho/misc/ManyToOneBroadcaster.h now;
+  // this file only registers and clears them.
 } // namespace moho
 
 namespace
@@ -51,10 +50,6 @@ namespace
   {
   public:
     /**
-     * Address: 0x00674740 (FUN_00674740, Moho::RManyBroadcasterRType_ECollisionBeamEvent::GetName)
-     * Address: 0x00BFC460 (FUN_00BFC460, atexit destructor of GetName's cached name)
-     *
-     * What it does:
      * Builds `ManyToOneBroadcaster<ECollisionBeamEvent>` once and returns it.
      */
     [[nodiscard]] const char* GetName() const override
@@ -65,18 +60,8 @@ namespace
     }
 
     /**
-     * Address: 0x006747E0 (FUN_006747E0, Moho::RManyBroadcasterRType_ECollisionBeamEvent::Init)
-     *
-     * What it does:
-     * Binds serializer load/save callback lanes and version metadata for
-     * `ManyToOneBroadcaster<ECollisionBeamEvent>` reflection: `size_ = 8`,
-     * `version_ = 1`, `serLoadFunc_` at +0x1C installs
-     * `LoadAndBroadcastManyToOneListenerECollisionBeamEvent`
-     * (`FUN_00675140`), `serSaveFunc_` at +0x14 installs
-     * `SaveUnownedRawPointerFromManyToOneListener_ECollisionBeamEventIntrusiveHeadLane1`
-     * (`FUN_00675170`). Matches the sibling
-     * `RManyToOneBroadcasterProjectileImpactTypeInfo::Init` shape exactly
-     * (same field offsets, same 8-byte broadcaster object).
+     * Binds serializer load/save callback lanes and version metadata for `ManyToOneBroadcaster<ECollisionBeamEvent>`
+     * reflection: `size_ = 8`, `version_ = 1`.
      */
     void Init() override
     {
@@ -91,10 +76,6 @@ namespace
   {
   public:
     /**
-     * Address: 0x00674800 (FUN_00674800, Moho::RManyListenerRType_ECollisionBeamEvent::GetName)
-     * Address: 0x00BFC430 (FUN_00BFC430, atexit destructor of GetName's cached name)
-     *
-     * What it does:
      * Builds `ManyToOneListener<ECollisionBeamEvent>` once and returns it.
      */
     [[nodiscard]] const char* GetName() const override
@@ -112,9 +93,6 @@ namespace
     }
   };
 
-  /**
-   * Address: 0x00BFC2D0 (FUN_00BFC2D0, atexit destructor of the ECollisionBeamEventTypeInfo object)
-   */
   [[nodiscard]] gpg::REnumType* ConstructECollisionBeamEventTypeInfo()
   {
     static moho::ECollisionBeamEventTypeInfo sInstance;
@@ -123,11 +101,6 @@ namespace
   }
 
   /**
-   * Address: 0x00675990 (FUN_00675990, sub_675990)
-   * Address: 0x00BFC5B0 (FUN_00BFC5B0, atexit destructor of the ManyToOneBroadcaster<ECollisionBeamEvent> type-info
-   * object)
-   *
-   * What it does:
    * Constructs/preregisters startup RTTI for
    * `ManyToOneBroadcaster<ECollisionBeamEvent>` and updates the lane `sType`.
    */
@@ -140,11 +113,6 @@ namespace
   }
 
   /**
-   * Address: 0x006759F0 (FUN_006759F0, sub_6759F0)
-   * Address: 0x00BFC550 (FUN_00BFC550, atexit destructor of the ManyToOneListener<ECollisionBeamEvent> type-info
-   * object)
-   *
-   * What it does:
    * Constructs/preregisters startup RTTI for
    * `ManyToOneListener<ECollisionBeamEvent>` and updates the lane `sType`.
    */
@@ -156,13 +124,6 @@ namespace
     return &sInstance;
   }
 
-  /**
-   * Address: 0x00BD4BA0 (FUN_00BD4BA0, dynamic initializer for `gTConVar_dbg_CollisionBeam`)
-   * Address: 0x00BFC2A0 (FUN_00BFC2A0, dynamic atexit destructor for `gTConVar_dbg_CollisionBeam`)
-   *
-   * The shipped exe's description bytes are blanked; the text is taken from
-   * the same command in MohoEngine.dll.
-   */
   moho::TConVar<bool>
     gTConVar_dbg_CollisionBeam("dbg_CollisionBeam", "Draw collision beam debug stuff.", &moho::dbg_CollisionBeam);
 
@@ -170,9 +131,6 @@ namespace
 
 namespace moho
 {
-  /**
-   * Address: 0x00BD4B40 (FUN_00BD4B40, initialize_CollisionBeamTrigConstants)
-   */
   void initialize_CollisionBeamTrigConstants()
   {
     constexpr float kCollisionBeamConeHalfAngleRadians = 0.39269909f;
@@ -186,34 +144,19 @@ namespace moho
     gCollisionBeamConeAxisScaleY = axisScale;
   }
 
-  /**
-   * Address: 0x00672CC0 (FUN_00672CC0, Moho::ECollisionBeamEventTypeInfo::ECollisionBeamEventTypeInfo)
-   */
   ECollisionBeamEventTypeInfo::ECollisionBeamEventTypeInfo()
     : gpg::REnumType()
   {
     gpg::PreRegisterRType(typeid(ECollisionBeamEvent), this);
   }
 
-  /**
-   * Address: 0x00672D50 (FUN_00672D50, Moho::ECollisionBeamEventTypeInfo::dtr,
-   * vtable-slot-2 scalar deleting destructor: tail-calls
-   * `gpg::REnumType::~REnumType(this)` then conditionally frees the object --
-   * ordinary C++ `delete` semantics, not modeled as a separate function here)
-   */
   ECollisionBeamEventTypeInfo::~ECollisionBeamEventTypeInfo() = default;
 
-  /**
-   * Address: 0x00672D40 (FUN_00672D40, Moho::ECollisionBeamEventTypeInfo::GetName)
-   */
   const char* ECollisionBeamEventTypeInfo::GetName() const
   {
     return "ECollisionBeamEvent";
   }
 
-  /**
-   * Address: 0x00672D20 (FUN_00672D20, Moho::ECollisionBeamEventTypeInfo::Init)
-   */
   void ECollisionBeamEventTypeInfo::Init()
   {
     size_ = sizeof(ECollisionBeamEvent);
@@ -222,9 +165,6 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x00672D80 (FUN_00672D80, Moho::ECollisionBeamEventTypeInfo::AddEnums)
-   */
   void ECollisionBeamEventTypeInfo::AddEnums(
     gpg::REnumType* const typeInfo
   )
@@ -239,25 +179,16 @@ namespace moho
     typeInfo->AddEnum(typeInfo->StripPrefix("COLLISIONBEAMEVENT_Irrelavent"), CollisionBeamEvent_Irrelavent);
   }
 
-  /**
-   * Address: 0x00BD4C20 (FUN_00BD4C20, register_ECollisionBeamEventTypeInfo)
-   */
   void register_ECollisionBeamEventTypeInfo()
   {
     (void)ConstructECollisionBeamEventTypeInfo();
   }
 
-  /**
-   * Address: 0x00BD4D90 (FUN_00BD4D90, register_ManyToOneBroadcaster_ECollisionBeamEvent_TypeInfo)
-   */
   void register_ManyToOneBroadcaster_ECollisionBeamEvent_TypeInfo()
   {
     (void)ConstructManyToOneBroadcasterCollisionBeamEventTypeInfo();
   }
 
-  /**
-   * Address: 0x00BD4DB0 (FUN_00BD4DB0, register_ManyToOneListener_ECollisionBeamEvent_TypeInfo)
-   */
   void register_ManyToOneListener_ECollisionBeamEvent_TypeInfo()
   {
     (void)ConstructManyToOneListenerCollisionBeamEventTypeInfo();
@@ -267,19 +198,8 @@ namespace moho
 namespace gpg
 {
   /**
-   * Address: 0x00675140 (FUN_00675140, gpg::LoadAndBroadcastManyToOneListenerECollisionBeamEvent)
-   *
-   * IDA signature:
-   * int __cdecl sub_675140(gpg::ReadArchive *a1, int result, int a3, struct gpg::RRef *a4);
-   *
-   * What it does:
-   * The `serLoadFunc_` lane `RManyToOneBroadcasterCollisionBeamEventTypeInfo::Init`
-   * (FUN_006747E0) binds at +0x1C. Reads the archive's tracked pointer back as a
-   * `ManyToOneListener<ECollisionBeamEvent>` and hands it to the broadcaster,
-   * which re-points its owner-link slot at the restored node. The version word
-   * is not consulted -- the lane has only ever had one layout. Matches the
-   * sibling `gpg::LoadAndBroadcastManyToOneListenerEProjectileImpactEvent`
-   * shape exactly (`ProjectileStartupRegistrations.cpp`).
+   * The `serLoadFunc_` lane `RManyToOneBroadcasterCollisionBeamEventTypeInfo::Init` binds at +0x1C. Reads the archive's
+   * tracked pointer back as a `ManyToOneListener<ECollisionBeamEvent>` and hands it to the broadcaster.
    */
   void LoadAndBroadcastManyToOneListenerECollisionBeamEvent(
     ReadArchive* const archive,

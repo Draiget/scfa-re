@@ -2,13 +2,13 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// Engine addition (issue #480): the touch scheme Griff's draft as the screen shows it (docs/TOUCH_CONTROLS.md, "The
-// draft"): buildings planned on the map before anything is ordered. The game holds the plans at world places
-// (src/moho/ui/GriffDraft.h) and gives each frame where they are on the picture (Griff.cpp PublishDraft); here, in the
-// picture's pixels, which are the screen's: whether the draft is open and whether its building stands on a deposit,
-// each plan's place, the box its ground takes and its flags, the line a finger would add and the plan a resting finger
-// would place. And which plan a finger is on. FAF's UI draws them (griffmap.lua), the tick and the cross too
-// (griffhud.lua).
+// Added in our engine implementation (issue #480): the touch scheme Griff's draft as the screen shows it
+// (docs/TOUCH_CONTROLS.md, "The draft"): buildings planned on the map before anything is ordered. The game holds the
+// plans at world places (src/moho/ui/GriffDraft.h) and gives each frame where they are on the picture (Griff.cpp
+// PublishDraft); here, in the picture's pixels, which are the screen's: whether the draft is open and whether its
+// building stands on a deposit, each plan's place, the box its ground takes and its flags, the line a finger would add
+// and the plan a resting finger would place. And which plan a finger is on. FAF's UI draws them (griffmap.lua), the
+// tick and the cross too (griffhud.lua).
 
 #include <array>
 
@@ -87,9 +87,7 @@ namespace platform::touch
     [[nodiscard]] bool Has(int item, int flag) const;
 
     /// The plan a finger here is on, the newest first: within its box, the ground it takes, whose edge the map shows as
-    /// FAF's build mode does, at least `least` each way from its middle; nothing beyond, where a tap or a rest places a
-    /// building against it. Only one whose middle is on the free map, as a finger on a panel over a plan is on the
-    /// panel. Its number, or 0.
+    /// FAF's build mode does, at least `least` each way from its middle; nothing beyond.
     [[nodiscard]] int PlanAt(float fingerX, float fingerY, float least) const;
 
     /// Whether the plan numbered `id` is the newest, from which a drag draws a line.

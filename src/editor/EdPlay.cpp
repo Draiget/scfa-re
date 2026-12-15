@@ -862,9 +862,8 @@ end
     WriteSetups();
   }
 
-  // play_setups.ini: a [last] section and a [map <key>] section per map that keeps its own setup,
-  // each with opponents=solo|ai, ai=<key>, faction=<key>|random, fog=0|1, slot=<n from 1>, aicount=<n, 0 all>,
-  // prebuilt=0|1, quickstart=0|1 (missing: on).
+  // play_setups.ini: a [last] section and a [map <key>] section per map that keeps its own setup, each with
+  // opponents=solo|ai, ai=<key>, faction=<key>|random, fog=0|1, slot=<n from 1>, aicount=<n, 0 all>, prebuilt=0|1.
   void EdPlay::ReadSetups()
   {
     mMapSetups.clear();
@@ -1539,9 +1538,9 @@ end
       }
     }
     // The camera: over your commander now, not FAF's zoom to it a second in (its own zoom then stays where it is). The
-    // world camera framed on it as UIZoomTo (0x00867240) frames its units, from here: the game's own GetArmyAvatars
-    // called from the editor's Lua fails LuaPlus's same-state check when it fills its table. Tried each frame until
-    // your army has its commander, for up to 5 s (an observer has none).
+    // world camera framed on it as UIZoomTo frames its units, from here: the game's own GetArmyAvatars called from the
+    // editor's Lua fails LuaPlus's same-state check when it fills its table. Tried each frame until your army has its
+    // commander, for up to 5 s (an observer has none).
     const double now = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
     if (mQuickStartUntil <= 0.0) {
       mQuickStartUntil = now + 5.0;

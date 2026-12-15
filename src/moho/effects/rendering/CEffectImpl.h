@@ -18,17 +18,11 @@ namespace moho
   {
   public:
     /**
-     * Address: 0x0065B110 (FUN_0065B110)
-     *
-     * What it does:
      * Saves this object's members.
      */
     void MemberSerialize(gpg::WriteArchive* archive) const;
 
     /**
-     * Address: 0x0065AFA0 (FUN_0065AFA0)
-     *
-     * What it does:
      * Loads this object's members.
      */
     void MemberDeserialize(gpg::ReadArchive* archive);
@@ -36,112 +30,52 @@ namespace moho
     static gpg::RType* sType;
 
     /**
-     * Address: 0x00659090 (FUN_00659090, Moho::CEffectImpl::CEffectImpl)
-     *
-     * What it does:
      * Initializes effect parameter inline vectors, detached entity attachment
      * state, and identity matrix defaults.
      */
     CEffectImpl();
 
     /**
-     * Address: 0x00659190 (FUN_00659190, Moho::CEffectImpl::CEffectImpl)
-     *
-     * What it does:
-     * Initializes one manager-bound effect lane using `IEffect` manager/script
-     * constructor flow, then seeds the same inline-vector and attachment
-     * defaults as the no-arg constructor.
+     * Initializes one manager-bound effect lane using `IEffect` manager/script constructor flow, then seeds the same
+     * inline-vector and attachment defaults as the no-arg constructor.
      */
     CEffectImpl(CEffectManagerImpl* manager, int scriptObjectToken);
 
-    /**
-     * Address: 0x00659170 (FUN_00659170, Moho::CEffectImpl::dtr thunk)
-     * Address: 0x00655BA0 (FUN_00655BA0, Moho::CEffectImpl::~CEffectImpl body)
-     */
     ~CEffectImpl() override;
 
-    /**
-     * Address: 0x00654460 (FUN_00654460, Moho::CEffectImpl::OnInit)
-     */
     void OnInit(std::int32_t paramIndex, const char* paramName) override;
 
-    /**
-     * Address: 0x00654550 (FUN_00654550, Moho::CEffectImpl::GetStringParam)
-     */
     fa::string* GetStringParam(std::int32_t paramIndex) override;
 
-    /**
-     * Address: 0x00654570 (FUN_00654570, Moho::CEffectImpl::GetTextureParam)
-     */
     CParticleTexture** GetTextureParam(CParticleTexture** outTexture, std::int32_t paramIndex) override;
 
-    /**
-     * Address: 0x006545A0 (FUN_006545A0, Moho::CEffectImpl::GetFloatParam)
-     */
     float GetFloatParam(std::int32_t paramIndex) override;
 
-    /**
-     * Address: 0x006545B0 (FUN_006545B0, Moho::CEffectImpl::GetVectorParam)
-     */
     moho::math::Vector3f* GetVectorParam(moho::math::Vector3f* outValue, std::int32_t paramIndex) override;
 
-    /**
-     * Address: 0x006545E0 (FUN_006545E0, Moho::CEffectImpl::GetQuatParam)
-     */
     Vector4f* GetQuatParam(Vector4f* outValue, std::int32_t paramIndex) override;
 
-    /**
-     * Address: 0x006546E0 (FUN_006546E0, Moho::CEffectImpl::GetCurveParam)
-     */
     SEfxCurve* GetCurveParam(std::int32_t paramIndex) override;
 
-    /**
-     * Address: 0x00654610 (FUN_00654610, Moho::CEffectImpl::SetFloatParam)
-     */
     void SetFloatParam(std::int32_t paramIndex, float value) override;
 
-    /**
-     * Address: 0x00654640 (FUN_00654640, Moho::CEffectImpl::SetVectorParam)
-     */
     void SetVectorParam(std::int32_t paramIndex, const moho::math::Vector3f* value) override;
 
-    /**
-     * Address: 0x00654690 (FUN_00654690, Moho::CEffectImpl::SetNParam)
-     */
     void SetNParam(std::int32_t paramIndex, const float* values, std::int32_t valueCount) override;
 
-    /**
-     * Address: 0x006546D0 (FUN_006546D0, Moho::CEffectImpl::SetCurveParam)
-     */
     void SetCurveParam(std::int32_t paramIndex, const SEfxCurve* curve) override;
 
-    /**
-     * Address: 0x006592D0 (FUN_006592D0, Moho::CEffectImpl::SetEntity)
-     */
     void SetEntity(Entity* entity) override;
 
-    /**
-     * Address: 0x00659280 (FUN_00659280, Moho::CEffectImpl::SetBone)
-     */
     void SetBone(Entity* entity, std::int32_t boneIndex) override;
 
-    /**
-     * Address: 0x00654430 (FUN_00654430, Moho::CEffectImpl::Invalidate)
-     */
     virtual void Invalidate(std::int32_t paramIndex, std::int32_t valueCount);
 
-    /**
-     * Address: 0x00654440 (FUN_00654440, Moho::CEffectImpl::Invalidate2)
-     */
     virtual void Invalidate2(std::int32_t paramIndex);
 
-    /**
-     * Address: 0x00654450 (FUN_00654450, Moho::CEffectImpl::Interpolate)
-     */
     virtual void Interpolate();
 
     /**
-     * What it does:
      * Returns cached reflection descriptor for `CEffectImpl`.
      */
     [[nodiscard]]

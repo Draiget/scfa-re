@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// FAF addition, not in the shipped binary.
+// Added in our engine implementation.
 //
 // The Vulkan gal backend. Effects go through the engine's effect layer
 // (gpg/gal/effects) exactly as on Direct3D 12, compiled to SPIR-V by DXC:
@@ -258,7 +258,8 @@ namespace gpg::gal
       effects::EffectProgram* program = nullptr;
       const effects::CompiledEntry* vertexShader = nullptr;
       const effects::CompiledEntry* pixelShader = nullptr;
-      const effects::CompiledEntry* hullShader = nullptr; // engine addition: a tessellated pass (both set)
+      const effects::CompiledEntry* hullShader =
+        nullptr; // Added in our engine implementation: a tessellated pass (both set)
       const effects::CompiledEntry* domainShader = nullptr;
       RenderState state;
       VkDescriptorSet textures = VK_NULL_HANDLE;
@@ -285,9 +286,10 @@ namespace gpg::gal
       std::uint32_t acquired = 0;
       bool hasImage = false;
       bool acquireWaitPending = false; // the next submission waits for the acquire
-      // Engine addition (`ren_VulkanScaledPresent`): the head draws into an image of its own at the size the
-      // engine made it, and Present copies that into the acquired image, scaled to the window. The swap chain
-      // can then follow the window's size while the engine's targets keep theirs, as on Direct3D 12.
+      // Added in our engine implementation (`ren_VulkanScaledPresent`): the head draws into an image of its
+      // own at the size the engine made it, and Present copies that into the acquired image, scaled to the
+      // window. The swap chain can then follow the window's size while the engine's targets keep theirs, as
+      // on Direct3D 12.
       bool scaled = false;
       std::uint32_t headWidth = 0; // the size the engine draws the head at
       std::uint32_t headHeight = 0;
@@ -371,9 +373,8 @@ namespace gpg::gal
     /** TestCooperativeLevel: lets go of a head's surface and swap chain; AttachSurface takes the next ones. */
     void ReleaseSurface(std::size_t headIndex);
     /**
-     * TestCooperativeLevel: makes a head without a surface its window's next one and a swap chain for it. True
-     * when the head has both; false while the window has none, is minimised, or its surface refuses (the
-     * surface lifecycle's verdict warns, or ends the program after its time).
+     * TestCooperativeLevel: makes a head without a surface its window's next one and a swap chain for it. True when the
+     * head has both; false while the window has none, is minimised.
      */
     [[nodiscard]] bool AttachSurface(std::size_t headIndex);
     void CheckAvailableFormats(DeviceContext* context);
@@ -381,10 +382,8 @@ namespace gpg::gal
     void ResetState();
 
     /**
-     * The result of a call the frame stands on: getting, beginning, ending, submitting or waiting for a command
-     * buffer, and VK_ERROR_DEVICE_LOST from an acquire or a present. Once the device is set up a failure ends the
-     * program with the cause, through the engine's crash report; during Setup it throws, as CheckVk does
-     * (VulkanFrameFailure.h).
+     * The result of a call the frame stands on: getting, beginning, ending, submitting or waiting for a command buffer,
+     * and VK_ERROR_DEVICE_LOST from an acquire or a present.
      */
     void CheckFrame(int line, VkResult result, const char* during);
     void BeginCommandBuffer();
@@ -417,9 +416,8 @@ namespace gpg::gal
       return mDynamicConstants ? mDynamicPipelineLayout : mPipelineLayout;
     }
     /**
-     * Copies the bound pass's constant snapshot into the submission now being
-     * recorded; called after a submission, before CollectCompleted can hand
-     * out the upload memory the snapshot was taken into.
+     * Copies the bound pass's constant snapshot into the submission now being recorded; called after a submission,
+     * before CollectCompleted can hand out the upload memory the snapshot was taken into.
      */
     void CarryBoundPass();
     [[nodiscard]] VkSampler SamplerFor(const effects::SamplerDesc& desc);
@@ -472,7 +470,7 @@ namespace gpg::gal
     bool mAnisotropy = false;
     bool mBlockCompression = false; // BC textures; without, BC1 to BC3 decode on the CPU (CreateTexture)
     bool mWireframeSupported = false;
-    bool mTessellationSupported = false; // engine addition: tessellated passes draw only with it
+    bool mTessellationSupported = false; // Added in our engine implementation: tessellated passes draw only with it
     bool mDepthBiasClamp = false;        // the depthBiasClamp feature: pipelines keep the rasterizer state's clamp
     bool mMemoryBudget = false;          // VK_EXT_memory_budget enabled
     bool mSetUp = false;                 // Setup is done: a failed frame ends the program (CheckFrame)
@@ -490,7 +488,8 @@ namespace gpg::gal
     VkDescriptorSetLayout mTextureLayout = VK_NULL_HANDLE;
     VkDescriptorSetLayout mConstantLayout = VK_NULL_HANDLE;
     VkPipelineLayout mPipelineLayout = VK_NULL_HANDLE;
-    // Engine addition (ren_VulkanDynamicConstants): set 1 as a dynamic uniform buffer, bound with an offset.
+    // Added in our engine implementation (ren_VulkanDynamicConstants): set 1 as a dynamic uniform buffer,
+    // bound with an offset.
     VkDescriptorSetLayout mDynamicConstantLayout = VK_NULL_HANDLE;
     VkPipelineLayout mDynamicPipelineLayout = VK_NULL_HANDLE;
     bool mDynamicConstants = false; ///< latched from gVulkanDynamicConstants between frames
@@ -505,7 +504,8 @@ namespace gpg::gal
     std::map<std::pair<std::uint64_t, std::uint64_t>, VkShaderModule> mLinkedModules;
     std::unordered_map<std::uint64_t, effects::SpirvInterface> mInterfaces;
     std::unordered_map<std::string, VkPipeline> mPipelines;
-    // Engine addition (ren_AsyncPipelines, gpg/gal/PipelineDefer.h): pipelines building on worker threads, by key.
+    // Added in our engine implementation (ren_AsyncPipelines, gpg/gal/PipelineDefer.h): pipelines building on
+    // worker threads, by key.
     std::unordered_map<std::string, std::future<VkPipeline>> mPendingPipelines;
     void CollectPendingPipelines() noexcept;
     /** Everything mPipelines' string key is built from; see PipelineMemo. */
@@ -596,8 +596,8 @@ namespace gpg::gal
       VkAccelerationStructureKHR structure = VK_NULL_HANDLE;
       VkDeviceAddress address = 0U;
       RayRange range;
-      // Engine addition (ren_RayAlphaShadows): where an alpha-tested piece's indices and texture coordinates sit in
-      // mRayAttributes; ~0 for an opaque piece.
+      // Added in our engine implementation (ren_RayAlphaShadows): where an alpha-tested piece's indices and texture
+      // coordinates sit in mRayAttributes; ~0 for an opaque piece.
       VkDeviceSize indexOffset = ~0ULL;
       VkDeviceSize uvOffset = ~0ULL;
     };
@@ -636,9 +636,10 @@ namespace gpg::gal
     std::vector<VkDescriptorSetLayoutBinding> mRaySceneBindings;
     VkDescriptorPool mRayPool = VK_NULL_HANDLE;
     VkDescriptorSet mRaySet = VK_NULL_HANDLE;
-    // Engine addition (ren_RayAlphaShadows): set 2's bindings 1-4 (RayTracingVulkan.cpp WriteRaySet): the alpha-tested
-    // pieces' indices and texture coordinates (host-visible storage buffer), one record per scene instance (index
-    // offset, uv offset, texture slot, 1 when alpha-tested), their textures, a linear wrapping sampler.
+    // Added in our engine implementation (ren_RayAlphaShadows): set 2's bindings 1-4 (RayTracingVulkan.cpp
+    // WriteRaySet): the alpha-tested pieces' indices and texture coordinates (host-visible storage buffer), one record
+    // per scene instance (index offset, uv offset, texture slot, 1 when alpha-tested), their textures, a linear
+    // wrapping sampler.
     RayBuffer mRayAttributes;
     std::vector<RayBuffer> mRayAttributesOld; // grown out of; retired once set 2 no longer points at them
     VkDeviceSize mRayAttributesUsed = 0U;

@@ -1,10 +1,10 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// Engine addition (dedicated-server plan WPR.12): the crash dialog, the client's half of the
-// crash report (CrashReport.cpp writes the report and the minidump). A window, a clipboard and
-// a shell call, so it is client code: src/sim_sources.cmake leaves it out of the simulation's
-// objects, and headless and the game server end without a dialog. It sets
-// sCrashReportDialog during static initialisation; the client's own exception filter
+// Added in our engine implementation (dedicated-server plan WPR.12): the crash dialog, the
+// client's half of the crash report (CrashReport.cpp writes the report and the minidump). A
+// window, a clipboard and a shell call, so it is client code: src/sim_sources.cmake leaves it
+// out of the simulation's objects, and headless and the game server end without a dialog. It
+// sets sCrashReportDialog during static initialisation; the client's own exception filter
 // (moho/app/WinApp.cpp) calls ShowCrashReportDialog directly.
 
 #ifndef WIN32_LEAN_AND_MEAN
@@ -262,9 +262,8 @@ namespace gpg::diag
       return FALSE;
     }
 
-    // DLGTEMPLATE with zero children (children are created in WM_INITDIALOG).
-    // Fixed static buffer, DWORD-aligned (DLGTEMPLATE requirement),
-    // WORD-aligned field writes.
+    // DLGTEMPLATE with zero children (children are created in WM_INITDIALOG). Fixed static buffer, DWORD-aligned
+    // (DLGTEMPLATE requirement), WORD-aligned field writes.
     const DLGTEMPLATE* BuildCrashDialogTemplate()
     {
       alignas(DWORD) static unsigned char templateBytes[512];

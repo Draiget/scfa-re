@@ -16,37 +16,24 @@ namespace
   {
   public:
     /**
-     * Address: 0x00513F00 (FUN_00513F00, Moho::SRuleFootprintsBlueprintTypeInfo::dtr)
-     *
-     * What it does:
      * Destroys reflected field/base storage through the inherited `gpg::RType`
      * teardown lane.
      */
     ~SRuleFootprintsBlueprintTypeInfo() override;
 
     /**
-     * Address: 0x00513EF0 (FUN_00513EF0, Moho::SRuleFootprintsBlueprintTypeInfo::GetName)
-     *
-     * What it does:
      * Returns the RTTI label for `SRuleFootprintsBlueprint`.
      */
     [[nodiscard]] const char* GetName() const override;
 
     /**
-     * Address: 0x00513ED0 (FUN_00513ED0, Moho::SRuleFootprintsBlueprintTypeInfo::Init)
-     *
-     * What it does:
      * Registers the reflected `Footprints` list member and finalizes the type
      * descriptor.
      */
     void Init() override;
 
     /**
-     * Address: 0x00513FA0 (FUN_00513FA0, Moho::SRuleFootprintsBlueprintTypeInfo::AddFields)
-     *
-     * What it does:
-     * Reflects the `Footprints` list: a tail jump into its `AddField`
-     * 0x005146E0.
+     * Reflects the `Footprints` list: a tail jump into its `AddField`.
      */
     static gpg::RField* AddFields(gpg::RType* typeInfo);
   };
@@ -57,9 +44,6 @@ namespace
   );
 
   /**
-   * Address: 0x00513EF0 (FUN_00513EF0, Moho::SRuleFootprintsBlueprintTypeInfo::GetName)
-   *
-   * What it does:
    * Returns the RTTI label for `SRuleFootprintsBlueprint`.
    */
   const char* SRuleFootprintsBlueprintTypeInfo::GetName() const
@@ -68,9 +52,6 @@ namespace
   }
 
   /**
-   * Address: 0x00513ED0 (FUN_00513ED0, Moho::SRuleFootprintsBlueprintTypeInfo::Init)
-   *
-   * What it does:
    * Registers the reflected `Footprints` list member and finalizes the type
    * descriptor.
    */
@@ -86,11 +67,7 @@ namespace
   }
 
   /**
-   * Address: 0x00513FA0 (FUN_00513FA0, Moho::SRuleFootprintsBlueprintTypeInfo::AddFields)
-   *
-   * What it does:
-   * Reflects the `Footprints` list: a tail jump into its `AddField`
-   * 0x005146E0.
+   * Reflects the `Footprints` list: a tail jump into its `AddField`.
    */
   gpg::RField* SRuleFootprintsBlueprintTypeInfo::AddFields(
     gpg::RType* const typeInfo
@@ -102,9 +79,6 @@ namespace
   }
 
   /**
-   * Address: 0x00513F00 (FUN_00513F00, Moho::SRuleFootprintsBlueprintTypeInfo::dtr)
-   *
-   * What it does:
    * Destroys reflected field/base storage through the inherited `gpg::RType`
    * teardown lane.
    */
@@ -112,9 +86,6 @@ namespace
 
   bool gSRuleFootprintsBlueprintTypeInfoPreregistered = false;
 
-  /**
-   * Address: 0x00BF2880 (FUN_00BF2880, atexit destructor of the SRuleFootprintsBlueprintTypeInfo object)
-   */
   [[nodiscard]] SRuleFootprintsBlueprintTypeInfo* AcquireSRuleFootprintsBlueprintTypeInfo()
   {
     static SRuleFootprintsBlueprintTypeInfo sInstance;
@@ -137,9 +108,6 @@ namespace moho
   gpg::RType* SRuleFootprintsBlueprint::sType = nullptr;
 
   /**
-   * Address: 0x00513E70 (FUN_00513E70, preregister_SRuleFootprintsBlueprintTypeInfo)
-   *
-   * What it does:
    * Constructs and preregisters startup RTTI storage for `SRuleFootprintsBlueprint`.
    */
   gpg::RType* preregister_SRuleFootprintsBlueprintTypeInfo()
@@ -155,9 +123,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00BC8380 (FUN_00BC8380, register_SRuleFootprintsBlueprintTypeInfoStartup)
-   *
-   * What it does:
    * Preregisters `SRuleFootprintsBlueprint` RTTI.
    */
   void register_SRuleFootprintsBlueprintTypeInfoStartup()

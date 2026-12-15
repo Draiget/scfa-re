@@ -24,9 +24,6 @@ namespace moho
   class CRandomStream;
 
   /**
-   * Address: 0x0051BA00 (FUN_0051BA00)
-   *
-   * What it does:
    * Reflection type init for `RProjectileBlueprintDisplay` (`sizeof = 0x38`).
    */
   struct RProjectileBlueprintDisplay
@@ -43,9 +40,6 @@ namespace moho
   };
 
   /**
-   * Address: 0x0051BC00 (FUN_0051BC00)
-   *
-   * What it does:
    * Reflection type init for `RProjectileBlueprintEconomy` (`sizeof = 0x0C`).
    */
   struct RProjectileBlueprintEconomy
@@ -57,9 +51,6 @@ namespace moho
   };
 
   /**
-   * Address: 0x0051BD90 (FUN_0051BD90)
-   *
-   * What it does:
    * Reflection type init for `RProjectileBlueprintPhysics` (`sizeof = 0x8C`).
    */
   struct RProjectileBlueprintPhysics
@@ -110,18 +101,12 @@ namespace moho
     std::uint8_t pad_008A_008C[0x02];   // +0x8A
 
     /**
-     * Address: 0x0051B650 (FUN_0051B650)
-     *
-     * What it does:
      * Initializes projectile physics defaults used by blueprint construction.
      */
     RProjectileBlueprintPhysics();
   };
 
   /**
-   * Address: 0x0051C2C0 (FUN_0051C2C0)
-   *
-   * What it does:
    * Reflection type init for `RProjectileBlueprint` (`sizeof = 0x268`) and
    * nested fields: `DevStatus` (+0x17C), `Display` (+0x198),
    * `Economy` (+0x1D0), `Physics` (+0x1DC).
@@ -129,18 +114,13 @@ namespace moho
   struct RProjectileBlueprint : public REntityBlueprint
   {
     /**
-     * What it does:
-     * Reads the owning rules and the blueprint id and hands back the rules'
-     * own `RProjectileBlueprint` (owned by the rules, so the archive may not delete it).
-     * Inlined into `SerConstructHelper<RProjectileBlueprint>::Construct` 0x0051CB20.
+     * Reads the owning rules and the blueprint id and hands back the rules' own `RProjectileBlueprint` (owned by the
+     * rules, so the archive may not delete it). Inlined into `SerConstructHelper<RProjectileBlueprint>::Construct`.
      */
     static void
     MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
 
     /**
-     * Address: 0x0051CA40 (FUN_0051CA40)
-     *
-     * What it does:
      * Saves the owning rules (unowned) and the blueprint id for
      * `MemberConstruct` to look the blueprint up by.
      */
@@ -159,67 +139,40 @@ namespace moho
     static gpg::RType* sType;
 
     /**
-     * Address: 0x0051B740 (FUN_0051B740, Moho::RProjectileBlueprint::RProjectileBlueprint)
-     *
-     * What it does:
      * Runs base entity-blueprint construction and seeds projectile-specific
      * display/economy/physics defaults.
      */
     RProjectileBlueprint(RRuleGameRules* owner, const RResId& resId);
 
     /**
-     * Address: 0x0051B840 (FUN_0051B840, Moho::RProjectileBlueprint::dtr)
-     *
-     * What it does:
      * Runs non-deleting teardown for projectile-specific string lanes, then
      * delegates to `REntityBlueprint` destruction.
      */
     ~RProjectileBlueprint();
 
     /**
-     * Address: 0x0051B580 (FUN_0051B580)
-     * Mangled: ?GetClass@RProjectileBlueprint@Moho@@UBEPAVRType@gpg@@XZ
-     *
-     * What it does:
      * Returns cached reflection descriptor for `RProjectileBlueprint`.
      */
     [[nodiscard]] gpg::RType* GetClass() const;
 
     /**
-     * Address: 0x0051B5A0 (FUN_0051B5A0)
-     * Mangled: ?GetDerivedObjectRef@RProjectileBlueprint@Moho@@UAE?AVRRef@gpg@@XZ
-     *
-     * What it does:
      * Packs `{this, GetClass()}` as a reflection reference handle.
      */
     gpg::RRef GetDerivedObjectRef();
 
     /**
-     * Address: 0x0051B8B0 (FUN_0051B8B0)
-     * Mangled: ?OnInitBlueprint@RProjectileBlueprint@Moho@@MAEXXZ
-     *
-     * What it does:
      * Runs base entity-blueprint init and canonicalizes `Display.MeshBlueprint`
      * to a completed, lowercase, slash-normalized resource path.
      */
     void OnInitBlueprint();
 
     /**
-     * Address: 0x0051C8C0 (FUN_0051C8C0)
-     * Mangled: ?GetAngularVelocity@RProjectileBlueprint@Moho@@QBE?AV?$Vector3@M@Wm3@@PAVCRandomStream@2@@Z
-     *
-     * What it does:
-     * Samples one random normalized axis and returns launch angular velocity
-     * in radians-per-second, using `Physics.RotationalVelocity` and symmetric
-     * random spread from `Physics.RotationalVelocityRange`.
+     * Samples one random normalized axis and returns launch angular velocity in radians-per-second, using
+     * `Physics.RotationalVelocity` and symmetric random spread from `Physics.RotationalVelocityRange`.
      */
     [[nodiscard]] moho::math::Vector3f GetAngularVelocity(CRandomStream* randomStream) const;
 
     /**
-     * Address: 0x0051C680 (FUN_0051C680, ?GetRandomInitialSpeed@RProjectileBlueprint@Moho@@QBEMPAVCRandomStream@2@@Z)
-     * Mangled: ?GetRandomInitialSpeed@RProjectileBlueprint@Moho@@QBEMPAVCRandomStream@2@@Z
-     *
-     * What it does:
      * Samples a symmetric launch-speed offset around `Physics.InitialSpeed`
      * using `Physics.InitialSpeedRange`.
      */
@@ -227,9 +180,6 @@ namespace moho
   };
 
   /**
-   * Address: 0x0051C510 (FUN_0051C510, func_RandomDirection)
-   *
-   * What it does:
    * Samples all three blueprint direction axes, consuming one RNG draw per
    * axis even when its range is zero. Leaves the sampled vector unnormalized.
    */

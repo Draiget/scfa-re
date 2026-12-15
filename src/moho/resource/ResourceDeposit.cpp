@@ -79,9 +79,6 @@ gpg::RType* moho::ResourceDeposit::sType = nullptr;
 namespace moho
 {
   /**
-   * Address: 0x005486E0 (FUN_005486E0, Moho::ResourceDeposit::MemberDeserialize)
-   *
-   * What it does:
    * Loads one reflected `ResourceDeposit` payload from an archive by reading
    * the footprint rectangle first, then the resource-type lane at +0x10.
    */
@@ -95,12 +92,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00548760 (FUN_00548760, Moho::ResourceDeposit::MemberSerialize)
-   *
-   * What it does:
-   * Writes one reflected `ResourceDeposit` payload into an archive by writing
-   * the footprint rectangle lane first and the resource-type lane at +0x10
-   * second.
+   * Writes one reflected `ResourceDeposit` payload into an archive by writing the footprint rectangle lane first and
+   * the resource-type lane at +0x10 second.
    */
   void ResourceDeposit::MemberSerialize(
     gpg::WriteArchive* const archive
@@ -114,11 +107,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00546170 (FUN_00546170, Moho::ResourceDeposit::Intersects)
-   *
-   * Moho::CGeomSolid3 const&, Moho::CHeightField const&
-   *
-   * What it does:
    * Samples terrain heights at the deposit rectangle corners, builds a world-space
    * AABB, and tests it against the clipping solid.
    */
@@ -139,31 +127,19 @@ namespace moho
     return solid.Intersects(bounds);
   }
 
-  /**
-   * Address: 0x00545BD0 (FUN_00545BD0, Moho::ResourceDepositTypeInfo::ResourceDepositTypeInfo)
-   */
   ResourceDepositTypeInfo::ResourceDepositTypeInfo()
     : gpg::RType()
   {
     gpg::PreRegisterRType(typeid(ResourceDeposit), this);
   }
 
-  /**
-   * Address: 0x00545C60 (FUN_00545C60, Moho::ResourceDepositTypeInfo::dtr)
-   */
   ResourceDepositTypeInfo::~ResourceDepositTypeInfo() = default;
 
-  /**
-   * Address: 0x00545C50 (FUN_00545C50, Moho::ResourceDepositTypeInfo::GetName)
-   */
   const char* ResourceDepositTypeInfo::GetName() const
   {
     return "ResourceDeposit";
   }
 
-  /**
-   * Address: 0x00545C30 (FUN_00545C30, Moho::ResourceDepositTypeInfo::Init)
-   */
   void ResourceDepositTypeInfo::Init()
   {
     size_ = sizeof(ResourceDeposit);
@@ -171,9 +147,6 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x00BC9650 (FUN_00BC9650, register_ResourceDepositTypeInfo)
-   */
   void register_ResourceDepositTypeInfo()
   {
     (void)AcquireResourceDepositTypeInfo();
@@ -189,22 +162,11 @@ GPG_PREREGISTER_INIT(
 
 namespace moho
 {
-  /**
-   * `gpg::SerSaveLoadHelper<ResourceDeposit>`, vtable 0x00E1712C.
-   *
-   * Address: 0x00BC9670 (FUN_00BC9670 -- constructs the global and registers its destructor.)
-   * Address: 0x00BF4230 (FUN_00BF4230 -- the global's destructor.)
-   * Address: 0x00545D30 (FUN_00545D30 -- an unreferenced out-of-line copy of the constructor.)
-   * Address: 0x00547450 (FUN_00547450 -- `Init`.)
-   * Address: 0x00545D10 (FUN_00545D10 -- `Deserialize`, a forward to `MemberDeserialize`.)
-   * Address: 0x00545D20 (FUN_00545D20 -- `Serialize`, a forward to `MemberSerialize`.)
-   */
   struct ResourceDepositSerializer : gpg::SerSaveLoadHelper<ResourceDeposit>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010ABEEC -- process-global `ResourceDepositSerializer` singleton.
   moho::ResourceDepositSerializer gResourceDepositSerializer;
 } // namespace

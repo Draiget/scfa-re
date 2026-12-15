@@ -24,9 +24,6 @@ namespace moho
 
   protected:
     /**
-     * Address: 0x00546E70 (FUN_00546E70)
-     *
-     * What it does:
      * Initializes one `ISimResources` interface subobject vtable lane.
      */
     ISimResources();

@@ -2,18 +2,18 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// Engine addition (issue #480): the touch scheme Griff's undo as its button shows it (docs/TOUCH_CONTROLS.md, "The
-// undo"; FAF's UI draws the button, griffhud.lua): for 3 s after a gesture ordered where its undo saves work (the
-// game says so only then: a replaced queue that held a building or two orders or more, or the draft's tick), a tap
-// on the button takes the gesture's orders back; so it does for two records of Griff's own that order nothing, a draft
-// of two plans or more the cross or two fingers' tap dropped and a control group a rest stored over other units, which
-// it puts back. One level: a new record replaces the last, and any other order ends it, as do FAF's Distribute orders,
-// a draft that opens in place of a dropped one's and a store that changes the group of a group's record (the game
-// says so as a record 0). The game holds the record (Griff.cpp, src/moho/ui/GriffUndo.h) and says when one is made
-// (Ordered) and when its undo is over (Undone), which takes as long as the sim takes to take the gesture and FAF's
-// clicks that take its orders back run. Between the tap and then the button says it waits, also past its 3 s. An undo
-// that clicked nothing leaves the record as it was: the game tells it anew, and the button offers it again for its 3
-// s.
+// Added in our engine implementation (issue #480): the touch scheme Griff's undo as its button shows it
+// (docs/TOUCH_CONTROLS.md, "The undo"; FAF's UI draws the button, griffhud.lua): for 3 s after a gesture ordered where
+// its undo saves work (the game says so only then: a replaced queue that held a building or two orders or more, or the
+// draft's tick), a tap on the button takes the gesture's orders back; so it does for two records of Griff's own that
+// order nothing, a draft of two plans or more the cross or two fingers' tap dropped and a control group a rest stored
+// over other units, which it puts back. One level: a new record replaces the last, and any other order ends it, as do
+// FAF's Distribute orders, a draft that opens in place of a dropped one's and a store that changes the group of a
+// group's record (the game says so as a record 0). The game holds the record (Griff.cpp, src/moho/ui/GriffUndo.h) and
+// says when one is made (Ordered) and when its undo is over (Undone), which takes as long as the sim takes to take the
+// gesture and FAF's clicks that take its orders back run. Between the tap and then the button says it waits, also past
+// its 3 s. An undo that clicked nothing leaves the record as it was: the game tells it anew, and the button offers it
+// again for its 3 s.
 
 #include <algorithm>
 
@@ -77,8 +77,7 @@ namespace platform::touch
     }
 
     /// The undo of record `record` is over, whatever it did: the button goes. Whether it was the button's record: the
-    /// game also tells of an undo over earlier, whose word changed afterwards (an upgrade FAF ordered for one of its
-    /// assists only then).
+    /// game also tells of an undo over earlier.
     bool Undone(
       const int record
     )

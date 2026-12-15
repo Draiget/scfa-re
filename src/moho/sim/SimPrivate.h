@@ -245,9 +245,6 @@ namespace
   }
 
   /**
-   * Address: 0x0070AD00 (FUN_0070AD00, func_FindArmyWithName)
-   *
-   * What it does:
    * Scans the army pointer range and returns the first entry whose `ArmyName`
    * matches `armyName` exactly, or `end` when no match exists.
    */
@@ -261,9 +258,6 @@ namespace
   }
 
   /**
-   * Address: 0x0070AC50 (FUN_0070AC50, func_GetArmyWithName)
-   *
-   * What it does:
    * Thin wrapper around `func_FindArmyWithName` used by army-Lua argument
    * decoding helpers.
    */
@@ -279,12 +273,8 @@ namespace
   SCFA_LAYOUT_ASSERT(sizeof(CommandManager) == 0xCC0, "CommandManager size must be 0xCC0");
 
   /**
-   * Address: 0x006856C0 (FUN_006856C0, std::map_EntId_Entity::find)
-   *
-   * What it does:
-   * The `sim->mEntityDB->mAllUnits.find(id)` + end-check that every EntId
-   * consumer in the sim (IssueCommand, DestroyEntity, WarpEntity, AdvanceBeat,
-   * ProcessInfoPair, ...) open-codes around that one map lookup.
+   * The `sim->mEntityDB->mAllUnits.find(id)` + end-check that every EntId consumer in the sim (IssueCommand,
+   * DestroyEntity, WarpEntity, AdvanceBeat, ProcessInfoPair, ...) open-codes around that one map lookup.
    */
   Entity* FindEntityById(
     EntityDB* entityDb,
@@ -310,16 +300,8 @@ namespace
   );
 
   /**
-   * The guarded shape of `CCommandDB::RemoveCmd` (0x006E0EC0, CCommandDb.cpp)
-   * that this file's issue paths need.
-   *
-   * The retire body itself belongs to `CCommandDB` and lives there now -- it is
-   * called unconditionally from `~CUnitCommand` (0x006E8500), which is how a
-   * completed or cancelled order actually leaves the sim's command map. What
-   * stays here is the pair of call-site guards the binary applies around it:
-   * `Moho::UNIT_IssueCommand` (FUN_006F12C0) skips the call when the id is
-   * still the unresolved `0xFF......` sentinel, and one Sim.cpp path
-   * deliberately passes a possibly-null `mCommandDB`.
+   * The guarded shape of `CCommandDB::RemoveCmd` (CCommandDb.cpp) that this file's issue paths need. The retire body
+   * itself belongs to `CCommandDB` and lives there now -- it is called unconditionally from `~CUnitCommand`.
    */
   [[maybe_unused]] void ReleaseCommandIdIfUnconsumed(
     CCommandDB* commandDb,
@@ -486,9 +468,6 @@ namespace
   }
 
   /**
-   * Address: 0x006EF9E0 (FUN_006EF9E0, func_ProcessUnitCommand)
-   *
-   * What it does:
    * Applies per-unit command-family validation and rejection side-effects
    * before queue insertion in `UNIT_IssueCommand`.
    */
@@ -511,21 +490,15 @@ namespace
       return false;
     }
 
-    // FAF hot-patch: 0x006EFAC9 jumps to 0x0128D975 in .exxt, which tests
-    // "FACTORY" (0x00E19824) and then "CQUEMOV" (string at 0x01293160, via the
-    // pointer at 0x0129315C) before falling back to the original reject at
-    // 0x006EFACE. CQUEMOV units (e.g. mass extractors) accept orders - such as
-    // a queued upgrade - while still being built.
+    // CQUEMOV units (e.g. mass extractors) accept orders - such as a queued
+    // upgrade - while still being built.
     if (unit->IsBeingBuilt() && !unit->IsInCategory("FACTORY")) {
       if (!unit->IsInCategory("CQUEMOV")) {
         return false;
       }
 
-      // 0x0128D998 stores the failed FACTORY test's result (0) to `[esp+20h]`
-      // while the CQUEMOV string pointer is pushed, which lands on the frame
-      // slot holding the target entity. From here on the order is checked
-      // against its issued position only, and an entity order whose position
-      // lies off the map is dropped.
+      // From here on the order is checked against its issued position only, and
+      // an entity order whose position lies off the map is dropped.
       targetEntity = nullptr;
     }
 
@@ -552,9 +525,9 @@ namespace
           break;
         }
 
-        // 0x006EFE2A..0x006EFE3E: `EntitySetTemplate<Unit>::Same` (0x006EEC40)
-        // -- raw entry counts, then every entry of the command's set looked
-        // up in the selection; null entries are compared like any other.
+        // `EntitySetTemplate<Unit>::Same` -- raw entry counts, then every entry
+        // of the command's set looked up in the selection; null entries are
+        // compared like any other.
         if (sameTarget && currentCommand->mUnitSet.Same(selectedUnits)) {
           return false;
         }
@@ -595,9 +568,9 @@ namespace
     case EUnitCommandType::UNITCOMMAND_FormPatrol:
     case EUnitCommandType::UNITCOMMAND_AggressiveMove:
     case EUnitCommandType::UNITCOMMAND_FormAggressiveMove: {
-      // 0x006EFED4..0x006EFF87: a carried unit may only take a move order
-      // when it is a POD or its carrier is a CARRIER; anything riding in an
-      // ordinary transport is refused (replay 26898759 beat 1890).
+      // A carried unit may only take a move order when it is a POD or its
+      // carrier is a CARRIER; anything riding in an ordinary transport is
+      // refused (replay 26898759 beat 1890).
       Unit* const transportedBy = GetTransportedBy(unit);
       const bool invalidTransportState =
         transportedBy != nullptr && !unit->IsInCategory("POD") && !transportedBy->IsInCategory("CARRIER");
@@ -622,9 +595,9 @@ namespace
       if (!unit->IsMobile() && unit->AiAttacker == nullptr) {
         return false;
       }
-      // 0x006F003E..0x006F0067: the attacker's army is asked (IArmy::IsAlly,
-      // 0x005BD630, on `unit->ArmyRef + 8`) whether the target's army index
-      // is in its ally set -- not the target army about the attacker.
+      // The attacker's army is asked (IArmy::IsAlly, on `unit->ArmyRef + 8`)
+      // whether the target's army index is in its ally set -- not the target
+      // army about the attacker.
       if (targetEntity != nullptr && targetEntity->ArmyRef != nullptr && unit->ArmyRef != nullptr) {
         const std::uint32_t targetArmyIndex = static_cast<std::uint32_t>(targetEntity->ArmyRef->mConstDat.mArmyIndex);
         if (targetArmyIndex != 0xFFFFFFFFu && unit->ArmyRef->mVarDat.mAllies.Contains(targetArmyIndex)) {
@@ -635,8 +608,8 @@ namespace
     case EUnitCommandType::UNITCOMMAND_Teleport:
       return HasCommandCap(unit, RULEUCC_Teleport);
     case EUnitCommandType::UNITCOMMAND_Guard: {
-      // 0x006F08A7..0x006F097C: as for Move, a carried unit is refused unless
-      // its carrier is a CARRIER (tested first) or it is itself a POD.
+      // As for Move, a carried unit is refused unless its carrier is a CARRIER
+      // (tested first) or it is itself a POD.
       Unit* const transportedBy = GetTransportedBy(unit);
       if (
         (transportedBy != nullptr && !transportedBy->IsInCategory("CARRIER") && !unit->IsInCategory("POD")) ||
@@ -676,7 +649,7 @@ namespace
     case EUnitCommandType::UNITCOMMAND_Ferry:
       return GetTransportedBy(unit) == nullptr && unit->IsInCategory("TRANSPORTATION") && unit->AiTransport != nullptr;
     case EUnitCommandType::UNITCOMMAND_Reclaim: {
-      // 0x006F059C..0x006F060F: a carried unit is refused unless it is a POD.
+      // A carried unit is refused unless it is a POD.
       if ((GetTransportedBy(unit) != nullptr && !unit->IsInCategory("POD")) || !unit->IsInCategory("RECLAIM")) {
         return false;
       }
@@ -698,7 +671,7 @@ namespace
       return true;
     }
     case EUnitCommandType::UNITCOMMAND_Capture: {
-      // 0x006F043C..0x006F04A7: a carried unit is refused unless it is a POD.
+      // A carried unit is refused unless it is a POD.
       if ((GetTransportedBy(unit) != nullptr && !unit->IsInCategory("POD")) || !unit->IsInCategory("CAPTURE")) {
         return false;
       }
@@ -709,9 +682,9 @@ namespace
           return false;
         }
 
-        // 0x006F053F..0x006F0561: the target's army is asked about the
-        // capturer's (`GetAllianceWith(this = target army + 8, unit army + 8
-        // or null)` == Ally); a null capturer army reads as Neutral.
+        // The target's army is asked about the capturer's
+        // (`GetAllianceWith(this = target army + 8, unit army + 8 or null)` ==
+        // Ally); a null capturer army reads as Neutral.
         if (
           (targetUnit->ArmyRef != nullptr && targetUnit->ArmyRef->GetAllianceWith(unit->ArmyRef) == ALLIANCE_Ally) ||
           targetUnit->IsDead() || targetUnit->IsBeingBuilt()
@@ -735,7 +708,7 @@ namespace
         return false;
       }
 
-      // 0x006F0766..0x006F07D5: a carried unit is refused unless it is a POD.
+      // A carried unit is refused unless it is a POD.
       if ((GetTransportedBy(unit) != nullptr && !unit->IsInCategory("POD")) || !unit->IsInCategory("REPAIR")) {
         return false;
       }
@@ -849,11 +822,12 @@ namespace
       return unit->mVarDat.mLayerMask != LAYER_Seabed &&
         (unit->AiTransport != nullptr || GetTransportedBy(unit) != nullptr);
     case EUnitCommandType::UNITCOMMAND_Upgrade: {
-      // Engine addition: a checked downcast. `mBlueprint` holds whatever
-      // `CDecoder::DecodeCommandData` resolved through `GetEntityBlueprint`,
-      // which also finds prop and projectile blueprints; the tests below read
-      // `General`, i.e. past the end of such a blueprint. A non-unit blueprint
-      // is no upgrade target, the same answer as no blueprint at all.
+      // Added in our engine implementation: a checked downcast. `mBlueprint`
+      // holds whatever `CDecoder::DecodeCommandData` resolved through
+      // `GetEntityBlueprint`, which also finds prop and projectile blueprints;
+      // the tests below read `General`, i.e. past the end of such a blueprint.
+      // A non-unit blueprint is no upgrade target, the same answer as no
+      // blueprint at all.
       const RUnitBlueprint* const upgradeBlueprint =
         dynamic_cast<const RUnitBlueprint*>(static_cast<const REntityBlueprint*>(commandIssueData.mBlueprint));
       const RUnitBlueprint* const unitBlueprint = unit->GetBlueprint();
@@ -861,14 +835,13 @@ namespace
         return false;
       }
 
-      // 0x006F00A9: the arm goes straight from the blueprint lookup to the
-      // SeedUnit / UpgradesTo / UpgradesFromBase tests. There is no buildable-
-      // category gate here, so a later tier (T1 mex -> T3 mex, issued after a
-      // queued T2 by FAF's IssueUpgradeOrders) is accepted through
-      // UpgradesFromBase.
+      // The arm goes straight from the blueprint lookup to the SeedUnit /
+      // UpgradesTo / UpgradesFromBase tests. There is no buildable- category
+      // gate here, so a later tier (T1 mex -> T3 mex, issued after a queued T2
+      // by FAF's IssueUpgradeOrders) is accepted through UpgradesFromBase.
       const char* const seedUnitId = upgradeBlueprint->General.SeedUnit.name.c_str();
       if (seedUnitId != nullptr && seedUnitId[0] != '\0') {
-        // 0x006F00DD..0x006F0102: one compare, the unit's own blueprint id.
+        // One compare, the unit's own blueprint id.
         if (!EqualsNoCase(unitBlueprint->mBlueprintId.c_str(), seedUnitId)) {
           return false;
         }
@@ -921,7 +894,7 @@ namespace
 
   /**
    * `REntityBlueprint::mBlueprintId` (+0x08) of the entity's blueprint:
-   * `[bp+0x20]` capacity test, `[bp+0x0C]` buffer (0x0074A9FE, 0x0068BF9A).
+   * `[bp+0x20]` capacity test, `[bp+0x0C]` buffer.
    */
   [[maybe_unused]] const char* ResolveBlueprintIdCString(
     const Entity* entity
@@ -935,9 +908,6 @@ namespace
   }
 
   /**
-   * Address: 0x00744C90 (FUN_00744C90, func_ArchiveWriteLuaObj)
-   *
-   * What it does:
    * Writes all key/value lanes from one Lua table iterator into archive object
    * stream as `LuaObject` entries, then writes one trailing nil marker object.
    */
@@ -1023,60 +993,27 @@ namespace
 
   // Helper block for the blueprint registration chain.
   //
-  // Every one of FUN_005289D0 (register category membership), FUN_00531D80
-  // (unit blueprint create/find path), FUN_00532080 (prop blueprint
-  // create/find path) and FUN_00532380 (projectile blueprint create/find
-  // path) is a real, standalone binary function boundary with its own real
-  // callers (confirmed via each token's `.xrefs.txt`), not compiler-emitted
-  // glue or inlined-away logic. FUN_00531D80/FUN_00532080/FUN_00532380 are
-  // recovered below as `CreateOrGet*BlueprintFromState` (see their own
-  // `Address:` blocks). FUN_005289D0 is recovered immediately below as
-  // `RegisterBlueprintCategoryMembership` (see its `Address:` block for the
-  // full evidence trail); a prior pass here had incorrectly claimed none of
-  // the four carried standalone boundaries and left FUN_005289D0's mapping
-  // uncited -- that claim did not hold even for this block's own siblings
-  // (`AddCategoryMemberBit`, `AppendBlueprintOrdinal` and
-  // `RegisterBlueprintInCategoryMaps` below already cite their own
-  // `FUN_005555C0`/`FUN_005347A0`/`FUN_00529B30` addresses).
-  // CategoryLookupValue/CategoryLookupMap/EntityCategoryLookupTableView used
-  // to be defined here as a second, per-TU-only copy of the exact same
-  // binary object RRuleGameRules.cpp's `EntityCategoryLookupTable`
-  // models (`RRuleGameRulesImpl::mEntityCategoryLookup`, +0xC4) -- this
-  // anonymous namespace's version reached it read the same live object
-  // through `ResolveEntityCategoryLookupTable`'s `reinterpret_cast` below.
-  // Per the CLAUDE.md duplicate-layout contract ("pick a single owning
-  // reconstructed definition"), that duplication is gone: the real type
-  // (identical layout, identical evidence -- 8-byte-aligned node, value at
-  // node+0x10, colour/isNil at node+0x58/0x59, all independently
-  // re-verified against the raw decompiles during the RRuleGameRules.cpp
-  // migration this promotion is part of) now lives once, in
+  // CategoryLookupValue/CategoryLookupMap/EntityCategoryLookupTableView used to
+  // be defined here as a second, per-TU-only copy of the exact same binary
+  // object RRuleGameRules.cpp's `EntityCategoryLookupTable` models
+  // (`RRuleGameRulesImpl::mEntityCategoryLookup`, +0xC4) -- this anonymous
+  // namespace's version reached it read the same live object through
+  // `ResolveEntityCategoryLookupTable`'s `reinterpret_cast` below. Per the
+  // CLAUDE.md duplicate-layout contract ("pick a single owning reconstructed
+  // definition"), that duplication is gone: the real type (identical layout,
+  // identical evidence -- 8-byte-aligned node, value at node+0x10, colour/isNil
+  // at node+0x58/0x59) now lives once, in
   // `moho::CategoryLookupValue`/`moho::CategoryLookupMap`/
-  // `moho::EntityCategoryLookupTable` (RRuleGameRules.h), and
-  // this file uses that shared definition directly instead of a
-  // `reinterpret_cast`-punned twin. `RbTree.h`'s `insert_unique`/`insert_at`/
+  // `moho::EntityCategoryLookupTable` (RRuleGameRules.h), and this file uses
+  // that shared definition directly instead of a `reinterpret_cast`-punned
+  // twin. `RbTree.h`'s `insert_unique`/`insert_at`/
   // `buy_node`/`rb_decrement`/`find_node` citations for this instantiation
   // (below, on `AddCategoryMemberBit`) are unaffected -- same type, same
   // addresses, just one definition instead of two.
 
   /**
-   * Address: 0x005347A0 (FUN_005347A0, fa::vector<Moho::RBlueprint*>::push_back)
-   *
-   * IDA signature:
-   * unsigned int __usercall sub_5347A0@<eax>(RBlueprint **value@<eax>,
-   *                                          std::vector_RBlueprint_P *vec);
-   *
-   * What it does:
-   * Appends one blueprint pointer to the by-ordinal registry at `rules + 0xB4`
-   * (`add ecx, 0B4h` at 0x00531FE9 in `func_CreateRUnitBlueprint`). The append
-   * is the legacy container's own `push_back`; on the capacity-full path MSVC8
-   * routes it into the `vector<RBlueprint*>::insert(end(), 1, value)` lane
-   * emitted at FUN_00535D60.
-   *
-   * The parameter stays `void*` because the recovered `REntityBlueprint`
-   * models the shared blueprint header by layout duplication rather than by
-   * deriving from `RBlueprint`, so `RUnitBlueprint*` has no implicit
-   * conversion to the registry's element type yet. The binary stores the raw
-   * pointer value either way.
+   * Appends one blueprint pointer to the by-ordinal registry at `rules + 0xB4`. The append is the legacy container's
+   * own `push_back`.
    */
   void AppendBlueprintOrdinal(
     RRuleGameRulesImpl& rules,
@@ -1087,35 +1024,13 @@ namespace
       return;
     }
 
-    // push_back's capacity-full path is `fa::vector<RBlueprint*>::insert`
-    // (FUN_00535D60), reached through the binary's push_back at FUN_005347A0.
+    // push_back's capacity-full path is `fa::vector<RBlueprint*>::insert`.
     rules.mBlueprintsByOrdinal.push_back(static_cast<RBlueprint*>(blueprintObject));
   }
 
   /**
-   * Address: 0x00529B30 (FUN_00529B30, func_Add__blueprints) -- `mMaps` lane
-   *
-   * What it does:
-   * Inserts the newly registered blueprint's ordinal into every currently
-   * connected Lua export binding's pending-ordinal set
-   * (`RRuleGameRulesImpl::mMaps[i].mPendingBlueprintOrdinals`), so
-   * `RRuleGameRulesImpl::UpdateLuaState`'s next `SynchronizeBlueprintTable`
-   * pass for that target state knows this blueprint needs to be (re-)pushed
-   * -- `UpdateLuaState` clears the set right after synchronizing
-   * (RRuleGameRules.cpp), matching a pending/dirty-set role.
-   *
-   * The binary performs this as the loop at 0x00529BE3-0x00529C0B, calling
-   * `func_MapInsert` / `FUN_0052BC60` (`fa::detail::rb_tree<...>::
-   * insert_unique` for the `fa::set<uint32_t>` embedded at
-   * `RRuleGameRulesLuaExportBinding::mPendingBlueprintOrdinals` -- see the
-   * citation block on `insert_unique` in RbTree.h) on `binding + 4` for
-   * every existing `[mMaps.begin(), mMaps.end())` binding, using the
-   * blueprint's `mBlueprintOrdinal` (+0x5C) as the key.
-   *
-   * `mMaps` is a real `fa::vector<RRuleGameRulesLuaExportBinding>`
-   * (RRuleGameRules.h); this walk uses its own `begin()`/`end()` instead of
-   * the hand-rolled `mBegin`/`mEnd` pointer fields the now-removed
-   * `RRuleGameRulesLuaExportBindingArray` used to expose.
+   * Inserts the newly registered blueprint's ordinal into every currently connected Lua export binding's
+   * pending-ordinal set (`RRuleGameRulesImpl::mMaps[i].mPendingBlueprintOrdinals`).
    */
   void RegisterBlueprintInCategoryMaps(
     RRuleGameRulesImpl& rules,
@@ -1172,21 +1087,7 @@ namespace
     return state->GetGlobal("__blueprints");
   }
 
-  /**
-   * Address: 0x00529B30 (FUN_00529B30, func_Add__blueprints) - by-ordinal lane
-   *
-   * What it does:
-   * Ground truth publishes the Lua blueprint object into `__blueprints`
-   * TWICE: first by ordinal (`__blueprints[mBlueprintOrdinal] = luaBlueprint`,
-   * read directly off `FUN_00529B30`'s own pseudocode: `SetObject(Global,
-   * mBlueprintOrdinal, a1)`), then by string name. This function previously
-   * only recovered the by-name half; the by-ordinal `SetObject` call below
-   * completes it. `RBlueprint::GetLuaBlueprint` (RBlueprint.cpp, ground
-   * truth FUN_0050DF90) reads back ONLY via the ordinal index
-   * (`__blueprints[mBlueprintOrdinal]`) - every Lua-side `unit:GetBlueprint()`
-   * call (cfunc_UserUnitGetBlueprintL/cfunc_EntityGetBlueprintL, both call
-   * this same GetLuaBlueprint) depends on this half existing.
-   */
+  /** This function previously only the by-name half; the by-ordinal `SetObject` call below completes it. */
   void PublishLuaBlueprint(
     LuaPlus::LuaObject& luaBlueprint,
     void* const blueprintObject,
@@ -1217,25 +1118,8 @@ namespace
   }
 
   /**
-   * Address: 0x00529B30 (FUN_00529B30, func_Add__blueprints) -- by-ordinal
-   * and by-name Lua publication lanes
-   *
-   * What it does:
-   * The binary's blueprint registration chain calls `func_Add__blueprints`
-   * after each blueprint registration to publish the blueprint into
-   * `__blueprints` Lua global by ordinal and by string-name keys, then
-   * iterate `rules->mMaps` and register the blueprint's ordinal into every
-   * connected export binding's pending set. The recovered code retains the
-   * by-string-name Lua publication via `PublishLuaBlueprint`, the
-   * ordinal-vector append via `AppendBlueprintOrdinal`, and (now that
-   * `RRuleGameRulesImpl::mMaps` is modeled -- see RRuleGameRules.h) the
-   * `mMaps` iteration via `RegisterBlueprintInCategoryMaps`, which is what
-   * `func_MapInsert` / `FUN_0052BC60`'s role in this loop absorbs into.
-   *
-   * The by-ordinal Lua `SetObject` path is still elided: the category
-   * bit-set / Lua ordinal publication for that specific lane is routed
-   * through `mEntityCategoryLookup` + `BlueprintOrdinalVector`, which take
-   * a different shape than the binary's flat array here.
+   * and by-name Lua publication lanes The code retains the by-string-name Lua publication via `PublishLuaBlueprint`,
+   * the ordinal-vector append via `AppendBlueprintOrdinal`.
    */
   template <typename TBlueprint, typename Initializer>
   [[nodiscard]] TBlueprint* GetOrCreateRegisteredBlueprint(
@@ -1340,9 +1224,6 @@ namespace
   }
 
   /**
-   * Address: 0x00532680 (FUN_00532680, func_RegisterMeshBlueprint)
-   *
-   * What it does:
    * Creates or resolves one mesh blueprint from Lua stack lane 1, applies Lua
    * payload fields, and publishes the merged object into `__blueprints`.
    */
@@ -1377,12 +1258,8 @@ namespace
   }
 
   /**
-   * Address: 0x00532980 (FUN_00532980, func_RegisterTrailEmitterBlueprint)
-   *
-   * What it does:
-   * Creates or resolves one trail-emitter blueprint from Lua stack lane 1,
-   * then applies reflected field values from the Lua object into that
-   * blueprint instance.
+   * Creates or resolves one trail-emitter blueprint from Lua stack lane 1, then applies reflected field values from the
+   * Lua object into that blueprint instance.
    */
   [[maybe_unused]] int RegisterTrailEmitterBlueprintFromState(
     LuaPlus::LuaState* const state
@@ -1407,12 +1284,8 @@ namespace
   }
 
   /**
-   * Address: 0x00532C10 (FUN_00532C10, func_RegisterEmitterBlueprint)
-   *
-   * What it does:
-   * Creates or resolves one particle-emitter blueprint from Lua stack lane 1,
-   * then applies reflected field values from the Lua object into that
-   * blueprint instance.
+   * Creates or resolves one particle-emitter blueprint from Lua stack lane 1, then applies reflected field values from
+   * the Lua object into that blueprint instance.
    */
   [[maybe_unused]] int RegisterEmitterBlueprintFromState(
     LuaPlus::LuaState* const state
@@ -1437,9 +1310,6 @@ namespace
   }
 
   /**
-   * Address: 0x00532EC0 (FUN_00532EC0, func_RegisterBeamBlueprint)
-   *
-   * What it does:
    * Creates or resolves one beam blueprint from Lua stack lane 1, then applies
    * reflected field values from the Lua object into that blueprint instance.
    */

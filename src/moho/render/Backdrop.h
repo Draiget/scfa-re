@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <cmath>
 
-// Engine addition, not in the shipped binary: the backdrop mode. The in-game launcher shows a battle behind its pages
+// Added in our engine implementation: the backdrop mode. The in-game launcher shows a battle behind its pages
 // (data/scfa/modules/lua/ui/launcher/battle.lua); drawn as a game, at the window's size and as many frames as vsync
 // allows, it kept a graphics card as busy as a real game while the player only read the launcher. While the launcher
 // covers the battle it sets ren_Backdrop, and the world is drawn at fewer frames (ren_BackdropFps) and a smaller render

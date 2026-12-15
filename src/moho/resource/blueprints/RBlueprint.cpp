@@ -22,10 +22,6 @@ namespace
   using TypeInfo = moho::RBlueprintTypeInfo;
 
   /**
-   * Address: 0x00BF23C0 (FUN_00BF23C0, atexit destructor of the
-   *   RBlueprintTypeInfo object)
-   *
-   * What it does:
    * Destroys the function-local `RBlueprintTypeInfo` static this accessor
    * owns, at process exit.
    */
@@ -42,22 +38,8 @@ namespace moho
   gpg::RType* RBlueprint::sPointerType = nullptr;
 
   /**
-   * Address: 0x0050DD60 (FUN_0050DD60)
-   * Mangled: ??0RBlueprint@Moho@@QAE@PAVRRuleGameRules@1@ABVRResId@1@@Z
-   *
-   * IDA signature:
-   * Moho::RBlueprint *__thiscall Moho::RBlueprint::RBlueprint(
-   *         Moho::RBlueprint *this@<ecx>,
-   *         Moho::RRuleGameRules *rules,
-   *         Moho::RResId const &resId);
-   *
-   * What it does:
-   * Initializes a base `RBlueprint` from `(rules, resId)` (the
-   * `InstanceCounter<RBlueprint>` base counts it): captures the owning rules,
-   * copies the resource id string into `mBlueprintId` (uses `strlen` of the
-   * resource id buffer to honor the original byte-exact behavior),
-   * default-initializes `mDescription` and `mSource`, and assigns the next
-   * blueprint ordinal from the rules' virtual `AssignNextOrdinal` slot.
+   * Initializes a base `RBlueprint` from `(rules, resId)` (the `InstanceCounter<RBlueprint>` base counts it): captures
+   * the owning rules.
    */
   RBlueprint::RBlueprint(
     RRuleGameRules* const owner,
@@ -69,8 +51,9 @@ namespace moho
     , mSource()
     , mBlueprintOrdinal(0)
   {
-    // Engine addition: the default constructors of `REntityBlueprint` and
-    // `RPropBlueprint` pass no rules; they get an empty id and ordinal 0.
+    // Added in our engine implementation: the default constructors of
+    // `REntityBlueprint` and `RPropBlueprint` pass no rules; they get an empty
+    // id and ordinal 0.
     if (owner != nullptr) {
       InitIdentity(owner, resId, mBlueprintId, mBlueprintOrdinal);
     }
@@ -93,13 +76,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x0050DE60 (FUN_0050DE60)
-   * Mangled: ??1RBlueprint@Moho@@QAE@@Z
-   *
-   * What it does:
-   * Releases base blueprint string lanes; the `InstanceCounter<RBlueprint>`
-   * base then takes the instance count back and `gpg::RObject` restores its
-   * vtable lane.
+   * Releases base blueprint string lanes; the `InstanceCounter<RBlueprint>` base then takes the instance count back and
+   * `gpg::RObject` restores its vtable lane.
    */
   RBlueprint::~RBlueprint()
   {
@@ -107,17 +85,12 @@ namespace moho
     mDescription.tidy(true, 0U);
     mBlueprintId.tidy(true, 0U);
 
-    // The binary ends here by storing the gpg::RObject vtable into the object's
-    // first word. That is the inlined base destructor, and the compiler emits it
-    // now that RObject is a declared base rather than a hand-modelled word -- so
-    // there is nothing to write here.
+    // That is the inlined base destructor, and the compiler emits it now that
+    // RObject is a declared base rather than a hand-modelled word -- so there is
+    // nothing to write here.
   }
 
   /**
-   * Address: 0x0050DBA0 (FUN_0050DBA0)
-   * Mangled: ?OnInitBlueprint@RBlueprint@Moho@@MAEXXZ
-   *
-   * What it does:
    * Base blueprint post-load hook; default implementation is empty.
    */
   void RBlueprint::OnInitBlueprint() {}
@@ -125,15 +98,8 @@ namespace moho
   namespace
   {
     /**
-     * Address: 0x00556FF0 (FUN_00556FF0)
-     * Address: 0x00BF4CA0 (FUN_00BF4CA0, atexit destructor of the RPointerType<RBlueprint> object)
-     *
-     * What it does:
-     * Constructs the `RPointerType<RBlueprint>` descriptor (the binary's
-     * `Moho::RBlueprint::PointerType`) once and preregisters it under the `RBlueprint*`
-     * type-info key. The binary holds the descriptor as a function-local static
-     * of `GetPointerType`; it lives here because the preregister phase has to
-     * construct it before any consumer looks up `RBlueprint*`.
+     * Constructs the `RPointerType<RBlueprint>` descriptor once and
+     * preregisters it under the `RBlueprint*` type-info key.
      */
     gpg::RType* PreregisterRBlueprintPointerType()
     {
@@ -144,11 +110,7 @@ namespace moho
   } // namespace
 
   /**
-   * Address: 0x00556CE0 (FUN_00556CE0, Moho::RBlueprint::GetPointerType)
-   *
-   * What it does:
-   * On first call, pre-registers the static `RPointerType<RBlueprint>`
-   * descriptor. After that, lazily caches the
+   * On first call, pre-registers the static `RPointerType<RBlueprint>` descriptor. After that, lazily caches the
    * `LookupRType(typeid(RBlueprint*))` result in `sPointerType` and returns it.
    */
   gpg::RType* RBlueprint::GetPointerType()
@@ -165,9 +127,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0050DBB0 (FUN_0050DBB0, Moho::RBlueprintTypeInfo::RBlueprintTypeInfo)
-   *
-   * What it does:
    * Preregisters the `RBlueprint` RTTI instance at startup.
    */
   RBlueprintTypeInfo::RBlueprintTypeInfo()
@@ -177,19 +136,12 @@ namespace moho
   }
 
   /**
-   * Address: 0x0050DC50 (FUN_0050DC50, Moho::RBlueprintTypeInfo::dtr)
-   * Address: 0x0050DCB0 (FUN_0050DCB0, core dtor body)
-   *
-   * What it does:
    * Releases the startup-owned reflection descriptor and restores the base
    * `gpg::RObject` vtable.
    */
   RBlueprintTypeInfo::~RBlueprintTypeInfo() = default;
 
   /**
-   * Address: 0x0050DC40 (FUN_0050DC40, Moho::RBlueprintTypeInfo::GetName)
-   *
-   * What it does:
    * Returns the RTTI label for `RBlueprint`.
    */
   const char* RBlueprintTypeInfo::GetName() const
@@ -198,9 +150,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0050E190 (FUN_0050E190, Moho::RBlueprintTypeInfo::AddBase_RObject)
-   *
-   * What it does:
    * Registers `gpg::RObject` as this type's reflected base at offset 0 -
    * RBlueprint derives from it singly.
    */
@@ -212,9 +161,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0050DC10 (FUN_0050DC10, Moho::RBlueprintTypeInfo::Init)
-   *
-   * What it does:
    * Sets the reflected size, registers the `gpg::RObject` base lane, and
    * publishes the `RBlueprint` field metadata.
    */
@@ -228,9 +174,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0050DF90 (FUN_0050DF90, Moho::RBlueprint::GetLuaBlueprint)
-   *
-   * What it does:
    * Returns `__blueprints[BlueprintOrdinal]` from the active Lua globals.
    */
   LuaPlus::LuaObject RBlueprint::GetLuaBlueprint(
@@ -246,9 +189,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0050DCF0 (FUN_0050DCF0, Moho::RBlueprintTypeInfo::AddFields)
-   *
-   * What it does:
    * Registers the base blueprint reflection fields and writes version/description
    * metadata for editor/runtime inspection lanes.
    */
@@ -271,14 +211,7 @@ namespace moho
     return typeInfo->AddField<int>("BlueprintOrdinal", offsetof(RBlueprint, mBlueprintOrdinal));
   }
 
-  /**
-   * Address: 0x00BC7FC0 (FUN_00BC7FC0, register_RBlueprintTypeInfo)
-   *
-   * What it does:
-   * Startup thunk that materializes `RBlueprintTypeInfo`; its phase entry is
-   * the `GPG_PREREGISTER_INIT(register_RBlueprintTypeInfo_c294bc, ...)` line
-   * below (the old bootstrap object that called this a second time is gone).
-   */
+  /** Startup thunk that materializes `RBlueprintTypeInfo`. */
   void register_RBlueprintTypeInfo()
   {
     (void)AcquireRBlueprintTypeInfo();

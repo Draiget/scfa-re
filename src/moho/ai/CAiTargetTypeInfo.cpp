@@ -23,9 +23,6 @@ namespace
 } // namespace
 
 /**
- * Address: 0x005E24E0 (FUN_005E24E0, ??0CAiTargetTypeInfo@Moho@@QAE@@Z)
- *
- * What it does:
  * Preregisters `CAiTarget` RTTI so lookup resolves to this type helper.
  */
 CAiTargetTypeInfo::CAiTargetTypeInfo()
@@ -34,15 +31,9 @@ CAiTargetTypeInfo::CAiTargetTypeInfo()
   gpg::PreRegisterRType(typeid(CAiTarget), this);
 }
 
-/**
- * Address: 0x005E2570 (FUN_005E2570, scalar deleting thunk)
- */
 CAiTargetTypeInfo::~CAiTargetTypeInfo() = default;
 
 /**
- * Address: 0x005E2560 (FUN_005E2560)
- *
- * What it does:
  * Returns the reflection type name literal for CAiTarget.
  */
 const char* CAiTargetTypeInfo::GetName() const
@@ -51,9 +42,6 @@ const char* CAiTargetTypeInfo::GetName() const
 }
 
 /**
- * Address: 0x005E2540 (FUN_005E2540)
- *
- * What it does:
  * Writes `size_` for CAiTarget, then performs base-init/finalization.
  */
 void CAiTargetTypeInfo::Init()
@@ -64,9 +52,6 @@ void CAiTargetTypeInfo::Init()
 }
 
 /**
- * Address: 0x00BCEC30 (FUN_00BCEC30, register_CAiTargetTypeInfo)
- *
- * What it does:
  * Registers `CAiTarget` type-info object and installs process-exit cleanup.
  */
 void moho::register_CAiTargetTypeInfo()

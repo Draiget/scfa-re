@@ -19,7 +19,6 @@ namespace
     const gpg::Rect2i& ogridRect
   ) noexcept
   {
-    // Address: 0x004FCAA0 (FUN_004FCAA0)
     const std::int32_t xPos = std::clamp(ogridRect.x0 >> 2, 0, 0xFFFF);
     const std::int32_t zPos = std::clamp(ogridRect.z0 >> 2, 0, 0xFFFF);
     const std::int32_t xEnd = (ogridRect.x1 + 3) >> 2;
@@ -52,9 +51,6 @@ namespace
   }
 
   /**
-   * Address: 0x00565980 (FUN_00565980)
-   *
-   * What it does:
    * Returns the larger of the footprint X/Z side lengths.
    */
   [[maybe_unused]] [[nodiscard]] std::uint8_t FootprintMaxSide(

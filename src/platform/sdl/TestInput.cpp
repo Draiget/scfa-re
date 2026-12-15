@@ -1,6 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// Engine addition: scripted input for test runs (`/testinput <file>`, platform/sdl/TestInput.h).
+// Added in our engine implementation: scripted input for test runs (`/testinput <file>`,
+// platform/sdl/TestInput.h).
 //
 // One step per line; `#` starts a comment. Steps run in order, each logged as "TESTINPUT <n>: <line>".
 //

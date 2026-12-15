@@ -31,26 +31,20 @@ namespace moho
 {
 
   /**
-   * Terrain-decal base object recovered from the Moho render runtime.
+   * Terrain-decal base object from the Moho render runtime.
    *
    * The `WeakObject` base is what every observer of a decal binds to: RTTI
-   * lists it at `mdisp=4` (`.?AVCWldTerrainDecal@Moho@@`), which is where a
-   * polymorphic class puts its first non-polymorphic base, and the holders
-   * (`SelectionDragger3D`'s two highlight lanes, `ScriptedDecal`'s decal lane)
-   * all decode it with the `slot - 4` downcast `moho::WeakPtr<T>` emits.
-   * Because the manager owns decals and hands them out, that weak head is how
-   * `~CWldTerrainDecal` blanks the observers it leaves behind.
+   * lists it at `mdisp=4`, which is where a polymorphic class puts its first
+   * non-polymorphic base, and the holders (`SelectionDragger3D`'s two highlight
+   * lanes, `ScriptedDecal`'s decal lane) all decode it with the `slot - 4`
+   * downcast `moho::WeakPtr<T>` emits. Because the manager owns decals and
+   * hands them out, that weak head is how `~CWldTerrainDecal` blanks the
+   * observers it leaves behind.
    */
   class CWldTerrainDecal : public WeakObject
   {
   public:
     /**
-     * Address: 0x0089D190 (FUN_0089D190,
-     * ?LookupDecalType@CWldTerrainDecal@Moho@@SA?AW4TYPE@12@ABV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z)
-     * Mangled:
-     * ?LookupDecalType@CWldTerrainDecal@Moho@@SA?AW4TYPE@12@ABV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z
-     *
-     * What it does:
      * Resolves one decal type enum from the static decal-type descriptor table
      * and warns when the descriptor text is unknown.
      */
@@ -65,89 +59,46 @@ namespace moho
     };
 
     /**
-     * Address: 0x0089CA60 (FUN_0089CA60, Moho::CWldTerrainDecal::CWldTerrainDecal)
-     *
-     * What it does:
      * Seeds the terrain-decal defaults, registers the decal into the spatial
      * database, and initializes the default scale/position/orientation lanes.
      */
     CWldTerrainDecal(SpatialDB<CWldTerrainDecal>* spatialDbOwner, IWldTerrainRes* terrainRes);
 
     /**
-     * Address: 0x0089CBB0 (FUN_0089CBB0, Moho::CWldTerrainDecal::dtr)
-     * Address: 0x0089CBF0 (FUN_0089CBF0, Moho::CWldTerrainDecal::~CWldTerrainDecal body)
-     *
-     * What it does:
      * Releases the counted runtime reference lanes and clears spatial-db
      * registration before object teardown.
      */
     virtual ~CWldTerrainDecal();
 
-    /**
-     * Address: 0x0089CF30 (FUN_0089CF30, ?DecalSave@CWldTerrainDecal@Moho@@QAEXAAVBinaryWriter@gpg@@@Z)
-     * Mangled: ?DecalSave@CWldTerrainDecal@Moho@@QAEXAAVBinaryWriter@gpg@@@Z
-     *
-     * What it does:
-     * Serializes decal runtime payload to the binary writer in engine save
-     * order (index/type/name slots/transforms/lod lanes).
-     */
     void DecalSave(gpg::BinaryWriter& writer);
 
     /**
-     * Address: 0x0089CC90 (FUN_0089CC90, ?DecalLoad@CWldTerrainDecal@Moho@@QAEXAAVBinaryReader@gpg@@I@Z)
-     * Mangled: ?DecalLoad@CWldTerrainDecal@Moho@@QAEXAAVBinaryReader@gpg@@I@Z
-     *
-     * IDA signature:
-     * void __thiscall Moho::CWldTerrainDecal::DecalLoad(CWldTerrainDecal *this, gpg::BinaryReader *reader);
-     *
-     * What it does:
-     * Inverse of DecalSave: reads index/type, a per-slot name count with each
-     * name deserialized and applied via SetName, then scale/position/orientation
-     * vectors, cutoff lanes, and the terminal runtime token, then refreshes
-     * derived transforms/bounds via Update().
+     * Inverse of DecalSave: reads index/type, a per-slot name count with each name deserialized and applied via
+     * SetName, then scale/position/orientation vectors, cutoff lanes, and the terminal runtime token.
      */
     void DecalLoad(gpg::BinaryReader& reader);
 
     /**
-     * Address: 0x0089D1F0 (Moho::CWldTerrainDecal::SetName)
-     *
-     * What it does:
      * Updates the decal's named texture lanes and per-slot name metadata.
      */
     virtual void SetName(const fa::string& name, int slot);
 
     /**
-     * Address: 0x0089D320 (FUN_0089D320, ?SetScale@CWldTerrainDecal@Moho@@QAEXABV?$Vector3@M@Wm3@@@Z)
-     * Mangled: ?SetScale@CWldTerrainDecal@Moho@@QAEXABV?$Vector3@M@Wm3@@@Z
-     *
-     * What it does:
      * Updates world scale and immediately refreshes derived bounds/transforms.
      */
     void SetScale(const moho::math::Vector3f& scale);
 
     /**
-     * Address: 0x0089D340 (FUN_0089D340, ?SetPosition@CWldTerrainDecal@Moho@@QAEXABV?$Vector3@M@Wm3@@@Z)
-     * Mangled: ?SetPosition@CWldTerrainDecal@Moho@@QAEXABV?$Vector3@M@Wm3@@@Z
-     *
-     * What it does:
      * Updates world position and immediately refreshes derived bounds/transforms.
      */
     void SetPosition(const moho::math::Vector3f& position);
 
     /**
-     * Address: 0x0089D360 (FUN_0089D360, ?SetOrientation@CWldTerrainDecal@Moho@@QAEXABV?$Vector3@M@Wm3@@@Z)
-     * Mangled: ?SetOrientation@CWldTerrainDecal@Moho@@QAEXABV?$Vector3@M@Wm3@@@Z
-     *
-     * What it does:
      * Updates orientation euler lanes and immediately refreshes derived transforms.
      */
     void SetOrientation(const moho::math::Vector3f& orientation);
 
     /**
-     * Address: 0x0089D380 (FUN_0089D380, ?SetParameters@CWldTerrainDecal@Moho@@QAEXABV?$Vector3@M@Wm3@@00@Z)
-     * Mangled: ?SetParameters@CWldTerrainDecal@Moho@@QAEXABV?$Vector3@M@Wm3@@00@Z
-     *
-     * What it does:
      * Stores orientation/position/scale lanes in one pass, then refreshes decal state.
      */
     void SetParameters(
@@ -157,67 +108,42 @@ namespace moho
     );
 
     /**
-     * Address: 0x0089DB50 (FUN_0089DB50, Moho::CWldTerrainDecal::GetTexture)
-     *
-     * What it does:
-     * Resolves one animated decal texture lane by slot using frame phase
-     * `(frameSeed + phaseOffset) * mFadeDistance * 0.1 + mUnknown94`, and
-     * returns one retained texture-sheet handle.
+     * Resolves one animated decal texture lane by slot using frame phase `(frameSeed + phaseOffset) * mFadeDistance *
+     * 0.1 + mUnknown94`, and returns one retained texture-sheet handle.
      */
     [[nodiscard]] std::shared_ptr<ID3DTextureSheet> GetTexture(int slot, float phaseOffset, int frameSeed) const;
 
     /**
-     * Address: 0x0089D9C0 (Moho::CWldTerrainDecal::ComputeCorner)
-     *
-     * What it does:
      * Projects one decal corner in world space.
      */
     virtual moho::math::Vector2f ComputeCorner(const moho::math::Vector2f& corner) const;
 
     /**
-     * Address: 0x0089C890 (Moho::CWldTerrainDecal::EnableFlatOptimization)
-     *
-     * What it does:
      * Toggles flatness optimization for this decal lane.
      */
     virtual void EnableFlatOptimization(bool enabled);
 
     /**
-     * Address: 0x0089D560 (Moho::CWldTerrainDecal::ComputeFlatness)
-     *
-     * What it does:
      * Evaluates whether one quad is flat enough to keep the current LOD.
      */
     virtual bool ComputeFlatness(Quad& quad);
 
     /**
-     * Address: 0x0089DA80 (Moho::CWldTerrainDecal::ComputeCutoffLOD)
-     *
-     * What it does:
      * Computes the distance-based cutoff LOD for the decal.
      */
     virtual float ComputeCutoffLOD(float distance) const;
     /**
-     * Address: 0x0089D400 (FUN_0089D400, Moho::CWldTerrainDecal::GetLODAlpha)
-     *
-     * What it does:
      * Computes distance-fade alpha against either near-cutoff or far-cutoff
      * lanes using `ren_DecalFadeFraction`.
      */
     [[nodiscard]] float GetLODAlpha(float distance) const;
 
     /**
-     * Address: 0x0089D3C0 (FUN_0089D3C0, Moho::CWldTerrainDecal::SetCutoffLOD)
-     *
-     * What it does:
      * Stores one explicit cutoff-lod scalar and updates spatial-db dissolve sort key.
      */
     void SetCutoffLOD(float cutoffLod);
 
     /**
-     * Address: 0x0089DC70 (Moho::CWldTerrainDecal::Update)
-     *
-     * What it does:
      * Advances runtime decal state for the current frame.
      */
     virtual void Update();
@@ -231,10 +157,8 @@ namespace moho
     std::uint32_t mVecIndex;                 // +0x14
     std::int32_t mIndex;                     // +0x18
     EWldTerrainDecalType mType;              // +0x1C
-    /// Graphics-fidelity band this decal belongs to. A full dword, not a flag:
-    /// the constructor stores `1` with `mov dword ptr [edi+20h], 1` (0x0089CABB)
-    /// and `CDecalManager::AddDecals` copies `SDecalInfo::mFidelity` into it
-    /// with a dword move (0x00878822), whose default is likewise 1.
+    /// Graphics-fidelity band this decal belongs to. A full dword, whose
+    /// default is likewise 1.
     std::int32_t mFidelity;    // +0x20
     fa::string mNames[2];      // +0x24
     moho::math::Vector3f mScale;       // +0x5C
@@ -248,8 +172,8 @@ namespace moho
     float mUnknown94;          // +0x94
     std::int32_t mDecalHandle; // +0x98
     /// Owning army, or -1 for a decal that came off the map rather than out of
-    /// the sim. `CDecalManager::AddDecals` copies `SDecalInfo::mArmy` here
-    /// (0x0087899B), and the constructor seeds -1 (0x0089CB5D).
+    /// the sim. `CDecalManager::AddDecals` copies `SDecalInfo::mArmy` here, and
+    /// the constructor seeds -1.
     std::int32_t mArmy;                         // +0x9C
     std::uint8_t mUnknownA0;                    // +0xA0
     std::uint8_t mPadA1_A3[0x03];               // +0xA1

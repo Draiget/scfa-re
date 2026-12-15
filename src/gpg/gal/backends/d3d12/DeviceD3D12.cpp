@@ -1,6 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// FAF addition, not in the shipped binary: the Direct3D 12 gal device.
+// Added in our engine implementation: the Direct3D 12 gal device.
 
 #include "DeviceD3D12.h"
 #include "platform/EnvNames.h"
@@ -65,7 +65,7 @@ namespace gpg::gal
     };
 
     // The Direct3D 10 effect dialect: DeviceD3D10::CreateEffect's twenty
-    // macros (0x008FEA00), plus one naming this backend.
+    // macros, plus one naming this backend.
     constexpr MacroPair kInjectedMacros[] = {
       {"technique", "technique10"},
       {"VERSION", "DIRECT3D10"},
@@ -90,7 +90,7 @@ namespace gpg::gal
       {"DIRECT3D12", "1"},
     };
 
-    // D3D10's primitive topology per gal token (0x00D43078).
+    // D3D10's primitive topology per gal token.
     constexpr D3D_PRIMITIVE_TOPOLOGY kTopologyByToken[15] = {
       D3D_PRIMITIVE_TOPOLOGY_UNDEFINED,
       D3D_PRIMITIVE_TOPOLOGY_POINTLIST,
@@ -149,7 +149,8 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
       return commandLine.contains(needle);
     }
 
-    /// Engine addition (ren_PrepareDeviceEarly): the device D3D12_PrepareDeviceEarly is creating.
+    /// Added in our engine implementation (ren_PrepareDeviceEarly): the device
+    /// D3D12_PrepareDeviceEarly is creating.
     struct SEarlyDevice
     {
       std::mutex lock;
@@ -233,11 +234,8 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     }
 
     /**
-     * The instance count of stream 0's frequency token. The mesh batches pass
-     * a plain count (the D3D10 convention); D3D9-style callers pass
-     * D3DSTREAMSOURCE_INDEXEDDATA (0x40000000) | count, and a stream marked
-     * D3DSTREAMSOURCE_INSTANCEDATA (0x80000000) is per-instance data, not a
-     * count. The RangeRenderer's token taken raw drew 2^30 instances (a TDR).
+     * The instance count of stream 0's frequency token. The mesh batches pass a plain count (the D3D10 convention);
+     * D3D9-style callers pass D3DSTREAMSOURCE_INDEXEDDATA (0x40000000) | count.
      */
     [[nodiscard]] UINT InstanceCount(
       const std::int32_t token
@@ -340,9 +338,8 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     }
 
     /**
-     * The state every technique begins with: the D3D10 pack (`CreateState2`,
-     * 0x00902940), except that it culls nothing, as Direct3D 9's begin state
-     * does (see backend::Direct3D10TechniqueCull).
+     * The state every technique begins with: the D3D10 pack (`CreateState2`), except that it culls nothing, as Direct3D
+     * 9's begin state does (see backend::Direct3D10TechniqueCull).
      */
     void TechniquePack(
       effects::BlendDesc& blend,
@@ -581,8 +578,8 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
         gpg::Logf("D3D12: device removed extended data on");
       }
     }
-    // Engine addition (ren_PrepareDeviceEarly): the device made early for this adapter, never with
-    // the debug layer or DRED on.
+    // Added in our engine implementation (ren_PrepareDeviceEarly): the device made early for this
+    // adapter, never with the debug layer or DRED on.
     mDevice = (debugLayer || mDredEnabled) ? nullptr : TakeEarlyDevice(adapter.desc.AdapterLuid);
     if (mDevice == nullptr) {
       CheckHresult(
@@ -686,9 +683,9 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     D3D12_STATIC_SAMPLER_DESC& sampler
   )
   {
-    // Engine addition (ren_RayAlphaShadows): the alpha-tested pieces' textures (t0.., space2), their indices and
-    // texture coordinates (t1, space1) and the scene's per-instance records (t2, space1), with a linear wrapping
-    // sampler (s0, space1) for the alpha (RayTracingD3D12.cpp).
+    // Added in our engine implementation (ren_RayAlphaShadows): the alpha-tested pieces' textures (t0..,
+    // space2), their indices and texture coordinates (t1, space1) and the scene's per-instance records (t2,
+    // space1), with a linear wrapping sampler (s0, space1) for the alpha (RayTracingD3D12.cpp).
     textures.RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
     textures.NumDescriptors = kRayTextureSlots;
     textures.BaseShaderRegister = 0U;
@@ -742,7 +739,8 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     parameters[2].DescriptorTable.pDescriptorRanges = &samplers;
     parameters[2].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
 
-    // Engine addition (ren_RayTracedShadows): the ray-traced scene at t0, space1 (RayTracingD3D12.cpp).
+    // Added in our engine implementation (ren_RayTracedShadows): the ray-traced scene at t0, space1
+    // (RayTracingD3D12.cpp).
     parameters[3].ParameterType = D3D12_ROOT_PARAMETER_TYPE_SRV;
     parameters[3].Descriptor.ShaderRegister = 0U;
     parameters[3].Descriptor.RegisterSpace = 1U;
@@ -827,7 +825,8 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
       auto* const target = new RenderTargetD3D12(std::move(buffers), &swapChain);
       output.surface.reset(target);
       const RenderTargetContext* const targetContext = target->GetContext();
-      // Engine change: readable by shaders, for ren_Ao (GpuBindings::readBoundDepth).
+      // Changed in our engine implementation: readable by shaders, for ren_Ao
+      // (GpuBindings::readBoundDepth).
       const DepthStencilTargetContext depthContext(targetContext->width_, targetContext->height_, 3U, true);
       output.depthStencil = CreateDepthStencilTarget(&depthContext);
       gpg::Logf(
@@ -886,7 +885,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     const DeviceApi api = context->mDeviceType;
     mDeviceContext = *context;
     mDeviceContext.mDeviceType = api;
-    // The D3D10 backend's capabilities (`CheckAvailableFormats`, 0x008FF5B0).
+    // The D3D10 backend's capabilities (`CheckAvailableFormats`).
     mDeviceContext.mMaxPrimitiveCount = 0x10000U;
     mDeviceContext.mMaxVertexCount = 0xFFFFU;
     mDeviceContext.mHWBasedInstancing = true;
@@ -1002,7 +1001,9 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
       ThrowError("DeviceD3D12.cpp", __LINE__, "device creation failed on request (SCFA_GAL_FAIL_SETUP)");
     }
     if (!mLibrary.Load()) {
-      (void)TakeEarlyDevice(LUID{}); // engine addition (ren_PrepareDeviceEarly): nothing will take it
+      (void)TakeEarlyDevice(
+        LUID{}
+      ); // Added in our engine implementation (ren_PrepareDeviceEarly): nothing will take it
       ThrowError("DeviceD3D12.cpp", __LINE__, "Direct3D 12 is not available (d3d12.dll)");
     }
     effects::ShaderCompiler& compiler = effects::ShaderCompiler::Instance();
@@ -1153,8 +1154,8 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
 
   void DeviceD3D12::ResetState()
   {
-    // The start-up pack (D3D10 `CreateState1`, 0x009024F0): no culling,
-    // counter-clockwise front faces, depth test ALWAYS.
+    // The start-up pack (D3D10 `CreateState1`): no culling, counter-clockwise
+    // front faces, depth test ALWAYS.
     mCurrent = BlendState{};
     mCurrent.rasterizer.cullMode = 1U;
     mCurrent.rasterizer.frontCounterClockwise = true;
@@ -2013,10 +2014,10 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     if (found != mSamplerTables.end()) {
       return found->second;
     }
-    // Engine change (ren_TextureAnisotropy): a table takes only its effect's samplers. Each value of the switch
-    // adds tables, and 64 slots apiece filled the 2048-slot heap after about 32. The root signature's range is
-    // 64 wide, so a table starts only where those 64 lie inside the heap; tables may overlap, as each reads only
-    // its own effect's slots.
+    // Changed in our engine implementation (ren_TextureAnisotropy): a table takes only its effect's samplers.
+    // Each value of the switch adds tables, and 64 slots apiece filled the 2048-slot heap after about 32. The
+    // root signature's range is 64 wide, so a table starts only where those 64 lie inside the heap; tables may
+    // overlap, as each reads only its own effect's slots.
     const std::uint32_t used =
       std::clamp<std::uint32_t>(static_cast<std::uint32_t>(samplers.size()), 1U, effects::kMaxSamplerSlots);
     D3D12_CPU_DESCRIPTOR_HANDLE cpu{};
@@ -2137,8 +2138,6 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     d3d11::TranslatedEffectSource translated = d3d11::TranslateEffectSource(
       std::string_view(static_cast<const char*>(preprocessed->GetBufferPointer()), preprocessed->GetBufferSize() - 1U),
       true,
-      // No original source: the D3D9 alpha test is applied by the effect layer (EffectDescription),
-      // and running the translator's copy as well would test twice.
       std::string_view{}
     );
     for (const std::string& note : translated.notes) {
@@ -2160,7 +2159,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     ) {
       program->CompileAll();
     } else if (effects::gBackgroundShaders) {
-      effects::EffectProgram::PrepareInBackground(program); // engine addition: ren_BackgroundShaders
+      effects::EffectProgram::PrepareInBackground(program); // Added in our engine implementation: ren_BackgroundShaders
     }
     gpg::Logf(
       "D3D12: effect %s: %u techniques, %u entry points, %u bytes of parameters (%lu ms)",
@@ -2299,9 +2298,9 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
       ThrowError("DeviceD3D12.cpp", __LINE__, "invalid source specified for texture data");
     }
 
-    // Engine addition (gal::gPlacedResources): a file texture, whose every subresource is
-    // uploaded below, goes in a heap. One the engine fills itself stays committed: it relies
-    // on starting zeroed, and placed memory is not.
+    // Added in our engine implementation (gal::gPlacedResources): a file texture, whose
+    // every subresource is uploaded below, goes in a heap. One the engine fills itself stays
+    // committed: it relies on starting zeroed, and placed memory is not.
     if (
       contentsFromEngine || !gPlacedResources ||
       !mPlacedTextures.Create(desc, D3D12_RESOURCE_STATE_COPY_DEST, resource.resource)
@@ -2400,7 +2399,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     buffer.shaderResourceView = mSrvPool.Allocate();
     mDevice->CreateShaderResourceView(buffer.resource.resource.Get(), nullptr, buffer.shaderResourceView);
 
-    // As DeviceD3D10::CreateRenderTarget (0x008FB1D0): a viewport covering the new target.
+    // As DeviceD3D10::CreateRenderTarget: a viewport covering the new target.
     D3DVIEWPORT9 viewport{};
     viewport.Width = static_cast<DWORD>(desc.Width);
     viewport.Height = desc.Height;
@@ -2771,8 +2770,8 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
       return;
     }
 
-    // D3D10's fallback (0x008FBDF0) re-encodes the source; it is reloaded in
-    // the destination's size, format and level count (see DeviceD3D11).
+    // D3D10's fallback re-encodes the source; it is reloaded in the
+    // destination's size, format and level count (see DeviceD3D11).
     imaging::ImageCodec* const codec = imaging::ImageCodec::Instance();
     imaging::Image sourceImage;
     ReadTexture(sourceTexture->Resource(), sourceImage);
@@ -2863,7 +2862,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     if (sourceData == nullptr) {
       return;
     }
-    // As D3D10 (0x008FCAC0): one level of BC3.
+    // As D3D10: one level of BC3.
     imaging::DecodeOptions options;
     options.format = DXGI_FORMAT_BC3_UNORM;
     options.mipLevels = 1U;
@@ -2873,7 +2872,8 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     CheckHresult(
       "DeviceD3D12.cpp", __LINE__, imaging::ImageCodec::Instance()->Decode(sourceData, sourceBytes, options, image)
     );
-    // The file's size, as D3D9 reports it (0x008ECD20); `image` is padded to whole BC3 blocks.
+    // The file's size, as D3D9 reports it; `image` is padded to whole BC3
+    // blocks.
     std::uint32_t sourceHeight = 0U;
     CheckHresult(
       "DeviceD3D12.cpp",
@@ -3297,10 +3297,10 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     Device::ClearTarget(context);
     mTargetsDirty = true;
     // D3D9's SetRenderTarget resets the viewport to the whole new target, and
-    // DeviceD3D9::ClearTarget calls it only when the colour target changes
-    // (0x008EDB37). The engine relies on both: it clears the 1024x1024
-    // shadow map before setting any viewport, and it rebinds a target it is
-    // already drawing into while keeping its own viewport. D3D10 dropped this.
+    // DeviceD3D9::ClearTarget calls it only when the colour target changes. The
+    // engine relies on both: it clears the 1024x1024 shadow map before setting
+    // any viewport, and it rebinds a target it is already drawing into while
+    // keeping its own viewport. D3D10 dropped this.
     std::uint32_t width = 0U;
     std::uint32_t height = 0U;
     if (outputContext_.surface != nullptr && outputContext_.surface.get() != previousSurface) {
@@ -3539,7 +3539,8 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
       slot = state;
     }
     ProgramState& state = *static_cast<ProgramState*>(slot.get());
-    // Engine addition (ren_TextureAnisotropy): the sampler table follows the switch (tables are cached by content).
+    // Added in our engine implementation (ren_TextureAnisotropy): the sampler table follows the switch (tables are
+    // cached by content).
     if (state.samplerAnisotropy != effects::gTextureAnisotropy) {
       state.samplerAnisotropy = effects::gTextureAnisotropy;
       std::vector<effects::SamplerDesc> samplers = program.Description().samplers;
@@ -3638,8 +3639,9 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
       );
     }
 
-    // Engine change (ren_UsedTextureTable): a change only in bindings the pass's shaders don't read keeps the
-    // table. The version is left as it is, so every later pass checks its own registers against the table again.
+    // Changed in our engine implementation (ren_UsedTextureTable): a change only in bindings the pass's shaders
+    // don't read keeps the table. The version is left as it is, so every later pass checks its own registers
+    // against the table again.
     bool keepTable = false;
     if (
       gUsedTextureTable && state.tableFrame == mFrameCount && state.tableEpoch == mArenaEpoch &&
@@ -3827,7 +3829,8 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
       depthFormat = static_cast<DepthStencilTargetD3D12*>(outputContext_.depthStencil.get())->DepthFormat();
     }
 
-    // Engine change (ren_PipelineMemo): recent pipelines are found without building the string key below.
+    // Changed in our engine implementation (ren_PipelineMemo): recent pipelines are found without
+    // building the string key below.
     PipelineInputs inputs;
     std::memset(static_cast<void*>(&inputs), 0, sizeof(inputs));
     inputs.vertexKey = pass.vertexShader->key;
@@ -3869,8 +3872,8 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
       mPipelineMemo.Store(inputs, found->second.Get());
       return found->second.Get();
     }
-    // Engine addition (ren_AsyncPipelines): one a worker is building is taken once it is done; until then the draw
-    // is skipped.
+    // Added in our engine implementation (ren_AsyncPipelines): one a worker is building is taken once it is done;
+    // until then the draw is skipped.
     const bool defer = PipelinesMayDefer();
     if (const auto pending = mPendingPipelines.find(key.Key()); pending != mPendingPipelines.end()) {
       // A draw that can't wait (a thumbnail, a bake) waits for the worker instead of being skipped.
@@ -4007,13 +4010,13 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     desc.DSVFormat = depthFormat;
     desc.SampleDesc.Count = 1U;
 
-    // Engine addition (gPipelineDiskCache): a pipeline an earlier session created comes from the
-    // pipeline library on disk instead of a driver compile in this frame.
+    // Added in our engine implementation (gPipelineDiskCache): a pipeline an earlier session
+    // created comes from the pipeline library on disk instead of a driver compile in this frame.
     effects::Fnv1a64 cacheKey;
     cacheKey.Add(key.Key().data(), key.Key().size());
-    // Engine addition (ren_RayTracedShadows): with ray queries the root signature has the scene's parameter,
-    // and a stored pipeline only loads with the root signature it was made with.
-    // 2: the ray root signature with the alpha-test parameters (ren_RayAlphaShadows); bump on any layout change.
+    // Added in our engine implementation (ren_RayTracedShadows): with ray queries the root signature has the
+    // scene's parameter, and a stored pipeline only loads with the root signature it was made with. 2: the ray
+    // root signature with the alpha-test parameters (ren_RayAlphaShadows); bump on any layout change.
     const std::uint8_t rootSignature = mRayQuery ? 2U : 0U;
     cacheKey.Add(&rootSignature, sizeof(rootSignature));
     if (defer) {
@@ -4221,7 +4224,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
       indexAddress, indexBuffer->Storage().ByteWidth(), indexBuffer->IndexFormat()
     };
     mList->IASetIndexBuffer(&indexView);
-    // D3D10 passes base vertex 0 (0x008FD16E); D3D9 passes BaseVertexIndex.
+    // D3D10 passes base vertex 0; D3D9 passes BaseVertexIndex.
     const UINT instances = InstanceCount(mStreamFrequencies[0]);
     mList->DrawIndexedInstanced(context->indexCount_, instances, context->startIndex_, context->baseVertexIndex_, 0U);
     FinishDraw();

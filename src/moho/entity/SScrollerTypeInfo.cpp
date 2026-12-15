@@ -14,9 +14,6 @@
 // objects query SScroller RTTI during static initialization.
 namespace
 {
-  /**
-   * Address: 0x00C02680 (FUN_00C02680, atexit destructor of the moho::SScrollerTypeInfo object)
-   */
   [[nodiscard]] moho::SScrollerTypeInfo* AcquireSScrollerTypeInfo()
   {
     static moho::SScrollerTypeInfo sInstance;
@@ -28,9 +25,6 @@ namespace
 namespace moho
 {
   /**
-   * Address: 0x00777330 (FUN_00777330, construct-and-preregister worker)
-   *
-   * What it does:
    * Preregisters `SScroller` RTTI so lookup resolves to this type helper.
    */
   SScrollerTypeInfo::SScrollerTypeInfo()
@@ -39,15 +33,9 @@ namespace moho
     gpg::PreRegisterRType(typeid(SScroller), this);
   }
 
-  /**
-   * Address: 0x007773C0 (FUN_007773C0, scalar deleting thunk)
-   */
   SScrollerTypeInfo::~SScrollerTypeInfo() = default;
 
   /**
-   * Address: 0x007773B0 (FUN_007773B0)
-   *
-   * What it does:
    * Returns the reflection type name literal for SScroller.
    */
   const char* SScrollerTypeInfo::GetName() const
@@ -56,9 +44,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00777390 (FUN_00777390)
-   *
-   * What it does:
    * Writes `size_` for SScroller, then performs base-init/finalization.
    */
   void SScrollerTypeInfo::Init()
@@ -69,9 +54,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00BDD6D0 (FUN_00BDD6D0, register_SScrollerTypeInfo)
-   *
-   * What it does:
    * Registers the `SScroller` type-info object and installs process-exit cleanup.
    */
   void register_SScrollerTypeInfo()

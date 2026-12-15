@@ -38,10 +38,6 @@ namespace
 gpg::RVectorType_ResourceDeposit::~RVectorType_ResourceDeposit() = default;
 
 /**
- * Address: 0x005474C0 (FUN_005474C0, gpg::RVectorType_ResourceDeposit::GetName)
- * Address: 0x00BF43D0 (FUN_00BF43D0, atexit destructor of GetName's cached name)
- *
- * What it does:
  * Builds and caches lexical reflection name `vector<element>` for
  * `fa::vector<moho::ResourceDeposit>`.
  */
@@ -52,9 +48,6 @@ const char* gpg::RVectorType_ResourceDeposit::GetName() const
 }
 
 /**
- * Address: 0x00547580 (FUN_00547580, gpg::RVectorType_ResourceDeposit::GetLexical)
- *
- * What it does:
  * Returns base lexical text plus reflected vector size for one
  * `fa::vector<moho::ResourceDeposit>` instance.
  */
@@ -66,18 +59,12 @@ fa::string gpg::RVectorType_ResourceDeposit::GetLexical(
   return gpg::STR_Printf("%s, size=%d", base.c_str(), static_cast<int>(GetCount(ref.mObj)));
 }
 
-/**
- * Address: 0x00547610 (FUN_00547610, gpg::RVectorType_ResourceDeposit::IsIndexed)
- */
 const gpg::RIndexed* gpg::RVectorType_ResourceDeposit::IsIndexed() const
 {
   return this;
 }
 
 /**
- * Address: 0x00547560 (FUN_00547560, gpg::RVectorType_ResourceDeposit::Init)
- *
- * What it does:
  * Sets vector metadata and installs reflected archive callbacks.
  */
 void gpg::RVectorType_ResourceDeposit::Init()
@@ -89,9 +76,6 @@ void gpg::RVectorType_ResourceDeposit::Init()
 }
 
 /**
- * Address: 0x00547950 (FUN_00547950, gpg::RVectorType_ResourceDeposit::SerLoad)
- *
- * What it does:
  * Reads element count, deserializes each `ResourceDeposit`, and replaces
  * destination storage in one assignment.
  */
@@ -130,9 +114,6 @@ void gpg::RVectorType_ResourceDeposit::SerLoad(
 }
 
 /**
- * Address: 0x00547A50 (FUN_00547A50, gpg::RVectorType_ResourceDeposit::SerSave)
- *
- * What it does:
  * Writes vector element count and serializes each `ResourceDeposit` payload
  * lane with reflected `WriteArchive::Write`.
  */
@@ -167,9 +148,6 @@ void gpg::RVectorType_ResourceDeposit::SerSave(
   }
 }
 
-/**
- * Address: 0x00547690 (FUN_00547690, gpg::RVectorType_ResourceDeposit::SubscriptIndex)
- */
 gpg::RRef gpg::RVectorType_ResourceDeposit::SubscriptIndex(
   void* const obj,
   const int ind
@@ -188,9 +166,6 @@ gpg::RRef gpg::RVectorType_ResourceDeposit::SubscriptIndex(
   return out;
 }
 
-/**
- * Address: 0x00547620 (FUN_00547620, gpg::RVectorType_ResourceDeposit::GetCount)
- */
 size_t gpg::RVectorType_ResourceDeposit::GetCount(
   void* const obj
 ) const
@@ -199,9 +174,6 @@ size_t gpg::RVectorType_ResourceDeposit::GetCount(
   return storage ? storage->size() : 0u;
 }
 
-/**
- * Address: 0x00547650 (FUN_00547650, gpg::RVectorType_ResourceDeposit::SetCount)
- */
 void gpg::RVectorType_ResourceDeposit::SetCount(
   void* const obj,
   const int count
@@ -216,9 +188,6 @@ void gpg::RVectorType_ResourceDeposit::SetCount(
 }
 
 /**
- * Address: 0x00548C70 (FUN_00548C70, preregister_VectorResourceDepositType)
- *
- * What it does:
  * Constructs/preregisters RTTI metadata for
  * `fa::vector<moho::ResourceDeposit>`.
  */

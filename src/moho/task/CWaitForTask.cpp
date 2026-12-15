@@ -22,10 +22,6 @@ namespace
 {
 
   /**
-   * Address: 0x004CA330 (FUN_004CA330, CWaitForTask startup type-info pre-registration)
-   * Address: 0x00BF0BB0 (FUN_00BF0BB0, atexit destructor of the CWaitForTaskTypeInfo object)
-   *
-   * What it does:
    * Materializes the startup `CWaitForTaskTypeInfo` object and pre-registers
    * reflected metadata for `typeid(CWaitForTask)`.
    */
@@ -37,9 +33,6 @@ namespace
   }
 
   /**
-   * Address: 0x004CB920 (FUN_004CB920, CWaitForTaskTypeInfo::AddBase_CTask)
-   *
-   * What it does:
    * Adds reflected `CTask` base metadata at subobject offset `0x00`.
    */
   void AddCTaskBaseToTypeInfo(
@@ -51,18 +44,12 @@ namespace
 
 } // namespace
 
-/**
- * Address: 0x004CA470 (FUN_004CA470, sub_4CA470)
- */
 CWaitForTask::CWaitForTask()
   : CTask(nullptr, false)
   , mEventLinkRef()
   , mEventObject()
 {}
 
-/**
- * Address: 0x004CA520 (FUN_004CA520, ??0CWaitForTask@Moho@@QAE@ABVLuaObject@LuaPlus@@@Z)
- */
 CWaitForTask::CWaitForTask(
   const LuaPlus::LuaObject& payload
 )
@@ -72,9 +59,6 @@ CWaitForTask::CWaitForTask(
 {}
 
 /**
- * Address: 0x004CA5B0 (FUN_004CA5B0, sub_4CA5B0)
- *
- * What it does:
  * Releases active event linkage (if any), then clears this task's weak-link
  * node from owner chains before base task teardown.
  */
@@ -90,9 +74,6 @@ CWaitForTask::~CWaitForTask()
   mEventLinkRef.ResetFromObject(nullptr);
 }
 
-/**
- * Address: 0x004CA660 (FUN_004CA660, ?Execute@CWaitForTask@Moho@@UAEHXZ)
- */
 int CWaitForTask::Execute()
 {
   CScriptEvent* const event = SCR_GetScriptEventFromLuaObject(mEventObject);
@@ -107,9 +88,6 @@ int CWaitForTask::Execute()
   return -1;
 }
 
-/**
- * Address: 0x004CC3B0 (FUN_004CC3B0, Moho::CWaitForTask::MemberSerialize in export label)
- */
 void CWaitForTask::MemberDeserialize(
   gpg::ReadArchive* const archive
 )
@@ -126,9 +104,6 @@ void CWaitForTask::MemberDeserialize(
   archive->Read(luaObjectType, &mEventObject, ownerRef);
 }
 
-/**
- * Address: 0x004CC460 (FUN_004CC460, Moho::CWaitForTask::MemberDeserialize in export label)
- */
 void CWaitForTask::MemberSerialize(
   gpg::WriteArchive* const archive
 ) const
@@ -146,9 +121,6 @@ void CWaitForTask::MemberSerialize(
 }
 
 /**
- * Address: 0x00BC6280 (FUN_00BC6280, CWaitForTask startup type-info registration)
- *
- * What it does:
  * Pre-registers `CWaitForTask` reflected type descriptor.
  */
 void moho::register_CWaitForTaskTypeInfo()
@@ -156,22 +128,13 @@ void moho::register_CWaitForTaskTypeInfo()
   (void)PreRegisterCWaitForTaskTypeInfo();
 }
 
-/**
- * Address: 0x004CA3C0 (FUN_004CA3C0, scalar deleting destructor thunk)
- */
 CWaitForTaskTypeInfo::~CWaitForTaskTypeInfo() = default;
 
-/**
- * Address: 0x004CA3B0 (FUN_004CA3B0, ?GetName@CWaitForTaskTypeInfo@Moho@@UBEPBDXZ)
- */
 const char* CWaitForTaskTypeInfo::GetName() const
 {
   return "CWaitForTask";
 }
 
-/**
- * Address: 0x004CA390 (FUN_004CA390, ?Init@CWaitForTaskTypeInfo@Moho@@UAEXXZ)
- */
 void CWaitForTaskTypeInfo::Init()
 {
   size_ = sizeof(CWaitForTask);
@@ -194,9 +157,6 @@ GPG_PREREGISTER_INIT(
 
 namespace moho
 {
-  /**
-   * Address: 0x004CA750 (FUN_004CA750)
-   */
   void CWaitForTask::MemberConstruct(
     gpg::ReadArchive&,
     const int,
@@ -207,42 +167,22 @@ namespace moho
     result.SetUnowned(gpg::MakeRRef(new CWaitForTask()), 0u);
   }
 
-  /**
-   * `gpg::SerConstructHelper<CWaitForTask>`, vtable 0x00E09A14.
-   *
-   * Address: 0x00BC62A0 (FUN_00BC62A0 -- constructs the global and registers its destructor.)
-   * Address: 0x00BF0C10 (FUN_00BF0C10 -- the global's destructor.)
-   * Address: 0x004CB1B0 (FUN_004CB1B0 -- `Init`.)
-   * Address: 0x004CA740 (FUN_004CA740 -- `Construct`, a forward to `MemberConstruct`.)
-   * Address: 0x004CB9E0 (FUN_004CB9E0 -- `Delete`.)
-   */
   struct CWaitForTaskConstruct : gpg::SerConstructHelper<CWaitForTask>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010A8D2C -- process-global `CWaitForTaskConstruct` singleton.
   moho::CWaitForTaskConstruct gCWaitForTaskConstruct;
 } // namespace
 
 namespace moho
 {
-  /**
-   * `gpg::SerSaveLoadHelper<CWaitForTask>`, vtable 0x00E09A24.
-   *
-   * Address: 0x00BC62E0 (FUN_00BC62E0 -- constructs the global and registers its destructor.)
-   * Address: 0x00BF0C40 (FUN_00BF0C40 -- the global's destructor.)
-   * Address: 0x004CB230 (FUN_004CB230 -- `Init`.)
-   * Address: 0x004CA7E0 (FUN_004CA7E0 -- `Deserialize`, a forward to `MemberDeserialize`.)
-   * Address: 0x004CA7F0 (FUN_004CA7F0 -- `Serialize`, a forward to `MemberSerialize`.)
-   */
   struct CWaitForTaskSerializer : gpg::SerSaveLoadHelper<CWaitForTask>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010A8D40 -- process-global `CWaitForTaskSerializer` singleton.
   moho::CWaitForTaskSerializer gCWaitForTaskSerializer;
 } // namespace

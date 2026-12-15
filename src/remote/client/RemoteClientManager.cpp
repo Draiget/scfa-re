@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <utility>
 
-// Engine addition, server mode: see RemoteClientManager.h.
+// Added in our engine implementation, server mode: see RemoteClientManager.h.
 
 namespace scfa::remote::client
 {

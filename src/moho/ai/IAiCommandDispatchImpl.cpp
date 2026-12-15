@@ -172,9 +172,6 @@ namespace
   }
 
   /**
-   * Address: 0x0060B8B0 (FUN_0060B8B0)
-   *
-   * What it does:
    * Resolves one target entity to `Unit*` and, when this dispatch unit has
    * transport AI state, applies that unit as teleport destination.
    */
@@ -202,9 +199,6 @@ namespace
   }
 
   /**
-   * Address: 0x00626A90 (FUN_00626A90)
-   *
-   * What it does:
    * Resolves current transport owner of this dispatch unit and asks that
    * transport to detach the unit when both lanes are valid.
    */
@@ -231,18 +225,8 @@ namespace
   }
 
   /**
-   * Address: 0x00608EF0 (FUN_00608EF0, Moho::IAiCommandDispatchImpl::DispatchTask)
-   *
-   * IDA signature:
-   * void __cdecl Moho::IAiCommandDispatchImpl::DispatchTask(
-   *   Moho::IAiCommandDispatchImpl *dispatch, Moho::CUnitCommand *a2);
-   *
-   * What it does:
-   * Central command-head dispatcher. Keyed on the queued command's real
-   * EUnitCommandType, it spawns the matching unit task (move / attack / build /
-   * transport / upgrade / ...) bound to this dispatch context. Mirrors the
-   * binary `switch (command->mVarDat.mCmdType - 1)` ladder (the decompiler's
-   * shifted case labels are corrected to the real enum here).
+   * Central command-head dispatcher. Keyed on the queued command's real EUnitCommandType, it spawns the matching unit
+   * task (move / attack / build / transport / upgrade / ...) bound to this dispatch context.
    */
   void DispatchQueuedCommand(
     IAiCommandDispatchImpl* const dispatch,
@@ -251,11 +235,11 @@ namespace
   {
     Unit* const unit = dispatch->mUnit;
 
-    // 0x00608F65: an RTTI-checked cast (REF_UpcastPtr to RUnitBlueprint), null
-    // for anything else. The command's blueprint is whatever the issuer named,
-    // and `CDecoder` resolves ids through GetEntityBlueprint, which also finds
-    // prop and projectile blueprints; the build arms test this result
-    // (0x006093BC, 0x00609431), so those never reach the unit-only build code.
+    // An RTTI-checked cast (REF_UpcastPtr to RUnitBlueprint), null for anything
+    // else. The command's blueprint is whatever the issuer named, and
+    // `CDecoder` resolves ids through GetEntityBlueprint, which also finds prop
+    // and projectile blueprints; the build arms test this result, so those
+    // never reach the unit-only build code.
     const RUnitBlueprint* const unitBlueprint = dynamic_cast<const RUnitBlueprint*>(command->mConstDat.blueprint);
 
     switch (command->mVarDat.mCmdType) {
@@ -277,9 +261,6 @@ namespace
       const SFootprint& footprint = unit->GetFootprint();
       const SOCellPos cell = footprint.ToCellPos(unit->GetPosition());
       SNavGoal goal(cell);
-      // 0x0060975C stores `(layer == Sub) * 4 + 4` at goal+0x20 (`[esp+74h]`
-      // with the goal at `[esp+54h]`), the layer slot SetNewTargetLayer
-      // reads: a submerged unit surfaces, anything else dives.
       goal.mLayer = (layer == LAYER_Sub) ? LAYER_Water : LAYER_Sub;
       dispatch->SetNewTargetLayer(goal);
       return;
@@ -311,9 +292,6 @@ namespace
 
     case EUnitCommandType::UNITCOMMAND_BuildMobile: {
       if (unitBlueprint) {
-        // The binary inlines Unit::CanBuild (army-buildable categories, minus the
-        // unit's build restrictions, tested against the blueprint's ordinal bit);
-        // the 2007 source called CanBuild and the compiler inlined it here.
         if (unit->CanBuild(unitBlueprint)) {
           const LuaPlus::LuaObject blueprintLua = unitBlueprint->GetLuaBlueprint(dispatch->mSim->mLuaState);
           if (unit->RunScriptBool("CheckBuildRestriction", blueprintLua)) {
@@ -334,10 +312,6 @@ namespace
       return;
     }
 
-    // 0x0060A40C jump table: UNITCOMMAND_Attack (slot 9) lands on 0x00609639,
-    // which calls 0x005F2750 (CreateRespectFormation, overcharge off), and
-    // UNITCOMMAND_FormAttack (slot 10) lands on 0x00609668, which calls
-    // 0x005F27D0 (Create).
     case EUnitCommandType::UNITCOMMAND_Attack: {
       CUnitCommand::Move(unit, command);
       CAiFormationInstance* const formation = CUnitCommand::InFormation(unit, command);
@@ -396,10 +370,9 @@ namespace
       CUnitCommand::Move(unit, command);
       SOCellPos cell;
       const SNavGoal goal(*CUnitCommand::GetPosition(command, unit, &cell));
-      // 0x0060984E-0x0060988F: the formation itself is bound through the `_0`
-      // overload (0x0061C4E0 -> ctor with inFormation=false), never folded into
-      // the plain overload's bool. With no bound formation the patrol task ended
-      // on its own arrival test instead of waiting on the formation.
+      // The formation itself is bound through the `_0` overload, never folded
+      // into the plain overload's bool. With no bound formation the patrol task
+      // ended on its own arrival test instead of waiting on the formation.
       CAiFormationInstance* const formation = CUnitCommand::InFormation(unit, command);
       (void)CUnitPatrolTask::CreateWithFormation(dispatch, &goal, formation);
       return;
@@ -439,17 +412,16 @@ namespace
     case EUnitCommandType::UNITCOMMAND_Dock: {
       Unit* const target = CUnitCommand::GetTarget(command);
 
-      // 0x00609BE4-0x00609C6F: a ferry beacon always routes here, and so does
-      // any FACTORY target that is *neither* an air-staging platform nor a
-      // teleporter -- `jz` past both `IsInCategory` probes is what reaches
-      // the `HIBYTE(v94) = 1` arm. The two exclusions are not an extra way
-      // in, they are the way out: air-staging platforms and teleporters are
-      // factories too, and the tail of this same arm gives them their own
-      // handling (`IssueRefuelTask` / `IssueCallTeleportTask`). Testing them
-      // positively sent exactly the two targets that must fall through into
-      // the ferry wait, and dropped every ordinary factory -- the ferry
-      // pickup point -- into the `mIsAir` tail instead, where a land factory
-      // ends up in `IssueCallLandTransportTask`.
+      // A ferry beacon always routes here, and so does any FACTORY target that
+      // is *neither* an air-staging platform nor a teleporter -- `jz` past both
+      // `IsInCategory` probes is what reaches the `HIBYTE(v94) = 1` arm. The
+      // two exclusions are not an extra way in, they are the way out:
+      // air-staging platforms and teleporters are factories too, and the tail
+      // of this same arm gives them their own handling (`IssueRefuelTask` /
+      // `IssueCallTeleportTask`). Testing them positively sent exactly the two
+      // targets that must fall through into the ferry wait, and dropped every
+      // ordinary factory -- the ferry pickup point -- into the `mIsAir` tail
+      // instead, where a land factory ends up in `IssueCallLandTransportTask`.
       bool routeToFerry = false;
       if (target != nullptr) {
         if (target->IsInCategory("FERRYBEACON")) {
@@ -568,14 +540,10 @@ namespace
       if (!transport) {
         return;
       }
-      // 0x0060A207-0x0060A228: once the transport is a teleporter and the
-      // command carries a target entity, the binary hands `&command->mTarget`
-      // and the dispatch to FUN_0060B8B0 (`mov eax, esi` / `push ecx` /
-      // `call 0x60B8B0`), which resolves the target to a Unit and applies it
-      // as the teleport destination. It does not touch the reservation. That
-      // call site was missing, which is why the recovered helper below sat
-      // orphaned with `[[maybe_unused]]` even though `faidx` reports this
-      // function as its only caller in the binary.
+      // Once the transport is a teleporter and the command carries a target
+      // entity, which resolves the target to a Unit and applies it as the
+      // teleport destination. It does not touch the reservation. That call site
+      // was missing.
       if (transport->TransportIsTeleporter() && command->mTarget.GetEntity()) {
         (void)TrySetTransportTeleportDestinationFromTarget(dispatch, &command->mTarget);
         return;
@@ -661,9 +629,6 @@ namespace
       ) {
         (void)CUnitSacrificeTask::Create(dispatch, target);
       } else if (target->IsUnitState(UNITSTATE_Building)) {
-        // A builder that is done but busy hands the sacrifice on to the unit
-        // it is building (0x00609A50-0x00609A9C: GetFocusEntity()->IsUnit()
-        // is the task's recipient, not the builder).
         if (Entity* const focusEntity = target->GetFocusEntity(); focusEntity != nullptr) {
           if (Unit* const focusUnit = focusEntity->IsUnit(); focusUnit != nullptr) {
             (void)CUnitSacrificeTask::Create(dispatch, focusUnit);
@@ -745,12 +710,8 @@ namespace
 gpg::RType* IAiCommandDispatchImpl::sType = nullptr;
 
 /**
- * Address: 0x00599470 (FUN_00599470, ?AI_CreateCommandDispatch@Moho@@YAPAVIAiCommandDispatch@1@PAVUnit@1@_N@Z)
- *
- * What it does:
- * Allocates one command-dispatch implementation lane for `unit`, then runs
- * the startup built-task child allocation lane used by command queue dispatch
- * initialization.
+ * Allocates one command-dispatch implementation lane for `unit`, then runs the startup built-task child allocation lane
+ * used by command queue dispatch initialization.
  */
 IAiCommandDispatch* moho::AI_CreateCommandDispatch(
   Unit* const unit
@@ -761,9 +722,6 @@ IAiCommandDispatch* moho::AI_CreateCommandDispatch(
   return dispatch ? static_cast<IAiCommandDispatch*>(dispatch) : nullptr;
 }
 
-/**
- * Address: 0x005990B0 (FUN_005990B0, ??0IAiCommandDispatchImpl@Moho@@AAE@XZ)
- */
 IAiCommandDispatchImpl::IAiCommandDispatchImpl()
   : CCommandTask()
   , IAiCommandDispatch()
@@ -773,9 +731,6 @@ IAiCommandDispatchImpl::IAiCommandDispatchImpl()
   , mCommandQueue(nullptr)
 {}
 
-/**
- * Address: 0x00598D00 (FUN_00598D00, ??0IAiCommandDispatchImpl@Moho@@QAE@PAVUnit@1@PAVCTaskThread@1@PAW4EAiResult@1@@Z)
- */
 IAiCommandDispatchImpl::IAiCommandDispatchImpl(
   Unit* const unit
 )
@@ -787,9 +742,6 @@ IAiCommandDispatchImpl::IAiCommandDispatchImpl(
   , mCommandQueue(unit ? unit->CommandQueue : nullptr)
 {
   if (mSim != nullptr) {
-    // 0x00598D70 `mov edi,[esi+20h]` / 0x00598D75 `add edi, 958h`: the command
-    // thread lives on the sim's +0x958 stage (mTaskStageB), which AdvanceBeat
-    // ticks BEFORE mTaskStageA (+0x930), where every entity's MotionTick runs.
     // That ordering is load-bearing. A command task that sets a navigator goal
     // (e.g. an unload's NewMoveTask) has to be followed by a motion tick in the
     // same beat, so the next navigator pass -- army OnTick, ahead of all sim
@@ -805,14 +757,9 @@ IAiCommandDispatchImpl::IAiCommandDispatchImpl(
   }
 }
 
-/**
- * Address: 0x005990F0 (FUN_005990F0, scalar deleting thunk)
- * Address: 0x00598DD0 (FUN_00598DD0, non-deleting body)
- */
 IAiCommandDispatchImpl::~IAiCommandDispatchImpl()
 {
-  // 0x00598E0A; the `Listener` base unlinks the node a second time
-  // (0x00598E35).
+  // ; the `Listener` base unlinks the node a second time.
   Listener<EUnitCommandQueueStatus>::ListUnlink();
 
   CTaskThread* const taskThread = mOwnerThread;
@@ -821,9 +768,6 @@ IAiCommandDispatchImpl::~IAiCommandDispatchImpl()
   }
 }
 
-/**
- * Address: 0x00599030 (FUN_00599030, ?OnEvent@IAiCommandDispatchImpl@Moho@@UAEXW4EUnitCommandQueueStatus@2@@Z)
- */
 void IAiCommandDispatchImpl::OnEvent(
   const EUnitCommandQueueStatus event
 )
@@ -848,9 +792,6 @@ void IAiCommandDispatchImpl::OnEvent(
 }
 
 /**
- * Address: 0x0060A490 (FUN_0060A490, Moho::IAiCommandDispatchImpl::Stop)
- *
- * What it does:
  * Stops the unit's AI-side attack/silo work, marks the unit for the next
  * sync beat, and marks the dispatch result as stopped.
  */
@@ -864,21 +805,17 @@ int IAiCommandDispatchImpl::Stop()
     mUnit->AiSiloBuild->SiloStopBuild();
   }
 
-  // 0x0060A4B9 `mov byte [esi+0A2h], 1`: the entity's needs-sync flag, not
-  // `mUnitVarDat.mDidRefresh` (which SyncInterface clears before use). Without
-  // it a stationary unit whose queue was just cleared is never re-synced, so
-  // the UI keeps the stopped command (e.g. an upgrade stays "pending").
+  // Without it a stationary unit whose queue was just cleared is never
+  // re-synced, so the UI keeps the stopped command (e.g. an upgrade stays
+  // "pending").
   mUnit->MarkNeedsSyncGameData();
   mLinkResult = static_cast<EAiResult>(1);
   return 1;
 }
 
 /**
- * Address: 0x0060B850 (FUN_0060B850, Moho::IAiCommandDispatchImpl::KillSelf)
- *
- * What it does:
  * Routes the owned unit through the standard entity kill path using the
- * recovered `"Damage"` reason lane.
+ * `"Damage"` reason lane.
  */
 int IAiCommandDispatchImpl::KillSelf()
 {
@@ -887,10 +824,7 @@ int IAiCommandDispatchImpl::KillSelf()
 }
 
 /**
- * Address: 0x0060B890 (FUN_0060B890, Moho::IAiCommandDispatchImpl::SetNewTargetLayer)
- *
- * What it does:
- * Applies the recovered navigation goal layer to the unit motion controller.
+ * Applies the navigation goal layer to the unit motion controller.
  */
 void IAiCommandDispatchImpl::SetNewTargetLayer(
   const SNavGoal& goal
@@ -900,11 +834,8 @@ void IAiCommandDispatchImpl::SetNewTargetLayer(
 }
 
 /**
- * Address: 0x00606D80 (FUN_00606D80, Moho::IAiCommandDispatchImpl::IssueCarrierLandTask)
- *
- * What it does:
  * Validates a carrier target, warns on illegal carriers, and schedules the
- * recovered carrier-land task lane.
+ * carrier-land task lane.
  */
 void IAiCommandDispatchImpl::IssueCarrierLandTask(
   Unit* const unit,
@@ -923,14 +854,8 @@ void IAiCommandDispatchImpl::IssueCarrierLandTask(
 }
 
 /**
- * Address: 0x00598E80 (FUN_00598E80, ?TaskTick@IAiCommandDispatchImpl@Moho@@UAE?AW4ETaskStatus@2@XZ)
- *
- * What it does:
- * Advances the command-dispatch state machine. When idle, it waits for the
- * unit to be able to consume queue work and then hands the current head
- * command to the dispatch shim. When a linked command has completed, it folds
- * the queue state back into the current command, rotates or removes entries as
- * needed, and then re-enters the dispatch-ready check.
+ * Advances the command-dispatch state machine. When idle, it waits for the unit to be able to consume queue work and
+ * then hands the current head command to the dispatch shim.
  */
 int IAiCommandDispatchImpl::Execute()
 {
@@ -973,18 +898,15 @@ int IAiCommandDispatchImpl::Execute()
   CUnitCommand* const currentCommand = commandQueue != nullptr ? commandQueue->GetCurrentCommand() : nullptr;
   mState = 0u;
 
-  // 0x00598EBB `cmp [edi+0x2c], edx` (edx = 2) is tested *before* the queue-head
-  // null test at 0x00598EEA, and the failure arm reads `mVarDat.mCmdType`
-  // straight off the head at 0x00598EC3 with no null guard of its own.
   if (mLinkResult == static_cast<EAiResult>(2)) {
     if (currentCommand == nullptr || commandQueue == nullptr) {
       return static_cast<ETaskStatus>(1);
     }
 
-    // 0x00598EC3..0x00598ED9: Patrol (0x10) and FormPatrol (0x12) rotate to
-    // the back (0x006EDFC0); Attack (0xA) takes `je 0x598F67` to the remove
-    // call (0x006EDE70) with everything else, so a failed attack - such as a
-    // point defense whose target left its range - drops the order.
+    // Patrol (0x10) and FormPatrol (0x12) rotate to the back; Attack (0xA)
+    // takes `je 0x598F67` to the remove call with everything else, so a failed
+    // attack - such as a point defense whose target left its range - drops the
+    // order.
     const EUnitCommandType commandType = currentCommand->mVarDat.mCmdType;
     if (
       commandType == EUnitCommandType::UNITCOMMAND_Patrol || commandType == EUnitCommandType::UNITCOMMAND_FormPatrol
@@ -997,10 +919,9 @@ int IAiCommandDispatchImpl::Execute()
     return tryDispatchHead();
   }
 
-  // 0x00598EEA `cmp esi, ebx` / `je 0x598F3B`, and 0x00598F3B is `mov eax, 1` /
-  // `ret` -- an exhausted queue ends the tick with status 1. Every arm that
-  // really does want another dispatch attempt encodes it as `jmp 0x598F6D`
-  // instead, so retrying here was an invented extra pass over the queue head.
+  // Every arm that really does want another dispatch attempt encodes it as
+  // `jmp 0x598F6D` instead, so retrying here was an invented extra pass over
+  // the queue head.
   if (currentCommand == nullptr || commandQueue == nullptr) {
     return static_cast<ETaskStatus>(1);
   }
@@ -1034,9 +955,9 @@ int IAiCommandDispatchImpl::Execute()
     return tryDispatchHead();
   }
 
-  // 0x00598FED..0x00599023: a finished patrol leg (or ground attack) rotates or
-  // drops the command and ends the tick with status 1; the next leg is
-  // dispatched on the following tick, not this one.
+  // A finished patrol leg (or ground attack) rotates or drops the command and
+  // ends the tick with status 1; the next leg is dispatched on the following
+  // tick, not this one.
   if (commandQueue->GetNextCommand() != nullptr) {
     CUnitCommand::FormRemoveUnit(mUnit, currentCommand);
     commandQueue->MoveFirstCommandToBackOfQueue();
@@ -1047,9 +968,6 @@ int IAiCommandDispatchImpl::Execute()
   return static_cast<ETaskStatus>(1);
 }
 
-/**
- * Address: 0x006012B0 (FUN_006012B0, Moho::IAiCommandDispatchImpl::IssueCallTeleportTask)
- */
 void IAiCommandDispatchImpl::IssueCallTeleportTask(
   Unit* const unit
 )
@@ -1066,9 +984,6 @@ void IAiCommandDispatchImpl::IssueCallTeleportTask(
   (void)new (std::nothrow) CUnitCallTeleport(this, unit);
 }
 
-/**
- * Address: 0x00601CE0 (FUN_00601CE0, Moho::IAiCommandDispatchImpl::IssueCallAirStagingPlatformTask)
- */
 void IAiCommandDispatchImpl::IssueCallAirStagingPlatformTask(
   Unit* const unit
 )
@@ -1085,9 +1000,6 @@ void IAiCommandDispatchImpl::IssueCallAirStagingPlatformTask(
   (void)new (std::nothrow) CUnitCallAirStagingPlatform(this, unit);
 }
 
-/**
- * Address: 0x006007C0 (FUN_006007C0, Moho::IAiCommandDispatchImpl::IssueCallLandTransportTask)
- */
 void IAiCommandDispatchImpl::IssueCallLandTransportTask(
   Unit* const unit
 )
@@ -1104,9 +1016,6 @@ void IAiCommandDispatchImpl::IssueCallLandTransportTask(
   gpg::Warnf("Attepted to call illegal transport %s", BlueprintIdOrUnknown(unit));
 }
 
-/**
- * Address: 0x00622110 (FUN_00622110, Moho::IAiCommandDispatchImpl::IssueRefuelTask)
- */
 void IAiCommandDispatchImpl::IssueRefuelTask(
   Unit* const unit
 )
@@ -1125,9 +1034,6 @@ void IAiCommandDispatchImpl::IssueRefuelTask(
   (void)new (std::nothrow) CUnitRefuel(unit, this);
 }
 
-/**
- * Address: 0x00599330 (FUN_00599330, Moho::IAiCommandDispatchImpl::MemberConstruct)
- */
 void IAiCommandDispatchImpl::MemberConstruct(
   gpg::ReadArchive&,
   const int,
@@ -1138,9 +1044,6 @@ void IAiCommandDispatchImpl::MemberConstruct(
   result.SetUnowned(MakeDispatchObjectRef(new IAiCommandDispatchImpl()), 0u);
 }
 
-/**
- * Address: 0x00599C80 (FUN_00599C80, Moho::IAiCommandDispatchImpl::MemberDeserialize)
- */
 void IAiCommandDispatchImpl::MemberDeserialize(
   gpg::ReadArchive* const archive
 )
@@ -1159,9 +1062,6 @@ void IAiCommandDispatchImpl::MemberDeserialize(
   mCommandQueue = ReadCommandQueuePointer(archive, ownerRef);
 }
 
-/**
- * Address: 0x00599CF0 (FUN_00599CF0, Moho::IAiCommandDispatchImpl::MemberSerialize)
- */
 void IAiCommandDispatchImpl::MemberSerialize(
   gpg::WriteArchive* const archive
 ) const
@@ -1180,46 +1080,22 @@ void IAiCommandDispatchImpl::MemberSerialize(
 
 namespace moho
 {
-  /**
-   * `gpg::SerConstructHelper<IAiCommandDispatchImpl>`, vtable 0x00E1B3F8.
-   *
-   * Address: 0x00BCBEC0 (FUN_00BCBEC0 -- constructs the global and registers its destructor.)
-   * Address: 0x00BF66C0 (FUN_00BF66C0 -- the global's destructor.)
-   * Address: 0x00599650 (FUN_00599650 -- `Init`.)
-   * Address: 0x00599320 (FUN_00599320 -- `Construct`, a forward to `MemberConstruct`.)
-   * Address: 0x005999D0 (FUN_005999D0 -- `Delete`.)
-   */
   struct IAiCommandDispatchImplConstruct : gpg::SerConstructHelper<IAiCommandDispatchImpl>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010AE404 -- process-global `IAiCommandDispatchImplConstruct` singleton.
   moho::IAiCommandDispatchImplConstruct gIAiCommandDispatchImplConstruct;
 } // namespace
 
 namespace moho
 {
-  /**
-   * `gpg::SerSaveLoadHelper<IAiCommandDispatchImpl>`, vtable 0x00E1B408.
-   *
-   * Address: 0x00BCBF00 (FUN_00BCBF00 -- constructs the global and registers its destructor.)
-   * Address: 0x00BF66F0 (FUN_00BF66F0 -- the global's destructor.)
-   * Address: 0x00599A30 (FUN_00599A30 -- an unreferenced copy of `Deserialize`.)
-   * Address: 0x00599C60 (FUN_00599C60 -- an unreferenced copy of `Deserialize`.)
-   * Address: 0x00599A40 (FUN_00599A40 -- an unreferenced copy of `Serialize`.)
-   * Address: 0x00599C70 (FUN_00599C70 -- an unreferenced copy of `Serialize`.)
-   * Address: 0x005996D0 (FUN_005996D0 -- `Init`.)
-   * Address: 0x005993C0 (FUN_005993C0 -- `Deserialize`, a forward to `MemberDeserialize`.)
-   * Address: 0x005993D0 (FUN_005993D0 -- `Serialize`, a forward to `MemberSerialize`.)
-   */
   struct IAiCommandDispatchImplSerializer : gpg::SerSaveLoadHelper<IAiCommandDispatchImpl>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010AE324 -- process-global `IAiCommandDispatchImplSerializer` singleton.
   moho::IAiCommandDispatchImplSerializer gIAiCommandDispatchImplSerializer;
 } // namespace

@@ -41,12 +41,8 @@ namespace
   }
 
   /**
-   * Address: 0x0086D840 (FUN_0086D840, func_GetCUIWorldMeshObjectOpt)
-   *
-   * What it does:
-   * Resolves one optional `CUIWorldMesh` from Lua object payload; raises Lua
-   * errors for non-game-object or incorrect-type payloads and returns null
-   * for destroyed objects.
+   * Resolves one optional `CUIWorldMesh` from Lua object payload; raises Lua errors for non-game-object or
+   * incorrect-type payloads and returns null for destroyed objects.
    */
   [[nodiscard]] moho::CUIWorldMesh* ResolveCUIWorldMeshOptionalOrError(
     const LuaPlus::LuaObject& object,
@@ -86,9 +82,6 @@ namespace
 } // namespace
 
 /**
- * Address: 0x0086BB30 (FUN_0086BB30, cfunc_InternalCreateWorldMesh)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to
  * `cfunc_InternalCreateWorldMeshL`.
  */
@@ -100,9 +93,6 @@ int moho::cfunc_InternalCreateWorldMesh(
 }
 
 /**
- * Address: 0x0086BB50 (FUN_0086BB50, func_InternalCreateWorldMesh_LuaFuncDef)
- *
- * What it does:
  * Publishes the global `InternalCreateWorldMesh(luaobj)` Lua binder.
  */
 moho::CScrLuaInitForm* moho::func_InternalCreateWorldMesh_LuaFuncDef()
@@ -119,9 +109,6 @@ moho::CScrLuaInitForm* moho::func_InternalCreateWorldMesh_LuaFuncDef()
 }
 
 /**
- * Address: 0x0086BBB0 (FUN_0086BBB0, cfunc_InternalCreateWorldMeshL)
- *
- * What it does:
  * Builds one `CUIWorldMesh` from one Lua object lane and pushes the
  * script-object handle to Lua.
  */
@@ -132,7 +119,6 @@ int moho::cfunc_InternalCreateWorldMeshL(
   moho::SCR_ExpectExactArgs(state, 1, kInternalCreateWorldMeshHelpText);
 
   LuaPlus::LuaObject luaObject(LuaPlus::LuaStackObject(state, 1));
-  // Binary: `operator new(0x38)`.
   auto* const worldMesh = AllocateZeroedUiObject<CUIWorldMesh>(0x38u);
   new (worldMesh) CUIWorldMesh(luaObject);
   static_cast<CScriptObject*>(worldMesh)->mLuaObj.PushStack(state);
@@ -140,9 +126,6 @@ int moho::cfunc_InternalCreateWorldMeshL(
 }
 
 /**
- * Address: 0x0086BC90 (FUN_0086BC90, cfunc_CUIWorldMeshDestroy)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to
  * `cfunc_CUIWorldMeshDestroyL`.
  */
@@ -154,9 +137,6 @@ int moho::cfunc_CUIWorldMeshDestroy(
 }
 
 /**
- * Address: 0x0086BCB0 (FUN_0086BCB0, func_CUIWorldMeshDestroy_LuaFuncDef)
- *
- * What it does:
  * Publishes the `WorldMesh:Destroy()` Lua binder.
  */
 moho::CScrLuaInitForm* moho::func_CUIWorldMeshDestroy_LuaFuncDef()
@@ -173,9 +153,6 @@ moho::CScrLuaInitForm* moho::func_CUIWorldMeshDestroy_LuaFuncDef()
 }
 
 /**
- * Address: 0x0086BDC0 (FUN_0086BDC0, cfunc_CUIWorldMeshSetMesh)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to
  * `cfunc_CUIWorldMeshSetMeshL`.
  */
@@ -187,9 +164,6 @@ int moho::cfunc_CUIWorldMeshSetMesh(
 }
 
 /**
- * Address: 0x0086BDE0 (FUN_0086BDE0, func_CUIWorldMeshSetMesh_LuaFuncDef)
- *
- * What it does:
  * Publishes the `WorldMesh:SetMesh(...)` Lua binder.
  */
 moho::CScrLuaInitForm* moho::func_CUIWorldMeshSetMesh_LuaFuncDef()
@@ -206,9 +180,6 @@ moho::CScrLuaInitForm* moho::func_CUIWorldMeshSetMesh_LuaFuncDef()
 }
 
 /**
- * Address: 0x0086BF50 (FUN_0086BF50, cfunc_CUIWorldMeshSetStance)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to
  * `cfunc_CUIWorldMeshSetStanceL`.
  */
@@ -220,9 +191,6 @@ int moho::cfunc_CUIWorldMeshSetStance(
 }
 
 /**
- * Address: 0x0086BF70 (FUN_0086BF70, func_CUIWorldMeshSetStance_LuaFuncDef)
- *
- * What it does:
  * Publishes the `WorldMesh:SetStance(...)` Lua binder.
  */
 moho::CScrLuaInitForm* moho::func_CUIWorldMeshSetStance_LuaFuncDef()
@@ -239,9 +207,6 @@ moho::CScrLuaInitForm* moho::func_CUIWorldMeshSetStance_LuaFuncDef()
 }
 
 /**
- * Address: 0x0086C1D0 (FUN_0086C1D0, cfunc_CUIWorldMeshSetHidden)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to
  * `cfunc_CUIWorldMeshSetHiddenL`.
  */
@@ -253,9 +218,6 @@ int moho::cfunc_CUIWorldMeshSetHidden(
 }
 
 /**
- * Address: 0x0086C1F0 (FUN_0086C1F0, func_CUIWorldMeshSetHidden_LuaFuncDef)
- *
- * What it does:
  * Publishes the `WorldMesh:SetHidden(bool)` Lua binder.
  */
 moho::CScrLuaInitForm* moho::func_CUIWorldMeshSetHidden_LuaFuncDef()
@@ -272,9 +234,6 @@ moho::CScrLuaInitForm* moho::func_CUIWorldMeshSetHidden_LuaFuncDef()
 }
 
 /**
- * Address: 0x0086C310 (FUN_0086C310, cfunc_CUIWorldMeshIsHidden)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to
  * `cfunc_CUIWorldMeshIsHiddenL`.
  */
@@ -286,9 +245,6 @@ int moho::cfunc_CUIWorldMeshIsHidden(
 }
 
 /**
- * Address: 0x0086C330 (FUN_0086C330, func_CUIWorldMeshIsHidden_LuaFuncDef)
- *
- * What it does:
  * Publishes the `bool WorldMesh:IsHidden()` Lua binder.
  */
 moho::CScrLuaInitForm* moho::func_CUIWorldMeshIsHidden_LuaFuncDef()
@@ -305,9 +261,6 @@ moho::CScrLuaInitForm* moho::func_CUIWorldMeshIsHidden_LuaFuncDef()
 }
 
 /**
- * Address: 0x0086C450 (FUN_0086C450, cfunc_CUIWorldMeshSetAuxiliaryParameter)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to
  * `cfunc_CUIWorldMeshSetAuxiliaryParameterL`.
  */
@@ -319,9 +272,6 @@ int moho::cfunc_CUIWorldMeshSetAuxiliaryParameter(
 }
 
 /**
- * Address: 0x0086C470 (FUN_0086C470, func_CUIWorldMeshSetAuxiliaryParameter_LuaFuncDef)
- *
- * What it does:
  * Publishes the `WorldMesh:SetAuxiliaryParameter(float)` Lua binder.
  */
 moho::CScrLuaInitForm* moho::func_CUIWorldMeshSetAuxiliaryParameter_LuaFuncDef()
@@ -338,9 +288,6 @@ moho::CScrLuaInitForm* moho::func_CUIWorldMeshSetAuxiliaryParameter_LuaFuncDef()
 }
 
 /**
- * Address: 0x0086C5D0 (FUN_0086C5D0, cfunc_CUIWorldMeshSetFractionCompleteParameter)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to
  * `cfunc_CUIWorldMeshSetFractionCompleteParameterL`.
  */
@@ -352,9 +299,6 @@ int moho::cfunc_CUIWorldMeshSetFractionCompleteParameter(
 }
 
 /**
- * Address: 0x0086C5F0 (FUN_0086C5F0, func_CUIWorldMeshSetFractionCompleteParameter_LuaFuncDef)
- *
- * What it does:
  * Publishes the `WorldMesh:SetFractionCompleteParameter(float)` Lua binder.
  */
 moho::CScrLuaInitForm* moho::func_CUIWorldMeshSetFractionCompleteParameter_LuaFuncDef()
@@ -371,9 +315,6 @@ moho::CScrLuaInitForm* moho::func_CUIWorldMeshSetFractionCompleteParameter_LuaFu
 }
 
 /**
- * Address: 0x0086C750 (FUN_0086C750, cfunc_CUIWorldMeshSetFractionHealthParameter)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to
  * `cfunc_CUIWorldMeshSetFractionHealthParameterL`.
  */
@@ -385,9 +326,6 @@ int moho::cfunc_CUIWorldMeshSetFractionHealthParameter(
 }
 
 /**
- * Address: 0x0086C770 (FUN_0086C770, func_CUIWorldMeshSetFractionHealthParameter_LuaFuncDef)
- *
- * What it does:
  * Publishes the `WorldMesh:SetFractionHealthParameter(float)` Lua binder.
  */
 moho::CScrLuaInitForm* moho::func_CUIWorldMeshSetFractionHealthParameter_LuaFuncDef()
@@ -404,9 +342,6 @@ moho::CScrLuaInitForm* moho::func_CUIWorldMeshSetFractionHealthParameter_LuaFunc
 }
 
 /**
- * Address: 0x0086C8D0 (FUN_0086C8D0, cfunc_CUIWorldMeshSetLifetimeParameter)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to
  * `cfunc_CUIWorldMeshSetLifetimeParameterL`.
  */
@@ -418,9 +353,6 @@ int moho::cfunc_CUIWorldMeshSetLifetimeParameter(
 }
 
 /**
- * Address: 0x0086C8F0 (FUN_0086C8F0, func_CUIWorldMeshSetLifetimeParameter_LuaFuncDef)
- *
- * What it does:
  * Publishes the `WorldMesh:SetLifetimeParameter(float)` Lua binder.
  */
 moho::CScrLuaInitForm* moho::func_CUIWorldMeshSetLifetimeParameter_LuaFuncDef()
@@ -437,9 +369,6 @@ moho::CScrLuaInitForm* moho::func_CUIWorldMeshSetLifetimeParameter_LuaFuncDef()
 }
 
 /**
- * Address: 0x0086CA50 (FUN_0086CA50, cfunc_CUIWorldMeshSetColor)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to
  * `cfunc_CUIWorldMeshSetColorL`.
  */
@@ -451,9 +380,6 @@ int moho::cfunc_CUIWorldMeshSetColor(
 }
 
 /**
- * Address: 0x0086CA70 (FUN_0086CA70, func_CUIWorldMeshSetColor_LuaFuncDef)
- *
- * What it does:
  * Publishes the `WorldMesh:SetColor(...)` Lua binder.
  */
 moho::CScrLuaInitForm* moho::func_CUIWorldMeshSetColor_LuaFuncDef()
@@ -470,9 +396,6 @@ moho::CScrLuaInitForm* moho::func_CUIWorldMeshSetColor_LuaFuncDef()
 }
 
 /**
- * Address: 0x0086CBB0 (FUN_0086CBB0, cfunc_CUIWorldMeshSetScale)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to
  * `cfunc_CUIWorldMeshSetScaleL`.
  */
@@ -484,9 +407,6 @@ int moho::cfunc_CUIWorldMeshSetScale(
 }
 
 /**
- * Address: 0x0086CBD0 (FUN_0086CBD0, func_CUIWorldMeshSetScale_LuaFuncDef)
- *
- * What it does:
  * Publishes the `WorldMesh:SetScale(vector scale)` Lua binder.
  */
 moho::CScrLuaInitForm* moho::func_CUIWorldMeshSetScale_LuaFuncDef()
@@ -503,9 +423,6 @@ moho::CScrLuaInitForm* moho::func_CUIWorldMeshSetScale_LuaFuncDef()
 }
 
 /**
- * Address: 0x0086BD10 (FUN_0086BD10, cfunc_CUIWorldMeshDestroyL)
- *
- * What it does:
  * Resolves one optional `CUIWorldMesh` and destroys it when still alive.
  */
 int moho::cfunc_CUIWorldMeshDestroyL(
@@ -526,9 +443,6 @@ int moho::cfunc_CUIWorldMeshDestroyL(
 }
 
 /**
- * Address: 0x0086BE40 (FUN_0086BE40, cfunc_CUIWorldMeshSetMeshL)
- *
- * What it does:
  * Resolves one `CUIWorldMesh` plus descriptor-table argument and forwards the
  * table into `CUIWorldMesh::SetMesh`.
  */
@@ -554,9 +468,6 @@ int moho::cfunc_CUIWorldMeshSetMeshL(
 }
 
 /**
- * Address: 0x0086BFD0 (FUN_0086BFD0, cfunc_CUIWorldMeshSetStanceL)
- *
- * What it does:
  * Updates world-mesh stance from `(position[, orientation])` by forwarding
  * one identical start/end transform to mesh-instance stance state.
  */
@@ -593,9 +504,6 @@ int moho::cfunc_CUIWorldMeshSetStanceL(
 }
 
 /**
- * Address: 0x0086C250 (FUN_0086C250, cfunc_CUIWorldMeshSetHiddenL)
- *
- * What it does:
  * Writes hidden flag lane on underlying `MeshInstance`.
  */
 int moho::cfunc_CUIWorldMeshSetHiddenL(
@@ -618,9 +526,6 @@ int moho::cfunc_CUIWorldMeshSetHiddenL(
 }
 
 /**
- * Address: 0x0086C390 (FUN_0086C390, cfunc_CUIWorldMeshIsHiddenL)
- *
- * What it does:
  * Pushes current hidden flag from underlying `MeshInstance`.
  */
 int moho::cfunc_CUIWorldMeshIsHiddenL(
@@ -644,9 +549,6 @@ int moho::cfunc_CUIWorldMeshIsHiddenL(
 }
 
 /**
- * Address: 0x0086C4D0 (FUN_0086C4D0, cfunc_CUIWorldMeshSetAuxiliaryParameterL)
- *
- * What it does:
  * Writes auxiliary scalar parameter lane on underlying `MeshInstance`.
  */
 int moho::cfunc_CUIWorldMeshSetAuxiliaryParameterL(
@@ -672,9 +574,6 @@ int moho::cfunc_CUIWorldMeshSetAuxiliaryParameterL(
 }
 
 /**
- * Address: 0x0086C650 (FUN_0086C650, cfunc_CUIWorldMeshSetFractionCompleteParameterL)
- *
- * What it does:
  * Writes fraction-complete scalar parameter lane on underlying `MeshInstance`.
  */
 int moho::cfunc_CUIWorldMeshSetFractionCompleteParameterL(
@@ -700,9 +599,6 @@ int moho::cfunc_CUIWorldMeshSetFractionCompleteParameterL(
 }
 
 /**
- * Address: 0x0086C7D0 (FUN_0086C7D0, cfunc_CUIWorldMeshSetFractionHealthParameterL)
- *
- * What it does:
  * Writes fraction-health scalar parameter lane on underlying `MeshInstance`.
  */
 int moho::cfunc_CUIWorldMeshSetFractionHealthParameterL(
@@ -728,9 +624,6 @@ int moho::cfunc_CUIWorldMeshSetFractionHealthParameterL(
 }
 
 /**
- * Address: 0x0086C950 (FUN_0086C950, cfunc_CUIWorldMeshSetLifetimeParameterL)
- *
- * What it does:
  * Writes lifetime scalar parameter lane on underlying `MeshInstance`.
  */
 int moho::cfunc_CUIWorldMeshSetLifetimeParameterL(
@@ -756,9 +649,6 @@ int moho::cfunc_CUIWorldMeshSetLifetimeParameterL(
 }
 
 /**
- * Address: 0x0086CAD0 (FUN_0086CAD0, cfunc_CUIWorldMeshSetColorL)
- *
- * What it does:
  * Decodes one Lua color payload and writes packed color lane on underlying
  * `MeshInstance`.
  */
@@ -782,9 +672,6 @@ int moho::cfunc_CUIWorldMeshSetColorL(
 }
 
 /**
- * Address: 0x0086CC30 (FUN_0086CC30, cfunc_CUIWorldMeshSetScaleL)
- *
- * What it does:
  * Writes local scale vector lane on underlying `MeshInstance`.
  */
 int moho::cfunc_CUIWorldMeshSetScaleL(
@@ -807,9 +694,6 @@ int moho::cfunc_CUIWorldMeshSetScaleL(
 }
 
 /**
- * Address: 0x0086CD40 (FUN_0086CD40, cfunc_CUIWorldMeshGetInterpolatedPosition)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to
  * `cfunc_CUIWorldMeshGetInterpolatedPositionL`.
  */
@@ -821,9 +705,6 @@ int moho::cfunc_CUIWorldMeshGetInterpolatedPosition(
 }
 
 /**
- * Address: 0x0086CD60 (FUN_0086CD60, func_CUIWorldMeshGetInterpolatedPosition_LuaFuncDef)
- *
- * What it does:
  * Publishes the `Vector WorldMesh:GetInterpolatedPosition()` Lua binder.
  */
 moho::CScrLuaInitForm* moho::func_CUIWorldMeshGetInterpolatedPosition_LuaFuncDef()
@@ -840,9 +721,6 @@ moho::CScrLuaInitForm* moho::func_CUIWorldMeshGetInterpolatedPosition_LuaFuncDef
 }
 
 /**
- * Address: 0x0086CDC0 (FUN_0086CDC0, cfunc_CUIWorldMeshGetInterpolatedPositionL)
- *
- * What it does:
  * Reads one `CUIWorldMesh` and returns current interpolated world position
  * vector from underlying `MeshInstance` state.
  */
@@ -870,9 +748,6 @@ int moho::cfunc_CUIWorldMeshGetInterpolatedPositionL(
 }
 
 /**
- * Address: 0x0086CF00 (FUN_0086CF00, cfunc_CUIWorldMeshGetInterpolatedSphere)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to
  * `cfunc_CUIWorldMeshGetInterpolatedSphereL`.
  */
@@ -884,9 +759,6 @@ int moho::cfunc_CUIWorldMeshGetInterpolatedSphere(
 }
 
 /**
- * Address: 0x0086CF20 (FUN_0086CF20, func_CUIWorldMeshGetInterpolatedSphere_LuaFuncDef)
- *
- * What it does:
  * Publishes the `Vector WorldMesh:GetInterpolatedSphere()` Lua binder.
  */
 moho::CScrLuaInitForm* moho::func_CUIWorldMeshGetInterpolatedSphere_LuaFuncDef()
@@ -903,9 +775,6 @@ moho::CScrLuaInitForm* moho::func_CUIWorldMeshGetInterpolatedSphere_LuaFuncDef()
 }
 
 /**
- * Address: 0x0086CF80 (FUN_0086CF80, cfunc_CUIWorldMeshGetInterpolatedSphereL)
- *
- * What it does:
  * Reads one `CUIWorldMesh` and returns current interpolated bounding sphere
  * payload (`vector` center + `radius`) from `MeshInstance` state.
  */
@@ -918,9 +787,9 @@ int moho::cfunc_CUIWorldMeshGetInterpolatedSphereL(
   const LuaPlus::LuaObject worldMeshObject(LuaPlus::LuaStackObject(state, 1));
   CUIWorldMesh* const worldMesh = SCR_FromLua_CUIWorldMesh(worldMeshObject, state);
 
-  // The owner accessor at 0x0086AF80 does exactly this -- refresh the mesh
-  // instance's interpolated lanes and hand back its world sphere -- so call it
-  // by name instead of reaching through a CUIWorldMesh at +0x34.
+  // The owner accessor does exactly this -- refresh the mesh instance's
+  // interpolated lanes and hand back its world sphere -- so call it by name
+  // instead of reaching through a CUIWorldMesh at +0x34.
   moho::math::Sphere3f sphere{};
   sphere.Center = moho::math::Vector3f{0.0f, 0.0f, 0.0f};
   sphere.Radius = 0.0f;
@@ -940,9 +809,6 @@ int moho::cfunc_CUIWorldMeshGetInterpolatedSphereL(
 }
 
 /**
- * Address: 0x0086D0F0 (FUN_0086D0F0, cfunc_CUIWorldMeshGetInterpolatedAlignedBox)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to
  * `cfunc_CUIWorldMeshGetInterpolatedAlignedBoxL`.
  */
@@ -954,9 +820,6 @@ int moho::cfunc_CUIWorldMeshGetInterpolatedAlignedBox(
 }
 
 /**
- * Address: 0x0086D110 (FUN_0086D110, func_CUIWorldMeshGetInterpolatedAlignedBox_LuaFuncDef)
- *
- * What it does:
  * Publishes the `Vector WorldMesh:GetInterpolatedAlignedBox()` Lua binder.
  */
 moho::CScrLuaInitForm* moho::func_CUIWorldMeshGetInterpolatedAlignedBox_LuaFuncDef()
@@ -973,9 +836,6 @@ moho::CScrLuaInitForm* moho::func_CUIWorldMeshGetInterpolatedAlignedBox_LuaFuncD
 }
 
 /**
- * Address: 0x0086D170 (FUN_0086D170, cfunc_CUIWorldMeshGetInterpolatedAlignedBoxL)
- *
- * What it does:
  * Reads one `CUIWorldMesh` and returns current interpolated axis-aligned
  * bounds payload from `MeshInstance` state.
  */
@@ -988,8 +848,6 @@ int moho::cfunc_CUIWorldMeshGetInterpolatedAlignedBoxL(
   const LuaPlus::LuaObject worldMeshObject(LuaPlus::LuaStackObject(state, 1));
   CUIWorldMesh* const worldMesh = SCR_FromLua_CUIWorldMesh(worldMeshObject, state);
 
-  // Same story as the sphere lane: 0x0086AFC0 is the owner accessor for these
-  // six floats, so call it rather than re-reading MeshInstance through a view.
   moho::math::AxisAlignedBox3f bounds{};
   bounds.Min = moho::math::Vector3f{0.0f, 0.0f, 0.0f};
   bounds.Max = moho::math::Vector3f{0.0f, 0.0f, 0.0f};
@@ -1009,8 +867,6 @@ int moho::cfunc_CUIWorldMeshGetInterpolatedAlignedBoxL(
   alignedBoxObject.SetNumber("yMin", yMin);
   alignedBoxObject.SetNumber("zMin", zMin);
   alignedBoxObject.SetNumber("xMax", xMax);
-  // FAF hot-patch (FA-Binary-Patches FixGetInterpolatedAlignedBox): 0x0086D2C0 and 0x0086D2D6
-  // push "yMax" and "zMax"; the stock binary wrote all three maxima under "xMax".
   alignedBoxObject.SetNumber("yMax", yMax);
   alignedBoxObject.SetNumber("zMax", zMax);
   alignedBoxObject.PushStack(state);
@@ -1018,9 +874,6 @@ int moho::cfunc_CUIWorldMeshGetInterpolatedAlignedBoxL(
 }
 
 /**
- * Address: 0x0086D320 (FUN_0086D320, cfunc_CUIWorldMeshGetInterpolatedOrientedBox)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to
  * `cfunc_CUIWorldMeshGetInterpolatedOrientedBoxL`.
  */
@@ -1032,9 +885,6 @@ int moho::cfunc_CUIWorldMeshGetInterpolatedOrientedBox(
 }
 
 /**
- * Address: 0x0086D340 (FUN_0086D340, func_CUIWorldMeshGetInterpolatedOrientedBox_LuaFuncDef)
- *
- * What it does:
  * Publishes the `Vector WorldMesh:GetInterpolatedOrientedBox()` Lua binder.
  */
 moho::CScrLuaInitForm* moho::func_CUIWorldMeshGetInterpolatedOrientedBox_LuaFuncDef()
@@ -1051,9 +901,6 @@ moho::CScrLuaInitForm* moho::func_CUIWorldMeshGetInterpolatedOrientedBox_LuaFunc
 }
 
 /**
- * Address: 0x0086D3A0 (FUN_0086D3A0, cfunc_CUIWorldMeshGetInterpolatedOrientedBoxL)
- *
- * What it does:
  * Reads one `CUIWorldMesh` and returns current interpolated oriented-box
  * payload from `MeshInstance` state.
  */
@@ -1103,9 +950,6 @@ int moho::cfunc_CUIWorldMeshGetInterpolatedOrientedBoxL(
 }
 
 /**
- * Address: 0x0086D5E0 (FUN_0086D5E0, cfunc_CUIWorldMeshGetInterpolatedScroll)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to
  * `cfunc_CUIWorldMeshGetInterpolatedScrollL`.
  */
@@ -1117,9 +961,6 @@ int moho::cfunc_CUIWorldMeshGetInterpolatedScroll(
 }
 
 /**
- * Address: 0x0086D600 (FUN_0086D600, func_CUIWorldMeshGetInterpolatedScroll_LuaFuncDef)
- *
- * What it does:
  * Publishes the `Vector WorldMesh:GetInterpolatedScroll()` Lua binder.
  */
 moho::CScrLuaInitForm* moho::func_CUIWorldMeshGetInterpolatedScroll_LuaFuncDef()
@@ -1136,9 +977,6 @@ moho::CScrLuaInitForm* moho::func_CUIWorldMeshGetInterpolatedScroll_LuaFuncDef()
 }
 
 /**
- * Address: 0x0086D660 (FUN_0086D660, cfunc_CUIWorldMeshGetInterpolatedScrollL)
- *
- * What it does:
  * Reads one `CUIWorldMesh` and returns current interpolated UV scroll vector
  * from underlying `MeshInstance` state.
  */

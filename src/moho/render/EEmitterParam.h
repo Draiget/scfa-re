@@ -7,9 +7,6 @@
 namespace moho
 {
   /**
-   * Address: 0x00770850 (FUN_00770850)
-   *
-   * What it does:
    * Scalar parameter lanes consumed by runtime particle emitters.
    */
   enum EEmitterParam : std::int32_t

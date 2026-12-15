@@ -50,10 +50,8 @@ namespace
 } // namespace
 
 /**
- * Address: 0x006A9010 (FUN_006A9010, Moho::Unit::MotionTick)
- * Primary vtable slot 20 (`??_7Unit@Moho@@6BEntity@Moho@@@`, Entity subobject).
+ * Primary vtable slot 20 (Entity subobject).
  *
- * What it does:
  * Per-tick motion driver. Logs the tick, advances the silo-build sidecar,
  * refreshes the guard formation and info cache, counts down the stun timer,
  * dispatches to the owned `CUnitMotion`'s own per-tick update, ticks every
@@ -66,9 +64,9 @@ namespace
  * and its command queue is empty, issues an `AssistCommander` command to
  * itself; and if a builder sidecar is present, validates its factory queue.
  *
- * Entity::StandardInit registers the entity task in the simulation stage.
- * The task dispatcher reaches Entity::TaskTick (0x00679C40), whose final
- * virtual call dispatches here through the Entity subobject's slot 20.
+ * Entity::StandardInit registers the entity task in the simulation stage. The
+ * task dispatcher reaches Entity::TaskTick, whose final virtual call dispatches
+ * here through the Entity subobject's slot 20.
  */
 #if SCFA_ARCH_64BIT
 bool sim_BusyAttachHint = true;
@@ -117,10 +115,10 @@ int Unit::MotionTick()
 {
   SimulationRef->Logf("0x%08x's motion tick.\n", id_);
 
-  // Engine addition (sim_PoseLoadEarly): the manipulator update below reads the actor, its pose and its manipulators;
-  // asked for now, a part at a time, they arrive while the unit moves.
-  // sim_PoseLoadEarlyQueued: when the update goes to a worker as a job, a load asked for on this core would warm the
-  // wrong cache, so it is skipped unless the switch asks for it.
+  // Added in our engine implementation (sim_PoseLoadEarly): the manipulator update below reads the actor, its pose
+  // and its manipulators; asked for now, a part at a time, they arrive while the unit moves. sim_PoseLoadEarlyQueued:
+  // when the update goes to a worker as a job, a load asked for on this core would warm the wrong cache, so it is
+  // skipped unless the switch asks for it.
   const bool loadPoseEarly =
     sim_PoseLoadEarly && AniActor != nullptr && (sim_PoseLoadEarlyQueued || !POSE_JobsLikely());
   if (loadPoseEarly) {
@@ -165,8 +163,9 @@ int Unit::MotionTick()
   {
     SCFA_PROFILE_ZONE_NAMED("Unit::EconomyEvents");
 #if SCFA_ARCH_64BIT
-    // Engine addition (sim_EconomyEventHint): the list head (a line of its own) is read only when the hint byte, in a
-    // line this tick has read already, says an event may have been linked since the list was last seen empty.
+    // Added in our engine implementation (sim_EconomyEventHint): the list head (a line of its own) is read only when
+    // the hint byte, in a line this tick has read already, says an event may have been linked since the list was last
+    // seen empty.
     const std::uint8_t eventHint = std::atomic_ref<std::uint8_t>(mQueueHint).load(std::memory_order_relaxed);
     if (!sim_EconomyEventHint || (eventHint & 8u) != 0u) {
       if (mEconomyEventListHead.empty()) {
@@ -201,9 +200,9 @@ int Unit::MotionTick()
   }
 
 #if SCFA_ARCH_64BIT
-  // Engine addition (sim_BusyAttachHint): the attachment is read only when the entity's hint says it may have a target
-  // (sim_TaskTickHint keeps the bit: set after every attach, cleared only where the target was seen empty), and the
-  // flag is written only when it changes, so an unattached unit leaves both lines alone.
+  // Added in our engine implementation (sim_BusyAttachHint): the attachment is read only when the entity's hint says
+  // it may have a target (sim_TaskTickHint keeps the bit: set after every attach, cleared only where the target was
+  // seen empty), and the flag is written only when it changes, so an unattached unit leaves both lines alone.
   {
     const bool mayBeAttached = !sim_BusyAttachHint || !sim_TaskTickHint ||
       (std::atomic_ref<std::uint8_t>(mShootersHint).load(std::memory_order_relaxed) & kHintAttached) != 0u;
@@ -257,22 +256,17 @@ int Unit::MotionTick()
   return motionResult;
 }
 
-// 0x006A49B0
 moho::math::Vector3f const& Unit::GetPosition() const
 {
   return GetCurrentPosition();
 }
 
-// 0x006A49C0
 VTransform const& Unit::GetTransform() const
 {
   return GetCurrentTransform();
 }
 
 /**
- * Address: 0x0062CC40 (FUN_0062CC40, Moho::Unit::IsAtPosition)
- *
- * What it does:
  * Compares this unit's footprint-aligned grid anchor against one candidate
  * world position using the same half-footprint cell projection.
  */
@@ -302,19 +296,15 @@ bool Unit::IsAtPosition(
 }
 
 /**
- * Address: 0x006AA5C0 (FUN_006AA5C0, ?GetBoneWorldTransform@Unit@Moho@@UBE?AVVTransform@2@H@Z)
- *
- * What it does:
- * Resolves one unit bone world transform from pose composite lanes when the
- * bone index is valid, otherwise composes unit world transform with the
- * fallback local anchor (`+SizeY*0.5` for root `-1`).
+ * Resolves one unit bone world transform from pose composite lanes when the bone index is valid, otherwise composes
+ * unit world transform with the fallback local anchor (`+SizeY*0.5` for root `-1`).
  */
 VTransform Unit::GetBoneWorldTransform(
   const int boneIndex
 ) const
 {
   if (boneIndex >= 0) {
-    POSE_WaitFor(AniActor); // engine addition (sim_ParallelPose): this tick's pose first
+    POSE_WaitFor(AniActor); // Added in our engine implementation (sim_ParallelPose): this tick's pose first
   }
   // `boneIndex` first: the root anchor (-1) never waits for this tick's pose job above, so it must not read the pose
   // pointer the job may be swapping (sim_ParallelPose); the result is the same, the pointer was never used for -1.
@@ -345,16 +335,13 @@ VTransform Unit::GetBoneWorldTransform(
     }
   }
 
-  // 0x006AA692..0x006AA6ED: the anchor composes onto the pending transform
-  // (Entity+0x150) -- where motion has already placed the unit this tick --
-  // not the current one, which still holds last beat's position.
+  // The anchor composes onto the pending transform (Entity+0x150) -- where
+  // motion has already placed the unit this tick -- not the current one, which
+  // still holds last beat's position.
   return VTransform::Compose(mPendingTransform, localAnchor);
 }
 
 /**
- * Address: 0x006AA440 (FUN_006AA440, ?GetBoneLocalTransform@Unit@Moho@@UBE?AVVTransform@2@H@Z)
- *
- * What it does:
  * Resolves one unit bone local transform from animation pose composite lanes,
  * with `-1` fallback to blueprint center-height anchor.
  */
@@ -371,7 +358,7 @@ VTransform Unit::GetBoneLocalTransform(
   localTransform.pos_.y = 0.0f;
   localTransform.pos_.z = 0.0f;
 
-  POSE_WaitFor(AniActor); // engine addition (sim_ParallelPose): this tick's pose first
+  POSE_WaitFor(AniActor); // Added in our engine implementation (sim_ParallelPose): this tick's pose first
   if (AniActor != nullptr && AniActor->mPose.get() != nullptr) {
     const CAniPose* const pose = AniActor->mPose.get();
     const CAniPoseBone* const bonesBegin = pose->mBones.begin();
@@ -395,9 +382,6 @@ VTransform Unit::GetBoneLocalTransform(
 }
 
 /**
- * Address: 0x006A8D40 (FUN_006A8D40, Moho::Unit::IsSameFormationLayerWith)
- *
- * What it does:
  * Returns true when both units are not attacking and share the same non-null
  * formation-layer pointer.
  */
@@ -417,9 +401,6 @@ bool Unit::IsSameFormationLayerWith(
 }
 
 /**
- * Address: 0x0062B780 (FUN_0062B780, Moho::Unit::PrepareMove)
- *
- * What it does:
  * Coerces one world-space move destination into the nearest valid move cell
  * for this unit, honoring occupancy/pathability and skirt exclusion.
  */
@@ -462,8 +443,8 @@ bool Unit::PrepareMove(
         (mapData != nullptr && mapData->mHeightField) ? mapData->mHeightField.get() : nullptr;
       const float terrainElevation =
         (heightField != nullptr) ? heightField->GetElevation(inOutPos->x, inOutPos->z) : inOutPos->y;
-      const float waterElevation =
-        mapData != nullptr ? mapData->GetWaterElevationAt(inOutPos->x, inOutPos->z) : -10000.0f; // engine addition
+      const float waterElevation = mapData != nullptr ? mapData->GetWaterElevationAt(inOutPos->x, inOutPos->z)
+                                                      : -10000.0f; // Added in our engine implementation
       if (waterElevation > terrainElevation) {
         const std::uint8_t withWaterCaps = static_cast<std::uint8_t>(
           std::to_underlying(footprint.mOccupancyCaps) | std::to_underlying(EOccupancyCaps::OC_WATER)
@@ -476,10 +457,10 @@ bool Unit::PrepareMove(
   const float halfSizeX = static_cast<float>(footprint.mSizeX) * 0.5f;
   const float halfSizeZ = static_cast<float>(footprint.mSizeZ) * 0.5f;
 
-  // 0x0062B941/0x0062B975: both origin coordinates go through x87 `fistp`
-  // (round to nearest), not truncation. A destination at a whole world unit
-  // with an odd footprint lands on .5 here, and truncating it started the ring
-  // search one cell to the side (replay 26935800 beat 532: goal cell 95 vs 96).
+  // Both origin coordinates go through x87 `fistp` (round to nearest), not
+  // truncation. A destination at a whole world unit with an odd footprint lands
+  // on .5 here, and truncating it started the ring search one cell to the side
+  // (replay 26935800 beat 532: goal cell 95 vs 96).
   const int rawStartX = fa::RoundToInt(inOutPos->x - halfSizeX);
   const int rawStartZ = fa::RoundToInt(inOutPos->z - halfSizeZ);
   SOCellPos startCell{
@@ -562,9 +543,8 @@ bool Unit::PrepareMove(
 }
 
 /**
- * Engine addition (Unit.h): rings around the target's centre from the outside in. Land builders only, so the
- * footprint is the unit's own (`PrepareMove` widens an air unit's). Only products and sums of floats are compared, so
- * every platform picks the same spot.
+ * Added in our engine implementation (Unit.h): rings around the target's centre from the outside in. Land builders
+ * only, so the footprint is the unit's own (`PrepareMove` widens an air unit's).
  */
 bool Unit::PrepareMoveWithinReach(
   moho::math::Vector3f* const inOutPos,

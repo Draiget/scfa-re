@@ -2,13 +2,13 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// Engine addition (issue #480): the draft of the touch scheme Griff (docs/TOUCH_CONTROLS.md, "The draft"): buildings
-// planned on the map before anything is ordered, each a plan at a world place, ordered by FAF's build mode and a click
-// per plan when the player ticks them (src/moho/ui/Griff.cpp). Here the rules alone, for their tests
-// (tests/touch/GriffDraftTests.cpp): where a plan lands, which ground a plan takes, the line from the newest plan, the
-// move of the whole draft, the limit, and the pixel a building's click goes to. What FAF itself says of a place (its
-// own build check: structures it sees, queued buildings, the ground) the caller gives as `Free`, a callable of (const
-// Building&, float x, float z). World places are FAF's x and z.
+// Added in our engine implementation (issue #480): the draft of the touch scheme Griff (docs/TOUCH_CONTROLS.md, "The
+// draft"): buildings planned on the map before anything is ordered, each a plan at a world place, ordered by FAF's
+// build mode and a click per plan when the player ticks them (src/moho/ui/Griff.cpp). Here the rules alone, for their
+// tests (tests/touch/GriffDraftTests.cpp): where a plan lands, which ground a plan takes, the line from the newest
+// plan, the move of the whole draft, the limit, and the pixel a building's click goes to. What FAF itself says of a
+// place (its own build check: structures it sees, queued buildings, the ground) the caller gives as `Free`, a callable
+// of (const Building&, float x, float z). World places are FAF's x and z.
 
 #include <algorithm>
 #include <array>
@@ -80,8 +80,7 @@ namespace moho::griff::draft
   };
 
   /// Where FAF places a building of this footprint size for a world coordinate: the footprint's first cell the nearest
-  /// whole one (RUnitBlueprint::GetFootprintRect rounds to the nearest, ties to even), its middle half the footprint
-  /// on.
+  /// whole one (RUnitBlueprint::GetFootprintRect rounds to the nearest, ties to even).
   [[nodiscard]] inline float Snap(
     const float at,
     const int size
@@ -119,9 +118,7 @@ namespace moho::griff::draft
   constexpr float kDirection = 0.414f;
 
   /// The places of a line of buildings after `from` towards `to`: in 8 directions, whole steps of the building's skirt
-  /// in each axis, as many as the way is long in steps, rounded, and none before half a step, nor more than a draft
-  /// holds: the preview shows no more, the lift adds only what it showed, and FAF's build check is asked for each place
-  /// at each move of the finger. Each on FAF's grid.
+  /// in each axis, as many as the way is long in steps, rounded, and none before half a step.
   [[nodiscard]] inline std::vector<Place> Line(
     const Building& building,
     const Place& from,
@@ -178,9 +175,7 @@ namespace moho::griff::draft
   };
 
   /// The deposit FAF's ghost puts a deposit's building on for the world point under the cursor
-  /// (CUIWorldView::UpdateSelection, CSimResources::FindClosestDeposit): from the building's first cell there, floored,
-  /// the deposit whose middle cell is nearest, the first of the nearest; its index in `deposits`, or -1 without one.
-  /// FAF looks only within its snap's reach of the cursor, which a click at a deposit's middle always is.
+  /// (CUIWorldView::UpdateSelection, CSimResources::FindClosestDeposit): from the building's first cell there, floored.
   [[nodiscard]] inline int SnappedDeposit(
     const std::vector<Candidate>& deposits,
     const Building& building,
@@ -205,10 +200,7 @@ namespace moho::griff::draft
   }
 
   /// Whether FAF's drag of a building that its ghost snapped to `deposit` at the press, to the world point under the
-  /// release, orders that one place only (IssueBuildDragOrders): it rounds both ends to the footprint's first cell, the
-  /// start from the deposit's middle cell as the ghost put it there, and steps by the larger skirt, as many times as
-  /// the larger of the ends' differences on the axes takes it, and once more (InitBuildDragStepState); with no skirt,
-  /// any difference orders nothing. A second step orders the building on whatever free deposit it comes to.
+  /// release, orders that one place only (IssueBuildDragOrders): it rounds both ends to the footprint's first cell.
   [[nodiscard]] inline bool DragsOnePlace(
     const Building& building,
     const Place& deposit,
@@ -226,10 +218,7 @@ namespace moho::griff::draft
   }
 
   /// Whether FAF's click at this world point under the cursor builds `building` at `place` (a plan's, or an order's
-  /// given again): its first cell there by Snap on both axes, as FAF's build click places it (IssueBuildDragOrders); a
-  /// deposit's building on the deposit FAF's ghost snaps it to, which must be the one at `place`, of `deposits` (all of
-  /// its kind; none known, its cell as any building's), and where FAF drags it, as every extractor, alone: the drag
-  /// from that deposit to the point may not step on to another.
+  /// given again): its first cell there by Snap on both axes, as FAF's build click places it (IssueBuildDragOrders).
   [[nodiscard]] inline bool LandsAt(
     const Building& building,
     const std::vector<Candidate>& deposits,
@@ -259,11 +248,7 @@ namespace moho::griff::draft
   }
 
   /// The pixel a building's click goes to, whose middle the camera shows at `x`, `y` on the picture: of the four pixels
-  /// about it, the nearest first, the first whose click lands where it should (`lands(pixelX, pixelY)`: LandsAt for the
-  /// world point under that pixel); false where none does, as where a pixel spans more than a cell, which a closer
-  /// camera makes good. FAF takes a click at a whole pixel and places by the world point under it, so the pixel nearest
-  /// the middle falls into a neighbouring cell once a pixel spans more than a world unit; under a pitched or turned
-  /// camera, or between two deposits, a pixel across the middle can land where the nearest does not.
+  /// about it, the nearest first.
   template <typename Lands>
   [[nodiscard]] bool ClickPixel(
     const float x,

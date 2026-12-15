@@ -13,9 +13,6 @@ namespace gpg::gal
   namespace
   {
     /**
-     * Address: 0x0094D490 (FUN_0094D490)
-     *
-     * What it does:
      * Copies rows `(0,1,2)`, `(4,5,6)`, `(8,9,10)`, `(12,13,14)` from one
      * source 4x4 matrix into four contiguous 3-float destination rows.
      */

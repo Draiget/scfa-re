@@ -65,9 +65,6 @@ namespace
   }
 
   /**
-   * Address: 0x007C0010 (FUN_007C0010)
-   *
-   * What it does:
    * Removes every currently tracked discovery-game entry by issuing one
    * `RemoveGame(index)` callback from back to front and compacting list bounds.
    */
@@ -91,9 +88,6 @@ namespace
   }
 
   /**
-   * Address: 0x007BF8D0 (FUN_007BF8D0)
-   *
-   * What it does:
    * Pulls datagram updates, expires stale discovery replies from the tracked
    * game list, emits timeout logs/callback removal, and arms the next wakeup.
    */
@@ -140,9 +134,6 @@ namespace
   }
 
   /**
-   * Address: 0x007BFA60 (FUN_007BFA60)
-   *
-   * What it does:
    * Broadcasts periodic discovery-request datagrams and updates wakeup timing
    * for the next scheduled broadcast tick.
    */
@@ -184,9 +175,6 @@ namespace
   {
   public:
     /**
-     * Address: 0x007C8630 (FUN_007C8630)
-     *
-     * What it does:
      * Executes discovery pull-task maintenance by expiring stale discovery
      * reply lanes in the owning `CDiscoveryService`.
      */
@@ -200,9 +188,6 @@ namespace
   {
   public:
     /**
-     * Address: 0x007C86F0 (FUN_007C86F0)
-     *
-     * What it does:
      * Executes discovery push-task maintenance by issuing periodic discovery
      * broadcast requests for the owning `CDiscoveryService`.
      */
@@ -226,9 +211,6 @@ namespace
 } // namespace
 
 /**
- * Address: 0x007BF650 (FUN_007BF650, ??0CDiscoveryService@Moho@@QAE@@Z)
- *
- * What it does:
  * Initializes Lua/script base lanes, pull/push task subobjects, discovery
  * storage pointers, timer state, and datagram-socket wait-handle wiring.
  */
@@ -258,12 +240,8 @@ moho::CDiscoveryService::CDiscoveryService(
 }
 
 /**
- * Address: 0x007BF7F0 (FUN_007BF7F0, ??1CDiscoveryService@Moho@@QAE@@Z)
- *
- * What it does:
- * Releases datagram socket/wait-handle ownership, frees discovered-game heap
- * storage, tears down embedded pull/push task subobjects, then continues base
- * `CScriptObject` destruction.
+ * Releases datagram socket/wait-handle ownership, frees discovered-game heap storage, tears down embedded pull/push
+ * task subobjects, then continues base `CScriptObject` destruction.
  */
 moho::CDiscoveryService::~CDiscoveryService()
 {
@@ -282,9 +260,6 @@ moho::CDiscoveryService::~CDiscoveryService()
 }
 
 /**
- * Address: 0x007BF4B0 (FUN_007BF4B0, Moho::CDiscoveryService::GetClass)
- *
- * What it does:
  * Returns cached reflection type for `CDiscoveryService`.
  */
 gpg::RType* moho::CDiscoveryService::GetClass() const
@@ -293,9 +268,6 @@ gpg::RType* moho::CDiscoveryService::GetClass() const
 }
 
 /**
- * Address: 0x007BF4D0 (FUN_007BF4D0, Moho::CDiscoveryService::GetDerivedObjectRef)
- *
- * What it does:
  * Returns reflection reference `{this, GetClass()}`.
  */
 gpg::RRef moho::CDiscoveryService::GetDerivedObjectRef()
@@ -304,24 +276,8 @@ gpg::RRef moho::CDiscoveryService::GetDerivedObjectRef()
 }
 
 /**
- * Address: 0x007C87E0 (FUN_007C87E0, sub_7C87E0)
- *
- * IDA signature:
- * int __usercall sub_7C87E0@<eax>(int a1@<edx>, _DWORD *a2@<esi>);
- *
- * What it does:
- * Appends `newRecord` to `mGames`. Real asm (0x007C87E0-0x007C8843) is a
- * thin two-branch dispatcher, not hand-rolled growth math: the
- * capacity-available fast path copy-constructs one element in place via
- * `sub_7CCEB0` (`uninit_fill_n`, count=1) and bumps the end pointer by
- * 0x10; the capacity-exhausted path tail-calls `sub_7C9CD0`
- * (`this=mGames`-shaped field group, `pos=mGamesEnd`, `val=&newRecord`) --
- * the generic `_Insert_n` growth-and-insert core (~1.5x growth, floor
- * `count+1`, `uninit_copy_n` head-range relocation via `sub_7CBF90`/
- * `sub_7CED40`). That is exactly `fa::vector<T>::push_back`'s own
- * two-branch shape (see its class doc / `Address:` catalog in Vector.h),
- * so the faithful recovery is the one-line call below, not a duplicate of
- * the growth arithmetic.
+ * Appends `newRecord` to `mGames`. Real asm is a thin two-branch dispatcher -- the generic `_Insert_n`
+ * growth-and-insert core (~1.5x growth, floor `count+1`).
  */
 void moho::CDiscoveryService::AddDiscoveredGame(
   const DiscoveredGameRecord& newRecord
@@ -331,26 +287,8 @@ void moho::CDiscoveryService::AddDiscoveredGame(
 }
 
 /**
- * Address: 0x007BFB70 (FUN_007BFB70, ??_7CDiscoveryService@Moho@@6BINetDatagramHandler@Moho@@@ slot 0)
- * Mangled implementer cite: IDA export name `Moho::CDiscoveryService::Pull`
- *
- * IDA signature:
- * void __thiscall Moho::CDiscoveryService::OnDatagram(
- *     Moho::CDiscoveryService *this, Moho::CMessage *msg,
- *     Moho::INetDatagramSocket *socket, u_long address, u_short port);
- *
- * Vtable slot: slot 0 of `INetDatagramHandler`, confirmed constructed by the
- * ctor (FUN_007BF650 writes `??_7CDiscoveryService@Moho@@6BINetDatagramHandler@Moho@@@`
- * at +0x34) and dispatched from `CNetDatagramSocketImpl::Pull()`
- * (`mDatagramHandler->OnDatagram(&msg, this, peerAddress, peerPort)`).
- *
- * What it does:
- * Validates the lobby message kind, the fixed discovery-reply header
- * (magic/protocol-version/SupCom-game flag), decodes the advertised game's
- * protocol/port and its Lua config payload, then either refreshes an
- * existing `DiscoveredGameRecord` (matched by sender address + advertised
- * port) or appends a new one via `AddDiscoveredGame`, firing the
- * `GameUpdated`/`GameFound` script callback either way.
+ * Vtable slot: slot 0 of `INetDatagramHandler`, confirmed constructed by the ctor and dispatched from
+ * `CNetDatagramSocketImpl::Pull()` (`mDatagramHandler->OnDatagram(&msg, this, peerAddress, peerPort)`).
  */
 void moho::CDiscoveryService::OnDatagram(
   CMessage* const msg,
@@ -474,9 +412,6 @@ int moho::CDiscoveryService::GetGameCount() const noexcept
 }
 
 /**
- * Address: 0x007C01C0 (FUN_007C01C0, cfunc_CDiscoveryServiceGetGameCount)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to
  * `cfunc_CDiscoveryServiceGetGameCountL`.
  */
@@ -488,9 +423,6 @@ int moho::cfunc_CDiscoveryServiceGetGameCount(
 }
 
 /**
- * Address: 0x007C0240 (FUN_007C0240, cfunc_CDiscoveryServiceGetGameCountL)
- *
- * What it does:
  * Validates one Lua `self` arg, resolves `CDiscoveryService`, and returns
  * current discovered-game count.
  */
@@ -510,9 +442,6 @@ int moho::cfunc_CDiscoveryServiceGetGameCountL(
 }
 
 /**
- * Address: 0x007C01E0 (FUN_007C01E0, func_CDiscoveryServiceGetGameCount_LuaFuncDef)
- *
- * What it does:
  * Publishes Lua binder metadata for `CDiscoveryService:GetGameCount`.
  */
 moho::CScrLuaInitForm* moho::func_CDiscoveryServiceGetGameCount_LuaFuncDef()
@@ -529,9 +458,6 @@ moho::CScrLuaInitForm* moho::func_CDiscoveryServiceGetGameCount_LuaFuncDef()
 }
 
 /**
- * Address: 0x007C0310 (FUN_007C0310, cfunc_CDiscoveryServiceReset)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to `cfunc_CDiscoveryServiceResetL`.
  */
 int moho::cfunc_CDiscoveryServiceReset(
@@ -542,9 +468,6 @@ int moho::cfunc_CDiscoveryServiceReset(
 }
 
 /**
- * Address: 0x007C0390 (FUN_007C0390, cfunc_CDiscoveryServiceResetL)
- *
- * What it does:
  * Validates one Lua `self` arg, resolves `CDiscoveryService`, and removes all
  * tracked discovery-game entries through callback lane.
  */
@@ -561,9 +484,6 @@ int moho::cfunc_CDiscoveryServiceResetL(
 }
 
 /**
- * Address: 0x007C0330 (FUN_007C0330, func_CDiscoveryServiceReset_LuaFuncDef)
- *
- * What it does:
  * Publishes Lua binder metadata for `CDiscoveryService:Reset`.
  */
 moho::CScrLuaInitForm* moho::func_CDiscoveryServiceReset_LuaFuncDef()
@@ -580,9 +500,6 @@ moho::CScrLuaInitForm* moho::func_CDiscoveryServiceReset_LuaFuncDef()
 }
 
 /**
- * Address: 0x007C0430 (FUN_007C0430, cfunc_CDiscoveryServiceDestroy)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to
  * `cfunc_CDiscoveryServiceDestroyL`.
  */
@@ -594,9 +511,6 @@ int moho::cfunc_CDiscoveryServiceDestroy(
 }
 
 /**
- * Address: 0x007C04B0 (FUN_007C04B0, cfunc_CDiscoveryServiceDestroyL)
- *
- * What it does:
  * Validates one Lua `self` arg, resolves optional `CDiscoveryService`, and
  * destroys it when present.
  */
@@ -615,9 +529,6 @@ int moho::cfunc_CDiscoveryServiceDestroyL(
 }
 
 /**
- * Address: 0x007C0450 (FUN_007C0450, func_CDiscoveryServiceDestroy_LuaFuncDef)
- *
- * What it does:
  * Publishes Lua binder metadata for `CDiscoveryService:Destroy`.
  */
 moho::CScrLuaInitForm* moho::func_CDiscoveryServiceDestroy_LuaFuncDef()
@@ -634,9 +545,6 @@ moho::CScrLuaInitForm* moho::func_CDiscoveryServiceDestroy_LuaFuncDef()
 }
 
 /**
- * Address: 0x00BDFDE0 (FUN_00BDFDE0, register_CDiscoveryServiceGetGameCount_LuaFuncDef)
- *
- * What it does:
  * Startup thunk that forwards registration to
  * `func_CDiscoveryServiceGetGameCount_LuaFuncDef`.
  */
@@ -646,9 +554,6 @@ moho::CScrLuaInitForm* moho::register_CDiscoveryServiceGetGameCount_LuaFuncDef()
 }
 
 /**
- * Address: 0x00BDFDF0 (FUN_00BDFDF0, register_CDiscoveryServiceReset_LuaFuncDef)
- *
- * What it does:
  * Startup thunk that forwards registration to
  * `func_CDiscoveryServiceReset_LuaFuncDef`.
  */
@@ -658,9 +563,6 @@ moho::CScrLuaInitForm* moho::register_CDiscoveryServiceReset_LuaFuncDef()
 }
 
 /**
- * Address: 0x00BDFE00 (FUN_00BDFE00, register_CDiscoveryServiceDestroy_LuaFuncDef)
- *
- * What it does:
  * Startup thunk that forwards registration to
  * `func_CDiscoveryServiceDestroy_LuaFuncDef`.
  */
@@ -672,9 +574,6 @@ moho::CScrLuaInitForm* moho::register_CDiscoveryServiceDestroy_LuaFuncDef()
 namespace
 {
   /**
-   * Address: 0x00BDFDB0 (FUN_00BDFDB0) -- record at 0x00F5A780
-   *
-   * What it does:
    * Publishes CDiscoveryService's method table as `moho.discovery_service_methods`;
    * the front end reaches discovery-service objects through this table.
    */
@@ -693,13 +592,11 @@ namespace
   /**
    * Drives this file's Lua binder registrations.
    *
-   * In the shipped binary each `register_*_LuaFuncDef` thunk is a
-   * compiler-generated dynamic initializer, so the CRT's static-init array
-   * calls every one of them before `main`. Nothing in this tree reproduces
-   * that array, so a recovered thunk that no source line names is simply
-   * never run - the binder is never constructed, the form never joins its
-   * init-form set, and the global it publishes is missing at runtime with no
-   * diagnostic beyond FAF's own "access to nonexistent global variable".
+   * Nothing in this tree reproduces that array, so a thunk that no source line
+   * names is simply never run - the binder is never constructed, the form never
+   * joins its init-form set, and the global it publishes is missing at runtime
+   * with no diagnostic beyond FAF's own "access to nonexistent global
+   * variable".
    *
    * This object is that call, and it is also the source-level invocation
    * that keeps the thunks out of the linker's dead-strip.

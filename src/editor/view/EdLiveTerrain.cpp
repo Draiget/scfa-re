@@ -121,7 +121,7 @@ namespace scfa::editor
         samples += patch.samples.size();
       }
       // The changed area as one rectangle: its path clusters worked out again from the new heights, and the land and
-      // seabed units on it put back on the ground, as `Sim::FlattenMapRect` (0x0074B120) does after its write.
+      // seabed units on it put back on the ground, as `Sim::FlattenMapRect` does after its write.
       gpg::Rect2i area = patches.front().rect;
       for (const Patch& patch : patches) {
         area.x0 = std::min(area.x0, patch.rect.x0);

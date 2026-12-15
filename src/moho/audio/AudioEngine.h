@@ -28,9 +28,9 @@ namespace moho
   class IXACTWaveBank;
   struct AudioEngineImpl;
 
-  // XACT 2.5 and XACT 3 use these same packed notification data contracts.
-  // The SDK's interface pointers are opaque here; engine calls still use the
-  // recovered XACT 2 interfaces below.
+  // XACT 2.5 and XACT 3 use these same packed notification data contracts. The
+  // SDK's interface pointers are opaque here; engine calls still use the XACT 2
+  // interfaces below.
   using AudioNotificationDesc = ::XACT_NOTIFICATION_DESCRIPTION;
   using AudioNotification = ::XACT_NOTIFICATION;
   static_assert(sizeof(AudioNotificationDesc) == 6 + 5 * sizeof(void*), "XACT notification descriptor size mismatch");
@@ -153,15 +153,7 @@ namespace moho
   class IXACTWaveBank
   {
   public:
-    /**
-     * VTable slot 0 (+0x00).
-     *
-     * The only slot either wave-bank resource dtor dispatches through:
-     * both `Moho::RWaveBankResInMemory::~` (0x004DAD72/0x004DAD75) and
-     * `Moho::RWaveBankResStreaming::~` (0x004DB001/0x004DB004) load
-     * `[[bank]+0x00]` and call it `__stdcall` with the bank pushed as the sole
-     * argument.
-     */
+    /** VTable slot 0 (+0x00). */
     virtual void __stdcall Destroy() = 0;
   };
 
@@ -169,8 +161,8 @@ namespace moho
   {
   public:
     /**
-     * Slot map recovered from AudioEngine ctor/dtor, bank loaders, and
-     * CUserSoundManager callsites.
+     * Slot map from AudioEngine ctor/dtor, bank loaders, and CUserSoundManager
+     * callsites.
      */
     virtual std::int32_t __stdcall QueryInterface(const void* riid, void** outObject) = 0; // +0x00
     virtual std::uint32_t __stdcall AddRef() = 0;                                          // +0x04
@@ -320,24 +312,12 @@ namespace moho
   struct SoundConfiguration
   {
     /**
-     * Address: 0x004D84D0 (FUN_004D84D0, ?? Moho::SoundConfiguration::SoundConfiguration)
-     *
-     * What it does:
-     * Default-initializes one freshly allocated `SoundConfiguration`:
-     * default-constructs the embedded timer, zeros the engine vector
-     * lanes, zeros the global settings memory buffer lanes, sets the
-     * speaker configuration to `3` (5.1 default), and clears all
-     * remaining flag/state fields. Matches the binary's
-     * `func_SoundConfigInit` lane on a fresh `operator new` storage
-     * slot.
+     * Default-initializes one freshly allocated `SoundConfiguration`: default-constructs the embedded timer, zeros the
+     * engine vector lanes, zeros the global settings memory buffer lanes.
      */
     SoundConfiguration() noexcept;
 
     gpg::time::Timer mTime;                     // +0x00
-    /// Address: 0x004DE470 (FUN_004DE470 -- the element destroy range), 0x004DDFE0 (FUN_004DDFE0 -- the
-    /// checked element-array allocation), 0x004DD210 (FUN_004DD210 -- iterator offset), 0x004D9230 (FUN_004D9230 --
-    /// an element copy), 0x004DC3B0 (FUN_004DC3B0 -- `insert`), 0x004DB1D0 (FUN_004DB1D0 -- the `push_back` in
-    /// `AudioEngine::Create`) and 0x004DB240 (FUN_004DB240 -- `erase`) are this vector's
     /// `fa::vector<boost::shared_ptr<AudioEngine>>` members; formerly hand-written over an `AudioEngineRef`
     /// `{engine, control block}` pair in AudioEngine.cpp.
     fa::vector<std::shared_ptr<AudioEngine>> mEngines; // +0x08
@@ -351,10 +331,6 @@ namespace moho
     std::uint8_t mReserved59[0x07];             // +0x59
 
     /**
-     * Address: 0x004D9250 (FUN_004D9250, ??1struct_SoundConfig@@QAE@@Z)
-     * Mangled: ??1struct_SoundConfig@@QAE@@Z
-     *
-     * What it does:
      * Tears down engine implementation lanes, unloads optional runtime module,
      * and releases shared engine ownership slots.
      */
@@ -367,19 +343,11 @@ namespace moho
   struct AudioEngineImpl
   {
     /**
-     * Address: 0x004D9FF0 (FUN_004D9FF0)
-     *
-     * Moho::AudioEngine*, Moho::SoundConfiguration*
-     *
-     * What it does:
      * Initializes map/vector sentinels, 3D emitter/listener state, and DSP buffers.
      */
     AudioEngineImpl(AudioEngine* engine, SoundConfiguration* configuration);
 
     /**
-     * Address: 0x004DA2A0 (FUN_004DA2A0)
-     *
-     * What it does:
      * Releases banks/maps/3D buffers and the active XACT engine instance.
      */
     ~AudioEngineImpl();
@@ -494,7 +462,7 @@ namespace moho
   SCFA_LAYOUT_ASSERT(sizeof(AudioEngineImpl) == 0x124, "AudioEngineImpl size must be 0x124");
 
   /**
-   * Recovered AudioEngine ABI surface used by CUserSoundManager and sound-bank paths.
+   * AudioEngine ABI surface used by CUserSoundManager and sound-bank paths.
    */
   class AudioEngine
   {
@@ -502,162 +470,86 @@ namespace moho
     AudioEngineImpl* mImpl; // +0x00
 
     /**
-     * Address: 0x004D9410 (FUN_004D9410, ??0AudioEngine@Moho@@AAE@VStrArg@gpg@@@Z)
-     *
-     * gpg::StrArg voicePath
-     *
-     * What it does:
-     * Allocates/binds `AudioEngineImpl`, initializes XACT runtime state, loads
-     * sound banks from the supplied voice path, and applies startup listener /
-     * category settings.
+     * Allocates/binds `AudioEngineImpl`, initializes XACT runtime state, loads sound banks from the supplied voice
+     * path, and applies startup listener / category settings.
      */
     explicit AudioEngine(gpg::StrArg voicePath);
 
     /**
-     * Address: 0x004D9340 (FUN_004D9340,
-     * ?Create@AudioEngine@Moho@@SA?AV?$shared_ptr@VAudioEngine@Moho@@@boost@@VStrArg@gpg@@@Z)
-     *
-     * gpg::StrArg voicePath
-     *
-     * What it does:
      * Ensures global sound-configuration ownership is available, creates an
      * `AudioEngine` instance, and registers it into the global engine lane.
      */
     [[nodiscard]] static std::shared_ptr<AudioEngine> Create(gpg::StrArg voicePath);
 
     /**
-     * Address: 0x004D9760 (FUN_004D9760)
-     *
-     * What it does:
      * Releases the active implementation object when present.
      */
     ~AudioEngine();
 
     /**
-     * Address: 0x004D93F0 (FUN_004D93F0)
-     *
-     * What it does:
      * Detaches and destroys the current implementation object.
      */
     void Shutdown();
 
     /**
-     * Address: 0x004D9B30 (FUN_004D9B30)
-     *
      * std::uint16_t bankId, IXACTCue**, AudioEngine*, std::uint16_t cueId, std::int32_t preloadOnly
      *
-     * What it does:
      * Dispatches cue playback through the current engine/bank selection.
      */
     static int
     Play(std::uint16_t bankId, IXACTCue** outCue, AudioEngine* engine, std::uint16_t cueId, std::int32_t preloadOnly);
 
     /**
-     * Address: 0x004D9BD0 (FUN_004D9BD0)
-     *
-     * gpg::StrArg bankName, std::uint16_t* outBankId
-     *
-     * What it does:
      * Finds one loaded sound-bank index by case-insensitive bank name.
      */
     bool GetBankIndex(gpg::StrArg bankName, std::uint16_t* outBankId);
 
     /**
-     * Address: 0x004D9C40 (FUN_004D9C40)
-     *
      * gpg::StrArg cueName, std::uint16_t bankId, std::uint16_t* outCueId
      *
-     * What it does:
      * Resolves one cue index from one loaded sound bank.
      */
     bool GetCueIndex(gpg::StrArg cueName, std::uint16_t bankId, std::uint16_t* outCueId);
 
     /**
-     * Address: 0x004D9C90 (FUN_004D9C90, ?SetPaused@AudioEngine@Moho@@QAEXVStrArg@gpg@@_N@Z)
-     *
-     * gpg::StrArg category, bool paused
-     *
-     * What it does:
-     * Pauses or unpauses one named sound category and updates the paused
-     * category tracking map on success.
+     * gpg::StrArg category, bool paused Pauses or unpauses one named sound category and updates the paused category
+     * tracking map on success.
      */
     void SetPaused(gpg::StrArg category, bool paused);
 
     /**
-     * Address: 0x004D9F50 (FUN_004D9F50, ?StopAllSounds@AudioEngine@Moho@@QAEXVStrArg@gpg@@@Z)
-     *
-     * gpg::StrArg category
-     *
-     * What it does:
      * Stops all sounds in one named category when the category resolves in
      * the XACT engine.
      */
     void StopAllSounds(gpg::StrArg category);
 
     /**
-     * Address: 0x004D9DB0 (FUN_004D9DB0)
-     *
-     * gpg::StrArg, float
-     *
-     * What it does:
      * Sets volume scalar for the named sound category.
      */
     void SetVolume(gpg::StrArg category, float value);
 
     /**
-     * Address: 0x004D9E50 (FUN_004D9E50)
-     *
-     * gpg::StrArg
-     *
-     * What it does:
-     * Returns effective volume scalar for a category. Not a pure read: the
-     * real binary reaches the same find-or-insert helper `SetVolume` uses, so
-     * the first query for a category persists a defaulted `1.0f` entry into
-     * `AudioEngineImpl::mCategoryVolumes` even when nothing was ever
-     * explicitly set.
+     * Returns effective volume scalar for a category. Not a pure read: the real binary reaches the same find-or-insert
+     * helper `SetVolume` uses.
      */
     float GetVolume(gpg::StrArg category);
 
     /**
-     * Address: 0x004D9890 (FUN_004D9890)
-     *
-     * Moho::VTransform const&
-     *
-     * What it does:
      * Updates listener transform for 3D cue calculations.
      */
     void SetListenerTransform(const VTransform& transform);
 
     /**
-     * Address: 0x004D9780 (FUN_004D9780)
-     *
-     * What it does:
      * Reconstructs the listener transform from stored 3D listener axes.
      */
     [[nodiscard]] VTransform GetListenerTransform();
 
     /**
-     * Address: 0x004D9A60 (FUN_004D9A60)
-     * Address: 0x0128E866 (FUN_0128E866, patch_AudioEngine_Calculate3D)
-     *
-     * Wm3::Vector3<float> const *, AudioEngine *, IXACTCue *
-     *
-     * IDA signature:
-     * void callcnv_E3 Moho::AudioEngine::Calculate3D(
-     *   Wm3::Vector3f *a1@<eax>, Moho::AudioEngine *a2@<ecx>, struct IXACTCue *a3
-     * );
-     *
-     * What it does:
      * Applies 3D listener/emitter transform to an active cue.
      */
     static void Calculate3D(const moho::math::Vector3f* worldPos, AudioEngine* engine, IXACTCue* cue);
 
     /**
-     * Address: 0x004D9FA0 (FUN_004D9FA0, ?IsStopped@AudioEngine@Moho@@QAE_NPAUIXACTCue@@@Z)
-     *
-     * IXACTCue* cue
-     *
-     * What it does:
      * Queries one cue state and returns true when the XACT state mask equals
      * the stopped flag value (`0x20`).
      */
@@ -667,176 +559,134 @@ namespace moho
   extern std::unique_ptr<SoundConfiguration> sSoundConfiguration;
 
   /**
-   * Address: 0x004D9140 (FUN_004D9140, ?SND_FindEngine@Moho@@...)
-   *
-   * gpg::StrArg
-   *
-   * What it does:
    * Finds one loaded `AudioEngine` that owns a bank matching the supplied
    * bank name.
    */
   std::shared_ptr<AudioEngine> SND_FindEngine(gpg::StrArg bankName);
 
   /**
-   * Address: 0x004D9040 (FUN_004D9040, ?SND_GetGlobalVarIndex@Moho@@...)
-   *
-   * gpg::StrArg variableName, std::uint16_t* outVarIndex
-   *
-   * What it does:
    * Resolves one global XACT variable index from the active primary engine.
    */
   bool SND_GetGlobalVarIndex(gpg::StrArg variableName, std::uint16_t* outVarIndex);
 
   /**
-   * Address: 0x004D9090 (FUN_004D9090, ?SND_GetGlobalFloat@Moho@@...)
-   *
-   * std::uint16_t varIndex
-   *
-   * What it does:
    * Reads one global XACT variable value from the active primary engine.
    */
   float SND_GetGlobalFloat(std::uint16_t varIndex);
 
   /**
-   * Address: 0x004D90E0 (FUN_004D90E0, ?SND_SetGlobalFloat@Moho@@...)
-   *
    * std::uint16_t varIndex, float value
    *
-   * What it does:
    * Writes one global XACT variable value on the active primary engine.
    */
   void SND_SetGlobalFloat(std::uint16_t varIndex, float value);
 
   /**
-   * Address: 0x004E0150 (FUN_004E0150, ?SND_GetVariableName@Moho@@...)
-   *
    * int variableId
    *
-   * What it does:
    * Returns the registered name for one global sound variable id.
    */
   fa::string SND_GetVariableName(int variableId);
 
   /**
-   * Address: 0x004D8810 (FUN_004D8810, func_HandleSoundEvent)
-   *
-   * What it does:
    * Handles XACT notification events and emits diagnostic logs for variable
    * changes, GUI connection state, and wavebank preparation failures.
    */
   void __stdcall func_HandleSoundEvent(const AudioNotification* eventData);
 
   /**
-   * Address: 0x004D8C00 (FUN_004D8C00, func_InitSound)
-   *
-   * What it does:
-   * Builds and installs the process-global `SoundConfiguration`
-   * singleton: allocates a fresh slot, runs the default ctor, replaces
-   * any existing global, parses the `/audition` and `/nosound` CLI
-   * flags, then (when sound is enabled) primes the global settings
-   * buffer from the `/sounds/SupCom.xgs` VFS path and detects the
-   * DirectSound speaker channel mode.
+   * Builds and installs the process-global `SoundConfiguration` singleton: allocates a fresh slot, runs the default
+   * ctor, replaces any existing global, parses the `/audition` and `/nosound` CLI flags.
    */
   void func_InitSound();
 
   /**
-   * Address: 0x004D8EE0 (FUN_004D8EE0, ?SND_Shutdown@Moho@@YAXXZ)
-   *
-   * What it does:
    * Destroys the process-global sound configuration singleton and clears the
    * global pointer.
    */
   void SND_Shutdown();
 
   /**
-   * Address: 0x004D8F40 (FUN_004D8F40, ?SND_Frame@Moho@@YAXXZ)
-   *
-   * What it does:
    * Advances XACT engine work queues for each configured audio engine and
    * resets the global sound-configuration frame timer.
    */
   void SND_Frame();
 
   /**
-   * Address: 0x004D8F90 (FUN_004D8F90)
-   *
-   * What it does:
    * Issues one extra sound-engine work frame when the debug convar gate is
    * enabled and more than 100ms elapsed on the global sound timer.
    */
   void SND_FrameExtraDoWorkTick();
 
   /**
-   * Engine addition, not in the shipped binary: when Windows' default sound output changed, or the
-   * output in use is gone, rebuilds every audio engine on the current default output and brings
-   * back the sounds that were playing. Retail XACT keeps playing on the device it opened at
-   * startup, and stays silent once that device is unplugged. Call it on the main thread, once a
-   * frame, before `SND_Frame`. Does nothing on other systems.
+   * Added in our engine implementation: when Windows' default sound output changed, or the output in use is gone,
+   * rebuilds every audio engine on the current default output and brings back the sounds that were playing.
    */
   void SND_RecoverOutput();
 
   /**
-   * Address: 0x004D8FC0 (FUN_004D8FC0, ?SND_Mute@Moho@@YAX_N@Z)
-   *
-   * What it does:
-   * Stores/restores per-engine "Global" category volume while applying
-   * process-wide mute transitions. Engine change: it is the minimized window's
-   * reason (kSndMuteMinimized) of SND_MuteFor, so it and the editor's own reason
-   * don't save each other's zero as the volume to restore.
+   * Stores/restores per-engine "Global" category volume while applying process-wide mute transitions. Changed in our
+   * engine implementation: it is the minimized window's reason (kSndMuteMinimized) of SND_MuteFor.
    */
   void SND_Mute(bool doMute);
 
-  /** Engine addition: why the sound is muted; it is while any reason holds. */
+  /** Added in our engine implementation: why the sound is muted; it is while any reason holds. */
   constexpr std::uint32_t kSndMuteMinimized = 1u << 0;
   /** The map editor: its window isn't the one in front. */
   constexpr std::uint32_t kSndMuteUnfocused = 1u << 1;
 
   /**
-   * Engine addition: sets or clears one mute reason. The "Global" volume is saved
-   * and silenced when the first reason starts, and given back when the last one ends.
+   * Added in our engine implementation: sets or clears one mute reason. The "Global" volume is saved and silenced when
+   * the first reason starts, and given back when the last one ends.
    */
   void SND_MuteFor(std::uint32_t reason, bool doMute);
 
   /**
-   * Engine addition: the sound plays for `seconds` from `now` whatever mutes it, so an alert (the in-game launcher's
-   * match found) is heard with the window minimized. The mute reasons stay as they are; SND_Frame silences again
-   * once the time is over and a reason still holds. A second lift only ever lengthens the first.
+   * Added in our engine implementation: the sound plays for `seconds` from `now` whatever mutes it, so an alert (the
+   * in-game launcher's match found) is heard with the window minimized.
    */
   void SND_LiftMute(float seconds, std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now());
 
-  /** Engine addition: the mute back once a lift is over (SND_Frame calls it each frame). */
+  /**
+   * Added in our engine implementation: the mute back once a lift is over (SND_Frame
+   * calls it each frame).
+   */
   void SND_UpdateMute(std::chrono::steady_clock::time_point now);
 
-  /** Engine addition: whether the engines' "Global" volume is silenced now (a reason holds and no lift runs). */
+  /**
+   * Added in our engine implementation: whether the engines' "Global" volume is silenced now (a reason holds
+   * and no lift runs).
+   */
   [[nodiscard]] bool SND_MuteApplied();
 
-  /** Engine addition: the mute reasons holding now (0: sound on); `SND_MuteFor` keeps them. */
+  /**
+   * Added in our engine implementation: the mute reasons holding now (0: sound on);
+   * `SND_MuteFor` keeps them.
+   */
   [[nodiscard]] std::uint32_t SND_MuteReasons();
 
   /**
-   * Engine addition: how many times `SND_MuteFor` has changed the engines' muted state (save-and-silence or give
-   * back), for tests: muting twice for two reasons must not save the first one's zero.
+   * Added in our engine implementation: how many times `SND_MuteFor` has changed the engines' muted state
+   * (save-and-silence or give back), for tests: muting twice for two reasons must not save the first one's zero.
    */
   [[nodiscard]] std::uint32_t SND_MuteTransitions();
 
   /**
-   * Engine addition: minimum distance-attenuation gain in [0.0, 1.0] for 3D sounds.
-   * When > 0.0, 3D sounds outside the camera LOD cutoff remain audible (still gated
-   * by LOS/fog-of-war) with attenuation floored at this value; 0.0 restores retail culling.
+   * Added in our engine implementation: minimum distance-attenuation gain in [0.0,
+   * 1.0] for 3D sounds. When > 0.0, 3D sounds outside the camera LOD cutoff remain
+   * audible (still gated by LOS/fog-of-war) with attenuation floored at this value.
    */
   extern float snd_DistantSounds;
 
   /**
-   * Engine addition: computes the distance attenuation multiplier in [minGain, 1.0]
-   * used when `snd_DistantSounds` > 0.
+   * Added in our engine implementation: computes the distance attenuation
+   * multiplier in [minGain, 1.0] used when `snd_DistantSounds` > 0.
    */
   [[nodiscard]] float SND_ComputeDistantSoundGain(float distance, float minGain);
 
   /**
-   * Address: 0x004D82A0 (FUN_004D82A0, func_ApplySettingsToCue)
-   *
-   * Applies X3DAudio DSP settings to `cue`. Engine addition: when `distantSoundMinGain` > 0,
-   * the matrix is scaled by `SND_ComputeDistantSoundGain` and XACT `Distance` is set to 0.
+   * Applies X3DAudio DSP settings to `cue`. Added in our engine implementation: when `distantSoundMinGain` > 0, the
+   * matrix is scaled by `SND_ComputeDistantSoundGain` and XACT `Distance` is set to 0.
    */
   int SND_Apply3DSettingsToCue(const Audio3DDspSettings* settings, IXACTCue* cue, float distantSoundMinGain);
 

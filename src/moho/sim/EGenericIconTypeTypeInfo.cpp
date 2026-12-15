@@ -14,14 +14,8 @@ namespace
 namespace moho
 {
   /**
-   * Address: 0x0085B120 (FUN_0085B120, static-init lane)
-   * Address: 0x00C07110 (FUN_00C07110, atexit destructor of the EGenericIconTypeTypeInfo object; registered by
-   * 0x00BE5B40)
-   *
-   * What it does:
-   * Constructs the static descriptor on first call; the constructor is what
-   * performs the `PreRegisterRType`, so one construction is the whole
-   * registration.
+   * Constructs the static descriptor on first call; the constructor is what performs the `PreRegisterRType`, so one
+   * construction is the whole registration.
    */
   gpg::REnumType* preregister_EGenericIconTypeTypeInfo()
   {
@@ -30,9 +24,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0085B120 (FUN_0085B120, Moho::EGenericIconTypeTypeInfo::EGenericIconTypeTypeInfo)
-   *
-   * What it does:
    * Preregisters the enum type descriptor for `EGenericIconType` with the reflection registry.
    */
   EGenericIconTypeTypeInfo::EGenericIconTypeTypeInfo()
@@ -41,22 +32,13 @@ namespace moho
     gpg::PreRegisterRType(typeid(EGenericIconType), this);
   }
 
-  /**
-   * Address: 0x0085B1B0 (FUN_0085B1B0, Moho::EGenericIconTypeTypeInfo::dtr)
-   */
   EGenericIconTypeTypeInfo::~EGenericIconTypeTypeInfo() = default;
 
-  /**
-   * Address: 0x0085B1A0 (FUN_0085B1A0, Moho::EGenericIconTypeTypeInfo::GetName)
-   */
   const char* EGenericIconTypeTypeInfo::GetName() const
   {
     return "EGenericIconType";
   }
 
-  /**
-   * Address: 0x0085B180 (FUN_0085B180, Moho::EGenericIconTypeTypeInfo::Init)
-   */
   void EGenericIconTypeTypeInfo::Init()
   {
     size_ = sizeof(EGenericIconType);
@@ -65,9 +47,6 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x0085B1E0 (FUN_0085B1E0, Moho::EGenericIconTypeTypeInfo::AddEnums)
-   */
   void EGenericIconTypeTypeInfo::AddEnums()
   {
     mPrefix = "GIT_";

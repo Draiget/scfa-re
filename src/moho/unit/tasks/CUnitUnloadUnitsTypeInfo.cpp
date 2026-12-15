@@ -15,9 +15,6 @@ namespace
 {
 
   /**
-   * Address: 0x00627DC0 (FUN_00627DC0, Moho::CUnitUnloadUnitsTypeInfo::Delete)
-   *
-   * What it does:
    * Deletes one heap-owned `CUnitUnloadUnits` instance.
    */
   void DeleteCUnitUnloadUnitsOwned(
@@ -28,9 +25,6 @@ namespace
   }
 
   /**
-   * Address: 0x00627E50 (FUN_00627E50, Moho::CUnitUnloadUnitsTypeInfo::Dtr)
-   *
-   * What it does:
    * Executes one in-place `CUnitUnloadUnits` destructor lane.
    */
   void DestroyCUnitUnloadUnitsInPlace(
@@ -44,9 +38,6 @@ namespace
 namespace moho
 {
   /**
-   * Address: 0x00628010 (FUN_00628010, Moho::CUnitUnloadUnitsTypeInfo::AddBase_CCommandTask)
-   *
-   * What it does:
    * Registers `CCommandTask` as this type's reflected base at offset 0.
    */
   void CUnitUnloadUnitsTypeInfo::AddBase_CCommandTask(
@@ -61,10 +52,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00626120 (FUN_00626120, preregister_CUnitUnloadUnitsTypeInfo)
-   * Address: 0x00BFA5E0 (FUN_00BFA5E0, atexit destructor of the CUnitUnloadUnitsTypeInfo object)
-   *
-   * What it does:
    * Constructs/preregisters the startup `CUnitUnloadUnitsTypeInfo`
    * reflection lane.
    */
@@ -96,9 +83,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00627D40 (FUN_00627D40, Moho::CUnitUnloadUnitsTypeInfo::NewRef)
-   *
-   * What it does:
    * Allocates one `CUnitUnloadUnits` and returns a typed reflection ref.
    */
   gpg::RRef CUnitUnloadUnitsTypeInfo::NewRef()
@@ -110,9 +94,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00627DE0 (FUN_00627DE0, Moho::CUnitUnloadUnitsTypeInfo::CtrRef)
-   *
-   * What it does:
    * Constructs one `CUnitUnloadUnits` in caller-provided storage and returns a
    * typed reflection ref.
    */

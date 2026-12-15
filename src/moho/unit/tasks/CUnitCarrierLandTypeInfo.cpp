@@ -27,9 +27,6 @@ namespace
 {
   using TypeInfo = moho::CUnitCarrierLandTypeInfo;
 
-  /**
-   * Address: 0x00BF9960 (FUN_00BF9960, atexit destructor of the CUnitCarrierLandTypeInfo object)
-   */
   [[nodiscard]] TypeInfo& AcquireTypeInfo()
   {
     static TypeInfo sInstance;
@@ -48,31 +45,19 @@ namespace
 
 namespace moho
 {
-  /**
-   * Address: 0x00606B70 (FUN_00606B70)
-   */
   CUnitCarrierLandTypeInfo::CUnitCarrierLandTypeInfo()
     : gpg::RType()
   {
     gpg::PreRegisterRType(typeid(CUnitCarrierLand), this);
   }
 
-  /**
-   * Address: 0x00606C20 (FUN_00606C20, scalar deleting thunk)
-   */
   CUnitCarrierLandTypeInfo::~CUnitCarrierLandTypeInfo() = default;
 
-  /**
-   * Address: 0x00606C10 (FUN_00606C10)
-   */
   const char* CUnitCarrierLandTypeInfo::GetName() const
   {
     return "CUnitCarrierLand";
   }
 
-  /**
-   * Address: 0x00606BD0 (FUN_00606BD0)
-   */
   void CUnitCarrierLandTypeInfo::Init()
   {
     size_ = sizeof(CUnitCarrierLand);
@@ -88,9 +73,6 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x00607EA0 (FUN_00607EA0, Moho::CUnitCarrierLandTypeInfo::AddBase_CCommandTask)
-   */
   void __stdcall CUnitCarrierLandTypeInfo::AddBase_CCommandTask(
     gpg::RType* const typeInfo
   )
@@ -98,9 +80,6 @@ namespace moho
     gpg::AddReflectedBase<moho::CCommandTask>(typeInfo);
   }
 
-  /**
-   * Address: 0x00607B50 (FUN_00607B50, Moho::CUnitCarrierLandTypeInfo::NewRef)
-   */
   gpg::RRef CUnitCarrierLandTypeInfo::NewRef()
   {
     auto* const object = new (std::nothrow) moho::CUnitCarrierLand();
@@ -108,9 +87,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00607C30 (FUN_00607C30, Moho::CUnitCarrierLandTypeInfo::CtrRef)
-   *
-   * What it does:
    * Placement-constructs one carrier-land task runtime lane in caller storage
    * and returns typed reflection reference.
    */
@@ -122,9 +98,6 @@ namespace moho
     return MakeCUnitCarrierLandRef(object);
   }
 
-  /**
-   * Address: 0x00607C10 (FUN_00607C10, Moho::CUnitCarrierLandTypeInfo::Delete)
-   */
   void CUnitCarrierLandTypeInfo::Delete(
     void* const objectStorage
   )
@@ -132,9 +105,6 @@ namespace moho
     delete static_cast<moho::CUnitCarrierLand*>(objectStorage);
   }
 
-  /**
-   * Address: 0x00607CF0 (FUN_00607CF0, Moho::CUnitCarrierLandTypeInfo::Destruct)
-   */
   void CUnitCarrierLandTypeInfo::Destruct(
     void* const objectStorage
   )
@@ -148,9 +118,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006086C0 (FUN_006086C0, Moho::CUnitCarrierLand::MemberDeserialize)
-   *
-   * What it does:
    * Deserializes base command-task state, target transport weak pointer, and
    * carrier-landing reservation payload lanes.
    */
@@ -174,9 +141,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00608800 (FUN_00608800, Moho::CUnitCarrierLand::MemberSerialize)
-   *
-   * What it does:
    * Serializes base command-task state, target transport weak pointer, and
    * carrier-landing reservation payload lanes.
    */
@@ -200,19 +164,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00606610 (FUN_00606610, Moho::CUnitCarrierLand::~CUnitCarrierLand)
-   * Address: 0x00606B50 (FUN_00606B50, vtable-slot-2 scalar deleting
-   * destructor: tail-calls the body below then conditionally frees the
-   * object -- ordinary C++ `delete` semantics, not modeled as a separate
-   * function here)
-   *
-   * What it does:
-   * Aborts an in-progress carrier landing: clears the unit's carrier motion
-   * event and the carrier-landing state bit, releases the focus-entity weak
-   * link, and — unless the unit already loaded — resets the flyer to climb
-   * (height infinity, air layer) and clears the target carrier's transport
-   * reservation. Publishes the dispatch result, unlinks the target-carrier weak
-   * pointer, then runs the base command-task teardown.
+   * Aborts an in-progress carrier landing: clears the unit's carrier motion event and the carrier-landing state bit,
+   * releases the focus-entity weak link, and — unless the unit already loaded.
    */
   CUnitCarrierLand::~CUnitCarrierLand()
   {
@@ -244,9 +197,6 @@ namespace moho
     mTargetCarrier.UnlinkFromOwnerChain();
   }
 
-  /**
-   * Address: 0x00BD0260 (FUN_00BD0260, register_CUnitCarrierLandTypeInfo)
-   */
   void register_CUnitCarrierLandTypeInfo()
   {
     (void)AcquireTypeInfo();
@@ -267,21 +217,11 @@ GPG_PREREGISTER_INIT(
 
 namespace moho
 {
-  /**
-   * `gpg::SerSaveLoadHelper<CUnitCarrierLand>`, vtable 0x00E200CC.
-   *
-   * Address: 0x00BD0280 (FUN_00BD0280 -- constructs the global and registers its destructor.)
-   * Address: 0x00BF99C0 (FUN_00BF99C0 -- the global's destructor.)
-   * Address: 0x006077F0 (FUN_006077F0 -- `Init`.)
-   * Address: 0x00606CD0 (FUN_00606CD0 -- `Deserialize`, a forward to `MemberDeserialize`.)
-   * Address: 0x00606CE0 (FUN_00606CE0 -- `Serialize`, a forward to `MemberSerialize`.)
-   */
   struct CUnitCarrierLandSerializer : gpg::SerSaveLoadHelper<CUnitCarrierLand>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010B1134 -- process-global `CUnitCarrierLandSerializer` singleton.
   moho::CUnitCarrierLandSerializer gCUnitCarrierLandSerializer;
 } // namespace

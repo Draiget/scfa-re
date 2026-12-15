@@ -69,9 +69,6 @@ namespace moho
   CScrLuaMetatableFactory<CDamage> CScrLuaMetatableFactory<CDamage>::sInstance{};
 
   /**
-   * Alias of FUN_10015880 (non-canonical helper lane).
-   *
-   * What it does:
    * Stores one metatable-factory index used by `CScrLuaObjectFactory::Get`.
    */
   CScrLuaMetatableFactory<CDamage>::CScrLuaMetatableFactory()
@@ -84,9 +81,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00739CF0 (FUN_00739CF0, Moho::CScrLuaMetatableFactory<Moho::CDamage>::Create)
-   *
-   * What it does:
    * Creates the default metatable used by `CDamage` Lua userdata.
    */
   LuaPlus::LuaObject CScrLuaMetatableFactory<CDamage>::Create(
@@ -97,9 +91,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0073A810 (FUN_0073A810, func_CreateLuaCDamage)
-   *
-   * What it does:
    * Resolves one cached Lua metatable object for CDamage userdata creation.
    */
   LuaPlus::LuaObject* func_CreateLuaCDamage(
@@ -112,9 +103,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00738BD0 (FUN_00738BD0, cfunc_Damage)
-   *
-   * What it does:
    * Unwraps raw Lua callback context and forwards to `cfunc_DamageL`.
    */
   int cfunc_Damage(
@@ -125,9 +113,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00738BF0 (FUN_00738BF0, func_Damage_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the global Lua binder definition for `Damage`.
    */
   CScrLuaInitForm* func_Damage_LuaFuncDef()
@@ -139,9 +124,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00738C50 (FUN_00738C50, cfunc_DamageL)
-   *
-   * What it does:
    * Builds one transient `CDamage` payload from Lua args and dispatches it to
    * `SIM_Damage`.
    */
@@ -203,9 +185,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00BDB790 (FUN_00BDB790, register_Damage_LuaFuncDef)
-   *
-   * What it does:
    * Startup thunk that forwards registration to `func_Damage_LuaFuncDef`.
    */
   CScrLuaInitForm* register_Damage_LuaFuncDef()
@@ -214,9 +193,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00738F40 (FUN_00738F40, cfunc_DamageArea)
-   *
-   * What it does:
    * Unwraps Lua callback context and forwards to `cfunc_DamageAreaL`.
    */
   int cfunc_DamageArea(
@@ -227,9 +203,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00738F60 (FUN_00738F60, func_DamageArea_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the global Lua binder definition for `DamageArea`.
    */
   CScrLuaInitForm* func_DamageArea_LuaFuncDef()
@@ -241,9 +214,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00738FC0 (FUN_00738FC0, cfunc_DamageAreaL)
-   *
-   * What it does:
    * Builds one transient area-effect `CDamage` payload from Lua args and
    * dispatches it to `SIM_Damage`.
    */
@@ -314,9 +284,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00BDB7A0 (FUN_00BDB7A0, register_DamageArea_LuaFuncDef)
-   *
-   * What it does:
    * Startup thunk that forwards registration to `func_DamageArea_LuaFuncDef`.
    */
   CScrLuaInitForm* register_DamageArea_LuaFuncDef()
@@ -325,9 +292,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x007392C0 (FUN_007392C0, cfunc_DamageRing)
-   *
-   * What it does:
    * Unwraps Lua callback context and forwards to `cfunc_DamageRingL`.
    */
   int cfunc_DamageRing(
@@ -338,9 +302,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x007392E0 (FUN_007392E0, func_DamageRing_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the global Lua binder definition for `DamageRing`.
    */
   CScrLuaInitForm* func_DamageRing_LuaFuncDef()
@@ -352,9 +313,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00739340 (FUN_00739340, cfunc_DamageRingL)
-   *
-   * What it does:
    * Builds one transient ring-effect `CDamage` payload from Lua args and
    * dispatches it to `SIM_Damage`.
    */
@@ -437,9 +395,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00BDB7B0 (FUN_00BDB7B0, register_DamageRing_LuaFuncDef)
-   *
-   * What it does:
    * Startup thunk that forwards registration to `func_DamageRing_LuaFuncDef`.
    */
   CScrLuaInitForm* register_DamageRing_LuaFuncDef()
@@ -448,9 +403,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00738630 (FUN_00738630, cfunc_CDamageGetInstigator)
-   *
-   * What it does:
    * Unwraps Lua callback context and forwards to `cfunc_CDamageGetInstigatorL`.
    */
   int cfunc_CDamageGetInstigator(
@@ -461,9 +413,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x007386B0 (FUN_007386B0, cfunc_CDamageGetInstigatorL)
-   *
-   * What it does:
    * Resolves one `CDamage` object and pushes its live instigator entity Lua
    * object, or `nil` when missing/dead.
    */
@@ -488,9 +437,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00738650 (FUN_00738650, func_CDamageGetInstigator_LuaFuncDef)
-   *
-   * What it does:
    * Publishes `CDamage:GetInstigator()` Lua binder definition in the `sim`
    * init-form set.
    */
@@ -508,9 +454,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00738790 (FUN_00738790, cfunc_CDamageSetInstigator)
-   *
-   * What it does:
    * Unwraps Lua callback context and forwards to `cfunc_CDamageSetInstigatorL`.
    */
   int cfunc_CDamageSetInstigator(
@@ -521,9 +464,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00738810 (FUN_00738810, cfunc_CDamageSetInstigatorL)
-   *
-   * What it does:
    * Resolves `CDamage` + `Entity` Lua args and stores the instigator weak link.
    */
   int cfunc_CDamageSetInstigatorL(
@@ -549,9 +489,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x007387B0 (FUN_007387B0, func_CDamageSetInstigator_LuaFuncDef)
-   *
-   * What it does:
    * Publishes `CDamage:SetInstigator()` Lua binder definition in the `sim`
    * init-form set.
    */
@@ -569,9 +506,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00738900 (FUN_00738900, cfunc_CDamageGetTarget)
-   *
-   * What it does:
    * Unwraps Lua callback context and forwards to `cfunc_CDamageGetTargetL`.
    */
   int cfunc_CDamageGetTarget(
@@ -582,9 +516,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00738980 (FUN_00738980, cfunc_CDamageGetTargetL)
-   *
-   * What it does:
    * Resolves one `CDamage` object and pushes its live target entity Lua object,
    * or `nil` when missing/dead.
    */
@@ -610,9 +541,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00738920 (FUN_00738920, func_CDamageGetTarget_LuaFuncDef)
-   *
-   * What it does:
    * Publishes `CDamage:GetTarget()` Lua binder definition in the `sim`
    * init-form set.
    */
@@ -630,9 +558,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00738A60 (FUN_00738A60, cfunc_CDamageSetTarget)
-   *
-   * What it does:
    * Unwraps Lua callback context and forwards to `cfunc_CDamageSetTargetL`.
    */
   int cfunc_CDamageSetTarget(
@@ -643,9 +568,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00738AE0 (FUN_00738AE0, cfunc_CDamageSetTargetL)
-   *
-   * What it does:
    * Resolves `CDamage` + `Entity` Lua args and stores the target weak link.
    */
   int cfunc_CDamageSetTargetL(
@@ -672,9 +594,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00738A80 (FUN_00738A80, func_CDamageSetTarget_LuaFuncDef)
-   *
-   * What it does:
    * Publishes `CDamage:SetTarget()` Lua binder definition in the `sim`
    * init-form set.
    */
@@ -692,9 +611,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x007396E0 (FUN_007396E0, cfunc_MetaImpact)
-   *
-   * What it does:
    * Unwraps Lua callback context and forwards to `cfunc_MetaImpactL`.
    */
   int cfunc_MetaImpact(
@@ -705,9 +621,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00739700 (FUN_00739700, func_MetaImpact_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the global Lua binder definition for `MetaImpact`.
    */
   CScrLuaInitForm* func_MetaImpact_LuaFuncDef()
@@ -719,9 +632,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00BDB7C0 (FUN_00BDB7C0, register_MetaImpact_LuaFuncDef)
-   *
-   * What it does:
    * Startup thunk that forwards registration to `func_MetaImpact_LuaFuncDef`.
    */
   CScrLuaInitForm* register_MetaImpact_LuaFuncDef()
@@ -730,12 +640,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00739760 (FUN_00739760, cfunc_MetaImpactL)
-   *
-   * What it does:
-   * Builds one transient area-effect `CDamage` payload from Lua args
-   * (instigator, location, radius, amount, damageType, [damageFriendly]) and
-   * dispatches it to `SIM_MetaImpactArea` after validating radius > 0 and amount > 0.
+   * Builds one transient area-effect `CDamage` payload from Lua args (instigator, location, radius, amount, damageType,
+   * [damageFriendly]) and dispatches it to `SIM_MetaImpactArea` after validating radius > 0 and amount > 0.
    */
   int cfunc_MetaImpactL(
     LuaPlus::LuaState* const state
@@ -801,7 +707,6 @@ namespace moho
     }
 
     SIM_MetaImpactArea(sim, damage);
-    // 0x00739A25: MetaImpact returns no values.
     return 0;
   }
 } // namespace moho
@@ -811,13 +716,11 @@ namespace
   /**
    * Drives this file's Lua binder registrations.
    *
-   * In the shipped binary each `register_*_LuaFuncDef` thunk is a
-   * compiler-generated dynamic initializer, so the CRT's static-init array
-   * calls every one of them before `main`. Nothing in this tree reproduces
-   * that array, so a recovered thunk that no source line names is simply
-   * never run - the binder is never constructed, the form never joins its
-   * init-form set, and the global it publishes is missing at runtime with no
-   * diagnostic beyond FAF's own "access to nonexistent global variable".
+   * Nothing in this tree reproduces that array, so a thunk that no source line
+   * names is simply never run - the binder is never constructed, the form never
+   * joins its init-form set, and the global it publishes is missing at runtime
+   * with no diagnostic beyond FAF's own "access to nonexistent global
+   * variable".
    *
    * This object is that call, and it is also the source-level invocation
    * that keeps the thunks out of the linker's dead-strip.
@@ -841,14 +744,8 @@ namespace
   /**
    * Drives this file's Lua binder definitions.
    *
-   * Each `func_*_LuaFuncDef` builds a function-local `CScrLuaBinder` and
-   * links it into its init-form set. In the shipped binary they are reached
-   * through compiler-generated dynamic initializers that the CRT's static-init
-   * array runs before `main`; nothing here reproduces that array, so a
-   * definition no source line names is never run - the binder is never
-   * constructed, the form never joins its set, and the Lua global or method it
-   * publishes is simply absent, with no diagnostic beyond FAF's own "access to
-   * nonexistent global variable".
+   * Each `func_*_LuaFuncDef` builds a function-local `CScrLuaBinder` and links
+   * it into its init-form set.
    *
    * This object is that call, and the source-level invocation that keeps these
    * definitions off the linker's dead-strip list.

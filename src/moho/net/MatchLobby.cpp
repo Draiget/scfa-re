@@ -61,17 +61,11 @@ using namespace moho;
 namespace moho
 {
   /**
-   * Address: 0x00F5A754 (Moho__lob_IgnoreNames)
-   *
-   * What it does:
    * Stores comma-separated player names that should be ignored by lobby peer-connect flow.
    */
   fa::string lob_IgnoreNames{};
 
   /**
-   * Address: 0x00BDFD50 (FUN_00BDFD50, dynamic initializer for `gTConVar_lob_IgnoreNames`)
-   * Address: 0x00C03930 (FUN_00C03930, dynamic atexit destructor for `gTConVar_lob_IgnoreNames`)
-   *
    * Console variable over `lob_IgnoreNames` (.data 0x00F5A770).
    */
   TConVar<fa::string> gTConVar_lob_IgnoreNames(
@@ -84,9 +78,6 @@ namespace moho
   int cfunc_CMatchLobbyMakeValidPlayerNameL(LuaPlus::LuaState* state);
   int cfunc_InternalCreateDiscoveryServiceL(LuaPlus::LuaState* state);
   /**
-   * Address: 0x007CB690 (FUN_007CB690, func_GetCObj_NatTraversalProvider)
-   *
-   * What it does:
    * Unwraps Lua boxed userdata payload and returns the typed
    * `boost::weak_ptr<INetNATTraversalProvider>` slot.
    */
@@ -139,13 +130,8 @@ namespace
   constexpr const char* kValidateIPAddressHelp = "str = ValidateIPAddress(ipaddr)";
 
   /**
-   * Address: 0x007CBC40 (FUN_007CBC40, func_GetIgnoreNamesSeparators)
-   *
-   * What it does:
-   * Builds the delimiter set used to split `lob_IgnoreNames` -- the shipped
-   * body constructs it from the single-character literal "," via
-   * `std::set<char>(begin,end)`-style range insertion (`sub_7CD990`); this
-   * is that same comma-only content, expressed directly.
+   * Builds the delimiter set used to split `lob_IgnoreNames`; this is that same
+   * comma-only content, expressed directly.
    */
   [[nodiscard]] fa::set<char> GetIgnoreNamesSeparators()
   {
@@ -154,177 +140,7 @@ namespace
     return separators;
   }
 
-  /**
-   * Address: 0x007CBC80 (FUN_007CBC80, func_GetIgnoreNames)
-   *
-   * IDA signature:
-   * int __cdecl func_GetIgnoreNames(std::vector_string *outNames, std::set_char separators);
-   *
-   * What it does:
-   * Splits global `lob_IgnoreNames` CSV text into ignore-name tokens used by
-   * `CMatchLobby::ConnectToPeer`. The real binary takes the separator set by
-   * value and immediately copy-constructs a local from it
-   * (`sub_7CC2F0(&local.mSet, &separators)`) before consuming it in the
-   * tokenizer pipeline; mirrored here as an explicit local copy so the
-   * `fa::set<char>` copy constructor is genuinely invoked rather than
-   * elided.
-   *
-   * The tokenizer pipeline itself is a genuine
-   * `boost::algorithm::split(Result, Input, is_any_of(Set), eCompress)`
-   * instantiation (`dependencies/boost_1_34_1/boost/algorithm/string/
-   * split.hpp` -> `iter_split` -> `token_finder`+`split_iterator`) -- this
-   * project's first, confirmed field-for-field against the vendored
-   * headers and, where a header read alone was ambiguous, against a
-   * throwaway MSVC probe that compiled those exact headers and printed
-   * real `sizeof`/`offsetof` (see the recovery report for the probe
-   * source). A prior pass on part of this family (`FUN_007CDFB0`/
-   * `FUN_007CE8B0`, re-homed from `LegacyContainerFillLanes.cpp` -- see
-   * that file's note at the old location) invented "deferred cursor lane"
-   * semantics instead of recognizing the boost origin; another pass
-   * marked the driver functions `skip`/`external_dependency` on the
-   * theory that a template emission has nothing left to recover -- both
-   * wrong. Per RULE ONE, the call below *is* the recovery: every address
-   * in this note is `recovered`, cited here, once this call compiles.
-   *
-   * Was previously elided behind a hand-rolled `SplitBySeparatorSet`
-   * (comma/whitespace scan with an explicit trim pass). That trim pass was
-   * an invention: `is_any_ofF<char>`'s predicate tests set membership only
-   * (`m_Set.find(ch)!=m_Set.end()`), so the shipped binary does *not* trim
-   * whitespace around tokens -- `"A, B"` really does split to `{"A", " B"}`.
-   * `SplitBySeparatorSet` is removed (StringUtils.h/.cpp) now that its one
-   * caller calls the real pipeline.
-   *
-   * Address roster for this instantiation (all reached only from this call
-   * per `_callgraph_index.sqlite`/the `.asm` exports read for this pass):
-   *
-   *   - 0x007CCA70 (FUN_007CCA70) -- builds `token_finderF<is_any_ofF<
-   *     char>>` from the separator set (`is_any_ofF<char>` via
-   *     `FUN_007CD300`, then folds in the `token_compress_mode_type`
-   *     lane). Calls the already-recovered `fa::set<char>` members
-   *     `copy_from`/`erase_range`/`~rb_tree` (`FUN_007CC2F0`/
-   *     `FUN_007CA730`/`FUN_007CC2B0`, `RbTree.h`).
-   *   - 0x007CD300 (FUN_007CD300) -- `token_finderF`'s by-value
-   *     pass-through copy/destroy-temporary helper.
-   *   - 0x007CCB50 (FUN_007CCB50) -- the `iter_split(Result,Input,Finder)`
-   *     driver: builds `itBegin` (`FUN_007CDA70` + a `FUN_007CD3A0` clone
-   *     + `FUN_007CDB40`'s transform-wrap), builds `itEnd` the same way
-   *     from a default-constructed `split_iterator`, constructs
-   *     `Tmp(itBegin,itEnd)` (`FUN_007CDBC0`), swaps it into `Result`.
-   *     Extracts `Moho::lob_IgnoreNames`'s raw buffer directly
-   *     (`_Bx._Ptr`/`_Bx._Buf` SSO branch + `_Mysize`) -- matches
-   *     `.data()`/`.size()` below exactly.
-   *   - 0x007CDA70 (FUN_007CDA70) -- `split_iterator(Begin,End,Finder)`'s
-   *     3-arg constructor: builds `m_Finder` (`FUN_007CE6A0`), writes the
-   *     raw `m_Match`/`m_Next`/`m_End`/`m_bEof` tail, calls `increment()`
-   *     (`FUN_007CDFB0`).
-   *   - 0x007CE6A0 (FUN_007CE6A0) -- `boost::function2<...>`'s converting
-   *     constructor from `token_finderF<is_any_ofF<char>>` (`assign_to`;
-   *     the functor fits `function_base`'s 24-byte SBO buffer, confirmed
-   *     via the compiled probe, so this is a placement-new, not a heap
-   *     allocation).
-   *   - 0x007CD3A0 (FUN_007CD3A0) -- **this dedicated-pass target**:
-   *     `split_iterator<IteratorT>::split_iterator(const split_iterator&)`,
-   *     the copy constructor. Clones `m_Finder` through the vtable manager
-   *     (`clone_functor_tag=0`, called at `source+8`/`dest+8` -- confirmed
-   *     against a compiled `offsetof(boost::function_base, functor)` probe,
-   *     which is 8, not the 4 a plain header read suggests) then copies the
-   *     raw tail and resets `m_bEof` to `false` (boost's `m_bEof(false)`
-   *     member-init, not a copy of the source's flag). 7 real call sites:
-   *     3 in `FUN_007CCB50`, 1 each in `FUN_007CDB40`/`FUN_007CE770`\*2/
-   *     `FUN_007CDBC0`\*2/`FUN_007CEBD0`\*2 (by-value parameter passing at
-   *     each `make_transform_iterator`/`SequenceSequenceT(itBegin,itEnd)`/
-   *     vector-range-ctor boundary). 4 more `call sub_7CD3A0` sites the
-   *     callgraph index records (`FUN_007CD213`/`FUN_007CD283`/
-   *     `FUN_007CDFA3`/`FUN_007CE273`) resolve to no disassembled
-   *     instruction anywhere in this namespace's exports -- no `.asm` file
-   *     contains them, no `functions` row, no containing-function range;
-   *     phantom edges from the indexer's byte-pattern scan, not real
-   *     callers.
-   *   - 0x007CDFB0 (FUN_007CDFB0) -- `split_iterator::increment()`
-   *     (`do_find` via `FUN_007CE6A0`... invoked via `FUN_007CE8B0`, then
-   *     the `m_Match`/`m_Next` advance). Re-homed from a fabricated
-   *     `AdvanceDeferredCursorLane` in `LegacyContainerFillLanes.cpp`; see
-   *     that file for the correction note. `FUN_007CF150`/`FUN_007CF380`/
-   *     `FUN_007CF3B0`/`FUN_007CF630` are one-line thunks straight into
-   *     this same address (each confirmed via its own `.c` export).
-   *   - 0x007CE8B0 (FUN_007CE8B0) -- `boost::function2<...>::operator()`
-   *     (`vtable->invoker(functor,args...)`), i.e. `m_Finder(Begin,End)`
-   *     -> `token_finderF::operator()` -> `std::find_if(Begin,End,m_Pred)`.
-   *     IDA's own decompile already names the parameter
-   *     `boost::function1_void*` and calls `boost::bad_function_call`/
-   *     `boost::throw_exception` on the empty-finder path. Also re-homed
-   *     from `LegacyContainerFillLanes.cpp`.
-   *   - 0x007CDB40 (FUN_007CDB40) -- `make_transform_iterator`'s by-value
-   *     parameter plumbing: copy-constructs `transform_iterator::
-   *     m_iterator` from the by-value `split_iterator` parameter
-   *     (`FUN_007CD3A0`), then destroys that temporary.
-   *   - 0x007CDBC0 (FUN_007CDBC0) -- `SequenceSequenceT Tmp(itBegin,
-   *     itEnd)`'s outer shell: receives both `transform_iterator`s by
-   *     value (20 dwords/80 bytes each), clones each again
-   *     (`FUN_007CD3A0`\*2), delegates to `FUN_007CE770`, destroys its own
-   *     by-value copies.
-   *   - 0x007CE770 (FUN_007CE770) -- the vector range-constructor's
-   *     zero-init prologue (`_Myfirst=_Mylast=_Myend=nullptr`), clones its
-   *     by-value iterator params again, delegates to `FUN_007CEBD0` with
-   *     the insertion cursor (`_Myfirst`).
-   *   - 0x007CEBD0 (FUN_007CEBD0) -- another by-value clone/forward shell,
-   *     delegates to `FUN_007CEFB0`.
-   *   - 0x007CEFB0 (FUN_007CEFB0) -- the per-token loop: `for (; it !=
-   *     itEnd; ++it) Result.insert(pos, *it);`. `transform_iterator::
-   *     operator*` returns `fa::string` *by value*, which downgrades
-   *     its traversal category below `forward` (boost's iterator_facade
-   *     requires a real reference for the Forward Iterator concept) even
-   *     though the wrapped `split_iterator` is itself forward-traversal --
-   *     this is why the vector build below is a naive single-pass insert
-   *     loop rather than a pre-counted bulk copy, and why `fa::
-   *     vector<T>` needed a real `vector(InputIt,InputIt)` constructor
-   *     (added in `Vector.h`) instead of reusing the `reserve`+
-   *     `uninit_copy_n` fast path every other constructor there uses.
-   *     Calls `FUN_007CF130` (dereference/copy), `FUN_00411EA0`
-   *     (`fa::vector<fa::string>::insert(pos,value)`, cited in
-   *     `Vector.h`), `FUN_007CDFB0` (`increment()`, above), and
-   *     `FUN_007CFE00` (`split_iterator::equal()`'s non-eof branch:
-   *     `m_Match==Other.m_Match && m_Next==Other.m_Next &&
-   *     m_End==Other.m_End`).
-   *   - 0x007CF130 (FUN_007CF130) --
-   *     `copy_iterator_rangeF<fa::string,IteratorT>::operator()`, i.e.
-   *     `copy_range<fa::string>(Range) = fa::string(boost::begin(
-   *     Range), boost::end(Range))` -- the existing `fa::string(const
-   *     char*, const char*)` constructor (`legacy/containers/String.h`).
-   *   - 0x00411EA0 / 0x00412000 -- `fa::vector<fa::string>::
-   *     insert(const_iterator,const T&)` / `insert(const_iterator,
-   *     size_type,const T&)` for the 28-byte `fa::string` element
-   *     (`0xFFFFFFFF/28 = 153391689` max_size guard, confirmed in
-   *     `FUN_00412000`'s disassembly). Both already generically modeled by
-   *     `Vector.h`'s existing members; only `Address:` citations were
-   *     needed there.
-   *   - 0x007C7640 (FUN_007C7640) -- a further duplicate emission of
-   *     `fa::set<char>::~rb_tree()` (`erase_range` + `free_raw(head_)`
-   *     + zero `head_`/`size_`, reading them at the same `+0x04`/`+0x08`
-   *     offsets as `FUN_007CC2B0`, already cited on `~rb_tree()` in
-   *     `RbTree.h`) for this same `fa::set<char>` instantiation --
-   *     reached from `FUN_007CCA70`'s cold/EH-unwind path.
-   *
-   * `token_compress_off` (boost's own default when the 4th `split()`
-   * argument is omitted) is used below: the copy-through chain
-   * (`FUN_007CBC40`->`FUN_007CBC80`->`FUN_007CCA70`->`FUN_007CD300`->
-   * `FUN_007CCB50`->`FUN_007CDA70`) never writes a literal into the
-   * `m_eCompress` lane in any of those five `.asm` exports, only ever
-   * copies it forward from `FUN_007CCA70`'s own by-value input -- and
-   * that input traces back to `FUN_007CBC80`'s local, which is built from
-   * *only* the 12-byte `fa::set<char>` (no `token_finderF` wrapper, no
-   * separate literal write anywhere in its disassembly either). Whichever
-   * mode the original source specified could not be pinned to a concrete
-   * instruction from the exports available to this pass; `token_compress_
-   * off` is boost's default and produces identical *observable* behavior
-   * here regardless, since `IsPeerNameInIgnoreList` only ever compares
-   * ignore-list tokens against real peer names and an empty token from
-   * compressed-away adjacent separators can never match one.
-   * Address: 0x007CDF90 (FUN_007CDF90 -- `boost::iterator_range<It>::iterator_range(It, It)` for the split pipeline's
-   * 2-dword ranges (`*out = {*begin, *end}`); zero callers, unreachable; formerly
-   * `CopyDwordPairFromIndependentWordSources` in moho/containers/LegacyContainerFillLanes.cpp (RULE ONE), file removed
-   * 2026-09-10.)
-   */
+  /** Splits global `lob_IgnoreNames` CSV text into ignore-name tokens used by `CMatchLobby::ConnectToPeer`. */
   [[nodiscard]] fa::vector<fa::string> BuildLobbyIgnoreNameList(
     const fa::set<char>& separatorsParam
   )
@@ -336,8 +152,6 @@ namespace
 
     const fa::set<char> localSeparators(separatorsParam);
 
-    // What the binary's `boost::algorithm::split(ignoreNames, range, is_any_of(separators), token_compress_off)`
-    // produces: every run between two separators is a token, empty runs included, so N separators give N + 1 tokens.
     // Checked against boost 1.34.1's split on 12 inputs (empty, leading, trailing and repeated separators).
     const char* const first = moho::lob_IgnoreNames.data();
     const char* const last = first + moho::lob_IgnoreNames.size();
@@ -377,11 +191,8 @@ namespace
   }
 
   /**
-   * What it does:
-   * Logs one line about lobby traffic that was dropped. A peer can send such
-   * traffic as fast as its link allows, so the lines share a budget that
-   * refills every few seconds; lines past it are only counted, and the count
-   * is reported when the next window opens.
+   * Logs one line about lobby traffic that was dropped. A peer can send such traffic as fast as its link allows, so the
+   * lines share a budget that refills every few seconds; lines past it are only counted.
    */
   void LogDroppedLobbyMessage(
     const char* fmt,
@@ -437,9 +248,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00BDFFB0 (FUN_00BDFFB0, register_CScrLuaMetatableFactory_CLobby)
-   *
-   * What it does:
    * Allocates and stores the startup Lua metatable-factory index for
    * `CMatchLobby`.
    */
@@ -465,9 +273,6 @@ namespace
 } // namespace
 
 /**
- * Address: 0x007C0780 (FUN_007C0780)
- *
- * What it does:
  * Returns cached reflection type for `CMatchLobby`.
  */
 gpg::RType* CMatchLobby::GetClass() const
@@ -476,9 +281,6 @@ gpg::RType* CMatchLobby::GetClass() const
 }
 
 /**
- * Address: 0x007C07A0 (FUN_007C07A0)
- *
- * What it does:
  * Returns reflection reference `{this, GetClass()}`.
  */
 gpg::RRef CMatchLobby::GetDerivedObjectRef()
@@ -488,9 +290,11 @@ gpg::RRef CMatchLobby::GetDerivedObjectRef()
 
 namespace
 {
-  // Engine addition (issue #215): live CMatchLobby objects, for LOBBY_IsActive.
+  // Added in our engine implementation (issue #215): live CMatchLobby objects,
+  // for LOBBY_IsActive.
   std::atomic<int> sLiveLobbies{0};
-  // Engine addition, server mode (plan WP2.8): the lobby made over the server session's connector, while it lives.
+  // Added in our engine implementation, server mode (plan WP2.8): the lobby made over the server session's
+  // connector, while it lives.
   moho::CMatchLobby* sServerSessionLobby = nullptr;
 } // namespace
 
@@ -501,20 +305,15 @@ bool moho::LOBBY_IsActive() noexcept
 
 void moho::LOBBY_ServerSessionLaunched()
 {
-  // As `CMatchLobby::LaunchGame` ends a lobby (0x007C38C0): its script's `GameLaunched`, which closes the lobby's
-  // screen and destroys the lobby; the server's launch replaces the lobby's own.
+  // As `CMatchLobby::LaunchGame` ends a lobby: its script's `GameLaunched`,
+  // which closes the lobby's screen and destroys the lobby; the server's launch
+  // replaces the lobby's own.
   if (CMatchLobby* const lobby = sServerSessionLobby; lobby != nullptr) {
     lobby->RunScript("GameLaunched");
   }
 }
 
 /**
- * Address: 0x007C0970 (FUN_007C0970)
- * Mangled: ??0CLobby@Moho@@QAE@ABVLuaObject@LuaPlus@@PAVINetConnector@1@H_NVStrArg@gpg@@H@Z
- *
- * LuaPlus::LuaObject const &,Moho::INetConnector *,int,bool,gpg::StrArg,int
- *
- * What it does:
  * Initializes Lua lobby object state, seeds local lobby identity fields, then
  * wires one manual-reset event to connector select + wait-handle dispatch.
  */
@@ -551,23 +350,19 @@ CMatchLobby::CMatchLobby(
 
   mPeerFeatures->InstallSlotStyles(mLuaObj.GetActiveState()->m_state);
 
-  // Engine addition (issue #215): counted last, so a constructor that throws
-  // above (no destructor runs) leaves the count alone.
+  // Added in our engine implementation (issue #215): counted last, so a
+  // constructor that throws above (no destructor runs) leaves the count alone.
   sLiveLobbies.fetch_add(1, std::memory_order_relaxed);
 }
 
 /**
- * Address: 0x007C0C60 (FUN_007C0C60 deleting wrapper)
- * Address: 0x007C1180 (FUN_007C1180, ?1CLobby@Moho@@UAE@XZ non-deleting body)
- *
- * What it does:
  * Releases connector/socket wait handles and destroys all peer/session links.
  */
 CMatchLobby::~CMatchLobby()
 {
-  sLiveLobbies.fetch_sub(1, std::memory_order_relaxed); // Engine addition (issue #215)
+  sLiveLobbies.fetch_sub(1, std::memory_order_relaxed); // Added in our engine implementation (issue #215)
   if (sServerSessionLobby == this) {
-    sServerSessionLobby = nullptr; // engine addition, server mode
+    sServerSessionLobby = nullptr; // Added in our engine implementation, server mode
   }
 
   if (mSocket != nullptr) {
@@ -581,10 +376,10 @@ CMatchLobby::~CMatchLobby()
         peer->peerConnection = nullptr;
       }
     }
-    // Engine addition: the lobby lets go of its connections here, not in ~IMessageReceiver (0x0047C4F0) after this
-    // body. From Destroy on, the UDP connector's thread deletes the connections, and each dispatcher's destructor its
-    // linkages to this receiver (0x0047C280), with no lock in common with this thread; until Destroy only Pull, on this
-    // thread, deletes a connection.
+    // Added in our engine implementation: the lobby lets go of its connections here, not in ~IMessageReceiver after
+    // this body. From Destroy on, the UDP connector's thread deletes the connections, and each dispatcher's
+    // destructor its linkages to this receiver, with no lock in common with this thread; until Destroy only Pull, on
+    // this thread, deletes a connection.
     RemoveAllLinkages();
     connector->Push();
     connector->Destroy();
@@ -631,11 +426,6 @@ SPeer* CMatchLobby::FindPeerByUid(
   return nullptr;
 }
 
-/**
- * Address: 0x007C62F0 (FUN_007C62F0)
- *
- * Callsite: 0x00487885
- */
 void CMatchLobby::ReceiveMessage(
   CMessage* message,
   CMessageDispatcher* dispatcher
@@ -707,10 +497,6 @@ void CMatchLobby::ReceiveMessage(
 }
 
 /**
- * Address: 0x007C5840 (?HandleMessage@CLobby@@...)
- * Address: 0x1038DA40 (?OnDatagram@CLobby@Moho@@...)
- *
- * What it does:
  * Handles incoming lobby datagrams and replies to discovery requests.
  */
 void CMatchLobby::OnDatagram(
@@ -750,7 +536,6 @@ void CMatchLobby::OnDatagram(
   CMessage reply(EMatchLobbyMsg::LOBMSG_DiscoveryResponse);
   CMessageStream s(reply);
 
-  // Fixed header observed in the binary: 0x0B, 0x01, 0x00
   s.Write(static_cast<uint8_t>(0x0B));
   s.Write(static_cast<uint8_t>(0x01));
   s.Write(static_cast<uint8_t>(0x00));
@@ -765,9 +550,6 @@ void CMatchLobby::OnDatagram(
   }
 }
 
-/**
- * Address: 0x007C64C0 (FUN_007C64C0)
- */
 void CMatchLobby::OnJoin(
   CMessage* message,
   INetConnection* connection
@@ -822,9 +604,9 @@ void CMatchLobby::OnJoin(
 
     connection->Write(lobbyFull);
     connection->ScheduleDestroy();
-    // 0x007C6758: the rejected peer goes with its connection. Kept, it held a
-    // pointer the connector frees, and the next GetPeers (the lobby's ping
-    // display) or launch dereferenced it.
+    // The rejected peer goes with its connection. Kept, it held a pointer the
+    // connector frees, and the next GetPeers (the lobby's ping display) or
+    // launch dereferenced it.
     delete player;
     return;
   }
@@ -867,9 +649,6 @@ void CMatchLobby::OnJoin(
   }
 }
 
-/**
- * Address: 0x007C6AD0 (FUN_007C6AD0)
- */
 void CMatchLobby::OnRejected(
   CMessage* message,
   [[maybe_unused]] INetConnection* connection
@@ -884,9 +663,6 @@ void CMatchLobby::OnRejected(
   CallbackStr("Ejected", &str);
 }
 
-/**
- * Address: 0x007C6BD0 (FUN_007C6BD0)
- */
 void CMatchLobby::OnWelcome(
   CMessage* message,
   const INetConnection* connection
@@ -936,7 +712,6 @@ void CMatchLobby::OnWelcome(
       gpg::Logf("LOBBY: host thinks our uid is %u, but we think it is %u", assignedUid, localUid);
     }
 
-    // 0x007C6D5B compares the two names (FUN_00469010); only a different name is a rename.
     if (playerName != renameSelfTo) {
       gpg::Logf("LOBBY: host renamed us to %s", renameSelfTo.c_str());
       playerName = renameSelfTo;
@@ -962,9 +737,6 @@ void CMatchLobby::OnWelcome(
   Msg(LocFormat(locMsg.c_str(), {peer->playerName.c_str()}).c_str());
 }
 
-/**
- * Address: 0x007C7010 (FUN_007C7010)
- */
 void CMatchLobby::OnNewPeer(
   CMessage* message,
   INetConnection* connection
@@ -981,7 +753,7 @@ void CMatchLobby::OnNewPeer(
   const gpg::BinaryReader br{&s};
 
   fa::string name{};
-  std::uint32_t host{0}; // 4 bytes (0x007C70C2), as SPeer::SendInfoTo writes them, whatever this build's u_long is
+  std::uint32_t host{0}; // 4 bytes, as SPeer::SendInfoTo writes them, whatever this build's u_long is
   u_short port{0};
   int32_t uid{0};
 
@@ -993,9 +765,6 @@ void CMatchLobby::OnNewPeer(
   ConnectToPeer(host, port, name, uid);
 }
 
-/**
- * Address: 0x007C76A0 (FUN_007C76A0)
- */
 void CMatchLobby::OnDeletePeer(
   CMessage* message,
   INetConnection* connection
@@ -1027,9 +796,6 @@ void CMatchLobby::OnDeletePeer(
   DisconnectFromPeer(uid);
 }
 
-/**
- * Address: 0x007C7C10 (FUN_007C7C10)
- */
 void CMatchLobby::OnEstablishedPeers(
   CMessage* message,
   INetConnection* connection
@@ -1086,9 +852,6 @@ void CMatchLobby::OnEstablishedPeers(
   RunScript("EstablishedPeers", selfId, &obj);
 }
 
-/**
- * Address: 0x007C6EE0 (FUN_007C6EE0)
- */
 void CMatchLobby::OnScriptData(
   CMessage* message,
   INetConnection* connection
@@ -1127,7 +890,7 @@ void CMatchLobby::OnScriptData(
 }
 
 /**
- * Engine addition, not in the binary. Each side announces once its link is
+ * Added in our engine implementation. Each side announces once its link is
  * established, so both uids are settled by the time anything is signed.
  */
 void CMatchLobby::OnPeerFeatures(
@@ -1227,7 +990,8 @@ bool CMatchLobby::FlowFieldLaunchAllowed(
       continue;
     }
     const Agreement agreement = mPeerFeatures->FlowFieldAgreement(peer->uid);
-    // Without it, a player who announced nothing (retail, an older build) is one without it too.
+    // Without it, a player who announced nothing (an older build) is one
+    // without it too.
     const bool fits = local ? agreement == Agreement::Agrees : agreement != Agreement::Differs;
     if (!fits) {
       names += names.empty() ? "" : ", ";
@@ -1242,9 +1006,6 @@ bool CMatchLobby::FlowFieldLaunchAllowed(
   return false;
 }
 
-/**
- * Address: 0x007C5B60 (FUN_007C5B60)
- */
 void CMatchLobby::OnConnectionFailed(
   [[maybe_unused]] CMessage* message,
   INetConnection* connection
@@ -1284,9 +1045,6 @@ void CMatchLobby::OnConnectionFailed(
   connection->ScheduleDestroy();
 }
 
-/**
- * Address: 0x007C5CA0 (FUN_007C5CA0)
- */
 void CMatchLobby::OnConnectionMade(
   [[maybe_unused]] const CMessage* message,
   INetConnection* connection
@@ -1303,10 +1061,9 @@ void CMatchLobby::OnConnectionMade(
   const fa::string who = peer->ToString();
 
   // The transport injects exactly one ConnMade ahead of a connection's wire
-  // data, while its peer is still connecting or pending. Any later one was
-  // sent by the peer itself (the type byte is not reserved on the wire); the
-  // shipped body asserted on it (0x007C5DB4), so one crafted message from any
-  // connected peer ended the process.
+  // data, while its peer is still connecting or pending. Any later one was sent
+  // by the peer itself (the type byte is not reserved on the wire), so one
+  // crafted message from any connected peer ended the process.
   if (peer->state != ENetworkPlayerState::kConnecting && peer->state != ENetworkPlayerState::kPending) {
     LogDroppedLobbyMessage(
       "LOBBY: ignoring connection-made event from %s, status=%s.", who.c_str(), peerStateStr.c_str()
@@ -1334,9 +1091,6 @@ void CMatchLobby::OnConnectionMade(
 }
 
 /**
- * Address: 0x007C5ED0 (FUN_007C5ED0)
- *
- * What it does:
  * Handles connection-loss state transitions and reconnect/eject behavior.
  */
 void CMatchLobby::Reconnect(
@@ -1421,9 +1175,6 @@ void CMatchLobby::Reconnect(
 }
 
 /**
- * Address: 0x007C62E0 (FUN_007C62E0)
- *
- * What it does:
  * Adapts one message-receiver callback lane into `CMatchLobby::Reconnect`.
  */
 void CMatchLobby::OnConnectionLost(
@@ -1434,9 +1185,6 @@ void CMatchLobby::OnConnectionLost(
   Reconnect(connection);
 }
 
-/**
- * Address: 0x007C77F0 (FUN_007C77F0)
- */
 void CMatchLobby::PeerDisconnected(
   SPeer* peer
 )
@@ -1449,10 +1197,8 @@ void CMatchLobby::PeerDisconnected(
 
   const char* uidStr = idBuf;
   const char* nameStr = peer->playerName.c_str();
-  // 0x007C7876 pushes &uid as the last argument and &name before it: the
-  // script sees `PeerDisconnected(self, peerName, peerId)`, the order FAF's
-  // lobby and autolobby are written against. Passing uid first made the host
-  // look the leaver up by name, so the slot was never cleared.
+  // Passing uid first made the host look the leaver up by name, so the slot was
+  // never cleared.
   CallbackStr("PeerDisconnected", &nameStr, &uidStr);
 
   if (peer->state == ENetworkPlayerState::kEstablished || peer->state == ENetworkPlayerState::kDisconnected) {
@@ -1463,8 +1209,7 @@ void CMatchLobby::PeerDisconnected(
     CMessage msg(EMatchLobbyMsg::LOBMSG_DeletePeer);
     CMessageStream s(msg, CMessageStream::Access::kReadWrite);
 
-    // 0x007C78F3 writes the departed peer's uid (`[peer+0x24]`). Writing our
-    // own told every client to delete the host's peer instead.
+    // Writing our own told every client to delete the host's peer instead.
     s.Write(peer->uid);
 
     BroadcastMessage(msg);
@@ -1473,9 +1218,6 @@ void CMatchLobby::PeerDisconnected(
   delete peer;
 }
 
-/**
- * Address: 0x007C8040 (FUN_007C8040)
- */
 void CMatchLobby::BroadcastMessage(
   const CMessage& msg
 )
@@ -1487,9 +1229,6 @@ void CMatchLobby::BroadcastMessage(
   }
 }
 
-/**
- * Address: 0x007C1720 (FUN_007C1720)
- */
 fa::string CMatchLobby::MakeValidPlayerName(
   fa::string joiningName,
   const int32_t uid
@@ -1541,9 +1280,6 @@ fa::string CMatchLobby::MakeValidPlayerName(
 }
 
 /**
- * Address: 0x007C0060 (FUN_007C0060, cfunc_InternalCreateDiscoveryService)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to
  * `cfunc_InternalCreateDiscoveryServiceL`.
  */
@@ -1555,9 +1291,6 @@ int moho::cfunc_InternalCreateDiscoveryService(
 }
 
 /**
- * Address: 0x007C00E0 (FUN_007C00E0, cfunc_InternalCreateDiscoveryServiceL)
- *
- * What it does:
  * Validates one class argument, constructs one `CDiscoveryService`, and pushes
  * its script object back to Lua.
  */
@@ -1574,9 +1307,6 @@ int moho::cfunc_InternalCreateDiscoveryServiceL(
 }
 
 /**
- * Address: 0x007C0080 (FUN_007C0080, func_InternalCreateDiscoveryService_LuaFuncDef)
- *
- * What it does:
  * Publishes the global `InternalCreateDiscoveryService(...)` Lua binder.
  */
 moho::CScrLuaInitForm* moho::func_InternalCreateDiscoveryService_LuaFuncDef()
@@ -1593,9 +1323,6 @@ moho::CScrLuaInitForm* moho::func_InternalCreateDiscoveryService_LuaFuncDef()
 }
 
 /**
- * Address: 0x007C0CC0 (FUN_007C0CC0, cfunc_InternalCreateLobby)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to `cfunc_InternalCreateLobbyL`.
  */
 int moho::cfunc_InternalCreateLobby(
@@ -1606,9 +1333,6 @@ int moho::cfunc_InternalCreateLobby(
 }
 
 /**
- * Address: 0x007CB690 (FUN_007CB690, func_GetCObj_NatTraversalProvider)
- *
- * What it does:
  * Unwraps Lua boxed userdata payload and returns the typed
  * `boost::weak_ptr<INetNATTraversalProvider>` slot.
  */
@@ -1630,9 +1354,6 @@ std::weak_ptr<moho::INetNATTraversalProvider>* moho::func_GetCObj_NatTraversalPr
 }
 
 /**
- * Address: 0x007C0D40 (FUN_007C0D40, cfunc_InternalCreateLobbyL)
- *
- * What it does:
  * Validates and decodes one `InternalCreateLobby(...)` Lua call, resolves
  * connector/NAT lanes, constructs `CMatchLobby`, and pushes the lobby Lua object.
  */
@@ -1693,11 +1414,12 @@ int moho::cfunc_InternalCreateLobbyL(
 
   INetConnector* connector = nullptr;
 #if SCFA_SERVER_MODE
-  // Engine addition, server mode (plan WP2.12, WP2.13, WP12.1): in a server session the lobby's connections are
-  // virtual, one per participant over the channel to the server (remote/client/ServerRelayConnector.h), whatever
-  // protocol the lobby Lua names. The server names the participants as FAF's lobby server does through launcher link
-  // (`ConnectToPeer`), so the lobby works as one with a NAT-traversal provider: no `NewPeer` from its host, no
-  // connection accepted that wasn't announced, no LAN discovery.
+  // Added in our engine implementation, server mode (plan WP2.12, WP2.13, WP12.1): in a server session the lobby's
+  // connections are virtual, one per participant over the channel to the server
+  // (remote/client/ServerRelayConnector.h), whatever protocol the lobby Lua names. The server names the participants
+  // as FAF's lobby server does through launcher link (`ConnectToPeer`), so the lobby works as one with a
+  // NAT-traversal provider: no `NewPeer` from its host, no connection accepted that wasn't announced, no LAN
+  // discovery.
   if (INetConnector* const relay = scfa::remote::TakeServerLobbyConnector(); relay != nullptr) {
     connector = relay;
     noNatTraversalProvider = false;
@@ -1734,9 +1456,6 @@ int moho::cfunc_InternalCreateLobbyL(
 }
 
 /**
- * Address: 0x007C0CE0 (FUN_007C0CE0, func_InternalCreateLobby_LuaFuncDef)
- *
- * What it does:
  * Publishes the global `InternalCreateLobby(...)` Lua binder.
  */
 moho::CScrLuaInitForm* moho::func_InternalCreateLobby_LuaFuncDef()
@@ -1752,26 +1471,17 @@ moho::CScrLuaInitForm* moho::func_InternalCreateLobby_LuaFuncDef()
   return &binder;
 }
 
-/**
- * Address: 0x00BDFDD0 (FUN_00BDFDD0, register_InternalCreateDiscoveryService_LuaFuncDef)
- */
 moho::CScrLuaInitForm* moho::register_InternalCreateDiscoveryService_LuaFuncDef()
 {
   return func_InternalCreateDiscoveryService_LuaFuncDef();
 }
 
-/**
- * Address: 0x00BDFE50 (FUN_00BDFE50, register_InternalCreateLobby_LuaFuncDef)
- */
 moho::CScrLuaInitForm* moho::register_InternalCreateLobby_LuaFuncDef()
 {
   return func_InternalCreateLobby_LuaFuncDef();
 }
 
 /**
- * Address: 0x007C13E0 (FUN_007C13E0, cfunc_CLobbyDestroy)
- *
- * What it does:
  * Converts raw Lua callback context into `LuaPlus::LuaState` and forwards to
  * `cfunc_CMatchLobbyDestroyL`.
  */
@@ -1783,9 +1493,6 @@ int moho::cfunc_CMatchLobbyDestroy(
 }
 
 /**
- * Address: 0x007C1400 (FUN_007C1400, func_CLobbyDestroy_LuaFuncDef)
- *
- * What it does:
  * Publishes Lua binder metadata for `CMatchLobby:Destroy`.
  */
 moho::CScrLuaInitForm* moho::func_CMatchLobbyDestroy_LuaFuncDef()
@@ -1802,9 +1509,6 @@ moho::CScrLuaInitForm* moho::func_CMatchLobbyDestroy_LuaFuncDef()
 }
 
 /**
- * Address: 0x007C1460 (FUN_007C1460, cfunc_CLobbyDestroyL)
- *
- * What it does:
  * Validates one Lua `self` arg, resolves optional `CMatchLobby*`, and deletes it
  * when present.
  */
@@ -1828,9 +1532,6 @@ int moho::cfunc_CMatchLobbyDestroyL(
 }
 
 /**
- * Address: 0x007C1510 (FUN_007C1510, func_MakeValidGameName)
- *
- * What it does:
  * Returns one copy of `sourceName` truncated to at most 32 bytes.
  */
 [[nodiscard]] fa::string MakeValidGameName(
@@ -1841,9 +1542,6 @@ int moho::cfunc_CMatchLobbyDestroyL(
 }
 
 /**
- * Address: 0x007C15B0 (FUN_007C15B0, cfunc_CLobbyMakeValidGameNameL)
- *
- * What it does:
  * Validates `(self, origName)` Lua args, normalizes game name length to 32
  * bytes, and pushes the sanitized result.
  */
@@ -1872,9 +1570,6 @@ int moho::cfunc_CMatchLobbyMakeValidGameNameL(
 }
 
 /**
- * Address: 0x007C1530 (FUN_007C1530, cfunc_CLobbyMakeValidGameName)
- *
- * What it does:
  * Converts raw Lua callback context into `LuaPlus::LuaState` and forwards to
  * `cfunc_CMatchLobbyMakeValidGameNameL`.
  */
@@ -1886,9 +1581,6 @@ int moho::cfunc_CMatchLobbyMakeValidGameName(
 }
 
 /**
- * Address: 0x007C1550 (FUN_007C1550, func_CLobbyMakeValidGameName_LuaFuncDef)
- *
- * What it does:
  * Publishes Lua binder metadata for `CMatchLobby:MakeValidGameName`.
  */
 moho::CScrLuaInitForm* moho::func_CMatchLobbyMakeValidGameName_LuaFuncDef()
@@ -1905,9 +1597,6 @@ moho::CScrLuaInitForm* moho::func_CMatchLobbyMakeValidGameName_LuaFuncDef()
 }
 
 /**
- * Address: 0x007C18D0 (FUN_007C18D0, cfunc_CLobbyMakeValidPlayerName)
- *
- * What it does:
  * Converts raw Lua callback context into `LuaPlus::LuaState` and forwards to
  * `cfunc_CMatchLobbyMakeValidPlayerNameL`.
  */
@@ -1919,9 +1608,6 @@ int moho::cfunc_CMatchLobbyMakeValidPlayerName(
 }
 
 /**
- * Address: 0x007C1950 (FUN_007C1950, cfunc_CLobbyMakeValidPlayerNameL)
- *
- * What it does:
  * Validates `(self, uid, name)` Lua args, normalizes the requested name via
  * `CMatchLobby::MakeValidPlayerName`, and pushes the sanitized result.
  */
@@ -1954,9 +1640,6 @@ int moho::cfunc_CMatchLobbyMakeValidPlayerNameL(
 }
 
 /**
- * Address: 0x007C18F0 (FUN_007C18F0, func_CLobbyMakeValidPlayerName_LuaFuncDef)
- *
- * What it does:
  * Publishes Lua binder metadata for `CMatchLobby:MakeValidPlayerName`.
  */
 moho::CScrLuaInitForm* moho::func_CMatchLobbyMakeValidPlayerName_LuaFuncDef()
@@ -1973,9 +1656,6 @@ moho::CScrLuaInitForm* moho::func_CMatchLobbyMakeValidPlayerName_LuaFuncDef()
 }
 
 /**
- * Address: 0x007C1C80 (FUN_007C1C80, cfunc_CLobbyHostGame)
- *
- * What it does:
  * Converts raw Lua callback context into `LuaPlus::LuaState` and forwards to
  * `cfunc_CMatchLobbyHostGameL`.
  */
@@ -1987,9 +1667,6 @@ int moho::cfunc_CMatchLobbyHostGame(
 }
 
 /**
- * Address: 0x007C1D00 (FUN_007C1D00, cfunc_CLobbyHostGameL)
- *
- * What it does:
  * Validates one Lua `self` arg and dispatches `CMatchLobby::HostGame`.
  */
 int moho::cfunc_CMatchLobbyHostGameL(
@@ -2005,9 +1682,6 @@ int moho::cfunc_CMatchLobbyHostGameL(
 }
 
 /**
- * Address: 0x007C1CA0 (FUN_007C1CA0, func_CLobbyHostGame_LuaFuncDef)
- *
- * What it does:
  * Publishes Lua binder metadata for `CMatchLobby:HostGame`.
  */
 moho::CScrLuaInitForm* moho::func_CMatchLobbyHostGame_LuaFuncDef()
@@ -2024,9 +1698,6 @@ moho::CScrLuaInitForm* moho::func_CMatchLobbyHostGame_LuaFuncDef()
 }
 
 /**
- * Address: 0x007C1FA0 (FUN_007C1FA0, cfunc_CLobbyJoinGame)
- *
- * What it does:
  * Converts raw Lua callback context into `LuaPlus::LuaState` and forwards to
  * `cfunc_CMatchLobbyJoinGameL`.
  */
@@ -2038,9 +1709,6 @@ int moho::cfunc_CMatchLobbyJoinGame(
 }
 
 /**
- * Address: 0x007C2020 (FUN_007C2020, cfunc_CLobbyJoinGameL)
- *
- * What it does:
  * Validates `(self,address,nameOrNil,uidOrNil)`, resolves host endpoint,
  * and dispatches `CMatchLobby::JoinGame`.
  */
@@ -2089,9 +1757,6 @@ int moho::cfunc_CMatchLobbyJoinGameL(
 }
 
 /**
- * Address: 0x007C1FC0 (FUN_007C1FC0, func_CLobbyJoinGame_LuaFuncDef)
- *
- * What it does:
  * Publishes Lua binder metadata for `CMatchLobby:JoinGame`.
  */
 moho::CScrLuaInitForm* moho::func_CMatchLobbyJoinGame_LuaFuncDef()
@@ -2108,9 +1773,6 @@ moho::CScrLuaInitForm* moho::func_CMatchLobbyJoinGame_LuaFuncDef()
 }
 
 /**
- * Address: 0x007C2350 (FUN_007C2350, cfunc_CLobbyBroadcastData)
- *
- * What it does:
  * Converts raw Lua callback context into `LuaPlus::LuaState` and forwards to
  * `cfunc_CMatchLobbyBroadcastDataL`.
  */
@@ -2122,9 +1784,6 @@ int moho::cfunc_CMatchLobbyBroadcastData(
 }
 
 /**
- * Address: 0x007C23D0 (FUN_007C23D0, cfunc_CLobbyBroadcastDataL)
- *
- * What it does:
  * Validates `(self,table)` and dispatches `CMatchLobby::BroadcastScriptData`.
  */
 int moho::cfunc_CMatchLobbyBroadcastDataL(
@@ -2145,9 +1804,6 @@ int moho::cfunc_CMatchLobbyBroadcastDataL(
 }
 
 /**
- * Address: 0x007C2370 (FUN_007C2370, func_CLobbyBroadcastData_LuaFuncDef)
- *
- * What it does:
  * Publishes Lua binder metadata for `CMatchLobby:BroadcastData`.
  */
 moho::CScrLuaInitForm* moho::func_CMatchLobbyBroadcastData_LuaFuncDef()
@@ -2164,9 +1820,6 @@ moho::CScrLuaInitForm* moho::func_CMatchLobbyBroadcastData_LuaFuncDef()
 }
 
 /**
- * Address: 0x007C2650 (FUN_007C2650, cfunc_CLobbySendData)
- *
- * What it does:
  * Converts raw Lua callback context into `LuaPlus::LuaState` and forwards to
  * `cfunc_CMatchLobbySendDataL`.
  */
@@ -2178,9 +1831,6 @@ int moho::cfunc_CMatchLobbySendData(
 }
 
 /**
- * Address: 0x007C26D0 (FUN_007C26D0, cfunc_CLobbySendDataL)
- *
- * What it does:
  * Validates `(self, targetId, table)` Lua args and dispatches one direct lobby
  * script-data message.
  */
@@ -2207,9 +1857,6 @@ int moho::cfunc_CMatchLobbySendDataL(
 }
 
 /**
- * Address: 0x007C2670 (FUN_007C2670, func_CLobbySendData_LuaFuncDef)
- *
- * What it does:
  * Publishes Lua binder metadata for `CMatchLobby:SendData`.
  */
 moho::CScrLuaInitForm* moho::func_CMatchLobbySendData_LuaFuncDef()
@@ -2226,9 +1873,8 @@ moho::CScrLuaInitForm* moho::func_CMatchLobbySendData_LuaFuncDef()
 }
 
 /**
- * Engine addition, not in the binary: a peer's Lua table (`SPeer::ToLua`) with `features`, the names of what the
- * player announced in the lobby (PeerFeatures.h: `features.LobbyConnectionTest == true`). A player that announced
- * nothing, as a retail client, has no `features`.
+ * Added in our engine implementation: a peer's Lua table (`SPeer::ToLua`) with `features`, the names of what the player
+ * announced in the lobby (PeerFeatures.h: `features.LobbyConnectionTest == true`).
  */
 [[nodiscard]] static LuaPlus::LuaObject PeerAsLua(
   const CMatchLobby& lobby,
@@ -2256,9 +1902,6 @@ moho::CScrLuaInitForm* moho::func_CMatchLobbySendData_LuaFuncDef()
 }
 
 /**
- * Address: 0x007C28A0 (FUN_007C28A0, sub_7C28A0)
- *
- * What it does:
  * Returns one Lua peer table for matching uid, or `nil` when no peer matches.
  */
 [[nodiscard]] static LuaPlus::LuaObject LookupPeerByUidAsLua(
@@ -2279,9 +1922,6 @@ moho::CScrLuaInitForm* moho::func_CMatchLobbySendData_LuaFuncDef()
 }
 
 /**
- * Address: 0x007C2B00 (FUN_007C2B00, cfunc_CLobbyGetPeers)
- *
- * What it does:
  * Converts raw Lua callback context into `LuaPlus::LuaState` and forwards to
  * `cfunc_CMatchLobbyGetPeersL`.
  */
@@ -2293,9 +1933,6 @@ int moho::cfunc_CMatchLobbyGetPeers(
 }
 
 /**
- * Address: 0x007C2B20 (FUN_007C2B20, func_CLobbyGetPeers_LuaFuncDef)
- *
- * What it does:
  * Publishes Lua binder metadata for `CMatchLobby:GetPeers`.
  */
 moho::CScrLuaInitForm* moho::func_CMatchLobbyGetPeers_LuaFuncDef()
@@ -2312,9 +1949,6 @@ moho::CScrLuaInitForm* moho::func_CMatchLobbyGetPeers_LuaFuncDef()
 }
 
 /**
- * Address: 0x007C2B80 (FUN_007C2B80, cfunc_CLobbyGetPeersL)
- *
- * What it does:
  * Validates one Lua `self` arg and returns one table containing all peers.
  */
 int moho::cfunc_CMatchLobbyGetPeersL(
@@ -2332,9 +1966,6 @@ int moho::cfunc_CMatchLobbyGetPeersL(
 }
 
 /**
- * Address: 0x007C2C60 (FUN_007C2C60, cfunc_CLobbyGetPeer)
- *
- * What it does:
  * Converts raw Lua callback context into `LuaPlus::LuaState` and forwards to
  * `cfunc_CMatchLobbyGetPeerL`.
  */
@@ -2346,9 +1977,6 @@ int moho::cfunc_CMatchLobbyGetPeer(
 }
 
 /**
- * Address: 0x007C2C80 (FUN_007C2C80, func_CLobbyGetPeer_LuaFuncDef)
- *
- * What it does:
  * Publishes Lua binder metadata for `CMatchLobby:GetPeer`.
  */
 moho::CScrLuaInitForm* moho::func_CMatchLobbyGetPeer_LuaFuncDef()
@@ -2365,9 +1993,6 @@ moho::CScrLuaInitForm* moho::func_CMatchLobbyGetPeer_LuaFuncDef()
 }
 
 /**
- * Address: 0x007C2CE0 (FUN_007C2CE0, cfunc_CLobbyGetPeerL)
- *
- * What it does:
  * Validates `(self, uid)` and returns one peer table or `nil`.
  */
 int moho::cfunc_CMatchLobbyGetPeerL(
@@ -2392,9 +2017,6 @@ int moho::cfunc_CMatchLobbyGetPeerL(
 }
 
 /**
- * Address: 0x007C2DF0 (FUN_007C2DF0, cfunc_CLobbyGetLocalPlayerName)
- *
- * What it does:
  * Converts raw Lua callback context into `LuaPlus::LuaState` and forwards to
  * `cfunc_CMatchLobbyGetLocalPlayerNameL`.
  */
@@ -2406,9 +2028,6 @@ int moho::cfunc_CMatchLobbyGetLocalPlayerName(
 }
 
 /**
- * Address: 0x007C2E10 (FUN_007C2E10, func_CLobbyGetLocalPlayerName_LuaFuncDef)
- *
- * What it does:
  * Publishes Lua binder metadata for `CMatchLobby:GetLocalPlayerName`.
  */
 moho::CScrLuaInitForm* moho::func_CMatchLobbyGetLocalPlayerName_LuaFuncDef()
@@ -2425,9 +2044,6 @@ moho::CScrLuaInitForm* moho::func_CMatchLobbyGetLocalPlayerName_LuaFuncDef()
 }
 
 /**
- * Address: 0x007C2E70 (FUN_007C2E70, cfunc_CLobbyGetLocalPlayerNameL)
- *
- * What it does:
  * Validates one Lua `self` arg and returns local player name text.
  */
 int moho::cfunc_CMatchLobbyGetLocalPlayerNameL(
@@ -2444,9 +2060,6 @@ int moho::cfunc_CMatchLobbyGetLocalPlayerNameL(
 }
 
 /**
- * Address: 0x007C2F40 (FUN_007C2F40, cfunc_CLobbyGetLocalPlayerID)
- *
- * What it does:
  * Converts raw Lua callback context into `LuaPlus::LuaState` and forwards to
  * `cfunc_CMatchLobbyGetLocalPlayerIDL`.
  */
@@ -2458,9 +2071,6 @@ int moho::cfunc_CMatchLobbyGetLocalPlayerID(
 }
 
 /**
- * Address: 0x007C2F60 (FUN_007C2F60, func_CLobbyGetLocalPlayerID_LuaFuncDef)
- *
- * What it does:
  * Publishes Lua binder metadata for `CMatchLobby:GetLocalPlayerID`.
  */
 moho::CScrLuaInitForm* moho::func_CMatchLobbyGetLocalPlayerID_LuaFuncDef()
@@ -2477,9 +2087,6 @@ moho::CScrLuaInitForm* moho::func_CMatchLobbyGetLocalPlayerID_LuaFuncDef()
 }
 
 /**
- * Address: 0x007C2FC0 (FUN_007C2FC0, cfunc_CLobbyGetLocalPlayerIDL)
- *
- * What it does:
  * Validates one Lua `self` arg and returns local uid as text.
  */
 int moho::cfunc_CMatchLobbyGetLocalPlayerIDL(
@@ -2500,9 +2107,6 @@ int moho::cfunc_CMatchLobbyGetLocalPlayerIDL(
 }
 
 /**
- * Address: 0x007C3090 (FUN_007C3090, cfunc_CLobbyIsHost)
- *
- * What it does:
  * Converts raw Lua callback context into `LuaPlus::LuaState` and forwards to
  * `cfunc_CMatchLobbyIsHostL`.
  */
@@ -2514,9 +2118,6 @@ int moho::cfunc_CMatchLobbyIsHost(
 }
 
 /**
- * Address: 0x007C30B0 (FUN_007C30B0, func_CLobbyIsHost_LuaFuncDef)
- *
- * What it does:
  * Publishes Lua binder metadata for `CMatchLobby:IsHost`.
  */
 moho::CScrLuaInitForm* moho::func_CMatchLobbyIsHost_LuaFuncDef()
@@ -2533,9 +2134,6 @@ moho::CScrLuaInitForm* moho::func_CMatchLobbyIsHost_LuaFuncDef()
 }
 
 /**
- * Address: 0x007C3110 (FUN_007C3110, cfunc_CLobbyIsHostL)
- *
- * What it does:
  * Validates one Lua `self` arg and returns whether no host connection is bound.
  */
 int moho::cfunc_CMatchLobbyIsHostL(
@@ -2552,9 +2150,6 @@ int moho::cfunc_CMatchLobbyIsHostL(
 }
 
 /**
- * Address: 0x007C31D0 (FUN_007C31D0, cfunc_CLobbyGetLocalPort)
- *
- * What it does:
  * Converts raw Lua callback context into `LuaPlus::LuaState` and forwards to
  * `cfunc_CMatchLobbyGetLocalPortL`.
  */
@@ -2566,9 +2161,6 @@ int moho::cfunc_CMatchLobbyGetLocalPort(
 }
 
 /**
- * Address: 0x007C31F0 (FUN_007C31F0, func_CLobbyGetLocalPort_LuaFuncDef)
- *
- * What it does:
  * Publishes Lua binder metadata for `CMatchLobby:GetLocalPort`.
  */
 moho::CScrLuaInitForm* moho::func_CMatchLobbyGetLocalPort_LuaFuncDef()
@@ -2585,9 +2177,6 @@ moho::CScrLuaInitForm* moho::func_CMatchLobbyGetLocalPort_LuaFuncDef()
 }
 
 /**
- * Address: 0x007C3250 (FUN_007C3250, cfunc_CLobbyGetLocalPortL)
- *
- * What it does:
  * Validates one Lua `self` arg and returns local connector port or `nil`.
  */
 int moho::cfunc_CMatchLobbyGetLocalPortL(
@@ -2617,9 +2206,6 @@ int moho::cfunc_CMatchLobbyGetLocalPortL(
 }
 
 /**
- * Address: 0x007C3340 (FUN_007C3340, cfunc_CLobbyEjectPeer)
- *
- * What it does:
  * Converts raw Lua callback context into `LuaPlus::LuaState` and forwards to
  * `cfunc_CMatchLobbyEjectPeerL`.
  */
@@ -2631,9 +2217,6 @@ int moho::cfunc_CMatchLobbyEjectPeer(
 }
 
 /**
- * Address: 0x007C33C0 (FUN_007C33C0, cfunc_CLobbyEjectPeerL)
- *
- * What it does:
  * Validates `(self, targetId, reason)` Lua args and ejects one peer by uid.
  */
 int moho::cfunc_CMatchLobbyEjectPeerL(
@@ -2663,9 +2246,6 @@ int moho::cfunc_CMatchLobbyEjectPeerL(
 }
 
 /**
- * Address: 0x007C3360 (FUN_007C3360, func_CLobbyEjectPeer_LuaFuncDef)
- *
- * What it does:
  * Publishes Lua binder metadata for `CMatchLobby:EjectPeer`.
  */
 moho::CScrLuaInitForm* moho::func_CMatchLobbyEjectPeer_LuaFuncDef()
@@ -2682,9 +2262,6 @@ moho::CScrLuaInitForm* moho::func_CMatchLobbyEjectPeer_LuaFuncDef()
 }
 
 /**
- * Address: 0x007C34D0 (FUN_007C34D0, cfunc_CLobbyConnectToPeer)
- *
- * What it does:
  * Converts raw Lua callback context into `LuaPlus::LuaState` and forwards to
  * `cfunc_CMatchLobbyConnectToPeerL`.
  */
@@ -2696,9 +2273,6 @@ int moho::cfunc_CMatchLobbyConnectToPeer(
 }
 
 /**
- * Address: 0x007C34F0 (FUN_007C34F0, func_CLobbyConnectToPeer_LuaFuncDef)
- *
- * What it does:
  * Publishes Lua binder metadata for `CMatchLobby:ConnectToPeer`.
  */
 moho::CScrLuaInitForm* moho::func_CMatchLobbyConnectToPeer_LuaFuncDef()
@@ -2715,9 +2289,6 @@ moho::CScrLuaInitForm* moho::func_CMatchLobbyConnectToPeer_LuaFuncDef()
 }
 
 /**
- * Address: 0x007C3550 (FUN_007C3550, cfunc_CLobbyConnectToPeerL)
- *
- * What it does:
  * Validates `(self,address,name,uid)`, resolves endpoint, and dispatches
  * `CMatchLobby::ConnectToPeer`.
  */
@@ -2760,9 +2331,6 @@ int moho::cfunc_CMatchLobbyConnectToPeerL(
 }
 
 /**
- * Address: 0x007C3760 (FUN_007C3760, cfunc_CLobbyDisconnectFromPeer)
- *
- * What it does:
  * Converts raw Lua callback context into `LuaPlus::LuaState` and forwards to
  * `cfunc_CMatchLobbyDisconnectFromPeerL`.
  */
@@ -2774,9 +2342,6 @@ int moho::cfunc_CMatchLobbyDisconnectFromPeer(
 }
 
 /**
- * Address: 0x007C37E0 (FUN_007C37E0, cfunc_CLobbyDisconnectFromPeerL)
- *
- * What it does:
  * Validates `(self, uid)` Lua args and disconnects one peer by uid.
  */
 int moho::cfunc_CMatchLobbyDisconnectFromPeerL(
@@ -2800,9 +2365,6 @@ int moho::cfunc_CMatchLobbyDisconnectFromPeerL(
 }
 
 /**
- * Address: 0x007C3780 (FUN_007C3780, func_CLobbyDisconnectFromPeer_LuaFuncDef)
- *
- * What it does:
  * Publishes Lua binder metadata for `CMatchLobby:DisconnectFromPeer`.
  */
 moho::CScrLuaInitForm* moho::func_CMatchLobbyDisconnectFromPeer_LuaFuncDef()
@@ -2819,9 +2381,6 @@ moho::CScrLuaInitForm* moho::func_CMatchLobbyDisconnectFromPeer_LuaFuncDef()
 }
 
 /**
- * Address: 0x007C50E0 (FUN_007C50E0, cfunc_CLobbyLaunchGame)
- *
- * What it does:
  * Converts raw Lua callback context into `LuaPlus::LuaState` and forwards to
  * `cfunc_CMatchLobbyLaunchGameL`.
  */
@@ -2833,9 +2392,6 @@ int moho::cfunc_CMatchLobbyLaunchGame(
 }
 
 /**
- * Address: 0x007C5160 (FUN_007C5160, cfunc_CLobbyLaunchGameL)
- *
- * What it does:
  * Validates `(self,gameConfig)` and dispatches one launch-game request.
  */
 int moho::cfunc_CMatchLobbyLaunchGameL(
@@ -2853,9 +2409,6 @@ int moho::cfunc_CMatchLobbyLaunchGameL(
 }
 
 /**
- * Address: 0x007C5100 (FUN_007C5100, func_CLobbyLaunchGame_LuaFuncDef)
- *
- * What it does:
  * Publishes Lua binder metadata for `CMatchLobby:LaunchGame`.
  */
 moho::CScrLuaInitForm* moho::func_CMatchLobbyLaunchGame_LuaFuncDef()
@@ -2872,9 +2425,6 @@ moho::CScrLuaInitForm* moho::func_CMatchLobbyLaunchGame_LuaFuncDef()
 }
 
 /**
- * Address: 0x007C5360 (FUN_007C5360, cfunc_CLobbyDebugDump)
- *
- * What it does:
  * Converts raw Lua callback context into `LuaPlus::LuaState` and forwards to
  * `cfunc_CMatchLobbyDebugDumpL`.
  */
@@ -2886,9 +2436,6 @@ int moho::cfunc_CMatchLobbyDebugDump(
 }
 
 /**
- * Address: 0x007C53E0 (FUN_007C53E0, cfunc_CLobbyDebugDumpL)
- *
- * What it does:
  * Validates one Lua `self` arg and dispatches `CMatchLobby::DebugDump`.
  */
 int moho::cfunc_CMatchLobbyDebugDumpL(
@@ -2904,9 +2451,6 @@ int moho::cfunc_CMatchLobbyDebugDumpL(
 }
 
 /**
- * Address: 0x007C5380 (FUN_007C5380, func_CLobbyDebugDump_LuaFuncDef)
- *
- * What it does:
  * Publishes Lua binder metadata for `CMatchLobby:DebugDump`.
  */
 moho::CScrLuaInitForm* moho::func_CMatchLobbyDebugDump_LuaFuncDef()
@@ -2923,9 +2467,6 @@ moho::CScrLuaInitForm* moho::func_CMatchLobbyDebugDump_LuaFuncDef()
 }
 
 /**
- * Address: 0x007C8360 (FUN_007C8360, cfunc_ValidateIPAddressL)
- *
- * What it does:
  * Validates one Lua `ipaddr` string, resolves host:port through `NET_GetAddrInfo`,
  * and returns either `"A.B.C.D:port"` or `nil`.
  */
@@ -2957,9 +2498,6 @@ int moho::cfunc_ValidateIPAddressL(
 }
 
 /**
- * Address: 0x007C82E0 (FUN_007C82E0, cfunc_ValidateIPAddress)
- *
- * What it does:
  * Converts raw Lua callback context into `LuaPlus::LuaState` and forwards
  * to `cfunc_ValidateIPAddressL`.
  */
@@ -2971,9 +2509,6 @@ int moho::cfunc_ValidateIPAddress(
 }
 
 /**
- * Address: 0x007C8300 (FUN_007C8300, func_ValidateIPAddress_LuaFuncDef)
- *
- * What it does:
  * Publishes the global Lua binder definition for `ValidateIPAddress`.
  */
 moho::CScrLuaInitForm* moho::func_ValidateIPAddress_LuaFuncDef()
@@ -2989,9 +2524,6 @@ moho::CScrLuaInitForm* moho::func_ValidateIPAddress_LuaFuncDef()
   return &binder;
 }
 
-/**
- * Address: 0x007C7FA0 (FUN_007C7FA0)
- */
 void CMatchLobby::Msg(
   gpg::StrArg msg
 )
@@ -2999,9 +2531,6 @@ void CMatchLobby::Msg(
   CallbackStr("SystemMessage", &msg);
 }
 
-/**
- * Address: 0x007C7FC0 (FUN_007C7FC0)
- */
 void CMatchLobby::Msgf(
   const char* fmt,
   ...
@@ -3017,13 +2546,8 @@ void CMatchLobby::Msgf(
 }
 
 /**
- * Address: 0x007CBAD0 (FUN_007CBAD0)
- *
- * What it does:
- * A `RunScript` instantiation: calls `self:ConnectionToHostEstablished(
- * localPeerUid, newLocalName, hostPeerUid)` under the weak guard; a script
- * error is reported through LogScriptWarning (runtime_error, handler
- * 0x007CBC07).
+ * A `RunScript` instantiation: calls `self:ConnectionToHostEstablished( localPeerUid, newLocalName, hostPeerUid)` under
+ * the weak guard; a script error is reported through LogScriptWarning (runtime_error).
  */
 void CMatchLobby::ProcessConnectionToHostEstablished(
   const char** localPeerUidBuf,
@@ -3038,21 +2562,14 @@ void CMatchLobby::ProcessConnectionToHostEstablished(
 }
 
 /**
- * Address: 0x007CBD20 (FUN_007CBD20)
- *
- * What it does:
  * A `RunScript` instantiation: calls `self:Ejected("KickedByHost")`; a script
- * error is reported through LogScriptWarning (runtime_error, handler
- * 0x007CBE42).
+ * error is reported through LogScriptWarning (runtime_error).
  */
 void CMatchLobby::ProcessEjected()
 {
   (void)RunScript("Ejected", "KickedByHost");
 }
 
-/**
- * Address: 0x007C7190 (FUN_007C7190)
- */
 void CMatchLobby::ConnectToPeer(
   const u_long address,
   const u_short port,
@@ -3101,9 +2618,6 @@ void CMatchLobby::ConnectToPeer(
   Msg(LocFormat(locMsg.c_str(), {peer->playerName.c_str()}).c_str());
 }
 
-/**
- * Address: 0x007C7790 (FUN_007C7790)
- */
 void CMatchLobby::DisconnectFromPeer(
   const int32_t uid
 )
@@ -3124,9 +2638,6 @@ void CMatchLobby::DisconnectFromPeer(
 }
 
 /**
- * Address: 0x007C7990 (FUN_007C7990, Moho::CLobby::EjectPeer)
- *
- * What it does:
  * Enforces host-only eject preconditions, scans the intrusive peer list for
  * one target uid, then dispatches `KickPeer`.
  */
@@ -3156,9 +2667,6 @@ void CMatchLobby::EjectPeer(
   throw std::runtime_error("Attempting to eject an unknown peer.");
 }
 
-/**
- * Address: 0x007C7AC0 (FUN_007C7AC0)
- */
 void CMatchLobby::KickPeer(
   SPeer* peer,
   const char* reason
@@ -3180,12 +2688,8 @@ void CMatchLobby::KickPeer(
 }
 
 /**
- * Address: 0x007C5490 (FUN_007C5490)
- *
- * What it does:
- * The pull phase `CPullTask<CMatchLobby>::Execute` (0x007C8CB0) runs on the
- * before-events stage: services the discovery socket and pending LAN
- * connections, then pulls the connector's incoming traffic.
+ * The pull phase `CPullTask<CMatchLobby>::Execute` runs on the before-events stage: services the discovery socket and
+ * pending LAN connections, then pulls the connector's incoming traffic.
  */
 void CMatchLobby::PullTask()
 {
@@ -3203,9 +2707,6 @@ void CMatchLobby::PullTask()
   while (connector->FindNextAddress(address, port)) {
     if (!mHasNAT || peerConnection != nullptr) {
       connector->Reject(address, port);
-      // Engine addition: the binary names the source by reverse DNS, which
-      // blocks this (the game) thread once per new address, and anyone can
-      // send a CONNECT from as many addresses as they like.
       LogDroppedLobbyMessage(
         "LOBBY: rejecting unexpected connection from %s:%d", NET_GetDottedOctetFromUInt32(address).c_str(), port
       );
@@ -3221,17 +2722,14 @@ void CMatchLobby::PullTask()
 
   connector->Pull();
 
-  // Engine addition (flow-field pathing): players who never announced.
+  // Added in our engine implementation (flow-field pathing): players who never
+  // announced.
   CheckSilentFlowFieldPeers();
 }
 
 /**
- * Address: 0x007C56B0 (FUN_007C56B0)
- *
- * What it does:
- * The push phase `CPushTask<CMatchLobby>::Execute` (0x007C8BF0) runs on the
- * before-wait stage: when peer replication is dirty, serializes established
- * peer UIDs into one `LOBMSG_EstablishedPeers` packet and broadcasts it.
+ * The push phase `CPushTask<CMatchLobby>::Execute` runs on the before-wait stage: when peer replication is dirty,
+ * serializes established peer UIDs into one `LOBMSG_EstablishedPeers` packet and broadcasts it.
  */
 void CMatchLobby::PushTask()
 {
@@ -3251,9 +2749,6 @@ void CMatchLobby::PushTask()
 }
 
 /**
- * Address: 0x007C1B20 (FUN_007C1B20)
- *
- * What it does:
  * Transitions lobby into host mode and opens LAN discovery socket when allowed.
  */
 void CMatchLobby::HostGame()
@@ -3285,9 +2780,6 @@ void CMatchLobby::HostGame()
 }
 
 /**
- * Address: 0x007C1DA0 (FUN_007C1DA0)
- *
- * What it does:
  * Connects to host endpoint and seeds host peer state.
  */
 void CMatchLobby::JoinGame(
@@ -3316,9 +2808,6 @@ void CMatchLobby::JoinGame(
   Msg(locMsg.c_str());
 }
 
-/**
- * Address: 0x007C2210 (FUN_007C2210)
- */
 void CMatchLobby::BroadcastScriptData(
   LuaPlus::LuaObject& dat
 )
@@ -3333,9 +2822,6 @@ void CMatchLobby::BroadcastScriptData(
 }
 
 /**
- * Address: 0x007C24C0 (FUN_007C24C0)
- *
- * What it does:
  * Sends a Lua script payload to a specific established peer uid.
  */
 void CMatchLobby::SendScriptData(
@@ -3359,9 +2845,6 @@ void CMatchLobby::SendScriptData(
   throw std::runtime_error(std::format("CLobby::SendScriptData(): sending to unknown UID {}?", id));
 }
 
-/**
- * Address: 0x007C27E0 (FUN_007C27E0)
- */
 LuaPlus::LuaObject CMatchLobby::GetPeers(
   LuaPlus::LuaState* state
 )
@@ -3430,16 +2913,13 @@ namespace
   };
 } // namespace
 
-/**
- * Address: 0x007C38C0 (FUN_007C38C0)
- */
 void CMatchLobby::LaunchGame(
   const LuaPlus::LuaObject& dat
 )
 {
-  // Engine addition (experimental flow-field pathing): every player of a game plays with the same choice, so a
-  // game with players who differ doesn't start. A game with it on says so in its options, which the launch (and
-  // the replay's header) carries to every sim that plays it (`SCFA_BeginSession`).
+  // Added in our engine implementation (experimental flow-field pathing): every player of a game plays with the
+  // same choice, so a game with players who differ doesn't start. A game with it on says so in its options,
+  // which the launch (and the replay's header) carries to every sim that plays it (`SCFA_BeginSession`).
   if (std::string reason; !FlowFieldLaunchAllowed(reason)) {
     gpg::Logf("LOBBY: launch refused: %s", reason.c_str());
     Msg(reason.c_str());
@@ -3455,9 +2935,9 @@ void CMatchLobby::LaunchGame(
   }
 
 #if SCFA_SERVER_MODE
-  // Engine addition, server mode (plan WP2.14, WPR.55): the server starts the match. The host's configuration goes
-  // to it to be checked; every client, the host too, takes its launch from the server, never from the lobby's
-  // Launch message.
+  // Added in our engine implementation, server mode (plan WP2.14, WPR.55): the server starts the match. The host's
+  // configuration goes to it to be checked; every client, the host too, takes its launch from the server, never
+  // from the lobby's Launch message.
   if (scfa::remote::ServerSessionUid() != 0) {
     if (peerConnection == nullptr) {
       CMessage request(EMatchLobbyMsg::LOBMSG_DirectScriptData);
@@ -3484,9 +2964,10 @@ void CMatchLobby::LaunchGame(
     return;
   }
 #endif
-  // Engine addition (plan WP2.7): the launch info, army order, client indices and command
-  // sources are built by `BuildLaunchInfo`, which a game server shares; the participants are
-  // this lobby's peers, given their indices by `AssignClientIndex` / `AssignCommandSource`.
+  // Added in our engine implementation (plan WP2.7): the launch info, army order, client
+  // indices and command sources are built by `BuildLaunchInfo`, which a game server shares;
+  // the participants are this lobby's peers, given their indices by `AssignClientIndex` /
+  // `AssignCommandSource`.
   LuaPlus::LuaObject gameOptions = dat["GameOptions"];
   const bool isMultiplayer = connector->GetProtocol() != ENetProtocolType::kNone;
   CMatchLobbyLaunchParticipants participants(*this);
@@ -3513,9 +2994,9 @@ void CMatchLobby::LaunchGame(
     throw;
   }
   if (build.failure != nullptr) {
-    // Engine addition: a launch that fails here says why in the log, and a map that isn't on this computer (no
-    // scenario, which the binary reports as an empty reason) is named in the reason the lobby shows. Before, the log
-    // had nothing and FAF's matchmaker lobby showed nothing: the player sat on its connection screen.
+    // Added in our engine implementation: a launch that fails here says why in the log, and a map that isn't
+    // on this computer (no scenario) is named in the reason the lobby shows. Before, the log had nothing and
+    // FAF's matchmaker lobby showed nothing: the player sat on its connection screen.
     const LuaPlus::LuaObject scenarioObject = gameOptions["ScenarioFile"];
     const char* const scenarioText = scenarioObject.IsString() ? scenarioObject.GetString() : nullptr;
     const std::string scenario = scenarioText != nullptr ? scenarioText : "";
@@ -3593,9 +3074,6 @@ void CMatchLobby::LaunchGame(
 }
 
 /**
- * Address: 0x007C5240 (FUN_007C5240, Moho::CLobby::DebugDump)
- *
- * What it does:
  * Logs all current peers with connection-state labels, then calls connector
  * debug hook.
  */
@@ -3613,9 +3091,6 @@ void CMatchLobby::DebugDump()
 }
 
 /**
- * Address: 0x007C4E80 (FUN_007C4E80)
- *
- * What it does:
  * Resolves/creates a peer owner record and assigns a stable per-owner client index.
  */
 void CMatchLobby::AssignClientIndex(
@@ -3643,9 +3118,6 @@ void CMatchLobby::AssignClientIndex(
 }
 
 /**
- * Address: 0x007C4F60 (FUN_007C4F60)
- *
- * What it does:
  * Returns an owner-specific command-source id, creating source entries lazily.
  */
 uint32_t CMatchLobby::AssignCommandSource(
@@ -3690,9 +3162,6 @@ uint32_t CMatchLobby::AssignCommandSource(
 namespace
 {
   /**
-   * Address: 0x00BDFE10 (FUN_00BDFE10) -- record at 0x00F5A798
-   *
-   * What it does:
    * Publishes CMatchLobby's method table as `moho.lobby_methods`;
    * the front end reaches lobby objects through this table.
    */
@@ -3711,13 +3180,11 @@ namespace
   /**
    * Drives this file's Lua binder registrations.
    *
-   * In the shipped binary each `register_*_LuaFuncDef` thunk is a
-   * compiler-generated dynamic initializer, so the CRT's static-init array
-   * calls every one of them before `main`. Nothing in this tree reproduces
-   * that array, so a recovered thunk that no source line names is simply
-   * never run - the binder is never constructed, the form never joins its
-   * init-form set, and the global it publishes is missing at runtime with no
-   * diagnostic beyond FAF's own "access to nonexistent global variable".
+   * Nothing in this tree reproduces that array, so a thunk that no source line
+   * names is simply never run - the binder is never constructed, the form never
+   * joins its init-form set, and the global it publishes is missing at runtime
+   * with no diagnostic beyond FAF's own "access to nonexistent global
+   * variable".
    *
    * This object is that call, and it is also the source-level invocation
    * that keeps the thunks out of the linker's dead-strip.
@@ -3740,14 +3207,8 @@ namespace
   /**
    * Drives this file's Lua binder definitions.
    *
-   * Each `func_*_LuaFuncDef` builds a function-local `CScrLuaBinder` and
-   * links it into its init-form set. In the shipped binary they are reached
-   * through compiler-generated dynamic initializers that the CRT's static-init
-   * array runs before `main`; nothing here reproduces that array, so a
-   * definition no source line names is never run - the binder is never
-   * constructed, the form never joins its set, and the Lua global or method it
-   * publishes is simply absent, with no diagnostic beyond FAF's own "access to
-   * nonexistent global variable".
+   * Each `func_*_LuaFuncDef` builds a function-local `CScrLuaBinder` and links
+   * it into its init-form set.
    *
    * This object is that call, and the source-level invocation that keeps these
    * definitions off the linker's dead-strip list.

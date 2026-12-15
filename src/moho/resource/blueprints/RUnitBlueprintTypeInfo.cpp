@@ -23,9 +23,6 @@ namespace
   }
 
   /**
-   * Address: 0x005263B0 (FUN_005263B0, preregister_VectorRUnitBlueprintWeaponTypeStartup)
-   *
-   * What it does:
    * Constructs and preregisters startup reflection RTTI for
    * `fa::vector<moho::RUnitBlueprintWeapon>`.
    */
@@ -48,32 +45,20 @@ namespace
 
 namespace moho
 {
-  /**
-   * Address: 0x00522940 (FUN_00522940, Moho::RUnitBlueprintTypeInfo::RUnitBlueprintTypeInfo)
-   */
   RUnitBlueprintTypeInfo::RUnitBlueprintTypeInfo()
     : gpg::RType()
   {
     gpg::PreRegisterRType(typeid(RUnitBlueprint), this);
   }
 
-  /**
-   * Address: 0x00BF36F0 (FUN_00BF36F0, scalar deleting destructor thunk)
-   */
   RUnitBlueprintTypeInfo::~RUnitBlueprintTypeInfo() = default;
 
-  /**
-   * Address: 0x005229D0 (FUN_005229D0)
-   */
   const char* RUnitBlueprintTypeInfo::GetName() const
   {
     return "RUnitBlueprint";
   }
 
   /**
-   * Address: 0x00525820 (FUN_00525820)
-   *
-   * What it does:
    * Adds `REntityBlueprint` as the reflected base class lane.
    */
   void RUnitBlueprintTypeInfo::AddBaseREntityBlueprint(
@@ -84,9 +69,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00522A80 (FUN_00522A80)
-   *
-   * What it does:
    * Registers unit-blueprint section field descriptors and descriptions.
    */
   void RUnitBlueprintTypeInfo::AddFields(
@@ -144,9 +126,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x005229A0 (FUN_005229A0)
-   *
-   * What it does:
    * Sets `RUnitBlueprint` size, registers `REntityBlueprint` base metadata,
    * and publishes unit-blueprint section fields.
    */
@@ -159,9 +138,6 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x00BC8C10 (FUN_00BC8C10, register_RUnitBlueprintTypeInfo)
-   */
   void register_RUnitBlueprintTypeInfo()
   {
     (void)AcquireRUnitBlueprintTypeInfo();

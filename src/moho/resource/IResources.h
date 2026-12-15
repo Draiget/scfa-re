@@ -26,26 +26,17 @@ namespace moho
 
   class IResources : public gpg::NonCopyable
   {
-    // ==== Primary vftable (12 entries) ====
   public:
     static gpg::RType* sType;
 
   protected:
     /**
-     * Address: 0x00546CB0 (FUN_00546CB0, ??0IResources@Moho@@IAE@XZ)
-     * Shared helper: 0x00546E80 (loc_00546E80)
-     *
-     * What it does:
      * Initializes this interface subobject's base vtable pointer.
      */
     IResources() noexcept;
 
   public:
     /**
-     * Address: 0x00546CC0 (FUN_00546CC0, ??1IResources@Moho@@UAE@XZ)
-     * Shared helper: 0x00546E80 (loc_00546E80)
-     *
-     * What it does:
      * Restores the base vtable lane for this interface during teardown.
      */
     virtual ~IResources() noexcept;
@@ -68,28 +59,18 @@ namespace moho
     virtual bool AreaHasDeposit(EDepositType type, gpg::Rect2f* area) = 0;
 
     /**
-     * Address: 0x00546CD0 (FUN_00546CD0,
-     * ?Translate@IResources@Moho@@SA?AW4EResourceType@2@ABV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z)
-     *
-     * What it does:
      * Maps one deposit-type string to its `EDepositType` enum lane (`""`,
      * `"Mass"`, `"Hydrocarbon"`), returning `kNone` when unmatched.
      */
     [[nodiscard]] static EDepositType Translate(const fa::string& depositTypeName);
 
     /**
-     * Address: 0x00546D10 (FUN_00546D10)
-     *
-     * What it does:
      * Returns one deposit-type string table entry by enum index.
      */
     [[nodiscard]] static const fa::string* Translate(EDepositType depositType);
   };
 
   /**
-   * Address: 0x005491C0 (FUN_005491C0, func_SearchStringArrayFor)
-   *
-   * What it does:
    * Scans one contiguous string array range for an exact match and returns the
    * first matching element or `end` when no match is found.
    */

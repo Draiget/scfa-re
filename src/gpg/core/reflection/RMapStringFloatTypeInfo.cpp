@@ -14,9 +14,6 @@ namespace
 {
   using TypeInfo = gpg::RMapStringFloatTypeInfo;
 
-  /**
-   * Address: 0x00BFDBE0 (FUN_00BFDBE0, atexit destructor of the gpg::RMapStringFloatTypeInfo object)
-   */
   [[nodiscard]] TypeInfo& AcquireMapStringFloatTypeInfo()
   {
     static TypeInfo sInstance;
@@ -37,18 +34,13 @@ namespace
 namespace gpg
 {
   /**
-   * Address: 0x006AE290 (FUN_006AE290, gpg::RMapType_string_float::GetName)
-   * Address: 0x00BFDAC0 (FUN_00BFDAC0, atexit destructor of GetName's cached name)
-   *
-   * What it does:
    * Builds the lexical map type label `"map<key,value>"` once from the
    * runtime key/value RTTI names and returns it.
    */
   const char* RMapStringFloatTypeInfo::GetName() const
   {
     // The key descriptor is registered under the engine ABI string type by
-    // RStringType.cpp; typeid(std::string) is a different type here (the
-    // 2007 build had only one).
+    // RStringType.cpp; typeid(std::string) is a different type here.
     static const fa::string sName = gpg::STR_Printf(
       "map<%s,%s>", gpg::LookupRType(typeid(fa::string))->GetName(), gpg::LookupRType(typeid(float))->GetName()
     );
@@ -56,9 +48,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x006AE370 (FUN_006AE370, gpg::RMapType_string_float::GetLexical)
-   *
-   * What it does:
    * Formats inherited lexical text and appends current map element count.
    */
   fa::string RMapStringFloatTypeInfo::GetLexical(
@@ -72,9 +61,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x006AF250 (FUN_006AF250, gpg::RMapType_string_float::SerLoad)
-   *
-   * What it does:
    * Clears destination storage, then reads `count` serialized
    * `string -> float` pairs from the archive.
    */
@@ -104,9 +90,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x006AF390 (FUN_006AF390, gpg::RMapType_string_float::SerSave)
-   *
-   * What it does:
    * Writes map size followed by each key/value pair in map-order.
    */
   void RMapStringFloatTypeInfo::SerSave(
@@ -136,9 +119,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x006AE350 (FUN_006AE350, gpg::RMapType_string_float::Init)
-   *
-   * What it does:
    * Sets map size/version metadata and binds map serializer callbacks.
    */
   void RMapStringFloatTypeInfo::Init()
@@ -150,9 +130,6 @@ namespace gpg
     serSaveFunc_ = &RMapStringFloatTypeInfo::SerSave;
   }
 
-  /**
-   * Address: 0x006B16B0 (FUN_006B16B0, register_MapStringFloat_Type_00)
-   */
   gpg::RType* register_MapStringFloat_Type_00()
   {
     TypeInfo& typeInfo = AcquireMapStringFloatTypeInfo();
@@ -160,9 +137,6 @@ namespace gpg
     return &typeInfo;
   }
 
-  /**
-   * Address: 0x00BD6BC0 (FUN_00BD6BC0, register_MapStringFloat_Type)
-   */
   void register_MapStringFloat_Type()
   {
     (void)register_MapStringFloat_Type_00();

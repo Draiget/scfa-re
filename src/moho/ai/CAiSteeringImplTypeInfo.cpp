@@ -16,9 +16,6 @@ using namespace moho;
 
 namespace
 {
-  /**
-   * Address: 0x00BF8130 (FUN_00BF8130, atexit destructor of the CAiSteeringImplTypeInfo object)
-   */
   [[nodiscard]] CAiSteeringImplTypeInfo* AcquireCAiSteeringImplTypeInfo()
   {
     static CAiSteeringImplTypeInfo sInstance;
@@ -26,9 +23,6 @@ namespace
   }
 
   /**
-   * Address: 0x005D4270 (FUN_005D4270, Moho::CAiSteeringImplTypeInfo::NewRef)
-   *
-   * What it does:
    * Allocates one `CAiSteeringImpl`, runs constructor initialization, and
    * returns a typed reflection reference.
    */
@@ -55,9 +49,6 @@ namespace
   }
 
   /**
-   * Address: 0x005D3DC0 (FUN_005D3DC0)
-   *
-   * What it does:
    * Assigns all lifecycle callback slots (`NewRef`, `CtrRef`, `Delete`,
    * `Destruct`) on one `CAiSteeringImplTypeInfo` descriptor.
    */
@@ -83,15 +74,9 @@ namespace
   [[maybe_unused]] CAiSteeringImplTypeInfoBootstrap gCAiSteeringImplTypeInfoBootstrap;
 } // namespace
 
-/**
- * Address: 0x005D22A0 (FUN_005D22A0, scalar deleting thunk)
- */
 CAiSteeringImplTypeInfo::~CAiSteeringImplTypeInfo() = default;
 
 /**
- * Address: 0x005D21E0 (FUN_005D21E0, ??0CAiSteeringImplTypeInfo@Moho@@QAE@@Z)
- *
- * What it does:
  * Preregisters `CAiSteeringImpl` RTTI so lookup resolves to this type helper.
  */
 CAiSteeringImplTypeInfo::CAiSteeringImplTypeInfo()
@@ -100,17 +85,11 @@ CAiSteeringImplTypeInfo::CAiSteeringImplTypeInfo()
   gpg::PreRegisterRType(typeid(CAiSteeringImpl), this);
 }
 
-/**
- * Address: 0x005D2290 (FUN_005D2290, ?GetName@CAiSteeringImplTypeInfo@Moho@@UBEPBDXZ)
- */
 const char* CAiSteeringImplTypeInfo::GetName() const
 {
   return "CAiSteeringImpl";
 }
 
-/**
- * Address: 0x005D44D0 (FUN_005D44D0, Moho::CAiSteeringImplTypeInfo::AddBase_IAiSteering)
- */
 void CAiSteeringImplTypeInfo::AddBase_IAiSteering(
   gpg::RType* const typeInfo
 )
@@ -119,8 +98,6 @@ void CAiSteeringImplTypeInfo::AddBase_IAiSteering(
 }
 
 /**
- * Address: 0x005D4530 (FUN_005D4530, Moho::CAiSteeringImplTypeInfo::AddBase_CTask)
- *
  * Offset 4: CTask is the second base, after IAiSteering at 0.
  */
 void CAiSteeringImplTypeInfo::AddBase_CTask(
@@ -130,9 +107,6 @@ void CAiSteeringImplTypeInfo::AddBase_CTask(
   gpg::AddBaseIfPresent(typeInfo, gpg::RTypeOf<CTask>(), gpg::BaseSubobjectOffset<CAiSteeringImpl, CTask>());
 }
 
-/**
- * Address: 0x005D2240 (FUN_005D2240, ?Init@CAiSteeringImplTypeInfo@Moho@@UAEXXZ)
- */
 void CAiSteeringImplTypeInfo::Init()
 {
   size_ = sizeof(CAiSteeringImpl);
@@ -144,9 +118,6 @@ void CAiSteeringImplTypeInfo::Init()
 }
 
 /**
- * Address: 0x005D4310 (FUN_005D4310, Moho::CAiSteeringImplTypeInfo::CtrRef)
- *
- * What it does:
  * Placement-constructs one `CAiSteeringImpl` in caller storage and returns a
  * typed reflection reference.
  */
@@ -159,9 +130,6 @@ gpg::RRef CAiSteeringImplTypeInfo::CtrRef(
 }
 
 /**
- * Address: 0x00BCE480 (FUN_00BCE480, register_CAiSteeringImplTypeInfo)
- *
- * What it does:
  * Constructs startup-owned `CAiSteeringImplTypeInfo` storage and installs
  * process-exit cleanup.
  */

@@ -7,16 +7,12 @@
 namespace gpg::gal
 {
   /**
-   * FAF instrumentation - not part of the recovered GAL.
+   * FAF instrumentation - not part of the GAL.
    *
    * What the active backend's DrawPrimitive / DrawIndexedPrimitive submitted
    * since the last `TakeDrawStatistics()`. `CD3DDevice::PublishDrawStatistics`
    * feeds one frame's worth into the engine's own `Render_DrawPrimCalls`,
    * `Render_PrimitiveCount` and `Render_VertexCount` stats (`ShowStats render`).
-   * The shipped engine resets those every frame and displays them, but its
-   * release build never increments them: nothing in the binary reaches
-   * `CD3DDevice::AddPrimStats` / `AddVertexStats`, and nothing writes
-   * `Render_DrawPrimCalls` at all.
    *
    * Counts are per submission. An instanced draw adds its mesh's primitives
    * and vertices once, however many instances it covers, so `drawCalls` is the

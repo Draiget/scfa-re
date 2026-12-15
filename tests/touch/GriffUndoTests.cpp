@@ -1,9 +1,9 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// Engine addition (issue #480): the touch scheme Griff's undo (src/moho/ui/GriffUndo.h): which commands are taken out,
-// which lost orders are given again and with which keys, what cannot, and the pixel of each aimed click. Queues as the
-// game reads them in a game: each command by its own id, the UI's from 0, the sim's own with its source byte 0x80; a
-// factory's own queue and its rally route as two units with its id.
+// Added in our engine implementation (issue #480): the touch scheme Griff's undo (src/moho/ui/GriffUndo.h): which
+// commands are taken out, which lost orders are given again and with which keys, what cannot, and the pixel of each
+// aimed click. Queues as the game reads them in a game: each command by its own id, the UI's from 0, the sim's own
+// with its source byte 0x80; a factory's own queue and its rally route as two units with its id.
 
 #include <cmath>
 #include <cstddef>

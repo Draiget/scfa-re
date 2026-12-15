@@ -2,9 +2,9 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// Engine addition (issue #480): what a screen's fingers do, whoever makes something of them: TouchInput in a game,
-// PageInput in the menus. Whoever takes them from the window system calls these in the order the fingers did it, on one
-// thread.
+// Added in our engine implementation (issue #480): what a screen's fingers do, whoever makes something of them:
+// TouchInput in a game, PageInput in the menus. Whoever takes them from the window system calls these in the order the
+// fingers did it, on one thread.
 
 #include "platform/touch/Numbers.h"
 

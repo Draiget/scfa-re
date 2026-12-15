@@ -73,30 +73,18 @@ namespace moho
     };
 
     /**
-     * Address: 0x004E9C50 (FUN_004E9C50, ??0CTimeStamp@Moho@@QAE@XZ)
-     * Mangled: ??0CTimeStamp@Moho@@QAE@XZ
-     *
-     * What it does:
      * Captures current wall-clock second lanes and millisecond remainder lanes
      * from CRT time/ftime calls.
      */
     CTimeStamp() noexcept;
 
     /**
-     * Address: 0x004E9CF0 (FUN_004E9CF0, ?GetString@CTimeStamp@Moho@@QBEPBDXZ)
-     * Mangled: ?GetString@CTimeStamp@Moho@@QBEPBDXZ
-     *
-     * What it does:
      * Formats the timestamp as ctime text, strips trailing newline, and
      * returns one process-global text buffer.
      */
     [[nodiscard]] const char* GetString() const noexcept;
 
     /**
-     * Address: 0x004E9C90 (FUN_004E9C90, ?GetInfo@CTimeStamp@Moho@@QBE_NAAUSInfo@12@_N@Z)
-     * Mangled: ?GetInfo@CTimeStamp@Moho@@QBE_NAAUSInfo@12@_N@Z
-     *
-     * What it does:
      * Converts one timestamp lane to local-calendar fields and stores year,
      * month/day, clock time, weekday, and yearday into the output record.
      */
@@ -124,10 +112,11 @@ namespace moho
   public:
     SCFA_TYPE_POOLED(
       StatItem
-    ) // engine addition (sim_TypePools): its own dense pool
+    ) // Added in our engine implementation (sim_TypePools): its own dense pool
 
     /**
-     * Engine addition: atomic add on the primary lane, returning the value before it.
+     * Added in our engine implementation: atomic add on the primary lane, returning
+     * the value before it.
      */
     std::int32_t AddPrimaryBits(
       const std::int32_t delta
@@ -137,7 +126,8 @@ namespace moho
     }
 
     /**
-     * Engine addition: atomic exchange on the primary lane, returning the value before it.
+     * Added in our engine implementation: atomic exchange on the primary lane, returning
+     * the value before it.
      */
     std::int32_t ExchangePrimaryBits(
       const std::int32_t value
@@ -147,7 +137,7 @@ namespace moho
     }
 
     /**
-     * Engine addition: atomic store on the primary lane.
+     * Added in our engine implementation: atomic store on the primary lane.
      */
     void StorePrimaryBits(
       const std::int32_t value
@@ -156,160 +146,89 @@ namespace moho
       platform::AtomicField(&mPrimaryValueBits).store(value);
     }
 
-    /**
-     * Address: 0x00408730 (FUN_00408730, Moho::StatItem::StatItem)
-     */
     explicit StatItem(const char* name);
 
-    /**
-     * Address: 0x00408840 (FUN_00408840, deleting dtor thunk)
-     * Address: 0x00418610 (FUN_00418610, destructor core)
-     *
-     * VFTable SLOT: 0
-     */
     virtual ~StatItem();
 
-    /**
-     * Address: 0x00418BD0 (FUN_00418BD0, Moho::StatItem::ToLua)
-     *
-     * VFTable SLOT: 1
-     */
     virtual void ToLua(LuaPlus::LuaState* state, LuaPlus::LuaObject* outObject);
 
-    /**
-     * Address: 0x00418750 (FUN_00418750, Moho::StatItem::GetString)
-     */
     fa::string* GetString(bool useRealtimeValue, fa::string* outValue);
 
-    /**
-     * Address: 0x00418890 (FUN_00418890, Moho::StatItem::GetInt)
-     */
     [[nodiscard]] int GetInt(bool useRealtimeValue);
 
-    /**
-     * Address: 0x00418990 (FUN_00418990, Moho::StatItem::GetFloat)
-     */
     [[nodiscard]] float GetFloat(bool useRealtimeValue);
 
     /**
-     * Address: 0x00585870 (FUN_00585870, Moho::StatItem::AddFloat)
-     *
-     * What it does:
      * Atomically adds `*delta` to this stat's primary numeric lane using a
      * compare-and-swap retry loop over the stored float bit pattern.
      */
     [[nodiscard]] std::int32_t AddFloat(float* delta);
 
     /**
-     * Address: 0x00751370 (FUN_00751370, Moho::StatItem::SetInt)
-     *
-     * What it does:
      * Atomically replaces the primary numeric lane with `*value` (or `0` when
      * `value == nullptr`) and returns the previous integer bits.
      */
     [[nodiscard]] std::int32_t SetInt(const std::int32_t* value);
 
-    /**
-     * Address: 0x00417FE0 (FUN_00417FE0, Moho::StatItem::SetValue_0)
-     */
     void SetValueCopy(fa::string* outValue);
 
-    /**
-     * Address: 0x00415220 (FUN_00415220, Moho::StatItem::SetValue)
-     */
     void SetValue(const fa::string& value);
 
-    /**
-     * Address: 0x004151E0 (FUN_004151E0, Moho::StatItem::Release)
-     */
     [[nodiscard]] std::int32_t Release(std::int32_t value);
 
     /**
-     * Address: 0x00418B00 (FUN_00418B00, Moho::StatItem::Clear)
-     *
-     * What it does:
      * Clears this stat item's current payload and optionally clears descendants.
      */
     void Clear(bool recursive);
 
     /**
-     * Address: 0x00418A90 (FUN_00418A90, Moho::StatItem::ClearChildren)
-     *
-     * What it does:
      * Applies pulse-mode clear rules on this node and recursively visits child
      * nodes.
      */
     void ClearChildren(std::int32_t pulseMode);
 
     /**
-     * Address: 0x00419090 (FUN_00419090, Moho::StatItem::SerializeList)
-     *
-     * What it does:
-     * Serializes owned child pointers as a null-terminated list. `const`
-     * for the same reason `MemberSerialize` (which is this method's only
-     * caller) is `const` -- it only walks the intrusive child chain, never
-     * mutates it.
+     * Serializes owned child pointers as a null-terminated list. `const` for the same reason `MemberSerialize` (which
+     * is this method's only caller) is `const` -- it only walks the intrusive child chain, never mutates it.
      */
     void SerializeList(gpg::WriteArchive* archive) const;
 
     /**
-     * Address: 0x00419110 (FUN_00419110, Moho::StatItem::DeserializeList)
-     *
-     * What it does:
      * Loads owned child pointers until a null terminator and reattaches them.
      */
     void DeserializeList(gpg::ReadArchive* archive);
 
     /**
-     * Address: 0x0041AD70 (FUN_0041AD70, Moho::StatItem::MemberDeserialize)
-     *
-     * What it does:
      * Loads stat payload lanes, name, pulse mode, and owned children from archive.
      */
     void MemberDeserialize(gpg::ReadArchive* archive);
 
     /**
-     * Address: 0x0041AEE0 (FUN_0041AEE0, Moho::StatItem::MemberSerialize)
-     *
-     * What it does:
-     * Saves stat payload lanes, name, pulse mode, and owned children to archive.
-     *
-     * `const`-qualified to match `gpg::SerSaveLoadHelper<StatItem>::Serialize`,
-     * which the real binary's `StatItemSerializer` vtable dispatches through
-     * (`static_cast<const StatItem*>(objectPtr)->MemberSerialize(...)`);
-     * `mLock` is `mutable` for the same reason every other locked-under-const
-     * read path in the engine marks its mutex `mutable`.
+     * Saves stat payload lanes, name, pulse mode, and owned children to archive. `const`-qualified to match
+     * `gpg::SerSaveLoadHelper<StatItem>::Serialize`.
      */
     void MemberSerialize(gpg::WriteArchive* archive) const;
 
     /**
-     * Address: 0x00436650 (FUN_00436650, Moho::StatItem::Synchronize)
-     *
-     * What it does:
-     * Atomically replaces this stat-item's `mType` field with `EStatType::kInt`
-     * via a load + compare-and-swap retry loop. Used to mark this stat as
-     * holding an integer payload.
+     * Atomically replaces this stat-item's `mType` field with `EStatType::kInt` via a load + compare-and-swap retry
+     * loop. Used to mark this stat as holding an integer payload.
      */
     void Synchronize();
 
-    /**
-     * Address: 0x0040D2D0 (FUN_0040D2D0, Moho::StatItem::Synchronize2)
-     */
     void SynchronizeAsInt();
 
-    /**
-     * Address: 0x00415370 (FUN_00415370, Moho::StatItem::Synchronize3)
-     */
     void SynchronizeAsFloat();
 
-    // Shared intrusive-tree helpers used by stat-path recovery code.
     void AttachChild(StatItem* child);
     [[nodiscard]] StatItem* FindDirectChildByName(const fa::string& token);
 
-    /** Engine addition: calls `visit` with each direct child (the editor's per-play instance counts). */
+    /**
+     * Added in our engine implementation: calls `visit` with each direct child (the editor's
+     * per-play instance counts).
+     */
     void VisitChildren(void (*visit)(StatItem* child, void* context), void* context);
 
-    /** Engine addition: the item's name (the last part of its stat path). */
+    /** Added in our engine implementation: the item's name (the last part of its stat path). */
     [[nodiscard]] const fa::string& Name() const noexcept
     {
       return mName;
@@ -353,187 +272,77 @@ namespace moho
   SCFA_LAYOUT_ASSERT(sizeof(StatItem) == 0xA0u, "StatItem size must be 0xA0");
 
   /**
-   * VFTABLE: 0x00E01134
-   * COL: 0x00E5D908
-   *
-   * Demangled: gpg::SerSaveLoadHelper<class Moho::StatItem>
-   *
-   * Per-instantiation addresses (one compiler-emitted body per `T`; see the
-   * template's class-level comment in Reflection.h for the general shape):
-   *  - ctor / compiler dynamic-initializer (`register_StatItemSerializer`):
-   *    0x00BC36C0 (__xc_a-reachable, exactly one xref; no dead duplicate
-   *    ctor found for this instantiation)
-   *  - dtor: 0x00BEE9D0 (`??1StatItemSerializer@Moho@@QAE@@Z`; exactly one
-   *    xref, from the real ctor's atexit push)
-   *  - Init(): 0x004194E0
-   *  - Deserialize(): 0x00418FE0 (tail-calls `StatItem::MemberDeserialize`
-   *    at 0x0041AD70)
-   *  - Serialize(): 0x00418FF0 (tail-calls `StatItem::MemberSerialize` at
-   *    0x0041AEE0)
-   *
-   * Prior recovery modeled this as a hand-rolled `StatItemSerializer` class
-   * with untyped `void* mNext`/`void* mPrev` fields (no real base) and a
-   * `virtual void RegisterSerializeFunctions()` standing in for the real
-   * `Init()` override, wired through a `register_StatItemSerializer()` free
-   * function that only ever wrote to the class's own orphan fields --
-   * `StatItem::sType`'s `serLoadFunc_`/`serSaveFunc_` slots were never
-   * actually installed. This template instantiation fixes that. The sibling
+   * This template instantiation fixes that. The sibling
    * `EStatTypePrimitiveSerializer`/`EPulseModePrimitiveSerializer` aliases
    * below already used the correct shape.
    */
   struct StatItemSerializer : gpg::SerSaveLoadHelper<StatItem>
   {};
 
-  /**
-   * VFTABLE: 0x00E01104
-   * COL: 0x00E5D9A0
-   */
   class StatItemTypeInfo final : public gpg::RType
   {
   public:
     /**
-     * Address: 0x004184B0 (FUN_004184B0, Moho::StatItemTypeInfo::StatItemTypeInfo)
-     *
-     * What it does:
      * Constructs and preregisters the reflection descriptor for `StatItem`.
      */
     StatItemTypeInfo();
 
-    /**
-     * Address: 0x00418560 (FUN_00418560, sub_418560)
-     * Slot: 2
-     */
     ~StatItemTypeInfo() override;
 
-    /**
-     * Address: 0x00418550 (FUN_00418550, sub_418550)
-     * Slot: 3
-     */
     [[nodiscard]] const char* GetName() const override;
 
-    /**
-     * Address: 0x00418510 (FUN_00418510, sub_418510)
-     * Slot: 9
-     */
     void Init() override;
   };
   SCFA_LAYOUT_ASSERT(sizeof(StatItemTypeInfo) == 0x64, "StatItemTypeInfo size must be 0x64");
 
-  /**
-   * VFTABLE: 0x00E01084
-   * COL: 0x00E5DB68
-   */
   class EStatTypeTypeInfo final : public gpg::REnumType
   {
   public:
-    /**
-     * Address: 0x004181C0 (FUN_004181C0, Moho::EStatTypeTypeInfo::EStatTypeTypeInfo)
-     */
     EStatTypeTypeInfo();
 
-    /**
-     * Address: 0x00418250 (FUN_00418250, Moho::EStatTypeTypeInfo::dtr)
-     * Slot: 2
-     */
     ~EStatTypeTypeInfo() override;
 
-    /**
-     * Address: 0x00418240 (FUN_00418240, Moho::EStatTypeTypeInfo::GetName)
-     * Slot: 3
-     */
     [[nodiscard]] const char* GetName() const override;
 
-    /**
-     * Address: 0x00418220 (FUN_00418220, Moho::EStatTypeTypeInfo::Init)
-     * Slot: 9
-     */
     void Init() override;
 
   private:
-    /**
-     * Address: 0x00418280 (FUN_00418280, Moho::EStatTypeTypeInfo::AddEnums)
-     */
     void AddEnums();
   };
   SCFA_LAYOUT_ASSERT(sizeof(EStatTypeTypeInfo) == 0x78, "EStatTypeTypeInfo size must be 0x78");
 
-  /**
-   * VFTABLE: 0x00E010B4
-   * COL: 0x00E5DAE0
-   */
   class EPulseModeTypeInfo final : public gpg::REnumType
   {
   public:
-    /**
-     * Address: 0x00418340 (FUN_00418340, Moho::EPulseModeTypeInfo::EPulseModeTypeInfo)
-     */
     EPulseModeTypeInfo();
 
-    /**
-     * Address: 0x004183D0 (FUN_004183D0, Moho::EPulseModeTypeInfo::dtr)
-     * Slot: 2
-     */
     ~EPulseModeTypeInfo() override;
 
-    /**
-     * Address: 0x004183C0 (FUN_004183C0, Moho::EPulseModeTypeInfo::GetName)
-     * Slot: 3
-     */
     [[nodiscard]] const char* GetName() const override;
 
-    /**
-     * Address: 0x004183A0 (FUN_004183A0, Moho::EPulseModeTypeInfo::Init)
-     * Slot: 9
-     */
     void Init() override;
 
   private:
-    /**
-     * Address: 0x00418400 (FUN_00418400, Moho::EPulseModeTypeInfo::AddEnums)
-     */
     void AddEnums();
   };
   SCFA_LAYOUT_ASSERT(sizeof(EPulseModeTypeInfo) == 0x78, "EPulseModeTypeInfo size must be 0x78");
 
-  /**
-   * VFTABLE: 0x00E01054
-   * COL: 0x00E5DBF0
-   */
   template <>
   class StatsRType<StatItem> final : public gpg::RType
   {
   public:
-    /**
-     * Address: 0x0041A750 (FUN_0041A750, Moho::StatsRType_StatItem::StatsRType_StatItem)
-     */
     StatsRType();
 
-    /**
-     * Address: 0x0041A800 (FUN_0041A800, sub_41A800)
-     * Slot: 2
-     */
     ~StatsRType() override;
 
-    /**
-     * Address: 0x00419550 (FUN_00419550, Moho::StatsRType_StatItem::GetName)
-     * Slot: 3
-     */
     [[nodiscard]] const char* GetName() const override;
 
-    /**
-     * Address: 0x004195F0 (FUN_004195F0, Moho::StatsRType_StatItem::Init)
-     * Slot: 9
-     */
     void Init() override;
   };
   SCFA_LAYOUT_ASSERT(sizeof(StatsRType<StatItem>) == 0x64, "StatsRType<StatItem> size must be 0x64");
 
   /**
    * Unit stat-tree lookup helpers used by Unit::GetStat* wrappers.
-   *
-   * Alias of FUN_0040C200 (non-canonical helper lane).
-   * Alias of FUN_00417B60 (non-canonical helper lane).
-   * Alias of FUN_00417C50 (non-canonical helper lane).
    */
   [[nodiscard]] StatItem* ResolveStatByMode(void* statsRoot, gpg::StrArg name, int mode);
   [[nodiscard]] StatItem* ResolveStatFloat(void* statsRoot, gpg::StrArg name);

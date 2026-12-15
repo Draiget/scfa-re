@@ -63,42 +63,26 @@ namespace moho
   /**
    * Network command-issue payload used by CMarshaller command streams.
    *
-   * Recovered wire offsets come from:
-   * - FA `CMarshaller::WriteCommandData` (0x006E76C0)
-   * - MohoEngine `CMarshaller::WriteCommandData` (0x102C29D0)
+   * wire offsets come from:
+   * - FA `CMarshaller::WriteCommandData`
    */
   struct SSTICommandIssueData
   {
     /**
-     * Address: 0x00552550 (FUN_00552550, ??0SSTICommandIssueData@Moho@@QAE@W4EUnitCommandType@1@@Z)
-     *
-     * What it does:
-     * Default-initializes the command-issue payload for a given command
-     * type: sets id/index lanes to `-1`, stores the command type, clears
-     * both targets to `AITARGET_None`, seeds the orientation quaternion
-     * to identity, unbinds the blueprint pointer, primes the inline
-     * cell vector, sets the two tail flag lanes to `1`, and
-     * default-constructs the embedded Lua object.
+     * Default-initializes the command-issue payload for a given command type: sets id/index lanes to `-1`, stores the
+     * command type, clears both targets to `AITARGET_None`, seeds the orientation quaternion to identity.
      */
     explicit SSTICommandIssueData(EUnitCommandType commandType);
 
     /**
-     * Address: 0x006E5400 (FUN_006E5400, ??0SSTICommandIssueData@Moho@@QAEABU01@@Z)
-     *
-     * What it does:
      * Copy-constructs every command-issue payload lane, including fastvector
      * cell storage and embedded Lua object state.
      */
     SSTICommandIssueData(const SSTICommandIssueData& other);
 
     /**
-     * Address: 0x0057ABB0 (FUN_0057ABB0, ??1SSTICommandIssueData@Moho@@QAE@XZ)
-     *
-     * What it does:
-     * Destroys the embedded `LuaPlus::LuaObject`, then releases
-     * `mCells` fastvector storage (freeing the heap buffer when
-     * active and rebinding to the inline lane). Equivalent to the
-     * compiler-generated reverse-order member destruction sequence.
+     * Destroys the embedded `LuaPlus::LuaObject`, then releases `mCells` fastvector storage (freeing the heap buffer
+     * when active and rebinding to the inline lane).
      */
     ~SSTICommandIssueData();
 

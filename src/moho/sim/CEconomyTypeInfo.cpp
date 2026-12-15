@@ -13,9 +13,6 @@ using namespace moho;
 
 namespace
 {
-  /**
-   * Address: 0x00C021F0 (FUN_00C021F0, atexit destructor of the CEconomyTypeInfo object)
-   */
   [[nodiscard]] CEconomyTypeInfo& AcquireCEconomyTypeInfo()
   {
     static CEconomyTypeInfo sInstance;
@@ -32,31 +29,19 @@ namespace
   CEconomyTypeInfoBootstrap gCEconomyTypeInfoBootstrap;
 } // namespace
 
-/**
- * Address: 0x00772DE0 (FUN_00772DE0, Moho::CEconomyTypeInfo::CEconomyTypeInfo)
- */
 CEconomyTypeInfo::CEconomyTypeInfo()
   : gpg::RType()
 {
   gpg::PreRegisterRType(typeid(CEconomy), this);
 }
 
-/**
- * Address: 0x00772E70 (FUN_00772E70)
- */
 CEconomyTypeInfo::~CEconomyTypeInfo() = default;
 
-/**
- * Address: 0x00772E60 (FUN_00772E60)
- */
 const char* CEconomyTypeInfo::GetName() const
 {
   return "CEconomy";
 }
 
-/**
- * Address: 0x00772E40 (FUN_00772E40)
- */
 void CEconomyTypeInfo::Init()
 {
   SCFA_LAYOUT_ASSERT(sizeof(moho::CEconomy) == 0x60, "moho::CEconomy is 0x60 bytes on x86");
@@ -65,9 +50,6 @@ void CEconomyTypeInfo::Init()
   Finish();
 }
 
-/**
- * Address: 0x00BDD0B0 (FUN_00BDD0B0)
- */
 void moho::register_CEconomyTypeInfoStartup()
 {
   (void)AcquireCEconomyTypeInfo();

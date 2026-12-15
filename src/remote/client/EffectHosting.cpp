@@ -26,7 +26,7 @@
 #include "moho/sim/SimDriver.h"
 #include "remote/client/SyncRebuilder.h"
 
-// Engine addition, server mode: see EffectHosting.h.
+// Added in our engine implementation, server mode: see EffectHosting.h.
 
 namespace scfa::remote::client
 {
@@ -88,7 +88,8 @@ namespace scfa::remote::client
     const SState& state
   )
   {
-    // `Entity::AdvanceCoords` (0x00678F10): the previous position, then the new one, into the ring, when it moved.
+    // `Entity::AdvanceCoords`: the previous position, then the new one, into
+    // the ring, when it moved.
     if (!SameTransform(state.current, mState.current) || !SameTransform(state.pending, mState.pending)) {
       mHistory[static_cast<std::size_t>(mCursor)] = mState.current;
       mCursor = (mCursor + 1) % kHistorySamples;
@@ -119,7 +120,7 @@ namespace scfa::remote::client
     const int tick
   ) const
   {
-    // `Entity::GetPositionHistory` (0x006794F0).
+    // `Entity::GetPositionHistory`.
     const int delta = mCursor - tick;
     const int index = delta < 0 ? ((delta + 1) % kHistorySamples) + (kHistorySamples - 1) : delta % kHistorySamples;
     return mHistory[static_cast<std::size_t>(index)];
@@ -127,7 +128,8 @@ namespace scfa::remote::client
 
   void CClientFollowTarget::ResetHistory() const
   {
-    // `Entity::InitPositionHistory` (0x00678800): a fresh ring, every sample the default transform.
+    // `Entity::InitPositionHistory`: a fresh ring, every sample the default
+    // transform.
     mHistory.fill(moho::VTransform{});
     mCursor = 0;
   }
@@ -137,7 +139,8 @@ namespace scfa::remote::client
   ) const
   {
     if (mState.isUnit) {
-      // `Unit::GetBoneLocalTransform` (0x006AA440): the pose's bone in the unit's space; root -1 at half its height.
+      // `Unit::GetBoneLocalTransform`: the pose's bone in the unit's space;
+      // root -1 at half its height.
       moho::VTransform local{};
       if (const moho::CAniPose* const pose = mState.pose.get(); pose != nullptr && bone >= 0) {
         const moho::CAniPoseBone* const begin = pose->mBones.begin();
@@ -155,7 +158,8 @@ namespace scfa::remote::client
       return local;
     }
     if (mHasBeamLength) {
-      // `CollisionBeamEntity::GetBoneLocalTransform` (0x006731A0): identity, bone 1 at the beam's length along +Z.
+      // `CollisionBeamEntity::GetBoneLocalTransform`: identity, bone 1 at the
+      // beam's length along +Z.
       moho::VTransform local{};
       local.orient_.w = 1.0f;
       local.orient_.x = 0.0f;
@@ -164,7 +168,7 @@ namespace scfa::remote::client
       local.pos_ = moho::math::Vector3f(0.0f, 0.0f, bone == 1 ? mBeamLength : 0.0f);
       return local;
     }
-    // `Entity::GetBoneLocalTransform` (0x00679E20), shared with the sim.
+    // `Entity::GetBoneLocalTransform`, shared with the sim.
     return moho::ENTITY_BoneLocalTransform(mState.mesh.get(), mState.scale, mState.blueprint, bone);
   }
 
@@ -173,7 +177,8 @@ namespace scfa::remote::client
   ) const
   {
     if (mState.isUnit) {
-      // `Unit::GetBoneWorldTransform` (0x006AA5C0): the pose's bone; else the anchor on the pending transform.
+      // `Unit::GetBoneWorldTransform`: the pose's bone; else the anchor on the
+      // pending transform.
       if (const moho::CAniPose* const pose = mState.pose.get(); pose != nullptr && bone >= 0) {
         const moho::CAniPoseBone* const begin = pose->mBones.begin();
         const moho::CAniPoseBone* const end = pose->mBones.end();
@@ -191,8 +196,9 @@ namespace scfa::remote::client
       return moho::VTransform::Compose(mState.pending, anchor);
     }
     if (mHasBeamLength) {
-      // `CollisionBeamEntity::GetBoneWorldTransform` (0x006730B0): the current transform; any bone but 0 moved by the
-      // length along the transform's local +Z, term for term as the sim computes it.
+      // `CollisionBeamEntity::GetBoneWorldTransform`: the current transform; any
+      // bone but 0 moved by the length along the transform's local +Z, term for term
+      // as the sim computes it.
       moho::VTransform result = mState.current;
       if (bone != 0) {
         const float w = result.orient_.w;
@@ -208,7 +214,8 @@ namespace scfa::remote::client
       }
       return result;
     }
-    // `Entity::GetBoneWorldTransform` (0x00679CE0): the local bone (or the collision anchor) on the current transform.
+    // `Entity::GetBoneWorldTransform`: the local bone (or the collision anchor)
+    // on the current transform.
     if (bone >= 0 || (bone == -1 && mState.blueprint != nullptr)) {
       return moho::VTransform::Compose(BoneLocal(bone), mState.current);
     }
@@ -429,7 +436,8 @@ namespace scfa::remote::client
     mCounts.beatsDrawing += 1u;
     mCounts.mostParticles = std::max<std::uint64_t>(mCounts.mostParticles, mParticles->mParticles.size());
     if (packet != nullptr) {
-      // As `Sim::Sync` hands the sim's over (0x00747693): the packet takes it, the next beat starts a fresh one.
+      // As `Sim::Sync` hands the sim's over: the packet takes it, the next beat
+      // starts a fresh one.
       packet->mParticleBuffer = mParticles;
     }
     mParticles.reset();

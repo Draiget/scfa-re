@@ -1,9 +1,8 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 // The reflection type registry (Reflection.cpp, ReflectionTypes.cpp): registration by type_info and by name, the
-// one-time Init of a looked-up type, field tables sorted by name (RType::Finish 0x008DF4A0, GetFieldNamed
-// 0x008D94E0), bases flattened into the field table at their offset (RType::AddBase 0x008DF500), base relations and
-// the offset to a base (RType::IsDerivedFrom 0x008DBFF0, REF_UpcastPtr 0x008D9590), and enum types (REnumType).
+// one-time Init of a looked-up type, field tables sorted by name, bases flattened into the field table at their
+// offset, base relations and the offset to a base, and enum types (REnumType).
 //
 // The expected offsets come from the compiler's own layout of the test types (offsetof, static_cast to a base), so
 // they hold on x86 and x64 alike.
@@ -262,8 +261,8 @@ namespace
     PrimitiveTypesHaveTheBinarysNames
   )
   {
-    // The names the type infos return (RIntegerTypes.cpp charTypeInfo 0x008DFAD0 ..., floatTypeInfo 0x008E0410,
-    // boolTypeInfo, stringTypeInfo): a saved archive names its types by these strings.
+    // The names the type infos return (boolTypeInfo, stringTypeInfo): a saved archive
+    // names its types by these strings.
     ExpectPrimitive<bool>("bool");
     ExpectPrimitive<char>("char");
     ExpectPrimitive<signed char>("signed char");
@@ -275,7 +274,7 @@ namespace
     ExpectPrimitive<long>("long");
     ExpectPrimitive<unsigned long>("unsigned long");
     ExpectPrimitive<float>("float");
-    ExpectPrimitive<fa::string>("string"); // retail's name, 0x008E0500
+    ExpectPrimitive<fa::string>("string");
   }
 
   TEST(
@@ -299,13 +298,11 @@ namespace
     EXPECT_EQ(current("boost::thread"), "boost::thread");
     EXPECT_EQ(current(""), "");
     EXPECT_EQ(current(nullptr), "");
-    // Earlier builds named retail's `string` `std::string`; a whole word only.
     EXPECT_EQ(current("std::string"), "string");
     EXPECT_EQ(current("vector<std::string>"), "vector<string>");
     EXPECT_EQ(current("std::stringstream"), "std::stringstream");
     EXPECT_EQ(current("Moho::std::string_view"), "Moho::std::string_view");
     EXPECT_EQ(gpg::REF_FindTypeNamed("std::string"), gpg::RTypeOf<fa::string>());
-    // The other names earlier builds wrote for types retail names otherwise; whole words only.
     EXPECT_EQ(current("TStr"), "TString");
     EXPECT_EQ(current("map<TStr,int>"), "map<TString,int>");
     EXPECT_EQ(current("TString"), "TString");
@@ -459,7 +456,6 @@ namespace
     BaseLexicalIsTheNameAndAddress
   )
   {
-    // RType::GetLexical 0x008DB100 formats "%s at 0x%p"; SetLexical 0x008D86E0 refuses.
     ReflSorted object;
     const gpg::RRef ref{&object, gpg::RTypeOf<ReflSorted>()};
     const fa::string text = ref.GetLexical();
@@ -474,7 +470,6 @@ namespace
     Rect2TypesNameTheirEdgesXAndY
   )
   {
-    // Rect2iTypeInfo::Init 0x00906270, Rect2fTypeInfo::Init 0x009062D0: fields x0/y0/x1/y1 over x0/z0/x1/z1.
     for (gpg::RType* const type : {gpg::RTypeOf<gpg::Rect2i>(), gpg::RTypeOf<gpg::Rect2f>()}) {
       ASSERT_NE(type, nullptr);
       EXPECT_EQ(FieldNames(type), (std::vector<std::string>{"x0", "x1", "y0", "y1"})) << type->GetName();
@@ -608,7 +603,7 @@ namespace
     AnAmbiguousBaseThrowsOnlyWhenTheOffsetIsAsked
   )
   {
-    // 0x008DC089: a second matching base path throws; 0x008DC090: without an offset the first match returns.
+    // A second matching base path throws.
     gpg::RType* const diamond = gpg::RTypeOf<ReflDiamond>();
     gpg::RType* const base = gpg::RTypeOf<ReflBase>();
     std::int32_t offset = 0;
@@ -657,8 +652,8 @@ namespace
     EngineUnitAndPropSitOnEntityAtTheirLayoutOffsets
   )
   {
-    // The registrations of real engine classes (UnitTypeInfo::AddBase_Entity 0x006B0F50, PropTypeInfo
-    // 0x006FAD70) against the compiler's layout of the same classes.
+    // The registrations of real engine classes against the compiler's layout of
+    // the same classes.
     gpg::RType* const unit = gpg::RTypeOf<moho::Unit>();
     gpg::RType* const prop = gpg::RTypeOf<moho::Prop>();
     gpg::RType* const entity = gpg::RTypeOf<moho::Entity>();
@@ -711,7 +706,6 @@ namespace
     AxisAlignedBoxFieldsAreSixFloats
   )
   {
-    // RType::AddBlueprintAxisAlignedBox3f 0x004EA0E0: min xyz at 0/4/8, max xyz at 0x0C/0x10/0x14.
     LooseType type;
     type.AddBlueprintAxisAlignedBox3f();
     ASSERT_EQ(type.fields_.size(), 6u);
@@ -845,7 +839,6 @@ namespace
     CurrentUiStateRefNamesTheEngineEnum
   )
   {
-    // RRef::CurrentUIState 0x0084AB10 over moho::sUIState; EUIStateTypeInfo::AddEnums 0x0083CC60 ("UIS_" prefix).
     const moho::EUIState saved = moho::sUIState;
     gpg::RRef ref{};
     ASSERT_EQ(gpg::RRef::CurrentUIState(&ref), &ref);

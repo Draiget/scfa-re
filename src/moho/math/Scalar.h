@@ -4,12 +4,10 @@
 
 // Scalar helpers and constants of the geometry types (moho/math).
 //
-// The 2007 engine's geometry came from Wild Magic 3.8, whose scalar helpers go
-// through double: Sqrt is `(float)sqrt((double)x)`, FAbs `(float)fabs((double)x)`,
-// the trigonometric functions likewise. The same expressions are kept so every
-// result keeps its last bit: on x86 sqrt stays a CRT call under the
-// simulation's 24-bit precision control (cmake/ScfaCodegen.cmake), and the
-// trigonometric functions go to the same C library entry points as before.
+// The same expressions are kept so every result keeps its last bit: on x86 sqrt
+// stays a CRT call under the simulation's 24-bit precision control
+// (cmake/ScfaCodegen.cmake), and the trigonometric functions go to the same C
+// library entry points as before.
 
 #include <cfloat>
 #include <cmath>
@@ -30,7 +28,6 @@ namespace moho::math
   template <>
   inline constexpr double kMaxReal<double> = DBL_MAX;
 
-  /** `(float)(4.0 * atan(1.0))`, Wild Magic's PI. */
   template <class Real>
   inline constexpr Real kPi = Real(3.141592653589793);
   template <class Real>

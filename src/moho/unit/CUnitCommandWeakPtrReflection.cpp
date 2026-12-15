@@ -23,18 +23,12 @@ namespace
   using WeakPtrVector = fa::vector<moho::WeakPtr<moho::CUnitCommand>>;
   using WeakPtrVectorType = gpg::RVectorType<moho::WeakPtr<moho::CUnitCommand>>;
 
-  /**
-   * Address: 0x00BFEDC0 (FUN_00BFEDC0, atexit destructor of the WeakPtrType object)
-   */
   [[nodiscard]] WeakPtrType* AcquireWeakPtrType()
   {
     static WeakPtrType sInstance;
     return &sInstance;
   }
 
-  /**
-   * Address: 0x00BFED60 (FUN_00BFED60, atexit destructor of the WeakPtrVectorType object)
-   */
   [[nodiscard]] WeakPtrVectorType* AcquireWeakPtrVectorType()
   {
     static WeakPtrVectorType sInstance;
@@ -100,9 +94,6 @@ namespace
     return out;
   }
 
-  /**
-   * Alias of FUN_005F5100 (non-canonical helper lane).
-   */
   [[nodiscard]] moho::CUnitCommand* ReadPointerCUnitCommand(
     gpg::ReadArchive* archive,
     const gpg::RRef& ownerRef
@@ -133,9 +124,6 @@ namespace
     throw gpg::SerializationError(msg.c_str());
   }
 
-  /**
-   * Address: 0x006EA8F0 (FUN_006EA8F0, sub_6EA8F0)
-   */
   void LoadWeakPtrCUnitCommandVector(
     gpg::ReadArchive* archive,
     void* objectPtr,
@@ -151,15 +139,9 @@ namespace
     unsigned int count = 0;
     archive->ReadUInt(&count);
 
-    // `clear()`: each weak node's destructor unlinks it from its owner chain
-    // (`_Destroy_range` 0x005A2270, cited on Vector.h).
+    // `clear()`: each weak node's destructor unlinks it from its owner chain.
     storage->clear();
 
-    // The binary grows the destination with reserve(count) (FUN_006EB1D0,
-    // fa::vector<WeakPtr<CUnitCommand>>::reserve) and then fills the
-    // reserved run in place with empty weak links: with the capacity already
-    // there, `insert(end(), count, T())` takes the in-place `_Ufill` arm
-    // (0x006EC5B0) rather than reallocating.
     const std::size_t targetCount = static_cast<std::size_t>(count);
     if (targetCount > 0u) {
       storage->reserve(targetCount);
@@ -173,9 +155,6 @@ namespace
     }
   }
 
-  /**
-   * Address: 0x006EAA40 (FUN_006EAA40, sub_6EAA40)
-   */
   void SaveWeakPtrCUnitCommandVector(
     gpg::WriteArchive* archive,
     void* objectPtr,
@@ -201,19 +180,12 @@ namespace
 
 namespace moho
 {
-  /**
-   * Address: 0x006E9890 (FUN_006E9890, Moho::RWeakPtrType_CUnitCommand::GetName)
-   * Address: 0x00BFECA0 (FUN_00BFECA0, atexit destructor of GetName's cached name)
-   */
   const char* RWeakPtrType<CUnitCommand>::GetName() const
   {
     static const fa::string sName = gpg::STR_Printf("WeakPtr<%s>", CachedCUnitCommandType()->GetName());
     return sName.c_str();
   }
 
-  /**
-   * Address: 0x006E9930 (FUN_006E9930, Moho::RWeakPtrType_CUnitCommand::Init)
-   */
   void RWeakPtrType<CUnitCommand>::Init()
   {
     size_ = sizeof(WeakPtr<CUnitCommand>);
@@ -222,9 +194,6 @@ namespace moho
     serSaveFunc_ = &WeakPtr_CUnitCommand::Serialize;
   }
 
-  /**
-   * Address: 0x006E9950 (FUN_006E9950, Moho::RWeakPtrType_CUnitCommand::GetLexical)
-   */
   fa::string RWeakPtrType<CUnitCommand>::GetLexical(
     const gpg::RRef& ref
   ) const
@@ -243,25 +212,16 @@ namespace moho
     return gpg::STR_Printf("[%s]", inner.c_str());
   }
 
-  /**
-   * Address: 0x006E9AE0 (FUN_006E9AE0, Moho::RWeakPtrType_CUnitCommand::IsIndexed)
-   */
   const gpg::RIndexed* RWeakPtrType<CUnitCommand>::IsIndexed() const
   {
     return this;
   }
 
-  /**
-   * Address: 0x006E9AF0 (FUN_006E9AF0, Moho::RWeakPtrType_CUnitCommand::IsPointer)
-   */
   const gpg::RIndexed* RWeakPtrType<CUnitCommand>::IsPointer() const
   {
     return this;
   }
 
-  /**
-   * Address: 0x006E9B00 (FUN_006E9B00, Moho::RWeakPtrType_CUnitCommand::GetCount)
-   */
   size_t RWeakPtrType<CUnitCommand>::GetCount(
     void* obj
   ) const
@@ -270,9 +230,6 @@ namespace moho
     return (weak && weak->HasValue()) ? 1u : 0u;
   }
 
-  /**
-   * Address: 0x006E9B30 (FUN_006E9B30, Moho::RWeakPtrType_CUnitCommand::SubscriptIndex)
-   */
   gpg::RRef RWeakPtrType<CUnitCommand>::SubscriptIndex(
     void* obj,
     int ind
@@ -284,9 +241,6 @@ namespace moho
     return MakeCUnitCommandRef(weak ? weak->GetObjectPtr() : nullptr);
   }
 
-  /**
-   * Address: 0x006EA880 (FUN_006EA880, Moho::RWeakPtrType_CUnitCommand::SerLoad)
-   */
   void WeakPtr_CUnitCommand::Deserialize(
     gpg::ReadArchive* const archive,
     void* const objectPtr,
@@ -303,9 +257,6 @@ namespace moho
     weak->ResetFromObject(ReadPointerCUnitCommand(archive, owner));
   }
 
-  /**
-   * Address: 0x006EA8B0 (FUN_006EA8B0, Moho::RWeakPtrType_CUnitCommand::SerSave)
-   */
   void WeakPtr_CUnitCommand::Serialize(
     gpg::WriteArchive* const archive,
     void* const objectPtr,
@@ -323,9 +274,6 @@ namespace moho
     gpg::WriteRawPointer(archive, objectRef, gpg::TrackedPointerState::Unowned, owner);
   }
 
-  /**
-   * Address: 0x006EBE50 (FUN_006EBE50, sub_6EBE50)
-   */
   gpg::RType* register_WeakPtr_CUnitCommand_Type_00()
   {
     WeakPtrType* const type = AcquireWeakPtrType();
@@ -333,17 +281,11 @@ namespace moho
     return type;
   }
 
-  /**
-   * Address: 0x00BD8FF0 (FUN_00BD8FF0, sub_BD8FF0)
-   */
   void register_WeakPtr_CUnitCommand_Type()
   {
     (void)register_WeakPtr_CUnitCommand_Type_00();
   }
 
-  /**
-   * Address: 0x006EBEC0 (FUN_006EBEC0, sub_6EBEC0)
-   */
   gpg::RType* register_WeakPtr_CUnitCommand_VectorType_00()
   {
     WeakPtrVectorType* const type = AcquireWeakPtrVectorType();
@@ -351,9 +293,6 @@ namespace moho
     return type;
   }
 
-  /**
-   * Address: 0x00BD9010 (FUN_00BD9010, sub_BD9010)
-   */
   void register_WeakPtr_CUnitCommand_VectorType()
   {
     (void)register_WeakPtr_CUnitCommand_VectorType_00();
@@ -364,19 +303,12 @@ namespace gpg
 {
   RVectorType<moho::WeakPtr<moho::CUnitCommand>>::~RVectorType() = default;
 
-  /**
-   * Address: 0x006E9B90 (FUN_006E9B90, gpg::RVectorType_WeakPtr_CUnitCommand::GetName)
-   * Address: 0x00BFEC70 (FUN_00BFEC70, atexit destructor of GetName's cached name)
-   */
   const char* RVectorType<moho::WeakPtr<moho::CUnitCommand>>::GetName() const
   {
     static const fa::string sName = gpg::STR_Printf("vector<%s>", CachedWeakPtrCUnitCommandType()->GetName());
     return sName.c_str();
   }
 
-  /**
-   * Address: 0x006E9C30 (FUN_006E9C30, gpg::RVectorType_WeakPtr_CUnitCommand::Init)
-   */
   void RVectorType<moho::WeakPtr<moho::CUnitCommand>>::Init()
   {
     size_ = sizeof(WeakPtrVector);
@@ -385,9 +317,6 @@ namespace gpg
     serSaveFunc_ = &SaveWeakPtrCUnitCommandVector;
   }
 
-  /**
-   * Address: 0x006E9C50 (FUN_006E9C50, gpg::RVectorType_WeakPtr_CUnitCommand::GetLexical)
-   */
   fa::string RVectorType<moho::WeakPtr<moho::CUnitCommand>>::GetLexical(
     const gpg::RRef& ref
   ) const
@@ -396,17 +325,11 @@ namespace gpg
     return gpg::STR_Printf("%s, size=%d", base.c_str(), static_cast<int>(GetCount(ref.mObj)));
   }
 
-  /**
-   * Address: 0x006E9CE0 (FUN_006E9CE0, gpg::RVectorType_WeakPtr_CUnitCommand::IsIndexed)
-   */
   const gpg::RIndexed* RVectorType<moho::WeakPtr<moho::CUnitCommand>>::IsIndexed() const
   {
     return this;
   }
 
-  /**
-   * Address: 0x006E9CF0 (FUN_006E9CF0, gpg::RVectorType_WeakPtr_CUnitCommand::GetCount)
-   */
   size_t RVectorType<moho::WeakPtr<moho::CUnitCommand>>::GetCount(
     void* obj
   ) const
@@ -415,9 +338,6 @@ namespace gpg
     return storage ? storage->size() : 0u;
   }
 
-  /**
-   * Address: 0x006E9D10 (FUN_006E9D10, gpg::RVectorType_WeakPtr_CUnitCommand::SetCount)
-   */
   void RVectorType<moho::WeakPtr<moho::CUnitCommand>>::SetCount(
     void* obj,
     int count
@@ -431,14 +351,10 @@ namespace gpg
     }
 
     // `resize(count)`: shrinking erases the tail (each weak node's destructor
-    // unlinks it, `_Destroy_range` 0x005A2270); growing fill-constructs
-    // value-initialised links (0x006EA710). Both are cited on Vector.h.
+    // unlinks it); growing fill-constructs value-initialised links.
     storage->resize(static_cast<std::size_t>(count));
   }
 
-  /**
-   * Address: 0x006E9D40 (FUN_006E9D40, gpg::RVectorType_WeakPtr_CUnitCommand::SubscriptIndex)
-   */
   gpg::RRef RVectorType<moho::WeakPtr<moho::CUnitCommand>>::SubscriptIndex(
     void* obj,
     int ind

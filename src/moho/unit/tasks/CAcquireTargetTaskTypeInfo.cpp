@@ -22,9 +22,6 @@ namespace
   }
 
   /**
-   * Address: 0x005D8820 (FUN_005D8820)
-   *
-   * What it does:
    * Runs the in-place default construction path for one
    * `CAcquireTargetTask` instance used by type-info `NewRef`/`CtrRef`.
    */
@@ -40,9 +37,6 @@ namespace
   }
 
   /**
-   * Address: 0x005DC140 (FUN_005DC140)
-   *
-   * What it does:
    * Assigns all lifecycle callback slots (`NewRef`, `CtrRef`, `Delete`,
    * `Destruct`) on one `CAcquireTargetTaskTypeInfo` descriptor.
    */
@@ -60,31 +54,19 @@ namespace
 
 namespace moho
 {
-  /**
-   * Address: 0x005D86A0 (FUN_005D86A0, ??0CAcquireTargetTaskTypeInfo@Moho@@QAE@@Z)
-   */
   CAcquireTargetTaskTypeInfo::CAcquireTargetTaskTypeInfo()
     : gpg::RType()
   {
     gpg::PreRegisterRType(typeid(CAcquireTargetTask), this);
   }
 
-  /**
-   * Address: 0x005D8760 (FUN_005D8760, scalar deleting thunk)
-   */
   CAcquireTargetTaskTypeInfo::~CAcquireTargetTaskTypeInfo() = default;
 
-  /**
-   * Address: 0x005D8750 (FUN_005D8750)
-   */
   const char* CAcquireTargetTaskTypeInfo::GetName() const
   {
     return "CAcquireTargetTask";
   }
 
-  /**
-   * Address: 0x005D8700 (FUN_005D8700)
-   */
   void CAcquireTargetTaskTypeInfo::Init()
   {
     size_ = sizeof(CAcquireTargetTask);
@@ -96,9 +78,6 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x005DEE50 (FUN_005DEE50, AddBase_CTask)
-   */
   void CAcquireTargetTaskTypeInfo::AddBase_CTask(
     gpg::RType* const typeInfo
   )
@@ -112,9 +91,6 @@ namespace moho
     gpg::AddReflectedBaseType(typeInfo, baseType);
   }
 
-  /**
-   * Address: 0x005DEEB0 (FUN_005DEEB0, AddBase_ManyToOneListener_EProjectileImpactEvent)
-   */
   void CAcquireTargetTaskTypeInfo::AddBase_ManyToOneListener_EProjectileImpactEvent(
     gpg::RType* const typeInfo
   )
@@ -130,9 +106,6 @@ namespace moho
     );
   }
 
-  /**
-   * Address: 0x005DEF10 (FUN_005DEF10, AddBase_ManyToOneListener_ECollisionBeamEvent)
-   */
   void CAcquireTargetTaskTypeInfo::AddBase_ManyToOneListener_ECollisionBeamEvent(
     gpg::RType* const typeInfo
   )
@@ -148,9 +121,6 @@ namespace moho
     );
   }
 
-  /**
-   * Address: 0x005DD990 (FUN_005DD990, NewRef)
-   */
   gpg::RRef CAcquireTargetTaskTypeInfo::NewRef()
   {
     void* const storage = SCFA_PART_SLAB_RAW_NEW(CAcquireTargetTask, std::nothrow);
@@ -158,9 +128,6 @@ namespace moho
     return gpg::RRef{task, gpg::LookupRType(typeid(CAcquireTargetTask))};
   }
 
-  /**
-   * Address: 0x005DDA20 (FUN_005DDA20, CtrRef)
-   */
   gpg::RRef CAcquireTargetTaskTypeInfo::CtrRef(
     void* const objectStorage
   )
@@ -169,9 +136,6 @@ namespace moho
     return gpg::RRef{task, gpg::LookupRType(typeid(CAcquireTargetTask))};
   }
 
-  /**
-   * Address: 0x005DDA00 (FUN_005DDA00, Delete)
-   */
   void CAcquireTargetTaskTypeInfo::Delete(
     void* const objectStorage
   )
@@ -179,9 +143,6 @@ namespace moho
     delete static_cast<CAcquireTargetTask*>(objectStorage);
   }
 
-  /**
-   * Address: 0x005DDA90 (FUN_005DDA90, Destruct)
-   */
   void CAcquireTargetTaskTypeInfo::Destruct(
     void* const objectStorage
   )
@@ -194,9 +155,6 @@ namespace moho
     task->~CAcquireTargetTask();
   }
 
-  /**
-   * Address: 0x00BCE910 (FUN_00BCE910, register_CAcquireTargetTaskTypeInfo)
-   */
   void register_CAcquireTargetTaskTypeInfo()
   {
     (void)AcquireTypeInfo();

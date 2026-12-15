@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// Sphere: centre and radius (16 bytes, the 2007 engine's layout).
+// Sphere: centre and radius (16 bytes).
 
 #include <type_traits>
 

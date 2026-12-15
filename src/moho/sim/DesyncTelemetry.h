@@ -10,12 +10,12 @@
 namespace moho
 {
   /**
-   * Engine addition (issues #218, #219): desync telemetry, on by default and sent to the scfa-re
-   * desync server (`kTelemetryDefaultHost`); `/notelemetry` or `telemetry_Enabled 0` turns it off.
-   * Only live multiplayer games send: one `faf.desync` log record per player whose hash differed
-   * from ours at the first desync, and one `faf.game.end` record at the game's end, as OTLP/HTTP
-   * JSON to `telemetry_Endpoint` (+ `/v1/logs`). Off, nothing starts: no thread, no file, no
-   * connection.
+   * Added in our engine implementation (issues #218, #219): desync telemetry, on by default and
+   * sent to the scfa-re desync server (`kTelemetryDefaultHost`); `/notelemetry` or
+   * `telemetry_Enabled 0` turns it off. Only live multiplayer games send: one `faf.desync` log
+   * record per player whose hash differed from ours at the first desync, and one `faf.game.end`
+   * record at the game's end, as OTLP/HTTP JSON to `telemetry_Endpoint` (+ `/v1/logs`). Off,
+   * nothing starts: no thread, no file, no connection.
    */
   extern bool telemetry_Enabled;
 
@@ -59,9 +59,8 @@ namespace moho
   };
 
   /**
-   * Reads the startup flags and, when telemetry is on, retries what an earlier session left in
-   * the outbox. Call once at startup, before `/con` runs, so the switch values it notes for
-   * `faf.switches.changed` are the defaults.
+   * Reads the startup flags and, when telemetry is on, retries what an earlier session left in the outbox. Call once at
+   * startup, before `/con` runs, so the switch values it notes for `faf.switches.changed` are the defaults.
    */
   void TELEMETRY_Startup();
 
@@ -82,10 +81,8 @@ namespace moho
   void TELEMETRY_Scrub(std::string& text);
 
   /**
-   * Queues one log record (`eventName`, OTLP severity number and text, attributes) for the
-   * sender thread, which writes it to the outbox file and posts it. Any thread; never blocks on
-   * the network. On failure the record stays in the outbox and is retried with the next record
-   * and at the next start, at most three attempts in all.
+   * Queues one log record (`eventName`, OTLP severity number and text, attributes) for the sender thread, which writes
+   * it to the outbox file and posts it. Any thread; never blocks on the network.
    */
   void TELEMETRY_Send(
     const char* eventName,
@@ -95,10 +92,8 @@ namespace moho
   );
 
   /**
-   * Waits up to `timeoutMs` until every queued record had its attempt, so the game-end record is
-   * posted before the process exits. Returns at once when nothing was queued. On a timeout the
-   * sender stops until the next record: no more posts, outbox writes or log lines while a quit
-   * tears the process down; the outbox file keeps the records for the next start.
+   * Waits up to `timeoutMs` until every queued record had its attempt, so the game-end record is posted before the
+   * process exits. Returns at once when nothing was queued.
    */
   void TELEMETRY_WaitIdle(int timeoutMs);
 

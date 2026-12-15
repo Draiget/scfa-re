@@ -45,9 +45,7 @@ namespace moho::water
     }
 
     // The filter lives in the patched water2.fx and needs the Direct3D 10 effect dialect backends that start (11, 12,
-    // Vulkan: the Direct3D 10 renderer does not start). Direct3D 9 compiles the shipped water shader as ps_2_a, which
-    // has no room for the filter, and a smaller reflection without the filter is only a worse picture: there the level
-    // is always 0, the shipped look, whatever the switch says.
+    // Vulkan: the Direct3D 10 renderer does not start).
     bool FilterSupported(
       const gpg::gal::DeviceApi api
     )

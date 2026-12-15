@@ -23,9 +23,6 @@ namespace
 {
 
   /**
-   * Address: 0x004C1370 (FUN_004C1370, gpg::RRef_ScrDiskWatcherTask)
-   *
-   * What it does:
    * Packs one `ScrDiskWatcherTask*` into reflection lanes, preserving dynamic
    * owner type when the pointer references a derived runtime type.
    */
@@ -62,9 +59,6 @@ namespace
   }
 
   /**
-   * Address: 0x004C1230 (FUN_004C1230, RRef store wrapper)
-   *
-   * What it does:
    * Stores one reflected `ScrDiskWatcherTask` reference into caller-provided
    * output storage.
    */
@@ -82,10 +76,6 @@ namespace
   }
 
   /**
-   * Address: 0x004C07D0 (FUN_004C07D0)
-   * Address: 0x00BF0800 (FUN_00BF0800, atexit destructor of the ScrDiskWatcherTaskTypeInfo object)
-   *
-   * What it does:
    * Constructs and pre-registers the `ScrDiskWatcherTask` runtime type
    * descriptor.
    */
@@ -97,14 +87,8 @@ namespace
   }
 
   /**
-   * What it does:
-   * Maps one event's disk path to its mounted path, as the binary does inline
-   * in `Execute` (0x004C0D7D..0x004C0D90): the event's own path is the source
-   * and a fresh string the output of the VFS's `ToMountedPath`.
-   *
-   * The source must not be the output's own buffer: `FILE_ToMountedPath`
-   * first assigns the source to the output, and that assign frees the buffer
-   * it is reading, so every `__diskwatch` callback got an empty path.
+   * Maps one event's disk path to its mounted path. The source must not be the output's own buffer:
+   * `FILE_ToMountedPath` first assigns the source to the output, and that assign frees the buffer it is reading.
    */
   void ResolvePathForLua(
     const SDiskWatchEvent& event,
@@ -115,9 +99,6 @@ namespace
   }
 
   /**
-   * Address: 0x004C1260 (FUN_004C1260, func_LuaCallStrInt)
-   *
-   * What it does:
    * Calls Lua callback with `(path, actionCode)` and restores stack top.
    */
   void LuaCallStrInt(
@@ -148,9 +129,6 @@ namespace
 } // namespace
 
 /**
- * Address: 0x00BC5F60 (FUN_00BC5F60, ScrDiskWatcherTask startup type-info registration)
- *
- * What it does:
  * Registers `ScrDiskWatcherTask` reflected type descriptor.
  */
 void moho::register_ScrDiskWatcherTaskTypeInfo()
@@ -160,9 +138,6 @@ void moho::register_ScrDiskWatcherTaskTypeInfo()
 
 gpg::RType* ScrDiskWatcherTask::sType = nullptr;
 
-/**
- * Address: 0x004C0B60 (FUN_004C0B60, ??0ScrDiskWatcher@Moho@@QAE@@Z)
- */
 ScrDiskWatcherTask::ScrDiskWatcherTask(
   LuaPlus::LuaState* const luaState
 )
@@ -174,15 +149,8 @@ ScrDiskWatcherTask::ScrDiskWatcherTask(
   DISK_AddWatchListener(&mListener);
 }
 
-/**
- * Address: 0x004C0C20 (FUN_004C0C20, scalar deleting thunk)
- * Address: 0x004C0C40 (FUN_004C0C40, non-deleting body)
- */
 ScrDiskWatcherTask::~ScrDiskWatcherTask() {}
 
-/**
- * Address: 0x004C0CB0 (FUN_004C0CB0, ?Execute@ScrDiskWatcherTask@Moho@@UAEHXZ)
- */
 int ScrDiskWatcherTask::Execute()
 {
   if (!mListener.AnyChangesPending()) {
@@ -253,7 +221,6 @@ void ScrDiskWatcherTask::MemberConstruct(
   gpg::SerConstructResult& result
 )
 {
-  // 0x004C0ACE: the owner is an empty reference on the stack.
   LuaPlus::LuaState* luaState = nullptr;
   const gpg::RRef owner{};
   archive.ReadPointer(&luaState, &owner);
@@ -263,22 +230,13 @@ void ScrDiskWatcherTask::MemberConstruct(
   result.SetUnowned(taskRef, 1u);
 }
 
-/**
- * Address: 0x004C0860 (FUN_004C0860, scalar deleting destructor thunk)
- */
 ScrDiskWatcherTaskTypeInfo::~ScrDiskWatcherTaskTypeInfo() = default;
 
-/**
- * Address: 0x004C0850 (FUN_004C0850, ?GetName@ScrDiskWatcherTaskTypeInfo@Moho@@UBEPBDXZ)
- */
 const char* ScrDiskWatcherTaskTypeInfo::GetName() const
 {
   return "ScrDiskWatcherTask";
 }
 
-/**
- * Address: 0x004C1150 (FUN_004C1150, Moho::ScrDiskWatcherTaskTypeInfo::AddBase_CTask)
- */
 void ScrDiskWatcherTaskTypeInfo::AddBase_CTask(
   gpg::RType* const typeInfo
 )
@@ -292,9 +250,6 @@ void ScrDiskWatcherTaskTypeInfo::AddBase_CTask(
   gpg::AddReflectedBaseType(typeInfo, taskType);
 }
 
-/**
- * Address: 0x004C0830 (FUN_004C0830, ?Init@ScrDiskWatcherTaskTypeInfo@Moho@@UAEXXZ)
- */
 void ScrDiskWatcherTaskTypeInfo::Init()
 {
   size_ = sizeof(ScrDiskWatcherTask);
@@ -317,35 +272,16 @@ GPG_PREREGISTER_INIT(
 
 namespace moho
 {
-  /**
-   * `gpg::SerSaveConstructHelper<ScrDiskWatcherTask>`, vtable 0x00E08B94.
-   *
-   * Address: 0x00BC5F80 (FUN_00BC5F80 -- constructs the global and registers its destructor.)
-   * Address: 0x00BF0860 (FUN_00BF0860 -- the global's destructor.)
-   * Address: 0x004C0F90 (FUN_004C0F90 -- `Init`.)
-   * Address: 0x004C0940 (FUN_004C0940 -- `SaveConstructArgs`, `MemberSaveConstructArgs` inlined.)
-   */
   struct ScrDiskWatcherTaskSaveConstruct : gpg::SerSaveConstructHelper<ScrDiskWatcherTask>
   {};
 
-  /**
-   * `gpg::SerConstructHelper<ScrDiskWatcherTask>`, vtable 0x00E08BA4.
-   *
-   * Address: 0x00BC5FB0 (FUN_00BC5FB0 -- constructs the global and registers its destructor.)
-   * Address: 0x00BF0890 (FUN_00BF0890 -- the global's destructor.)
-   * Address: 0x004C1010 (FUN_004C1010 -- `Init`.)
-   * Address: 0x004C0AB0 (FUN_004C0AB0 -- `Construct`, `MemberConstruct` inlined.)
-   * Address: 0x004C11F0 (FUN_004C11F0 -- `Delete`.)
-   */
   struct ScrDiskWatcherTaskConstruct : gpg::SerConstructHelper<ScrDiskWatcherTask>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010A8A9C -- process-global `ScrDiskWatcherTaskSaveConstruct` singleton.
   moho::ScrDiskWatcherTaskSaveConstruct gScrDiskWatcherTaskSaveConstruct;
 
-  // Address: 0x010A8A88 -- process-global `ScrDiskWatcherTaskConstruct` singleton.
   moho::ScrDiskWatcherTaskConstruct gScrDiskWatcherTaskConstruct;
 } // namespace

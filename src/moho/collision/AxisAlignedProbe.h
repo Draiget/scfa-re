@@ -2,7 +2,8 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// Engine addition: a collision box with no rotation, for units and their weapons.
+// Added in our engine implementation: a collision box with no rotation, for units
+// and their weapons.
 
 #include "moho/math/Box3.h"
 #include "moho/math/Vector3f.h"

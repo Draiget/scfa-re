@@ -24,11 +24,6 @@ namespace moho
   } // namespace
 
   /**
-   * Address: 0x0043F520 (FUN_0043F520)
-   *
-   * CD3DDevice *,int,bool
-   *
-   * What it does:
    * Initializes list links and index-buffer context metadata, then optionally
    * creates the backing gal index buffer when a device is present.
    */
@@ -52,10 +47,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0043F5B0 (FUN_0043F5B0, deleting thunk)
-   * Address: 0x0043F620 (FUN_0043F620, non-deleting body)
-   *
-   * What it does:
    * Releases retained index-buffer ownership, destroys embedded context state,
    * and unlinks this node from its intrusive ring.
    */
@@ -65,9 +56,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0043F870 (FUN_0043F870)
-   *
-   * What it does:
    * Deletes this wrapper instance through the virtual destructor path.
    */
   void CD3DIndexSheet::Destroy()
@@ -76,9 +64,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0043F880 (FUN_0043F880)
-   *
-   * What it does:
    * Returns the owning D3D device wrapper lane.
    */
   CD3DDevice* CD3DIndexSheet::GetDevice()
@@ -87,9 +72,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0043F850 (FUN_0043F850)
-   *
-   * What it does:
    * Returns true when retained index-buffer context type equals static token `1`.
    */
   bool CD3DIndexSheet::IsStaticBufferType() const
@@ -98,9 +80,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0043F890 (FUN_0043F890)
-   *
-   * What it does:
    * Returns true when retained index-buffer context type differs from token `1`.
    */
   bool CD3DIndexSheet::Func3()
@@ -109,11 +88,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x0043F8B0 (FUN_0043F8B0)
-   *
    * boost::shared_ptr<gpg::gal::IndexBuffer> &
    *
-   * What it does:
    * Copies retained index-buffer ownership into caller storage.
    */
   CD3DIndexSheet::BufferHandle& CD3DIndexSheet::GetBuffer(
@@ -125,9 +101,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0043F900 (FUN_0043F900)
-   *
-   * What it does:
    * Returns retained index count from the backing buffer context.
    */
   std::uint32_t CD3DIndexSheet::GetSize() const
@@ -136,11 +109,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0043F910 (FUN_0043F910)
-   *
-   * std::uint32_t
-   *
-   * What it does:
    * Recreates the backing index buffer when the requested size differs.
    */
   bool CD3DIndexSheet::SetSize(
@@ -157,14 +125,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x0043F950 (FUN_0043F950)
-   *
-   * std::uint32_t,std::uint32_t,bool,bool
-   *
-   * What it does:
-   * Locks one index range in units of 16-bit indices and returns mapped data.
-   * A gal error is fatal: the handler at 0x0043F9D1 (FuncInfo 0x00EC2CA0,
-   * try over state 0) hands the error's file, line and text to `gpg::Die`.
+   * std::uint32_t,std::uint32_t,bool,bool Locks one index range in units of 16-bit indices and returns mapped data. A
+   * gal error is fatal: the handler (try over state 0) hands the error's file, line and text to `gpg::Die`.
    */
   std::int16_t* CD3DIndexSheet::Lock(
     const std::uint32_t startIndex,
@@ -198,9 +160,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0043FA00 (FUN_0043FA00)
-   *
-   * What it does:
    * Unlocks the retained index buffer when present.
    */
   void CD3DIndexSheet::Unlock()
@@ -211,9 +170,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0043FA10 (FUN_0043FA10)
-   *
-   * What it does:
    * Binds retained index-buffer ownership on the current D3D9 device lane.
    */
   void CD3DIndexSheet::SetBufferIndices()
@@ -225,13 +181,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x0043F700 (FUN_0043F700)
-   *
-   * What it does:
-   * Creates one gal index-buffer wrapper from retained context metadata.
-   * A gal error is fatal: the handler at 0x0043F7B6 (FuncInfo 0x00EDD6C4,
-   * try over states 0..1) hands the error's file, line and text to
-   * `gpg::Die`.
+   * Creates one gal index-buffer wrapper from retained context metadata. A gal error is fatal: the handler (try over
+   * states 0..1) hands the error's file, line and text to `gpg::Die`.
    */
   bool CD3DIndexSheet::CreateBuffer()
   {
@@ -247,9 +198,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0043F810 (FUN_0043F810)
-   *
-   * What it does:
    * Drops retained index-buffer ownership and clears handle state.
    */
   void CD3DIndexSheet::DestroyBuffer()

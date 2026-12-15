@@ -1,6 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// Engine addition (issue #480): the order of what the touch layer gives the game's thread
+// Added in our engine implementation (issue #480): the order of what the touch layer gives the game's thread
 // (src/platform/touch/HostQueue.h): a task runs where its wake comes in SDL's queue, the input it gives comes next,
 // ahead of what was given after the task, a give-up never lands ahead of its press, coalesced and idle tasks keep their
 // places; and Windows' double click, which the host's input follows.

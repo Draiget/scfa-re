@@ -34,7 +34,7 @@ namespace
 namespace moho
 {
   /**
-   * Inlined into `gpg::SerSaveLoadHelper<SPropPriorityInfo>::Deserialize` 0x006F9BE0.
+   * Inlined into `gpg::SerSaveLoadHelper<SPropPriorityInfo>::Deserialize`.
    */
   void SPropPriorityInfo::MemberDeserialize(
     gpg::ReadArchive* const archive
@@ -49,7 +49,7 @@ namespace moho
   }
 
   /**
-   * Inlined into `gpg::SerSaveLoadHelper<SPropPriorityInfo>::Serialize` 0x006F9C10.
+   * Inlined into `gpg::SerSaveLoadHelper<SPropPriorityInfo>::Serialize`.
    */
   void SPropPriorityInfo::MemberSerialize(
     gpg::WriteArchive* const archive
@@ -66,21 +66,11 @@ namespace moho
 
 namespace moho
 {
-  /**
-   * `gpg::SerSaveLoadHelper<SPropPriorityInfo>`, vtable 0x00E2F4C4.
-   *
-   * Address: 0x00BD9840 (FUN_00BD9840 -- constructs the global and registers its destructor.)
-   * Address: 0x00BFF140 (FUN_00BFF140 -- the global's destructor.)
-   * Address: 0x006FA8C0 (FUN_006FA8C0 -- `Init`.)
-   * Address: 0x006F9BE0 (FUN_006F9BE0 -- `Deserialize`, `MemberDeserialize` inlined.)
-   * Address: 0x006F9C10 (FUN_006F9C10 -- `Serialize`, `MemberSerialize` inlined.)
-   */
   struct SPropPriorityInfoSerializer : gpg::SerSaveLoadHelper<SPropPriorityInfo>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010B8710 -- process-global `SPropPriorityInfoSerializer` singleton.
   moho::SPropPriorityInfoSerializer gSPropPriorityInfoSerializer;
 } // namespace

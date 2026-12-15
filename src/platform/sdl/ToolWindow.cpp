@@ -1,6 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// Engine addition (issue #412): see ToolWindow.h.
+// Added in our engine implementation (issue #412): see ToolWindow.h.
 
 #include "platform/sdl/ToolWindow.h"
 

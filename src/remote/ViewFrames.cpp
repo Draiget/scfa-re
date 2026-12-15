@@ -24,7 +24,7 @@
 #include "moho/unit/core/Unit.h"
 #include "remote/VisibilityOracle.h"
 
-// Engine addition, server mode: see ViewFrames.h.
+// Added in our engine implementation, server mode: see ViewFrames.h.
 
 namespace scfa::remote
 {

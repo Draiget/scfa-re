@@ -1,6 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// FAF addition: the dependency between consecutive dynamic-rendering instances.
+// Added in our engine implementation: the dependency between consecutive
+// dynamic-rendering instances.
 #pragma once
 
 #include <vulkan/vulkan_core.h>
@@ -39,9 +40,7 @@ namespace gpg::gal::vulkan
   }
 
   // The stages and accesses that use an image in `layout`, for one side of a layout change
-  // (`ren_VulkanPreciseBarriers`): as the source, the writes to make available; as the
-  // destination, the reads and writes to make them visible to. False for a layout without a
-  // narrow scope (undefined, present, general): the change then waits for and holds everything.
+  // (`ren_VulkanPreciseBarriers`): as the source, the writes to make available; as the destination.
   inline bool LayoutScope(
     const VkImageLayout layout,
     const bool source,

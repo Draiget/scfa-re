@@ -37,19 +37,19 @@ namespace moho
   SCFA_LAYOUT_ASSERT(sizeof(SCreateEntityParams) == 0x0C, "SCreateEntityParams size must be 0x0C");
 
   /**
-   * Attachment entity-id record for `Moho::SSTIEntityAttachInfo`, used by
-   * `gpg::RRef_SSTIEntityAttachInfo` (FUN_00559790) and the
+   * Attachment entity-id record for `moho::SSTIEntityAttachInfo`, used by
+   * `gpg::RRef_SSTIEntityAttachInfo` and the
    * `gpg::fastvector<SSTIEntityAttachInfo>` lane embedded in
-   * `SSTIEntityVariableData`. The serializer passes the record address to
-   * EntId serialization; the indexed vector uses a four-byte element stride.
+   * `SSTIEntityVariableData`. The serializer passes the record address to EntId
+   * serialization; the indexed vector uses a four-byte element stride.
    *
-   * Resolved: `SSTIEntityAttachInfoSerializer::Deserialize`/`::Serialize`
-   * (FUN_00558310/FUN_00558350) pass this struct's address directly as the
-   * object pointer to `gpg::ReadArchive::Read`/`gpg::WriteArchive::Write`
-   * against `moho::EntId`'s reflected type -- the whole 4-byte struct IS an
-   * `EntId` (the entity this info is attached to). Stored as the raw
-   * `std::int32_t` underlying type rather than `moho::EntId` itself to avoid
-   * including `Entity.h` here, which already includes this header.
+   * Resolved: `SSTIEntityAttachInfoSerializer::Deserialize`/`::Serialize` pass
+   * this struct's address directly as the object pointer to
+   * `gpg::ReadArchive::Read`/`gpg::WriteArchive::Write` against `moho::EntId`'s
+   * reflected type -- the whole 4-byte struct IS an `EntId` (the entity this
+   * info is attached to). Stored as the raw `std::int32_t` underlying type
+   * rather than `moho::EntId` itself to avoid including `Entity.h` here, which
+   * already includes this header.
    */
   struct SSTIEntityAttachInfo
   {
@@ -73,96 +73,53 @@ namespace moho
   inline constexpr std::uint32_t kUserEntityUnderwaterLayerMaskBits = 0x6u;
 
   /**
-   * Recovered shape for replicated user-entity variable payload.
-   * Constructor/dtor/copy are lifted from:
-   * - 0x00558760 (ctor)
-   * - 0x00560310 (dtor)
-   * - 0x0067A3E0 (operator=)
+   * shape for replicated user-entity variable payload. Constructor/dtor/copy
+   * are lifted from:
    */
   struct SSTIEntityVariableData
   {
     static gpg::RType* sType;
 
     /**
-     * Address: 0x00558760 (FUN_00558760, ??0SSTIEntityVariableData@Moho@@QAE@XZ)
-     *
-     * What it does:
      * Seeds default replicated variable state for new entities.
      */
     SSTIEntityVariableData();
 
-    /// Engine addition: asks for a payload whose plain fields are left for an assignment to write.
+    /// Added in our engine implementation: asks for a payload whose plain fields are left for an
+    /// assignment to write.
     struct SUnfilled
     {};
     explicit SSTIEntityVariableData(SUnfilled);
 
     /**
-     * Address: 0x00560310 (FUN_00560310, ??1SSTIEntityVariableData@Moho@@QAE@XZ)
-     *
-     * What it does:
      * Releases shared refs and frees dynamic aux-value storage.
      */
     ~SSTIEntityVariableData();
 
     /**
-     * Address: 0x00560150 (FUN_00560150, ??0SSTIEntityVariableData@Moho@@QAE@ABU01@@Z)
-     *
-     * What it does:
-     * Copy-constructs one replicated variable payload, giving the copy its own
-     * aux-value buffer.
-     *
-     * The binary's body is a copy constructor, not a helper: it `lock xadd`s
-     * the `mScmResource` control block at 0x00560184 (an addref with no
-     * release, which only a constructor does), it is guarded by a
-     * construction-unwind SEH frame at 0x00560158, and at 0x00560234 -- sat
-     * exactly between the `+0x64` and `+0x80` member copies, i.e. over
-     * `mAuxValueVector` at `+0x68` -- it calls the dedicated
-     * small-buffer-aware copy `sub_560B90` instead of copying those six words
-     * inline as it does for every trivial lane around it.
-     *
-     * `mAuxValueVector` has one inline element, so copying only its pointer
-     * lanes would make the copy alias the source's storage: its heap buffer when
-     * dynamic, or pointing into the source object itself when inline. That is
-     * live in `fa::vector<SEntityVariableUpdateEntry>::insert`, whose
-     * `uninit_move_n` copy-constructs each element into the newly grown buffer
-     * and then runs `destroy_range` over the old one -- so the old element's
-     * destructor freed the buffer the new, live element had just aliased.
-     * `Entity::SyncInterface` -> `QueueEntityVariableUpdate` pushes onto that
-     * vector every sync, and the resulting invalid free was caught by
-     * `HeapValidate` under `FAF_SYSHEAP=2`.
+     * Copy-constructs one replicated variable payload, giving the copy its own aux-value buffer. `mAuxValueVector` has
+     * one inline element.
      */
     SSTIEntityVariableData(const SSTIEntityVariableData& rhs);
 
     /**
-     * Address: 0x0067A3E0 (FUN_0067A3E0, ??4SSTIEntityVariableData@Moho@@QAEAAU01@ABU01@@Z)
-     *
-     * What it does:
      * Copies replicated variable payload including aux-value buffer.
      */
     SSTIEntityVariableData& operator=(const SSTIEntityVariableData& rhs);
 
     /**
-     * Address: 0x00560150 (FUN_00560150, Moho::SSTIEntityVariableData::cpy)
-     *
-     * What it does:
      * Copies one variable payload lane from this object into `destination`
      * and returns the destination pointer.
      */
     SSTIEntityVariableData* cpy(SSTIEntityVariableData* destination) const;
 
     /**
-     * Address: 0x00559B00 (FUN_00559B00, Moho::SSTIEntityVariableData::MemberDeserialize)
-     *
-     * What it does:
      * Deserializes replicated variable payload lanes using reflection RTTI.
      * Rejects serializer versions older than 2.
      */
     void MemberDeserialize(gpg::ReadArchive* archive, int version);
 
     /**
-     * Address: 0x00559E00 (FUN_00559E00, Moho::SSTIEntityVariableData::MemberSerialize)
-     *
-     * What it does:
      * Serializes replicated variable payload lanes using reflection RTTI.
      * Rejects serializer versions older than 2.
      */
@@ -170,10 +127,10 @@ namespace moho
 
     [[nodiscard]] bool UsesUnderwaterReconGrid() const noexcept;
 
-    // Engine change (64-bit, platform/FieldOrder.h): every member the short sync record reads (SSTIEntityHotData) in
-    // the first 152 bytes. In a unit they then end at the unit's cache line 6, which the field x phase recording
-    // (109-mfp) showed only the sync step reading, for the scroll lanes and the attachment-id list: with those moved
-    // in front, a step's sync of an unattached entity leaves that line alone.
+    // Changed in our engine implementation (64-bit, platform/FieldOrder.h): every member the short sync record reads
+    // (SSTIEntityHotData) in the first 152 bytes. In a unit they then end at the unit's cache line 6, which the
+    // field x phase recording (109-mfp) showed only the sync step reading, for the scroll lanes and the
+    // attachment-id list: with those moved in front, a step's sync of an unattached entity leaves that line alone.
     SCFA_PACKED_PLACE(ELayer mLayerMask);
     SCFA_PACKED_PLACE(std::uint8_t mUsingAltFootprint);
     SCFA_PACKED_PLACE(std::uint8_t mUsingAltFootprintSecondary);
@@ -227,8 +184,6 @@ namespace moho
     SCFA_RETAIL_PLACE(moho::math::Vector2f mScrollBeatEnd);   // 0x88
     SCFA_RETAIL_PLACE(CSndParams* mAmbientSound);      // 0x90
     SCFA_RETAIL_PLACE(CSndParams* mRumbleSound);       // 0x94
-    // FUN_00558760 names this lane as "mNotVisibility"; semantics are still
-    // being refined but this is a visibility-suppression byte.
     SCFA_RETAIL_PLACE(std::uint8_t mVisibilityHidden); // 0x98
     SCFA_RETAIL_PLACE(std::uint8_t pad_0099_009B[0x03]);
     SCFA_RETAIL_PLACE(EUserEntityVisibilityMode mVisibilityMode); // 0x9C
@@ -247,10 +202,11 @@ namespace moho
 
 #if SCFA_ARCH_64BIT
   /**
-   * Engine addition (sim_SyncEntityDelta, 64-bit): every member of `SSTIEntityVariableData` that its assignment
-   * copies, except the seven that change only through the paths that clear `Entity::mEntityColdSent`: the mesh and
-   * its blueprint, the underlay texture, the attachment ids, the two sounds and the intel attributes. A record made
-   * of the client's copy with these applied over it is the record a whole one would have been.
+   * Added in our engine implementation (sim_SyncEntityDelta, 64-bit): every member of `SSTIEntityVariableData` that
+   * its assignment copies, except the seven that change only through the paths that clear
+   * `Entity::mEntityColdSent`: the mesh and its blueprint, the underlay texture, the attachment ids, the two sounds
+   * and the intel attributes. A record made of the client's copy with these applied over it is the record a whole
+   * one would have been.
    */
   struct SSTIEntityHotData
   {
@@ -279,55 +235,27 @@ namespace moho
   };
 #endif
 
-  /**
-   * VFTABLE: 0x00E17F70
-   * COL:  0x00E6C994
-   *
-   * Source hints:
-   * - c:\\work\\rts\\main\\code\\src\\libs\\gpgcore\\reflection\\reflection.cpp
-   */
   class SSTIEntityVariableDataTypeInfo : public gpg::RType
   {
   public:
-    /**
-     * Address: 0x005586B0 (FUN_005586B0, sub_5586B0)
-     * Slot: 2
-     */
     ~SSTIEntityVariableDataTypeInfo() override;
 
-    /**
-     * Address: 0x005586A0 (FUN_005586A0, Moho::SSTIEntityVariableDataTypeInfo::GetName)
-     * Slot: 3
-     */
     [[nodiscard]] const char* GetName() const override;
 
-    /**
-     * Address: 0x00558680 (FUN_00558680, Moho::SSTIEntityVariableDataTypeInfo::Init)
-     * Slot: 9
-     */
     void Init() override;
   };
 
   /**
-   * Address: 0x005581D0 (FUN_005581D0, preregister_SSTIEntityAttachInfoTypeInfo)
-   *
-   * What it does:
    * Constructs/preregisters RTTI metadata for `SSTIEntityAttachInfo`.
    */
   [[nodiscard]] gpg::RType* preregister_SSTIEntityAttachInfoTypeInfo();
 
   /**
-   * Address: 0x00558420 (FUN_00558420, preregister_EntityAttributesTypeInfo)
-   *
-   * What it does:
    * Constructs/preregisters RTTI metadata for `EntityAttributes`.
    */
   [[nodiscard]] gpg::RType* preregister_EntityAttributesTypeInfo();
 
   /**
-   * Address: 0x00558620 (FUN_00558620, preregister_SSTIEntityVariableDataTypeInfo)
-   *
-   * What it does:
    * Constructs/preregisters RTTI metadata for `SSTIEntityVariableData`.
    */
   [[nodiscard]] gpg::RType* preregister_SSTIEntityVariableDataTypeInfo();

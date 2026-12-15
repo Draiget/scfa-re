@@ -3,8 +3,8 @@
 #pragma once
 
 /**
- * `gpgcore/algorithms/AStarSearch.h` - the engine's generic A* search, recovered
- * from the Forged Alliance binary.
+ * `gpgcore/algorithms/AStarSearch.h` - the engine's generic A* search, from the Forged
+ * Alliance binary.
  *
  * The original header path is named by the assertion strings the search itself
  * raises ("node.mState == CLOSED" at line 195, "neib->mState == CLOSED" at line
@@ -23,9 +23,9 @@
  *     Released handles are recycled through a freelist threaded in place
  *     (`mFreeHandle` heads a chain stored in the vacated index slots).
  *
- * Layout is ABI-pinned by `Moho::PathQueue::ImplBase`, which derives from this
- * template: the node table occupies +0x00..+0x28 and the open heap
- * +0x28..+0x4C, leaving the derived class's own state to start at +0x4C.
+ * Layout is ABI-pinned by `moho::PathQueue::ImplBase`, which derives from this
+ * template: the node table occupies +0x00..+0x28 and the open heap +0x28..+0x4C,
+ * leaving the derived class's own state to start at +0x4C.
  */
 
 #include <atomic>
@@ -46,18 +46,15 @@
 namespace gpg
 {
   /**
-   * Engine addition, `sim_PathFastSearch` (PathTables.cpp): the faster forms of the path search - the open heap
-   * moves an entry once instead of swapping it at every step, the unit's edge tests are called directly, and a
-   * cluster's edges are walked without a counted handle. Every one of them gives the same paths; off, the search
-   * runs the binary's way.
+   * Added in our engine implementation, `sim_PathFastSearch` (PathTables.cpp): the faster forms of the path
+   * search - the open heap moves an entry once instead of swapping it at every step, the unit's edge tests are
+   * called directly, and a cluster's edges are walked without a counted handle. Every one of them gives the same
+   * paths; off.
    */
   inline bool gAStarFastSearch = true;
 
   /**
    * Per-cell visitation state.
-   *
-   * The binary encodes these as the raw values 0/1/2 and asserts that no
-   * other value can reach the relaxation paths.
    */
   enum class AStarNodeState : std::int32_t
   {
@@ -143,7 +140,8 @@ namespace gpg
       return mEntries[0].mNode;
     }
 
-    // Engine addition (replay keyframes): the heap as it is, entry order and handles included.
+    // Added in our engine implementation (replay keyframes): the heap as it is, entry order
+    // and handles included.
     [[nodiscard]] const fa::vector<Entry>& Entries() const noexcept
     {
       return mEntries;
@@ -177,9 +175,6 @@ namespace gpg
     }
 
     /**
-     * Address: 0x007672E0 (FUN_007672E0, first half)
-     *
-     * What it does:
      * Drops every open entry and every live handle, returning the heap to
      * its freshly-constructed state.
      */
@@ -191,15 +186,8 @@ namespace gpg
     }
 
     /**
-     * Address: 0x00768FF0 (FUN_00768FF0)
-     *
-     * IDA signature:
-     * int __userpurge sub_768FF0@<eax>(std::vector *a1@<edi>, __int64 a2);
-     *
-     * What it does:
-     * Appends one entry at the end of the heap array, allocates a handle
-     * pointing at that slot, then restores the heap property by sifting the
-     * new entry upward. Returns the handle.
+     * Appends one entry at the end of the heap array, allocates a handle pointing at that slot, then restores the heap
+     * property by sifting the new entry upward. Returns the handle.
      */
     std::int32_t Push(
       float priority,
@@ -220,15 +208,8 @@ namespace gpg
     }
 
     /**
-     * Address: 0x007697E0 (FUN_007697E0)
-     *
-     * IDA signature:
-     * int __usercall sub_7697E0@<eax>(_DWORD *a1@<eax>);
-     *
-     * What it does:
-     * Removes the root entry by swapping it with the last slot, sifting the
-     * displaced entry down over the shortened range, recycling the removed
-     * entry's handle onto the freelist, and shrinking the array.
+     * Removes the root entry by swapping it with the last slot, sifting the displaced entry down over the shortened
+     * range, recycling the removed entry's handle onto the freelist, and shrinking the array.
      */
     std::size_t Pop()
     {
@@ -241,8 +222,6 @@ namespace gpg
       std::int32_t releasedHandle = mEntries[0].mHandle;
       if (count != 1) {
         if (gAStarFastSearch) {
-          // The binary swaps the last entry into the root and sifts it down; this moves it straight to where that
-          // ends (the same comparisons), and the root's handle is released either way.
           SiftDownFrom(0, lastIndex, mEntries[lastIndex]);
         } else {
           SwapEntries(lastIndex, 0);
@@ -259,12 +238,6 @@ namespace gpg
     }
 
     /**
-     * Address: 0x00769060 (FUN_00769060)
-     *
-     * IDA signature:
-     * unsigned int __usercall sub_769060@<eax>(_DWORD *a1@<eax>, int a2@<ecx>, float a3@<xmm0>);
-     *
-     * What it does:
      * Re-prioritises the entry behind `handle` in place, then restores the
      * heap property in whichever direction the change moved it.
      */
@@ -286,13 +259,8 @@ namespace gpg
 
   private:
     /**
-     * Address: 0x00769780 (FUN_00769780)
-     *
-     * What it does:
-     * Returns a handle whose index slot now holds `index`, reusing the head
-     * of the freelist when one is available and appending a fresh slot
-     * otherwise. The freelist is threaded through the vacated slots
-     * themselves, so recycling costs no extra storage.
+     * Returns a handle whose index slot now holds `index`, reusing the head of the freelist when one is available and
+     * appending a fresh slot otherwise.
      */
     std::int32_t AllocateHandle(
       std::int32_t index
@@ -311,9 +279,6 @@ namespace gpg
     }
 
     /**
-     * Address: 0x00769C30 (FUN_00769C30)
-     *
-     * What it does:
      * Exchanges two heap slots and repoints both handles at their new
      * positions, keeping `mIndexByHandle` authoritative.
      */
@@ -334,19 +299,8 @@ namespace gpg
     }
 
     /**
-     * Address: 0x00769600 (FUN_00769600)
-     *
-     * IDA signature:
-     * unsigned int callcnv_F3 sub_769600@<eax>(unsigned int result@<eax>, int a2@<ebx>);
-     *
-     * What it does:
      * Walks one entry toward the root while it outranks its parent,
      * swapping as it goes.
-     *
-     * Engine addition: the binary swaps at every step (`SiftUpSwap`); with `gAStarFastSearch` this holds the moving
-     * entry aside, shifts each parent it passes down one slot and writes the entry once where it stops. The
-     * comparisons are the binary's, made against the same moving entry, so every entry and handle ends in the slot
-     * the swaps would have left it in.
      */
     void SiftUp(
       std::size_t index
@@ -369,15 +323,8 @@ namespace gpg
     }
 
     /**
-     * Address: 0x007696A0 (FUN_007696A0)
-     *
-     * IDA signature:
-     * unsigned int callcnv_E3 sub_7696A0@<eax>(unsigned int a1@<eax>, int a2@<edi>, unsigned int a3);
-     *
-     * What it does:
-     * Walks one entry toward the leaves, repeatedly trading places with its
-     * smaller child until neither child outranks it. `count` bounds the live
-     * range, which is how `Pop` sifts over the array minus its last slot.
+     * Walks one entry toward the leaves, repeatedly trading places with its smaller child until neither child outranks
+     * it. `count` bounds the live range, which is how `Pop` sifts over the array minus its last slot.
      */
     void SiftDown(
       std::size_t index,
@@ -391,7 +338,6 @@ namespace gpg
       SiftDownFrom(index, count, mEntries[index]);
     }
 
-    /** The binary's `SiftUp` (0x00769600), one swap per step: `sim_PathFastSearch 0`. */
     void SiftUpSwap(
       std::size_t index
     )
@@ -406,7 +352,6 @@ namespace gpg
       }
     }
 
-    /** The binary's `SiftDown` (0x007696A0), one swap per step: `sim_PathFastSearch 0`. */
     void SiftDownSwap(
       std::size_t index,
       std::size_t count
@@ -438,9 +383,8 @@ namespace gpg
     }
 
     /**
-     * Engine addition: `SiftDown` for `moving` starting at `index`, holding it aside as `SiftUp` does: each smaller
-     * child moves up one slot and `moving` is written once where it stops. `moving` is a copy, so it may be read from
-     * any slot, the last one included.
+     * Added in our engine implementation: `SiftDown` for `moving` starting at `index`, holding it aside as `SiftUp`
+     * does: each smaller child moves up one slot and `moving` is written once where it stops.
      */
     void SiftDownFrom(
       std::size_t index,
@@ -498,9 +442,7 @@ namespace gpg
   /**
    * The A* search state shared by every instantiation.
    *
-   * `TTraits` is the enclosing search owner (CRTP): the binary passes the same
-   * pointer twice at every call site (`push edi; push edi` at 0x00765F36),
-   * because the traits object *is* the derived search object. Owners supply:
+   * Owners supply:
    *
    *   float GetHeuristicCost(const TCell&) const;
    *   void  NoteCandidateCell(const TCell&, float estimate);
@@ -513,14 +455,14 @@ namespace gpg
    */
   namespace detail
   {
-    /// 0 until first asked, then 1 (flat table) or 2 (the binary's hash_map); AStarSearch.cpp.
+    /// 0 until first asked, then 1 (flat table) or 2; AStarSearch.cpp.
     extern std::atomic<int> gAStarFlatNodeTableState;
     [[nodiscard]] int AStarFlatNodeTableDecide() noexcept;
   } // namespace detail
 
   /**
-   * False with `/astartable 0` or SCFA_ASTARTABLE=0: A* keeps the binary's hash_map node table. Decided once; every
-   * node-table call asks, so after the first answer this is one load.
+   * Decided once; every node-table call asks, so after the first answer this is
+   * one load.
    */
   [[nodiscard]] inline bool AStarFlatNodeTableEnabled() noexcept
   {
@@ -532,12 +474,11 @@ namespace gpg
   }
 
   /**
-   * Engine addition: the A* node table as a FlatGenerationMap from the
-   * cell's 32-bit key to a node in a pool allocated in chunks, so node
-   * addresses stay fixed while a query runs, as the parent links and heap
-   * entries require. Clearing bumps the map's generation and rewinds the
-   * pool instead of freeing every node, which the binary's table does after
-   * each query.
+   * Added in our engine implementation: the A* node table as a
+   * FlatGenerationMap from the cell's 32-bit key to a node in a pool allocated
+   * in chunks, so node addresses stay fixed while a query runs, as the parent
+   * links and heap entries require. Clearing bumps the map's generation and
+   * rewinds the pool instead of freeing every node.
    *
    * The search only finds and inserts by cell and never walks the table, so
    * any table that gives the same answers gives the same paths.
@@ -606,11 +547,8 @@ namespace gpg
   };
 
   /**
-   * The search's node table: the binary's `fa::hash_map` in place, or, for
-   * a search that allows it and with AStarFlatNodeTableEnabled(), a pointer
-   * to the flat table in the same bytes, which keeps `AStarSearch`'s layout.
-   * The choice is made once per process, so every table is read the way it
-   * was built.
+   * The choice is made once per process, so every table is read the way it was
+   * built.
    */
   template <class TCell, class TNode, class TCellTraits, bool kAllowFlat>
   class AStarNodeTable
@@ -667,7 +605,6 @@ namespace gpg
       return (found != Legacy().end()) ? &found->second : nullptr;
     }
 
-    /** Address: 0x00768F40 (FUN_00768F40) on the binary's table. */
     [[nodiscard]] TNode& FindOrCreate(
       const TCell& cell
     )
@@ -699,7 +636,7 @@ namespace gpg
       Legacy().clear();
     }
 
-    /** Engine addition (replay keyframes): every node, in no particular order. */
+    /** Added in our engine implementation (replay keyframes): every node, in no particular order. */
     template <class TFn>
     void ForEach(
       TFn&& fn
@@ -747,8 +684,7 @@ namespace gpg
     using neighbour_type = AStarNeighbour<TCell>;
 
     // The expansion buffer lives on the search's stack frame: 200 inline
-    // entries before it spills to the heap (the 0x10 head at [esp+650h],
-    // entries at [esp+660h]..[esp+CA0h] in 0x007685A0).
+    // entries before it spills to the heap (the 0x10 head at [esp+650h]).
     using neighbour_list = core::FastVectorN<neighbour_type, 200>;
 
   protected:
@@ -768,9 +704,6 @@ namespace gpg
     }
 
     /**
-     * Address: 0x007672E0 (FUN_007672E0) + 0x007676A0 / 0x00767C70
-     *
-     * What it does:
      * Returns the search to its initial state so the owner can start a new
      * query without reallocating either structure.
      */
@@ -781,12 +714,6 @@ namespace gpg
     }
 
     /**
-     * Address: 0x00768F40 (FUN_00768F40)
-     *
-     * IDA signature:
-     * int __usercall sub_768F40@<eax>(int *eax0@<eax>, _DWORD *a2@<ecx>);
-     *
-     * What it does:
      * Returns the search record for `cell`, creating a default (unvisited)
      * record when the cell has not been reached yet.
      */
@@ -798,17 +725,8 @@ namespace gpg
     }
 
     /**
-     * Address: 0x007684C0 (FUN_007684C0)
-     *
-     * IDA signature:
-     * void __userpurge sub_7684C0(int *a1@<eax>, int ebx0@<ebx>, _DWORD *a3);
-     *
-     * What it does:
-     * Seeds `cell` as a zero-cost origin. An unvisited cell is opened with
-     * its heuristic as priority; an already-open cell that was reached at a
-     * non-zero cost is re-rooted to cost zero and re-prioritised. A closed
-     * cell is left alone - reopening it would violate the search invariant,
-     * which is exactly what the binary's assertion guards.
+     * Seeds `cell` as a zero-cost origin. An unvisited cell is opened with its heuristic as priority; an already-open
+     * cell that was reached at a non-zero cost is re-rooted to cost zero and re-prioritised.
      */
     void AddStartNode(
       const TCell& cell,
@@ -851,18 +769,8 @@ namespace gpg
     }
 
     /**
-     * Address: 0x00768940 (FUN_00768940)
-     *
-     * IDA signature:
-     * char callcnv_E3 sub_768940@<al>(Moho::PathQueue::ImplBase *a1@<eax>, int *a2@<ecx>, std::vector *a3);
-     *
-     * What it does:
-     * Materialises the parent chain ending at `cell` into `outCells`, in
-     * start-to-goal order. Reports false when the cell was never reached.
-     *
-     * The chain is counted before the output is sized so the cells can be
-     * written back-to-front in a single pass - the binary does the same, and
-     * it avoids reversing afterwards.
+     * Materialises the parent chain ending at `cell` into `outCells`, in start-to-goal order. Reports false when the
+     * cell was never reached.
      */
     [[nodiscard]] bool BuildPath(
       const TCell& cell,
@@ -889,20 +797,8 @@ namespace gpg
     }
 
     /**
-     * Address: 0x007685A0 (FUN_007685A0, the `Moho::PathQueue::ImplBase`
-     * instantiation; callers 0x00765DD0, 0x00765ED0, 0x007660C0)
-     *
-     * IDA signature:
-     * int __stdcall sub_7685A0(Moho::PathQueue::ImplBase *a3, Moho::PathQueue::ImplBase *a2);
-     *
-     * What it does:
-     * The A* main loop. Each pass takes the cheapest open node and asks the
-     * owner to expand it; a non-default step from the owner ends the pass
-     * and is returned (goal reached, budget spent, ...). Otherwise the node
-     * closes and every offered edge relaxes its target: an unvisited target
-     * opens with its heuristic, an open one re-parents when this route is
-     * cheaper. Returns the default step only once the open set is empty,
-     * i.e. nothing further is reachable.
+     * The A* main loop. Each pass takes the cheapest open node and asks the owner to expand it; a non-default step from
+     * the owner ends the pass and is returned (goal reached, budget spent, ...).
      */
     auto WorkOnce(
       TTraits& traits

@@ -92,8 +92,7 @@ namespace moho::lights
     }
 
     // Fills the colour of `e` from the texture's tint (its average colour with the white reduced) and, when there is a
-    // ramp, its curve over the life at row `rampV`: chroma of tint x ramp colour, brightness of the ramp colour x ramp
-    // alpha.
+    // ramp, its curve over the life at row `rampV`: chroma of tint x ramp colour.
     void FillColour(
       Emission& e,
       const TexEntry* texture,
@@ -140,8 +139,6 @@ namespace moho::lights
       }
     }
 
-    // Sub-tick emission offset of a particle: the fractional part of mInterop (emission cursor minus tick), as the
-    // particle shader uses it.
     float BirthFraction(
       const float interop
     )

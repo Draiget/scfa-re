@@ -20,9 +20,6 @@
 
 namespace
 {
-  /**
-   * Address: 0x00BFD2D0 (FUN_00BFD2D0, atexit destructor of the SPhysBodyTypeInfo object)
-   */
   [[nodiscard]] moho::SPhysBodyTypeInfo* AcquireSPhysBodyTypeInfo()
   {
     static moho::SPhysBodyTypeInfo sInstance;
@@ -36,17 +33,8 @@ namespace moho
   gpg::RType* SPhysBody::sType = nullptr;
 
   /**
-   * Address: 0x00697750 (FUN_00697750, SPhysBody world-transform export helper)
-   *
-   * What it does:
-   * Writes one `VTransform` view from body state by copying orientation and
-   * backing out world position from rotated collision-offset.
-   *
-   * Ground truth (`FUN_00697750.c`) rotates via
-   * `Moho::MultQuadVec(&v7, &a2->mCollisionOffset, &a2->mOrientation)`, not
-   * the generic `moho::math::MultiplyQuaternionVector`. `mOrientation` is always in
-   * this engine's scalar-first convention (it is copied byte-for-byte to/from
-   * `VTransform::orient_` both here and in `SetTransform`, below).
+   * Writes one `VTransform` view from body state by copying orientation and backing out world position from rotated
+   * collision-offset.
    */
   VTransform* BuildTransformFromSPhysBody(
     VTransform* const outTransform,
@@ -68,9 +56,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006831B0 (FUN_006831B0)
-   *
-   * What it does:
    * Returns cached reflected type metadata for `SPhysBody`, resolving it
    * through RTTI lookup on first use.
    */
@@ -85,9 +70,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00697330 (FUN_00697330)
-   *
-   * What it does:
    * Writes reciprocal lanes for one source vector (`1/x`, `1/y`, `1/z`) into
    * `out`.
    */
@@ -103,9 +85,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00697530 (FUN_00697530)
-   *
-   * What it does:
    * Initializes one body lane with identity/default runtime values and binds
    * the owning constants pointer.
    */
@@ -139,9 +118,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00697680 (FUN_00697680)
-   *
-   * What it does:
    * Applies mass/inertia/collision-offset lanes from one params payload into a
    * body lane and recomputes inverse inertia tensor lanes.
    */
@@ -162,9 +138,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006975B0 (FUN_006975B0, Moho::SPhysBody::SPhysBody)
-   *
-   * What it does:
    * Initializes one body from constants + physical params, seeding identity
    * orientation and zeroed position/velocity/impulse lanes.
    */
@@ -186,17 +159,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x006976E0 (FUN_006976E0, Moho::SPhysBody::SetTransform)
-   *
-   * What it does:
-   * Copies incoming orientation, rotates the local collision offset into world
-   * orientation space, then stores world position as offset plus transform
-   * translation lanes.
-   *
-   * Ground truth (`FUN_006976E0.c`) rotates via
-   * `Moho::MultQuadVec(&v5, &a2->mCollisionOffset, &a1->orient)`, not the
-   * generic `moho::math::MultiplyQuaternionVector` -- same quaternion-convention
-   * mismatch as `BuildTransformFromSPhysBody`, above.
+   * Copies incoming orientation, rotates the local collision offset into world orientation space, then stores world
+   * position as offset plus transform translation lanes.
    */
   void SPhysBody::SetTransform(
     const VTransform& transform
@@ -213,26 +177,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00697E70 (FUN_00697E70, Moho::SPhysBody::GetImpulse)
-   *
-   * What it does:
-   * Projects `mWorldImpulse` onto orientation basis vectors, scales by
-   * inverse-inertia tensor lanes, then reconstructs world-space impulse.
-   *
-   * Ground truth (`FUN_00697E70.c`) builds the basis via `Moho::VAxes3::
-   * VAxes3(&result, &mOrientation)` and uses its `vX`/`vY`/`vZ` members
-   * directly -- NOT the previous `Quaternion::Rotate`
-   * (`.w`-scalar `ToMat3()`). An earlier pass here also tried substituting
-   * `MultQuadVec` against the three standard basis vectors and found it
-   * numerically disagreed with `VAxes3` -- but that was because `VAxes3`'s
-   * own constructor had an independent, pre-existing bug (fixed in
-   * `MathReflection.cpp`, see `VAxes3::VAxes3`'s doc comment), not because
-   * the two are actually different operations: with that fixed, `VAxes3`'s
-   * `vX`/`vY`/`vZ` are exactly the scalar-first rotation matrix's rows, i.e.
-   * numerically identical to `MultQuadVec` against the standard basis
-   * vectors. The call here matches the binary's own control flow either
-   * way (it constructs `VAxes3` and reads its members directly), so no
-   * code change was needed once the constructor itself was corrected.
+   * Projects `mWorldImpulse` onto orientation basis vectors, scales by inverse-inertia tensor lanes, then reconstructs
+   * world-space impulse.
    */
   moho::math::Vector3f* SPhysBody::GetImpulse(
     moho::math::Vector3f* const out
@@ -247,9 +193,6 @@ namespace moho
     const moho::math::Vector3f& basisY = axes.vY;
     const moho::math::Vector3f& basisZ = axes.vZ;
 
-    // Summation order follows 0x00697E99..0x00697F68: the X projection adds
-    // x, y, z; the Y and Z projections add z, y, x; and every output lane
-    // adds the Z, Y, then X basis terms.
     const moho::math::Vector3f& w = mWorldImpulse;
     const float impulseX = mInvInertiaTensor.x * (((w.x * basisX.x) + (w.y * basisX.y)) + (w.z * basisX.z));
     const float impulseY = mInvInertiaTensor.y * (((w.z * basisY.z) + (w.y * basisY.y)) + (w.x * basisY.x));
@@ -262,12 +205,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00697C20 (FUN_00697C20)
-   *
-   * What it does:
-   * Applies one world-space impulse at one world-space point to a body by
-   * updating linear velocity (inverse-mass scale, `FLT_MAX` for zero mass) and
-   * accumulating angular world impulse via `cross(lever, impulse)`.
+   * Applies one world-space impulse at one world-space point to a body by updating linear velocity (inverse-mass scale,
+   * `FLT_MAX` for zero mass) and accumulating angular world impulse via `cross(lever, impulse)`.
    */
   SPhysBody* ApplyWorldImpulseAtWorldPoint(
     SPhysBody* const body,
@@ -275,9 +214,9 @@ namespace moho
     const moho::math::Vector3f& worldPoint
   )
   {
-    // Inlined `moho::math::Vector3f` `worldImpulse / mMass` (0x00697C20..0x00697C65): a zero mass
-    // yields the vector (FLT_MAX, FLT_MAX, FLT_MAX) from 0x00D71C00, not the
-    // impulse scaled by FLT_MAX.
+    // Inlined `moho::math::Vector3f` `worldImpulse / mMass`: a zero mass yields
+    // the vector (FLT_MAX, FLT_MAX, FLT_MAX), not the impulse scaled by
+    // FLT_MAX.
     float velocityDeltaX = std::numeric_limits<float>::max();
     float velocityDeltaY = std::numeric_limits<float>::max();
     float velocityDeltaZ = std::numeric_limits<float>::max();
@@ -303,21 +242,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00697D10 (FUN_00697D10, Moho::SPhysBody::AddLocalImpulse)
-   *
-   * What it does:
-   * Applies one local-space impulse at one local-space point to this body's
-   * linear velocity and accumulated world angular impulse.
-   *
-   * Ground truth (`FUN_00697D10.c`) builds the body's world transform via
-   * `sub_697750(&v30, a1)` (`BuildTransformFromSPhysBody`, above) and rotates
-   * both the point and the impulse via two `Moho::MultQuadVec` calls against
-   * that transform's `orient` -- not `Quaternion::Rotate`
-   * (the same `.w`-scalar `ToMat3()` formula as `moho::math::MultiplyQuaternionVector`).
-   * `mOrientation` is always in this engine's scalar-first convention (see
-   * `BuildTransformFromSPhysBody`/`SetTransform`, above), so the previous
-   * `.Rotate()`-based body also silently dropped the collision-offset term
-   * that `BuildTransformFromSPhysBody` folds into its transform's position.
+   * Applies one local-space impulse at one local-space point to this body's linear velocity and accumulated world
+   * angular impulse.
    */
   void SPhysBody::AddLocalImpulse(
     const moho::math::Vector3f& localImpulse,
@@ -339,16 +265,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00697B00 (FUN_00697B00, sub_697B00)
-   *
-   * IDA signature:
-   * void __userpurge sub_697B00(
-   *     Moho::SPhysBody *a1@<eax>, Wm3::Vector3f *a2@<ecx>, float a3, Wm3::Vector3f *a4);
-   *
-   * What it does:
-   * Explicit-Euler free-fall step: accumulates `force/mass + mConstants->
-   * mGravity` into `mVelocity` over `dt`, midpoint-integrates `mPos` from the
-   * old/new velocity average, then tail-calls `IntegrateAngularImpulse`.
+   * Explicit-Euler free-fall step: accumulates `force/mass + mConstants-> mGravity` into `mVelocity` over `dt`,
+   * midpoint-integrates `mPos` from the old/new velocity average, then tail-calls `IntegrateAngularImpulse`.
    */
   void SPhysBody::IntegrateFreefallStep(
     const moho::math::Vector3f& force,
@@ -372,28 +290,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x006978D0 (FUN_006978D0, sub_6978D0)
-   *
-   * IDA signature:
-   * void __usercall sub_6978D0(Wm3::Vector3f *a1@<eax>, Moho::SPhysBody *a2@<edi>, float a3@<xmm0>);
-   *
-   * What it does:
-   * Accumulates `angularImpulse * dt` into `mWorldImpulse`, rotates the
-   * midpoint-averaged accumulated impulse into body-local space, scales it by
-   * `mInvInertiaTensor`, converts the result to a delta rotation via
-   * `QuatFromAxisAngleVector`, left-multiplies it onto `mOrientation`, and
-   * renormalizes in place.
-   *
-   * Ground truth (`FUN_006978D0.c`) independently confirms both halves of the
-   * engine scalar-first convention this file already established elsewhere:
-   * the conjugate keeps `.x` and negates `.y/.z/.w` (manually built, then fed
-   * to `Moho::MultQuadVec`) -- not `Quaternion::Conjugate().Rotate()`
-   * (which keeps `.w`/negates `.x/.y/.z`, `.w`-scalar `ToMat3`)
-   * -- and the final compose is the same scalar-first Hamilton product as
-   * `CAniPoseBone::Rotate`/`VTransform::Compose`, with `deltaOrientation` as
-   * the left/first operand and the existing `mOrientation` as the
-   * right/second operand -- not `operator*` (same upstream `.w`-scalar
-   * formula as `Multiply`).
+   * Accumulates `angularImpulse * dt` into `mWorldImpulse`, rotates the midpoint-averaged accumulated impulse into
+   * body-local space, scales it by `mInvInertiaTensor`.
    */
   void SPhysBody::IntegrateAngularImpulse(
     const moho::math::Vector3f& angularImpulse,
@@ -422,11 +320,6 @@ namespace moho
     moho::math::Quaternionf deltaOrientation{};
     QuatFromAxisAngleVector(&deltaOrientation, scaledImpulse);
 
-    // 0x006979F0..0x00697A38 forms the scalar term as `o0*d0 - o1*d1 - o2*d2 -
-    // o3*d3` (positive in lane 0), and 0x00697A3F..0x00697A67 gives
-    // `o0*d1 + o1*d0 + o2*d3 - o3*d2` - the cross-term signs of
-    // `orientation * delta`, with the existing orientation as the LEFT
-    // operand.
     // Preserve this integration lane's SSE accumulation order. The generic
     // product helper groups the same terms differently and changes sim bits.
     const moho::math::Quaternionf orientation = mOrientation;
@@ -445,9 +338,6 @@ namespace moho
     NormalizeQuatInPlace(&mOrientation);
   }
 
-  /**
-   * Address: 0x006973F0 (FUN_006973F0, Moho::SPhysBodyTypeInfo::SPhysBodyTypeInfo)
-   */
   SPhysBodyTypeInfo::SPhysBodyTypeInfo()
     : gpg::RType()
   {
@@ -455,9 +345,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006974E0 (FUN_006974E0, SPhysBodyTypeInfo non-deleting cleanup body)
-   *
-   * What it does:
    * Clears reflected base/field vector lanes for one `SPhysBodyTypeInfo`
    * instance while preserving outer storage ownership.
    */
@@ -468,25 +355,16 @@ namespace moho
     gpg::ClearTypeLists(typeInfo);
   }
 
-  /**
-   * Address: 0x00697480 (FUN_00697480, Moho::SPhysBodyTypeInfo::dtr)
-   */
   SPhysBodyTypeInfo::~SPhysBodyTypeInfo()
   {
     DestroySPhysBodyTypeInfoBody(this);
   }
 
-  /**
-   * Address: 0x00697470 (FUN_00697470, Moho::SPhysBodyTypeInfo::GetName)
-   */
   const char* SPhysBodyTypeInfo::GetName() const
   {
     return "SPhysBody";
   }
 
-  /**
-   * Address: 0x00697450 (FUN_00697450, Moho::SPhysBodyTypeInfo::Init)
-   */
   void SPhysBodyTypeInfo::Init()
   {
     size_ = sizeof(SPhysBody);
@@ -494,9 +372,6 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x00BD5E80 (FUN_00BD5E80, register_SPhysBodyTypeInfo)
-   */
   void register_SPhysBodyTypeInfo()
   {
     (void)AcquireSPhysBodyTypeInfo();
@@ -540,9 +415,6 @@ namespace moho
     result.SetUnowned(gpg::MakeRRef(body), 0u);
   }
 
-  /**
-   * Address: 0x006980D0 (FUN_006980D0)
-   */
   void SPhysBody::MemberSaveConstructArgs(
     gpg::WriteArchive& archive,
     const int,
@@ -554,46 +426,22 @@ namespace moho
     result.SetUnowned(0u);
   }
 
-  /**
-   * `gpg::SerSaveConstructHelper<SPhysBody>`, vtable 0x00E29324.
-   *
-   * Address: 0x00BD5EA0 (FUN_00BD5EA0 -- constructs the global and registers its destructor.)
-   * Address: 0x00BFD330 (FUN_00BFD330 -- the global's destructor.)
-   * Address: 0x00698010 (FUN_00698010 -- an unreferenced out-of-line copy of the constructor.)
-   * Address: 0x00698660 (FUN_00698660 -- `Init`.)
-   * Address: 0x00698040 (FUN_00698040 -- `SaveConstructArgs`, a forward to `MemberSaveConstructArgs`.)
-   */
   struct SPhysBodySaveConstruct : gpg::SerSaveConstructHelper<SPhysBody>
   {};
 
-  /**
-   * `gpg::SerConstructHelper<SPhysBody>`, vtable 0x00E29334.
-   *
-   * Address: 0x00BD5ED0 (FUN_00BD5ED0 -- constructs the global and registers its destructor.)
-   * Address: 0x00BFD360 (FUN_00BFD360 -- the global's destructor.)
-   * Address: 0x00698120 (FUN_00698120 -- an unreferenced out-of-line copy of the constructor.)
-   * Address: 0x006986E0 (FUN_006986E0 -- `Init`.)
-   * Address: 0x006981B0 (FUN_006981B0 -- `Construct`, `MemberConstruct` inlined.)
-   * Address: 0x00698830 (FUN_00698830 -- `Delete`.)
-   */
   struct SPhysBodyConstruct : gpg::SerConstructHelper<SPhysBody>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010B538C -- process-global `SPhysBodySaveConstruct` singleton.
   moho::SPhysBodySaveConstruct gSPhysBodySaveConstruct;
 
-  // Address: 0x010B5314 -- process-global `SPhysBodyConstruct` singleton.
   moho::SPhysBodyConstruct gSPhysBodyConstruct;
 } // namespace
 
 namespace moho
 {
-  /**
-   * Address: 0x00698A60 (FUN_00698A60, serializer load body)
-   */
   void SPhysBody::MemberDeserialize(
     gpg::ReadArchive* const archive
   )
@@ -612,9 +460,6 @@ namespace moho
     archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mWorldImpulse, nullOwner);
   }
 
-  /**
-   * Address: 0x00698BC0 (FUN_00698BC0, serializer save body)
-   */
   void SPhysBody::MemberSerialize(
     gpg::WriteArchive* const archive
   ) const
@@ -636,22 +481,11 @@ namespace moho
 
 namespace moho
 {
-  /**
-   * `gpg::SerSaveLoadHelper<SPhysBody>`, vtable 0x00E29344.
-   *
-   * Address: 0x00BD5F10 (FUN_00BD5F10 -- constructs the global and registers its destructor.)
-   * Address: 0x00BFD390 (FUN_00BFD390 -- the global's destructor.)
-   * Address: 0x006982C0 (FUN_006982C0 -- an unreferenced out-of-line copy of the constructor.)
-   * Address: 0x00698760 (FUN_00698760 -- `Init`.)
-   * Address: 0x006982A0 (FUN_006982A0 -- `Deserialize`, a forward to `MemberDeserialize`.)
-   * Address: 0x006982B0 (FUN_006982B0 -- `Serialize`, a forward to `MemberSerialize`.)
-   */
   struct SPhysBodySerializer : gpg::SerSaveLoadHelper<SPhysBody>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010B539C -- process-global `SPhysBodySerializer` singleton.
   moho::SPhysBodySerializer gSPhysBodySerializer;
 } // namespace

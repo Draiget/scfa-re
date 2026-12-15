@@ -11,26 +11,14 @@ namespace moho
 {
   struct RUnitBlueprint;
 
-  /**
-   * VFTABLE: 0x00E3F940
-   * COL: 0x00E9835C
-   */
   class WeaponExtractor : public RangeExtractor
   {
   public:
     std::int32_t mRangeCategory = 0; // +0x04
 
-    /**
-     * Address: 0x007EC840 (FUN_007EC840)
-     * Slot: 0
-     */
     ~WeaponExtractor() override;
 
     /**
-     * Address: 0x007EC650 (FUN_007EC650, Moho::WeaponExtractor::Range)
-     * Slot: 1
-     *
-     * What it does:
      * Scans weapon-blueprint lanes matching `mRangeCategory` and emits
      * `{center.x, center.z, minRange, maxRange}`.
      */
@@ -41,10 +29,6 @@ namespace moho
     ) const override;
 
     /**
-     * Address: 0x007EC5B0 (FUN_007EC5B0, Moho::WeaponExtractor::Extract)
-     * Slot: 2
-     *
-     * What it does:
      * Queries runtime weapon min/max range for `mRangeCategory` and emits
      * `{interp.x, interp.z, minRange, maxRange}`.
      */

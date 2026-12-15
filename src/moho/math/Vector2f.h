@@ -9,25 +9,16 @@ namespace moho
   using Vector2f = moho::math::Vector2f;
 
   /**
-   * Address: 0x004CC8F0 (FUN_004CC8F0)
-   *
-   * What it does:
    * Returns Euclidean 2D distance between two Vector2f points.
    */
   [[nodiscard]] float Distance2D(const moho::math::Vector2f& from, const moho::math::Vector2f& to) noexcept;
 
   /**
-   * Address: 0x004CC930 (FUN_004CC930)
-   *
-   * What it does:
    * Returns squared Euclidean 2D distance between two Vector2f points.
    */
   [[nodiscard]] float DistanceSquared2D(const moho::math::Vector2f& from, const moho::math::Vector2f& to) noexcept;
 
   /**
-   * Address: 0x005657B0 (FUN_005657B0)
-   *
-   * What it does:
    * Returns true when both `x` and `y` lanes are not NaN.
    */
   [[nodiscard]] bool IsValidVector2f(const moho::math::Vector2f& value) noexcept;

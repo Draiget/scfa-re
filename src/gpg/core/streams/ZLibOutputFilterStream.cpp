@@ -25,11 +25,6 @@ namespace
 } // namespace
 
 /**
- * Address: 0x009572C0 (FUN_009572C0)
- * Deleting owner: 0x00957340 (FUN_00957340)
- * Demangled: gpg::ZLibOutputFilterStream::dtr
- *
- * What it does:
  * Closes send/receive lanes with no-throw semantics, finalizes inflate/deflate state, then tears down Stream base.
  */
 ZLibOutputFilterStream::~ZLibOutputFilterStream()
@@ -44,9 +39,6 @@ ZLibOutputFilterStream::~ZLibOutputFilterStream()
 }
 
 /**
- * Address: 0x00957360 (FUN_00957360)
- *
- * What it does:
  * Initializes zlib stream state for inflate/deflate mode and configures the 1024-byte inline write buffer.
  */
 ZLibOutputFilterStream::ZLibOutputFilterStream(
@@ -84,9 +76,6 @@ ZLibOutputFilterStream::ZLibOutputFilterStream(
 }
 
 /**
- * Address: 0x00957500 (FUN_00957500)
- *
- * What it does:
  * Feeds input into inflate/deflate, forwards produced chunks to `mPipeStream`, and tracks stream-end/error lanes.
  */
 void ZLibOutputFilterStream::DoWrite(
@@ -154,9 +143,6 @@ void ZLibOutputFilterStream::DoWrite(
 }
 
 /**
- * Address: 0x00957760 (FUN_00957760)
- *
- * What it does:
  * Rejects closed stream writes, drains pending inline bytes, then sends caller data through zlib pump.
  */
 void ZLibOutputFilterStream::VirtWrite(
@@ -177,9 +163,6 @@ void ZLibOutputFilterStream::VirtWrite(
 }
 
 /**
- * Address: 0x00957810 (FUN_00957810)
- *
- * What it does:
  * Rejects closed stream flushes, pumps buffered bytes with `Z_SYNC_FLUSH`, then resets inline write head.
  */
 void ZLibOutputFilterStream::VirtFlush()
@@ -193,9 +176,6 @@ void ZLibOutputFilterStream::VirtFlush()
 }
 
 /**
- * Address: 0x009578B0 (FUN_009578B0)
- *
- * What it does:
  * On send close, pumps buffered bytes with `Z_FINISH`, validates inflate-end state, then marks stream closed.
  */
 void ZLibOutputFilterStream::VirtClose(

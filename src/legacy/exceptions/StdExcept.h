@@ -10,10 +10,7 @@
 namespace fa
 {
   /**
-   * MSVC8's `std::exception`, the root of every exception the binary throws.
-   *
-   * `std::exception::exception()` (0x00A821B0) is the whole layout in five
-   * instructions:
+   * `std::exception::exception()` is the whole layout in five instructions:
    *
    *     mov  eax, ecx
    *     and  dword ptr [eax+4], 0     ; what  = nullptr
@@ -27,22 +24,18 @@ namespace fa
    * message pointer and the free flag), and its `what()` falls back to the
    * same "Unknown exception". So this derives from it and adds nothing.
    *
-   * It has to derive rather than stand alone: in the binary every handler is
-   * a `catch (std::exception&)`, and that is what catches a `lua::lua_Error`
-   * thrown out of a script. A separate root let those errors past every
-   * recovered `catch (const std::exception&)` into `catch (...)`, where the
-   * message is lost.
+   * A separate root let those errors past every `catch (const std::exception&)`
+   * into `catch (...)`, where the message is lost.
    *
    * Only the default constructor is declared here. The CRT's other two - the
    * one that copies the message and sets the free flag, and the borrowing
-   * `(const char*&, int)` overload - have no caller in the recovered tree:
+   * `(const char*&, int)` overload - have no caller in the tree:
    * `runtime_error` keeps its text in its own string and leaves the base's
    * pointer null, which is the only form anything here constructs.
    */
   class exception : public std::exception
   {
   public:
-    /// Address: 0x00A821B0 (FUN_00A821B0, std::exception::exception)
     exception() noexcept = default;
 
     exception(const exception& other) noexcept = default;
@@ -65,24 +58,17 @@ namespace fa
    * order, differing in exactly two immediates - the vtable and the EH
    * table:
    *
-   *     0x00405130  runtime_error   mov dword ptr [esi], 0xD4159C
-   *     0x004084E0  logic_error     mov dword ptr [esi], 0xD41590
-   *
-   *     call 0xA821B0             ; exception::exception()
    *     lea  ecx, [esi+0xC]       ; the embedded string
    *     mov  dword ptr [ecx+0x14], 0    ; _Mysize
    *     mov  dword ptr [ecx+0x18], 0xF  ; _Myres, the SSO capacity
    *     mov  byte  ptr [ecx+4], 0       ; _Bx._Buf[0]
    *     push -1 / push 0 / push <arg>
-   *     call 0x4056B0             ; string::assign(other, 0, npos)
    *     ret  4
    *
-   * They are separate addresses rather than ICF-folded precisely because of
-   * those two immediates. So this is one definition that the compiler emits
-   * twice, which is what a template is - writing the two bodies out by hand
-   * would be transcribing the compiler's output instead of its input. One
-   * instantiation per tag regenerates exactly those two classes, each with
-   * its own vtable.
+   * So this is one definition that the compiler emits twice, which is what a
+   * template is - writing the two bodies out by hand would be transcribing the
+   * compiler's output instead of its input. One instantiation per tag
+   * regenerates exactly those two classes, each with its own vtable.
    *
    * Base at +0x00, string at +0x0C, 0x0C + 0x1C = 0x28.
    */
@@ -91,14 +77,8 @@ namespace fa
   {
   public:
     /**
-     * Address: 0x00405130 (FUN_00405130, std::runtime_error::runtime_error)
-     * Address: 0x004084E0 (FUN_004084E0, std::logic_error::logic_error)
-     *
-     * What it does:
-     * Runs the `exception` base constructor, then copies the message into
-     * the embedded string. The binary open-codes that copy as an
-     * empty-string initialization followed by `string::assign(m, 0, npos)`,
-     * which is what MSVC emits for a `string` member-initializer.
+     * Runs the `exception` base constructor, then copies the message into the
+     * embedded string.
      */
     explicit message_exception(
       const string& message
@@ -110,7 +90,6 @@ namespace fa
     ~message_exception() override = default;
 
     /**
-     * What it does:
      * Answers from the embedded string rather than the base's borrowed
      * pointer, which is the whole point of this layer.
      */
@@ -134,9 +113,9 @@ namespace fa
   using logic_error = message_exception<logic_error_tag>;
   using runtime_error = message_exception<runtime_error_tag>;
 
-  // mStr is the only member, so the sizes pin it to +0x0C between them -
-  // the displacement both constructors use (`lea ecx, [esi+0xCh]`). An
-  // offsetof would say it more directly but cannot reach a private member.
+  // mStr is the only member, so the sizes pin it to +0x0C between them - the
+  // displacement both constructors use. An offsetof would say it more directly
+  // but cannot reach a private member.
   static_assert(
     sizeof(runtime_error) == sizeof(exception) + sizeof(string),
     "fa::runtime_error must be its base plus exactly one string"

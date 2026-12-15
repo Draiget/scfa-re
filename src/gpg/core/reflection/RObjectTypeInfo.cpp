@@ -9,9 +9,6 @@ using TypeInfo = gpg::RObjectTypeInfo;
 
 namespace
 {
-  /**
-   * Address: 0x00C094F0 (FUN_00C094F0, atexit destructor of the gpg::RObjectTypeInfo object)
-   */
   [[nodiscard]] TypeInfo& Acquire()
   {
     static TypeInfo sInstance;
@@ -28,7 +25,6 @@ namespace
   Bootstrap gBootstrap;
 } // namespace
 
-/** Address: 0x008E0660 */
 gpg::RObjectTypeInfo::RObjectTypeInfo()
   : gpg::RType()
 {
@@ -37,13 +33,11 @@ gpg::RObjectTypeInfo::RObjectTypeInfo()
 
 gpg::RObjectTypeInfo::~RObjectTypeInfo() = default;
 
-/** Address: 0x008E06D0 */
 const char* gpg::RObjectTypeInfo::GetName() const
 {
   return "RObject";
 }
 
-/** Address: 0x008E06E0 */
 void gpg::RObjectTypeInfo::Init()
 {
   SCFA_LAYOUT_ASSERT(sizeof(gpg::RObject) == 4, "gpg::RObject is 4 bytes on x86");
@@ -52,7 +46,6 @@ void gpg::RObjectTypeInfo::Init()
   Finish();
 }
 
-/** Address: 0x00BE99A0 */
 void gpg::register_RObjectTypeInfoStartup()
 {
   (void)Acquire();

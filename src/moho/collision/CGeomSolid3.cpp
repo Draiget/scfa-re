@@ -13,8 +13,8 @@ namespace
     const float maxValue
   ) noexcept
   {
-    // Reject-test corner selection (sub_472380): choose the corner that yields
-    // the smallest signed distance against the plane.
+    // Reject-test corner selection: choose the corner that yields the smallest
+    // signed distance against the plane.
     return std::signbit(planeAxis) ? maxValue : minValue;
   }
 
@@ -24,24 +24,14 @@ namespace
     const float maxValue
   ) noexcept
   {
-    // Inside-test corner selection (sub_472430): choose the corner that yields
-    // the largest signed distance against the plane.
+    // Inside-test corner selection: choose the corner that yields the largest
+    // signed distance against the plane.
     return std::signbit(planeAxis) ? minValue : maxValue;
   }
 
   /**
-   * Address: 0x00472380 (FUN_00472380, sub_472380)
-   *
-   * IDA signature:
-   * BOOL __fastcall sub_472380(Wm3::Plane3f *a1, Wm3::AxisAlignedBox3f *a2);
-   *
-   * What it does:
    * Answers whether any part of the box is on the plane's negative side, by
    * testing only the corner that minimises the signed distance.
-   *
-   * The binary picks that corner branchlessly - it packs the three normal
-   * sign bits into one word and shifts each out as an index - which is the
-   * `signbit ? max : min` the helper above spells out.
    */
   [[nodiscard]] bool IsAabbNotOutsidePlane(
     const moho::math::Plane3f& plane,
@@ -58,11 +48,6 @@ namespace
   }
 
   /**
-   * Address: 0x00472430 (FUN_00472430)
-   *
-   * Address: 0x00472430 (FUN_00472430, sub_472430)
-   *
-   * What it does:
    * Tests whether an AABB is fully on the negative (inside) side of a plane by
    * checking the support corner against the plane equation.
    */
@@ -114,11 +99,6 @@ namespace
 namespace moho
 {
   /**
-   * Address: 0x004731A0 (FUN_004731A0, Moho::CGeomSolid3::CGeomSolid3)
-   *
-   * Wm3::Box3<float> const&
-   *
-   * What it does:
    * Builds six clipping planes from one oriented box center/axis/extent
    * representation.
    */
@@ -149,11 +129,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x004718F0 (FUN_004718F0, Moho::CGeomSolid3::CGeomSolid3)
-   *
-   * Moho::CGeomSolid3 const&
-   *
-   * What it does:
    * Rebinds this solid to inline storage and deep-copies all clipping planes.
    */
   CGeomSolid3::CGeomSolid3(
@@ -164,11 +139,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00471A30 (FUN_00471A30, Moho::CGeomSolid3::operator=)
-   *
-   * Moho::CGeomSolid3 const&
-   *
-   * What it does:
    * Replaces this solid's plane list with rhs while preserving existing
    * allocation when capacity is sufficient.
    */
@@ -190,11 +160,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00471950 (FUN_00471950)
-   *
-   * unsigned int, Wm3::Plane3<float> const&
-   *
-   * What it does:
    * Resizes the clipping plane array and fills appended entries with
    * `fillPlane`.
    */
@@ -207,11 +172,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00473610 (?Intersects@CGeomSolid3@Moho@@QBE_NABV?$AxisAlignedBox3@M@Wm3@@@Z)
-   *
-   * Wm3::AxisAlignedBox3<float> const&
-   *
-   * What it does:
    * Returns true when the AABB is not wholly outside any clipping plane.
    */
   bool CGeomSolid3::Intersects(
@@ -227,11 +187,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x004733A0 (?Intersects@CGeomSolid3@Moho@@QBE_NABV?$Box3@M@Wm3@@@Z)
-   *
-   * Wm3::Box3<float> const&
-   *
-   * What it does:
    * Projects this solid into the oriented-box basis and tests against an
    * axis-aligned box in that local space.
    */
@@ -257,11 +212,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00654010 (?Intersects@CGeomSolid3@Moho@@QBE_NABV?$Sphere3@M@Wm3@@@Z)
-   *
-   * Wm3::Sphere3<float> const&
-   *
-   * What it does:
    * Returns true when the sphere is not fully outside any clipping plane.
    */
   bool CGeomSolid3::Intersects(
@@ -279,11 +229,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00473660 (?Intersects@CGeomSolid3@Moho@@QBE_NABV?$AxisAlignedBox3@M@Wm3@@PAI@Z)
-   *
-   * Wm3::AxisAlignedBox3<float> const&, unsigned int*
-   *
-   * What it does:
    * Plane-mask variant of AABB intersection; clears mask bits for planes
    * where the box is fully inside and early-outs on first outside plane.
    */

@@ -7,12 +7,7 @@
 namespace moho
 {
   /**
-   * Recovered command-event domain routed through command broadcasters.
-   *
-   * Evidence:
-   * - `Listener<enum Moho::ECommandEvent>` RTTI/vtable family in FA binaries.
-   * - `CUnitScriptTask` secondary base at +0x64 uses this listener type
-   *   (FUN_00622D80 / AddBase_Listener_ECommandEvent).
+   * command-event domain routed through command broadcasters.
    *
    * Enumerator names/values are not promoted yet from current FA evidence.
    */

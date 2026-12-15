@@ -134,8 +134,9 @@ namespace
   }
 } // namespace
 
-// Issue #196: the recovered game keeps its old replay up to the save's beat and plays the seats' ops after it; the
-// server's own source (its checksums) is left out, and a beat the stop cut off isn't played.
+// Issue #196: the game keeps its old replay up to the save's beat and plays the seats' ops
+// after it; the server's own source (its checksums) is left out, and a beat the stop cut off
+// isn't played.
 TEST(
   ServerRecovery,
   FeedSplitsTheRecordingAfterTheSave
@@ -166,8 +167,6 @@ TEST(
   EXPECT_FALSE(scfa::server::CRecoveryFeed::Parse(stream.data(), stream.size(), 6, {0u, 1u}));
 }
 
-// Issue #196: a game that went through a lobby is recovered with the options its host set there, read back from what
-// the replay's header writer wrote; a cut header or another file is refused.
 TEST(
   ServerRecovery,
   ReadsTheLobbysOptionsFromTheReplay
@@ -206,8 +205,8 @@ TEST(
 }
 
 // A replay goes to FAF's replay server, which reads the header with fixed skips: after the build's NUL 3 bytes
-// ("\r\n" NUL), after the map's NUL 4 bytes ("\r\n\x1a" NUL, as retail writes), then the sim mods' length. With 3
-// bytes after the map it read the length from the wrong place and saved nothing.
+// ("\r\n" NUL), after the map's NUL 4 bytes ("\r\n\x1a" NUL), then the sim mods' length. With 3 bytes after
+// the map it read the length from the wrong place and saved nothing.
 TEST(
   ServerRecovery,
   TheReplayHeaderReadsAsFafsReplayServerReadsIt
@@ -269,7 +268,6 @@ namespace
     int current = -1;
   };
 
-  /** A manager as the server makes one for a recovery: two seats (sources 0 and 1), the server's own client (2). */
   struct SRecoveringGame
   {
     explicit SRecoveringGame(
@@ -308,8 +306,9 @@ namespace
   };
 } // namespace
 
-// Issue #196: a player who left after the save leaves again in the recovered game, and the catch-up still ends: an
-// ejected seat queues no more beats, so it can't wait for the last recorded one.
+// Issue #196: a player who left after the save leaves again in the game, and the
+// catch-up still ends: an ejected seat queues no more beats, so it can't wait
+// for the last recorded one.
 TEST(
   ServerRecovery,
   ASeatEndedOnTheWayDoesntHoldTheCatchUp
@@ -390,7 +389,6 @@ TEST(
   EXPECT_EQ((*noServer)->ServerOpCount(), 0u);
 }
 
-// A game that had ended isn't recovered: its server stopped after the end, and the end can't be played again.
 TEST(
   ServerRecovery,
   AnEndedGameIsntRecovered

@@ -21,10 +21,7 @@ namespace gpg::gal
     }
 
     /**
-     * Address: 0x00902EB0 (FUN_00902EB0)
-     *
-     * What it does:
-     * Executes the recovered non-deleting destructor body lanes for `RenderTargetD3D10`.
+     * Executes the non-deleting destructor body lanes for `RenderTargetD3D10`.
      */
     void DestroyRenderTargetD3D10Body(
       RenderTargetD3D10* const renderTarget
@@ -35,9 +32,6 @@ namespace gpg::gal
   } // namespace
 
   /**
-   * Address: 0x00902D20 (FUN_00902D20, ??0RenderTargetD3D10@gal@gpg@@QAE@@Z)
-   *
-   * What it does:
    * Initializes default render-target context lanes and null resource pointers.
    */
   RenderTargetD3D10::RenderTargetD3D10()
@@ -48,11 +42,6 @@ namespace gpg::gal
   {}
 
   /**
-   * Address: 0x00902FE0 (FUN_00902FE0)
-   *
-   * void *,void *,void *
-   *
-   * What it does:
    * Initializes one render-target wrapper from retained texture/view pointers and
    * derives context width/height/format from the source texture descriptor.
    */
@@ -70,11 +59,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00903050 (FUN_00903050)
-   *
-   * RenderTargetContext const *,void *,void *,void *
-   *
-   * What it does:
    * Initializes one render-target wrapper from caller-provided context metadata and
    * retained texture/view pointers.
    */
@@ -99,11 +83,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00902F10 (FUN_00902F10)
-   *
-   * void *,void *,void *
-   *
-   * What it does:
    * Reinitializes state from retained texture/view pointers and rebuilds context
    * width/height/format from texture descriptor lanes.
    */
@@ -127,9 +106,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x009030E0 (FUN_009030E0)
-   *
-   * What it does:
    * Validates and returns the retained render-texture lane.
    */
   ID3D10Texture2D* RenderTargetD3D10::GetRenderTextureOrThrow()
@@ -141,21 +117,12 @@ namespace gpg::gal
     return renderTexture_;
   }
 
-  /**
-   * Address: 0x00902FC0 (FUN_00902FC0)
-   *
-   * What it does:
-   * Owns the deleting-destructor path and delegates body lanes to `FUN_00902EB0`.
-   */
   RenderTargetD3D10::~RenderTargetD3D10()
   {
     DestroyRenderTargetD3D10Body(this);
   }
 
   /**
-   * Address: 0x00902D80 (FUN_00902D80)
-   *
-   * What it does:
    * Returns the embedded render-target context lane at `this+0x04`.
    */
   RenderTargetContext* RenderTargetD3D10::GetContext()
@@ -164,10 +131,7 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00902D70 (FUN_00902D70)
-   *
-   * What it does:
-   * D3D10 has no GDI-compatible surface to hand out (`xor eax,eax; ret`).
+   * D3D10 has no GDI-compatible surface to hand out.
    */
   HDC RenderTargetD3D10::GetDC()
   {
@@ -175,9 +139,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00902E30 (FUN_00902E30)
-   *
-   * What it does:
    * Releases retained D3D10 resource/view pointers and resets context lanes.
    */
   void RenderTargetD3D10::DestroyState()
@@ -193,9 +154,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00903190 (FUN_00903190)
-   *
-   * What it does:
    * Validates and returns the retained render-target-view lane.
    */
   ID3D10RenderTargetView* RenderTargetD3D10::GetRenderTargetViewOrThrow()
@@ -208,9 +166,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00903240 (FUN_00903240)
-   *
-   * What it does:
    * Validates and returns the retained shader-resource-view lane.
    */
   ID3D10ShaderResourceView* RenderTargetD3D10::GetShaderResourceViewOrThrow()

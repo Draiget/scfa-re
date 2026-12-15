@@ -40,34 +40,26 @@ struct TString
   /**
    * Reserved-word index, one-based, or 0 for an ordinary string.
    *
-   * A SINGLE BYTE, and it must stay one. `newlstr` (0x00924860) clears it
-   * with `mov byte ptr [esi+8], 0` and `luaX_init` (0x009180D0) sets it with
-   * `*((_BYTE *)v2 + 8) = i` - neither ever touches +0x09..+0x0B, so those
-   * three bytes hold whatever the allocator left. Widening this field to an
-   * int32 reads that garbage: it made ordinary identifiers come back with a
-   * non-zero `reserved`, so the lexer returned `reserved + FIRST_RESERVED-1`
-   * instead of TK_NAME and every `local <name>` after one could fail.
+   * A SINGLE BYTE, and it must stay one. Widening this field to an int32 reads
+   * that garbage: it made ordinary identifiers come back with a non-zero
+   * `reserved`, so the lexer returned `reserved + FIRST_RESERVED-1` instead of
+   * TK_NAME and every `local <name>` after one could fail.
    */
   lu_byte reserved;
-  lu_byte reservedPad[3]; // +0x09 never written by the binary.
+  lu_byte reservedPad[3];
 
   lu_hash hash; // Cached hash for string table lookup.
   size_t len;   // String length in bytes.
   char str[1];  // Flexible array tail.
 
   /**
-   * What it does:
-   * Reads the characters and interns them in the owning thread's state,
-   * handed back owned. Inlined into `SerConstructHelper<TString>::Construct`
-   * 0x00921280.
+   * Reads the characters and interns them in the owning thread's state, handed
+   * back owned. Inlined into `SerConstructHelper<TString>::Construct`.
    */
   static void
   MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
 
   /**
-   * Address: 0x00921500 (FUN_00921500)
-   *
-   * What it does:
    * Saves the characters, owned.
    */
   void MemberSaveConstructArgs(
@@ -78,9 +70,8 @@ struct TString
   );
 
   /**
-   * What it does:
    * Nothing: the construct hook built the string from its characters.
-   * `SerSaveLoadHelper<TString>::Deserialize` 0x0091E4D0 is a bare `ret`.
+   * `SerSaveLoadHelper<TString>::Deserialize` is a bare `ret`.
    */
   void MemberDeserialize(
     gpg::ReadArchive*
@@ -88,9 +79,8 @@ struct TString
   {}
 
   /**
-   * What it does:
    * Nothing: the characters went out with the construct arguments.
-   * `SerSaveLoadHelper<TString>::Serialize` 0x0091E4E0 is a bare `ret`.
+   * `SerSaveLoadHelper<TString>::Serialize` is a bare `ret`.
    */
   void MemberSerialize(
     gpg::WriteArchive*
@@ -154,10 +144,10 @@ struct Node
     i_key = key;
   }
 #else
-  // Engine change on x64: the key's type tag and the chain link share one word, as a key's type needs
-  // 4 bits and the link is a distance within the table's node array (at most 2^24 nodes, setnodevector),
-  // so a node takes 16 bytes rather than 20. Lookups return the address of `i_val`, so the value stays
-  // a whole TObject. nblocks still counts the x86 20 (LuaMemAccounting.h).
+  // Changed in our engine implementation on x64: the key's type tag and the chain link share one word,
+  // as a key's type needs 4 bits and the link is a distance within the table's node array (at most 2^24
+  // nodes, setnodevector), so a node takes 16 bytes rather than 20. Lookups return the address of
+  // `i_val`, so the value stays a whole TObject. nblocks still counts the x86 20 (LuaMemAccounting.h).
   LuaPlus::TObject i_val;      // Hash value.
   LuaPlus::Value keyValue;     // Hash key's value.
   std::uint32_t keyTagAndLink; // Low 4 bits: key type, kDeadKeyTag for LUA_TNONE. The rest: signed distance, 0: the end
@@ -219,12 +209,11 @@ struct Node
 #endif
 };
 
-// `luaH_mainposition` (0x00926F70) indexes the node array as
-//     lea eax, [eax+eax*4]     ; index * 5
-//     lea eax, [ecx+eax*4]     ; node + index * 20
-// so a Node is exactly 20 bytes, which also pins TObject at 8 (see
-// LuaPrimitives.h). The same function reads `lsizenode` at [esi+9] and `node`
-// at [esi+14h], both already asserted on Table below.
+// `luaH_mainposition` indexes the node array as lea eax, [eax+eax*4]; index * 5
+// lea eax, [ecx+eax*4]; node + index * 20 so a Node is exactly 20 bytes, which
+// also pins TObject at 8 (see LuaPrimitives.h). The same function reads
+// `lsizenode` at [esi+9] and `node` at [esi+14h], both already asserted on
+// Table below.
 SCFA_LAYOUT_ASSERT(offsetof(Node, i_key) == 0x00, "Node::i_key must be at +0x00");
 SCFA_LAYOUT_ASSERT(offsetof(Node, i_val) == 0x08, "Node::i_val must be at +0x08");
 SCFA_LAYOUT_ASSERT(offsetof(Node, next) == 0x10, "Node::next must be at +0x10");
@@ -238,9 +227,9 @@ struct Table
   GCObject* next;                 // +0x00
   lu_byte tt;                     // +0x04
   lu_byte marked;                 // +0x05
-  // +0x06..0x07 and +0x0A..0x0B are padding in the binary, which never touches them. Engine
-  // addition (lua_GcCleanLists, LuaGcCleanLists.inl): `gcFlags` says whether the table was written
-  // since its last traversal, and `gcListLow`/`gcListHigh` where that traversal's child list is.
+  // Added in our engine implementation (lua_GcCleanLists, LuaGcCleanLists.inl): `gcFlags` says
+  // whether the table was written since its last traversal, and `gcListLow`/`gcListHigh` where
+  // that traversal's child list is.
   lu_byte gcFlags;                // +0x06
   lu_byte gcListLow;              // +0x07
   int8_t flags;                   // +0x08 Cached "missing TM" bitset.
@@ -254,41 +243,27 @@ struct Table
   int sizearray;                                  // +0x20 Dense array slot count.
 
   /**
-   * Address: 0x00920530 (FUN_00920530, Table::MemberSerialize)
-   *
-   * What it does:
    * Serializes one table metatable pointer lane, dense array payload lanes,
    * and non-empty hash key/value lanes using the archive owner context.
    */
   void MemberSerialize(gpg::WriteArchive* archive, int version, const gpg::RRef& ownerRef);
 
   /**
-   * Address: 0x00922950 (FUN_00922950, Table::MemberDeserialize)
-   *
-   * What it does:
    * Deserializes one Lua table metatable pointer lane, dense array payload
    * lanes, and hashed key/value lanes under owner GC traversal lock.
    */
   void MemberDeserialize(gpg::ReadArchive* archive, int version, const gpg::RRef& ownerRef);
 
   /**
-   * What it does:
-   * Reads whether the table was saved by name. A named table is looked up
-   * in the loading state's `__serialize_object_for_name` and handed back
-   * as it is; anything else is a fresh table of the saved array and hash
-   * sizes, owned. Inlined into `SerConstructHelper<Table>::Construct`
-   * 0x00922190.
+   * Reads whether the table was saved by name. A named table is looked up in the loading state's
+   * `__serialize_object_for_name` and handed back as it is.
    */
   static void
   MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
 
   /**
-   * Address: 0x00921590 (FUN_00921590)
-   *
-   * What it does:
-   * Saves the table's name when the owning state's
-   * `__serialize_name_for_object` has one for it, otherwise its array and
-   * hash sizes.
+   * Saves the table's name when the owning state's `__serialize_name_for_object` has one for it, otherwise its array
+   * and hash sizes.
    */
   void MemberSaveConstructArgs(
     gpg::WriteArchive& archive,
@@ -300,12 +275,6 @@ struct Table
   static gpg::RType* sType;
 };
 
-// Layout confirmed from the binary, not inferred: luaH_new (FUN_00927320)
-// stores metatable/array/node/sizearray/lsizenode at these displacements and
-// allocates the object with luaM_realloc(L, 0, 0, 0x24), and luaH_getnum
-// (FUN_00927450) reads [esi+20h] for sizearray, [esi+10h] for array,
-// [esi+14h] for node and [esi+9] for lsizenode. flags is the
-// "mov byte ptr [esi+8], 0FFh" (t->flags = -1) at 0x00927350.
 SCFA_LAYOUT_ASSERT(offsetof(Table, flags) == 0x08, "Table::flags must be at +0x08");
 SCFA_LAYOUT_ASSERT(offsetof(Table, lsizenode) == 0x09, "Table::lsizenode must be at +0x09");
 SCFA_LAYOUT_ASSERT(offsetof(Table, metatable) == 0x0C, "Table::metatable must be at +0x0C");
@@ -317,11 +286,8 @@ SCFA_LAYOUT_ASSERT(offsetof(Table, sizearray) == 0x20, "Table::sizearray must be
 SCFA_LAYOUT_ASSERT(sizeof(Table) == 0x24, "Table size must be 0x24 (luaH_new allocates 0x24)");
 
 /**
- * Engine addition (lua_GcCleanLists): every store into a table's array or hash slots, and every change
- * of its metatable, calls this (through `scfa_lua51_gc_barrier_back` / `_f` / `_value` where the
- * store already has a barrier), so the next sim collection walks the table's slots again instead of
- * replaying the list of its last traversal. A store that skips it makes that list stale:
- * `lua_GcCleanListsCheck` finds it.
+ * Added in our engine implementation (lua_GcCleanLists): every store into a table's array or hash slots, and every
+ * change of its metatable.
  */
 extern "C" void LuaTableFirstWrite(Table* table) noexcept;
 
@@ -350,9 +316,9 @@ struct Udata
   lu_byte tt;
   lu_byte marked;
   Table* metatable;
-  /// The payload's reflected type. Stock Lua keeps a byte count here; this
-  /// fork keeps the type - see LuaObject::GetUserData (0x00907BC0), which reads
-  /// it from +0x0C and takes the payload from +0x10.
+  /// The payload's reflected type. Stock Lua keeps a byte count here; this fork
+  /// keeps the type - see LuaObject::GetUserData, which reads it from +0x0C and
+  /// takes the payload from +0x10.
   gpg::RType* type;
 
   /** The payload object, which directly follows this header. */
@@ -362,36 +328,27 @@ struct Udata
   }
 
   /**
-   * Address: 0x009207E0 (FUN_009207E0, Udata::MemberSerialize)
-   *
-   * What it does:
    * Serializes userdata metatable pointer lane and typed payload bytes using
    * one owning Lua thread reference as archive owner context.
    */
   void MemberSerialize(gpg::WriteArchive* archive, int version, const gpg::RRef& ownerRef);
 
   /**
-   * Address: 0x00923170 (FUN_00923170, Udata::MemberDeserialize)
-   *
-   * What it does:
    * Deserializes userdata metatable pointer lane and payload bytes under one
    * owning Lua thread traversal lock context.
    */
   void MemberDeserialize(gpg::ReadArchive* archive, int version, const gpg::RRef& ownerRef);
 
   /**
-   * What it does:
-   * Reads the payload type and builds a default-constructed userdata of it
-   * in the owning thread's state (`luaS_newudata`), owned. Inlined into
-   * `SerConstructHelper<Udata>::Construct` 0x00920D30.
+   * Reads the payload type and builds a default-constructed userdata of it in the owning thread's state
+   * (`luaS_newudata`), owned. Inlined into `SerConstructHelper<Udata>::Construct`.
    */
   static void
   MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
 
   /**
-   * What it does:
    * Saves the payload type, owned. Inlined into
-   * `SerSaveConstructHelper<Udata>::SaveConstructArgs` 0x0091E530.
+   * `SerSaveConstructHelper<Udata>::SaveConstructArgs`.
    */
   void MemberSaveConstructArgs(
     gpg::WriteArchive& archive,
@@ -422,9 +379,8 @@ struct CClosure
 };
 
 /**
- * Engine addition (multiplayer saves on the server, issue #577): a C closure a save writes as another value instead of
- * by name. The server's sync routing wraps sim functions in C closures (remote/SyncRouting.cpp) and has a save write
- * each as the function it wraps; a restored game wraps them again. Null: C functions are saved by name only.
+ * Added in our engine implementation (multiplayer saves on the server, issue #577): a C closure a save writes as
+ * another value instead of by name.
  */
 inline bool (*gLuaSaveCClosureAs)(const CClosure* closure, LuaPlus::TObject& out) = nullptr;
 
@@ -437,7 +393,7 @@ struct LocVar
 
 // Proto's `int64_t reserved8` forces a natural 8-byte alignment, so any
 // `align(4)` here would be silently ignored (C4359). Don't add an alignment
-// specifier — the natural alignment is correct and matches the binary layout.
+// specifier.
 struct Proto
 {
   GCObject* next;
@@ -473,35 +429,27 @@ struct Proto
   int64_t reserved8;
 
   /**
-   * Address: 0x00920E40 (FUN_00920E40, Proto::MemberSerialize)
-   *
-   * What it does:
    * Serializes proto scalar metadata, constants/code/nested-proto lanes, and
    * debug name/source pointer lanes under the owning thread archive context.
    */
   void MemberSerialize(gpg::WriteArchive* archive, int version, const gpg::RRef& ownerRef);
 
   /**
-   * Address: 0x00922B20 (FUN_00922B20, Proto::MemberDeserialize)
-   *
-   * What it does:
    * Deserializes proto scalar metadata, constants/code/nested-proto lanes,
    * and debug name/source pointer lanes, then validates bytecode consistency.
    */
   void MemberDeserialize(gpg::ReadArchive* archive, int version, const gpg::RRef& ownerRef);
 
   /**
-   * What it does:
-   * Builds an empty prototype in the owning thread's state, owned. Inlined
-   * into `SerConstructHelper<Proto>::Construct` 0x00920C20.
+   * Builds an empty prototype in the owning thread's state, owned. Inlined into
+   * `SerConstructHelper<Proto>::Construct`.
    */
   static void
   MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
 
   /**
-   * What it does:
    * Saves nothing; the prototype is owned. Inlined into
-   * `SerSaveConstructHelper<Proto>::SaveConstructArgs` 0x0091E520.
+   * `SerSaveConstructHelper<Proto>::SaveConstructArgs`.
    */
   void MemberSaveConstructArgs(
     gpg::WriteArchive& archive,
@@ -513,20 +461,15 @@ struct Proto
   static gpg::RType* sType;
 };
 
-// Proto's head is pinned by two functions in the binary that walk it field by
-// field, so these are read off the disassembly rather than assumed from stock
-// Lua 5.0 -- which matters, because this Lua is a fork.
+// `traverseproto` marks the whole object: mov eax,[esi+20h]                 source
+// cmp [esi+28h], eax / mov ecx,[esi+8]  / [ecx+eax*8]   sizek / k, 8-byte TObject cmp
+// [esi+24h], eax / mov ecx,[esi+1Ch]/ [ecx+eax*4]   sizeupvalues / upvalues cmp
+// [esi+34h], edi / mov edx,[esi+10h]/ [edx+edi*4]   sizep / p cmp [esi+38h], ecx
+// sizelocvars
 //
-// `traverseproto` (0x009154A0) marks the whole object:
-//     mov eax,[esi+20h]                 source
-//     cmp [esi+28h], eax / mov ecx,[esi+8]  / [ecx+eax*8]   sizek / k, 8-byte TObject
-//     cmp [esi+24h], eax / mov ecx,[esi+1Ch]/ [ecx+eax*4]   sizeupvalues / upvalues
-//     cmp [esi+34h], edi / mov edx,[esi+10h]/ [edx+edi*4]   sizep / p
-//     cmp [esi+38h], ecx                                     sizelocvars
-//
-// `singlevaraux` (0x0091AFB0) resolves a local through the same object:
-//     mov ecx,[ebx]  / mov edi,[ecx+18h]   fs->f, then f->locvars
-//     lea ecx,[ecx+ecx*2] / [edi+ecx*4]    12-byte LocVar stride
+// `singlevaraux` resolves a local through the same object: mov ecx,[ebx]  / mov
+// edi,[ecx+18h]   fs->f, then f->locvars lea ecx,[ecx+ecx*2] / [edi+ecx*4]    12-byte
+// LocVar stride
 SCFA_LAYOUT_ASSERT(offsetof(Proto, k) == 0x08, "Proto::k offset must be 0x08");
 SCFA_LAYOUT_ASSERT(offsetof(Proto, p) == 0x10, "Proto::p offset must be 0x10");
 SCFA_LAYOUT_ASSERT(offsetof(Proto, locvars) == 0x18, "Proto::locvars offset must be 0x18");
@@ -539,8 +482,8 @@ SCFA_LAYOUT_ASSERT(offsetof(Proto, sizelocvars) == 0x38, "Proto::sizelocvars off
 SCFA_LAYOUT_ASSERT(sizeof(LocVar) == 0x0C, "LocVar size must be 0x0C");
 
 // The chunk writer pins the rest of the object, and it is the only place that
-// reads every remaining field in one pass. `DumpFunction` (0x00914BC0) walks
-// them in declaration order:
+// reads every remaining field in one pass. `DumpFunction` walks them in
+// declaration order:
 //
 //     mov eax,[ebx+3Ch]                 lineDefined
 //     movzx edx,byte ptr [ebx+44h]      nups
@@ -554,7 +497,7 @@ SCFA_LAYOUT_ASSERT(sizeof(LocVar) == 0x0C, "LocVar size must be 0x0C");
 //
 // The two vector lanes are what tell `DumpLines` and `DumpCode` apart, so the
 // +0x30/+0x14 and +0x2C/+0x0C pairs have to stay exactly as they are; the
-// out-of-line `DumpLines` at 0x009149F0 reads the same +0x30/+0x14 pair.
+// out-of-line `DumpLines` reads the same +0x30/+0x14 pair.
 SCFA_LAYOUT_ASSERT(offsetof(Proto, code) == 0x0C, "Proto::code offset must be 0x0C");
 SCFA_LAYOUT_ASSERT(offsetof(Proto, lineinfo) == 0x14, "Proto::lineinfo offset must be 0x14");
 SCFA_LAYOUT_ASSERT(offsetof(Proto, sizecode) == 0x2C, "Proto::sizecode offset must be 0x2C");
@@ -574,17 +517,15 @@ struct UpVal
   LuaPlus::TObject value; // Closed value storage.
 
   /**
-   * What it does:
-   * Builds a closed upvalue in the owning thread's state, owned. Inlined
-   * into `SerConstructHelper<UpVal>::Construct` 0x00920B10.
+   * Builds a closed upvalue in the owning thread's state, owned. Inlined into
+   * `SerConstructHelper<UpVal>::Construct`.
    */
   static void
   MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
 
   /**
-   * What it does:
    * Saves nothing; the upvalue is owned. Inlined into
-   * `SerSaveConstructHelper<UpVal>::SaveConstructArgs` 0x0091E510.
+   * `SerSaveConstructHelper<UpVal>::SaveConstructArgs`.
    */
   void MemberSaveConstructArgs(
     gpg::WriteArchive& archive,
@@ -594,22 +535,20 @@ struct UpVal
   );
 
   /**
-   * What it does:
    * Loads the value `v` points at. Inlined into
-   * `SerSaveLoadHelper<UpVal>::Deserialize` 0x00920B60.
+   * `SerSaveLoadHelper<UpVal>::Deserialize`.
    */
   void MemberDeserialize(gpg::ReadArchive* archive, int version, const gpg::RRef& ownerRef);
 
   /**
-   * What it does:
    * Saves the value `v` points at. Inlined into
-   * `SerSaveLoadHelper<UpVal>::Serialize` 0x00920BA0.
+   * `SerSaveLoadHelper<UpVal>::Serialize`.
    */
   void MemberSerialize(gpg::WriteArchive* archive, int version, const gpg::RRef& ownerRef) const;
 };
 
-// luaF_newupval (FUN_00914F40) allocates "push 14h" and stores
-// "lea eax,[esi+0Ch]" into [esi+8]: v at +0x08 points at value at +0x0C.
+// luaF_newupval allocates "push 14h" and stores "lea eax,[esi+0Ch]" into
+// [esi+8]: v at +0x08 points at value at +0x0C.
 SCFA_LAYOUT_ASSERT(offsetof(UpVal, v) == 0x08, "UpVal::v must be at +0x08");
 SCFA_LAYOUT_ASSERT(offsetof(UpVal, value) == 0x0C, "UpVal::value must be at +0x0C");
 SCFA_LAYOUT_ASSERT(sizeof(UpVal) == 0x14, "UpVal size must be 0x14 (luaF_newupval allocates 0x14)");
@@ -633,36 +572,27 @@ struct LClosure
   UpVal* upvals[1];               // +0x1C Flexible tail, one pointer each.
 
   /**
-   * Address: 0x00920DA0 (FUN_00920DA0, LClosure::MemberSerialize)
-   *
-   * What it does:
    * Serializes one closure's proto pointer, global-object lane, and upvalue
    * pointer array lanes under the owning thread archive context.
    */
   void MemberSerialize(gpg::WriteArchive* archive, int version, const gpg::RRef& ownerRef);
 
   /**
-   * Address: 0x00922AB0 (FUN_00922AB0, LClosure::MemberDeserialize)
-   *
-   * What it does:
    * Deserializes prototype/global-object/upvalue pointer lanes for one
    * Lua closure object.
    */
   void MemberDeserialize(gpg::ReadArchive* archive, int version, const gpg::RRef& ownerRef);
 
   /**
-   * What it does:
-   * Reads the upvalue count and builds a closure with that many slots over
-   * the owning thread's globals, owned. Inlined into
-   * `SerConstructHelper<LClosure>::Construct` 0x00920A80.
+   * Reads the upvalue count and builds a closure with that many slots over the owning thread's globals, owned. Inlined
+   * into `SerConstructHelper<LClosure>::Construct`.
    */
   static void
   MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
 
   /**
-   * What it does:
    * Saves the upvalue count, owned. Inlined into
-   * `SerSaveConstructHelper<LClosure>::SaveConstructArgs` 0x0091F490.
+   * `SerSaveConstructHelper<LClosure>::SaveConstructArgs`.
    */
   void MemberSaveConstructArgs(
     gpg::WriteArchive& archive,
@@ -782,37 +712,25 @@ struct alignas(
   LuaPlus::LuaState* stateUserData; // C++ LuaState wrapper back-pointer.
 
   /**
-   * Address: 0x00921050 (FUN_00921050, lua_State::MemberSerialize)
-   *
-   * What it does:
    * Serializes raw VM stack/callframe/global/upvalue lanes for one
    * `lua_State` runtime object.
    */
   void MemberSerialize(gpg::WriteArchive* archive, int version, const gpg::RRef& ownerRef);
 
   /**
-   * Address: 0x00922DD0 (FUN_00922DD0, lua_State::MemberDeserialize)
-   *
-   * What it does:
    * Restores one Lua thread stack/callframe/global/upvalue lane set from a
    * serialized archive payload.
    */
   void MemberDeserialize(gpg::ReadArchive* archive, int version, const gpg::RRef& ownerRef);
 
   /**
-   * What it does:
-   * Reads whether the saved thread was the main one: that is the loading
-   * state itself, handed back unowned; any other becomes a new thread of
-   * it, owned. Inlined into `SerConstructHelper<lua_State>::Construct`
-   * 0x00920C70.
+   * Reads whether the saved thread was the main one: that is the loading state itself, handed back unowned; any other
+   * becomes a new thread of it, owned. Inlined into `SerConstructHelper<lua_State>::Construct`.
    */
   static void
   MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
 
   /**
-   * Address: 0x00921630 (FUN_00921630)
-   *
-   * What it does:
    * Checks the thread belongs to the owning state and saves whether it is
    * the main one; refuses a thread inside a C call.
    */
@@ -823,12 +741,12 @@ struct alignas(
     gpg::SerSaveConstructArgsResult& result
   );
 
-  // The object ends at +0x48: lua_open (FUN_009246D0) allocates it with
-  // "push 48h" -> luaM_realloc, and f_luaopen stores
-  // sizeof(lua_State) + sizeof(global_State) into nblocks as 0x1A8, which
-  // leaves exactly 0x1A8 - 0x160 = 0x48 for this struct. It used to carry
-  // 0x20 bytes of unproven trailing slots (errorJmp/errfunc/allocName and
-  // filler), so any write through them landed past the real allocation.
+  // The object ends at +0x48: lua_open allocates it with "push 48h" ->
+  // luaM_realloc, and f_luaopen stores sizeof(lua_State) + sizeof(global_State)
+  // into nblocks as 0x1A8, which leaves exactly 0x1A8 - 0x160 = 0x48 for this
+  // struct. It used to carry 0x20 bytes of unproven trailing slots
+  // (errorJmp/errfunc/allocName and filler), so any write through them landed
+  // past the real allocation.
 
   static gpg::RType* sType;
 };
@@ -877,7 +795,7 @@ SCFA_LAYOUT_ASSERT(offsetof(lua_State, stateUserData) == 0x44, "lua_State::state
 SCFA_LAYOUT_ASSERT(sizeof(lua_State) == 0x48, "lua_State must be 0x48 bytes (lua_open allocates 0x48)");
 SCFA_LAYOUT_ASSERT(sizeof(CallInfo) == 0x28, "CallInfo must be 0x28 bytes (x86)");
 
-// LClosure. luaF_newLclosure (FUN_00914EF0) allocates "lea eax, ds:1Ch[ebx*4]"
+// LClosure. luaF_newLclosure allocates "lea eax, ds:1Ch[ebx*4]"
 // - 0x1C plus four bytes per upvalue - so the upvalue array starts at 0x1C. It
 // then writes nupvalues with "mov [esi+8], bl" and the environment TObject with
 // "mov [esi+10h], ecx" / "mov [esi+14h], edx". p at 0x18 is confirmed twice
@@ -889,30 +807,20 @@ SCFA_LAYOUT_ASSERT(offsetof(LClosure, g) == 0x10, "LClosure::g must be at +0x10 
 SCFA_LAYOUT_ASSERT(offsetof(LClosure, p) == 0x18, "LClosure::p must be at +0x18 (x86)");
 SCFA_LAYOUT_ASSERT(offsetof(LClosure, upvals) == 0x1C, "LClosure::upvals must be at +0x1C (x86)");
 
-// global_State head region. Each offset below is taken from a single named
-// instruction rather than inferred from neighbouring fields.
-//   strt.nuse/.size   checkSizes  (FUN_00915AA0) "mov eax,[ecx+8]" / "cmp [ecx+4],eax"
-//   rootgc/rootgc1/rootudata/tmudata
-//                     f_luaopen   (FUN_00924470) zeroes +0x0C/+0x10/+0x14/+0x18
-//   buff              checkSizes  "mov edx,[eax+1Ch]" (buffer) / "cmp [ecx+20h],40h" (buffsize)
-//   GCthreshold       lua_getgcthreshold (FUN_0090D650) "mov eax,[ecx+24h]; shr eax,0Ah"
-//   gcTraversalLock   FUN_009136F0 "add dword ptr [edi+28h],1" / "...,0FFFFFFFFh"
-//   nblocks           lua_getgccount (FUN_0090D660) "mov eax,[ecx+2Ch]; shr eax,0Ah"
-//   _registry         negindex    (FUN_0090C340) LUA_REGISTRYINDEX returns
-//                     "mov eax,[eax+10h]; add eax,30h", and the
-//                     registry-by-integer lane reads the table out of
-//                     "mov eax,[edx+34h]" - so tt is 0x30, value 0x34
-//   _defaultmeta      lua_setmetatable (FUN_0090D340) falls back to
-//                     "mov ecx,[esi+10h]; add ecx,38h" when the pushed value
-//                     is nil, which is stock Lua's defaultmeta(L)
-//   mainthread        markroot    "mov edi,[ecx+40h]" -> traversestack
-//   lstate            f_luaopen   "mov [ebp+44h],esi" (the second thread slot)
-//   dummynode         f_luaopen   zeroes +0x48/+0x50/+0x58 = i_key.tt / i_val.tt / next
-//   tmname[18]        luaT_init   (FUN_009283C0) esi = 0x5C, step 4, "cmp esi,0A4h; jl"
-//   typenames[12]     luaB_type   (FUN_0090F270) "mov ecx,[edx+ecx*4+0A4h]"
-//   _defaultmetatypes[12]
-//                     luaT_gettmbyobj (FUN_00928450) "lea eax,[ecx+eax*8+0D4h]";
-//                     markroot loops esi = 0xD8..0x138 step 8 over the value halves
+// global_State head region. Each offset below is taken from a single named instruction rather
+// than inferred from neighbouring fields. strt.nuse/.size   checkSizes "mov eax,[ecx+8]" / "cmp
+// [ecx+4],eax" rootgc/rootgc1/rootudata/tmudata f_luaopen zeroes +0x0C/+0x10/+0x14/+0x18 buff
+// checkSizes  "mov edx,[eax+1Ch]" (buffer) / "cmp [ecx+20h],40h" (buffsize) GCthreshold
+// lua_getgcthreshold "mov eax,[ecx+24h]; shr eax,0Ah" _registry         negindex
+// LUA_REGISTRYINDEX returns "mov eax,[eax+10h]; add eax,30h", and the registry-by-integer lane
+// reads the table out of "mov eax,[edx+34h]" - so tt is 0x30, value 0x34 _defaultmeta
+// lua_setmetatable falls back to "mov ecx,[esi+10h]; add ecx,38h" when the pushed value is nil,
+// which is stock Lua's defaultmeta(L) mainthread        markroot    "mov edi,[ecx+40h]" ->
+// traversestack lstate            f_luaopen   "mov [ebp+44h],esi" (the second thread slot)
+// dummynode         f_luaopen   zeroes +0x48/+0x50/+0x58 = i_key.tt / i_val.tt / next
+// tmname[18]        luaT_init esi = 0x5C, step 4, "cmp esi,0A4h; jl" typenames[12]
+// luaB_type "mov ecx,[edx+ecx*4+0A4h]" _defaultmetatypes[12] luaT_gettmbyobj "lea
+// eax,[ecx+eax*8+0D4h]"; markroot loops esi = 0xD8..0x138 step 8 over the value halves
 SCFA_LAYOUT_ASSERT(offsetof(global_State, rootgc) == 0x0C, "global_State::rootgc must be at +0x0C (x86)");
 SCFA_LAYOUT_ASSERT(offsetof(global_State, rootgc1) == 0x10, "global_State::rootgc1 must be at +0x10 (x86)");
 SCFA_LAYOUT_ASSERT(offsetof(global_State, rootudata) == 0x14, "global_State::rootudata must be at +0x14 (x86)");
@@ -966,10 +874,10 @@ SCFA_LAYOUT_ASSERT(
 );
 SCFA_LAYOUT_ASSERT(offsetof(global_State, hookcount) == 0x158, "global_State::hookcount must be at +0x158 (x86)");
 SCFA_LAYOUT_ASSERT(offsetof(global_State, hook) == 0x15C, "global_State::hook must be at +0x15C (x86)");
-// f_luaopen (FUN_00924470) allocates the object with
-// luaM_realloc(&thread, 0, 0, 0x160u), and its last field write is
-// "mov [ebp+15Ch], ebx" (hook). The struct therefore ends at 0x160. The same
-// function then stores sizeof(lua_State) + sizeof(global_State) into nblocks
-// as the literal 0x1A8, which cross-checks 0x160 against lua_State's 0x48.
+// f_luaopen allocates the object with luaM_realloc(&thread, 0, 0, 0x160u), and
+// its last field write is "mov [ebp+15Ch], ebx" (hook). The struct therefore
+// ends at 0x160. The same function then stores sizeof(lua_State) +
+// sizeof(global_State) into nblocks as the literal 0x1A8, which cross-checks
+// 0x160 against lua_State's 0x48.
 SCFA_LAYOUT_ASSERT(sizeof(global_State) == 0x160, "global_State must be 0x160 bytes (f_luaopen allocates 0x160)");
 #endif

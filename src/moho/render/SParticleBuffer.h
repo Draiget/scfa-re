@@ -26,87 +26,53 @@ namespace moho
     SCFA_LAYOUT_ASSERT(sizeof(Instanced) == 0x5C, "ParticleBuffer::Instanced size must be 0x5C");
 
     /**
-     * Address: 0x0048E250 (FUN_0048E250)
-     *
-     * What it does:
      * Initializes particle-buffer state lanes and null GPU resource handles.
      */
     ParticleBuffer();
 
     /**
-     * Address: 0x0048E2A0 (FUN_0048E2A0)
-     * Mangled: ??1ParticleBuffer@Moho@@UAE@XZ
-     *
-     * What it does:
      * Tears down particle-buffer runtime state and releases retained GPU resources.
      */
     virtual ~ParticleBuffer();
 
     /**
-     * Address: 0x0048E3E0 (FUN_0048E3E0)
-     * Mangled: ?Shutdown@ParticleBuffer@Moho@@QAEXXZ
-     *
-     * What it does:
      * Releases all retained GPU handles and clears count/initialized lanes.
      */
     void Shutdown();
 
     /**
-     * Address: 0x0048E4E0 (FUN_0048E4E0)
-     * Mangled: ?Reset@ParticleBuffer@Moho@@QAEXXZ
-     *
-     * What it does:
      * Releases all retained GPU handles and clears initialized lane only.
      */
     void Reset();
 
     /**
-     * Address: 0x0048E5D0 (FUN_0048E5D0)
-     * Mangled: ?Size@ParticleBuffer@Moho@@QBEHXZ
-     *
-     * What it does:
      * Returns configured maximum particle count.
      */
     [[nodiscard]] int Size() const;
 
     /**
-     * Address: 0x0048E5E0 (FUN_0048E5E0)
-     * Mangled: ?Lock@ParticleBuffer@Moho@@QAEPAUInstanced@12@H@Z
-     *
-     * What it does:
      * Ensures particle GPU resources exist, then locks instance data from start.
      */
     [[nodiscard]] Instanced* Lock(int count);
 
     /**
-     * Address: 0x0048E610 (FUN_0048E610)
-     * Mangled: ?Lock@ParticleBuffer@Moho@@QAEPAUInstanced@12@HH@Z
-     *
-     * What it does:
      * Ensures particle GPU resources exist, then locks one instance-data subrange.
      */
     [[nodiscard]] Instanced* Lock(int start, int count);
 
     /**
-     * Address: 0x0048E640 (FUN_0048E640)
-     *
-     * What it does:
      * Ensures particle GPU resources exist, then unlocks instance data stream.
      */
     void UnlockInstanceBuffer();
 
     /**
-     * Address: 0x0048E660 (FUN_0048E660)
-     * Mangled: ?Render@ParticleBuffer@Moho@@QAEXHH@Z
-     *
-     * What it does:
      * Binds particle instance/quad buffers and renders one instanced-pass chain.
      */
     void Render(int count, int startIndex);
 
     /**
-     * Engine addition (`ren_ParticleBatch`): `Render`, but with the instance data
-     * read from `instances` (the same layout) instead of this buffer's own.
+     * Added in our engine implementation (`ren_ParticleBatch`): `Render`, but with the instance data read from
+     * `instances` (the same layout) instead of this buffer's own.
      */
     void RenderInstances(const std::shared_ptr<gpg::gal::VertexBuffer>& instances, int count, int startIndex);
 
@@ -121,10 +87,6 @@ namespace moho
 
   private:
     /**
-     * Address: 0x0048E830 (FUN_0048E830)
-     * Mangled: ?Initialize@ParticleBuffer@Moho@@AAE_NXZ
-     *
-     * What it does:
      * Lazily creates particle vertex/index GPU resources and seeds static quad data.
      */
     [[nodiscard]] bool Initialize();

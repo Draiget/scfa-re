@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// Engine addition, not in the shipped binary.
+// Added in our engine implementation.
 //
 // `ren_AsyncPipelines`: a Direct3D 12 or Vulkan pipeline the driver hasn't built yet for a draw inside a
 // PipelineDeferScope is built on a worker thread, and the draw is skipped until it is ready (a frame or two later),
@@ -139,8 +139,7 @@ namespace gpg::gal
 
   /**
    * Moves every finished build from `pending` into `built`. A build stays in `pending` until a draw asks for its key
-   * again, and one asked for once (an effect seen for a moment, a variant switched off again) would otherwise hold
-   * one of the kMaxPendingPipelines slots for the rest of the session.
+   * again.
    */
   template <class Handle>
   void CollectFinishedPipelines(

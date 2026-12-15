@@ -14,10 +14,10 @@
 namespace gpg
 {
   /**
-   * Engine addition: a hash index over a write archive's tracked pointers, in place of the binary's ordered
-   * `mObjRefs` tree. A keyframe saves hundreds of thousands of pointers, and looking each one up in the tree took
-   * 46% of a save on replay 26915859. The tree's order only picks which unclaimed pointer `EndSection` reports first,
-   * and a pointer's number comes from the count of pointers before it, so an archive writes the same values.
+   * Added in our engine implementation: a hash index over a write archive's tracked pointers. A keyframe saves
+   * hundreds of thousands of pointers, and looking each one up in the tree took 46% of a save on replay 26915859. The
+   * tree's order only picks which unclaimed pointer `EndSection` reports first, and a pointer's number comes from the
+   * count of pointers before it, so an archive writes the same values.
    *
    * An entry stays where it is once inserted, as `WriteRawPointer` keeps its record across the nested writes.
    */

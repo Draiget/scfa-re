@@ -2,10 +2,10 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// FAF addition, not in the shipped binary.
+// Added in our engine implementation.
 //
-// Engine addition (`ren_RayTracedShadows`): sun shadows by ray, on Direct3D 12 and Vulkan devices with inline
-// ray queries (gal/RayTracing.h holds the scene).
+// Added in our engine implementation (`ren_RayTracedShadows`): sun shadows by ray, on Direct3D 12 and Vulkan
+// devices with inline ray queries (gal/RayTracing.h holds the scene).
 //
 // FAF's mesh.fx and terrain.fx read the shadow map through the lookups ShadowCascades.h routes. Each call
 // site passes `<coords>.xy`, where `<coords>` is the point's whole shadow coordinate (u, v, light depth z), so

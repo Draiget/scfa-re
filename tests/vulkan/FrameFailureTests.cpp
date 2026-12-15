@@ -1,6 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// FAF addition: what DeviceVulkan::CheckFrame makes of a failed call a frame stands on
+// Added in our engine implementation: what DeviceVulkan::CheckFrame makes of a failed call a frame stands on
 // (src/gpg/gal/backends/vulkan/VulkanFrameFailure.h): during Setup an error the engine falls back from, after it the
 // end of the program with the cause.
 #include "gpg/gal/backends/vulkan/VulkanFrameFailure.h"

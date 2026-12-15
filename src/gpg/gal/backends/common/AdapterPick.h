@@ -2,9 +2,9 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// Engine addition (issue #566): which graphics card a renderer draws on, from the cards it can see and the
-// player's choice (gpg::gal::AdapterChoice: the `/adapter` switch or the Graphics card option). One rule for
-// Vulkan and DXGI, without a device, so tests/gal/AdapterPickTests.cpp checks it.
+// Added in our engine implementation (issue #566): which graphics card a renderer draws on, from the cards
+// it can see and the player's choice (gpg::gal::AdapterChoice: the `/adapter` switch or the Graphics card
+// option). One rule for Vulkan and DXGI, without a device, so tests/gal/AdapterPickTests.cpp checks it.
 
 #include <cstddef>
 #include <string>
@@ -27,9 +27,8 @@ namespace gpg::gal
   };
 
   /**
-   * `byIndex`: the candidate at `index` when it is usable (the `/adapter` switch). Otherwise the first usable
-   * candidate named `name`, when `name` is not empty. Automatic uses the backend's `preferredIndex` (DXGI)
-   * or the first usable discrete candidate when `preferDiscrete` (Vulkan), then the first usable one.
+   * `byIndex`: the candidate at `index` when it is usable (the `/adapter` switch). Otherwise the first usable candidate
+   * named `name`, when `name` is not empty.
    */
   [[nodiscard]] inline AdapterPick PickAdapter(
     const std::vector<AdapterCandidate>& candidates,

@@ -4,10 +4,9 @@
 // RVectorType<SimArmy*>, the RListType and RSharedPointerType templates, the map<string,float> armour table type and
 // list<Rect2i>, each through its RIndexed view and through an archive.
 //
-// A pointer type is named after its pointee with a '*' (RPointerType_SimArmy::GetName 0x0074FD80), reads "NULL" when
-// empty (GetLexical 0x0074FF10), counts one element when set (GetCount 0x007500B0, the shared five-instruction body at
-// 0x0040CAF0), and is the size of a pointer. No test here builds an engine object: pointer slots hold null or the
-// address of a local the code under test only copies.
+// A pointer type is named after its pointee with a '*', reads "NULL" when empty, counts one element when set, and is
+// the size of a pointer. No test here builds an engine object: pointer slots hold null or the address of a local the
+// code under test only copies.
 
 #include <cstdint>
 #include <functional>
@@ -163,11 +162,8 @@ namespace
     // clang-format on
   }
 
-  // Suspected gap on Linux: several pointer types (SimArmy*, Shield*, CDecalHandle*, CAcquireTargetTask*, ...)
-  // register lazily on their first GetPointerType call (e.g. Shield.cpp, 0x0074E5D0). In scfa_sim that call
-  // comes after the startup pass that finishes types, so they have no name entry and size 0 there; Windows has
-  // every one finished. Whether a server's keyframes or saves reach them is unchecked. The next test shows it
-  // (disabled on Linux); the others skip unfinished types on Linux only.
+  // Suspected gap on Linux: several pointer types (SimArmy*, Shield*, CDecalHandle*, CAcquireTargetTask*, ...) register
+  // lazily on their first GetPointerType call (e.g. Shield.cpp).
   bool UnfinishedOnLinux(
     const gpg::RType* const type
   )
@@ -384,7 +380,6 @@ namespace
     SimArmyPointerVectorIsIndexedAndCounted
   )
   {
-    // RVectorType<SimArmy*>: GetName 0x0074CB70, Init 0x0074CBF0 (version 1), GetLexical 0x0074CC10.
     gpg::RType* const type = gpg::RTypeOf<fa::vector<moho::SimArmy*>>();
     ASSERT_NE(type, nullptr);
     EXPECT_STREQ(type->GetName(), "vector<SimArmy*>");
@@ -415,7 +410,6 @@ namespace
     SimArmyPointerVectorRoundTripsNullArmies
   )
   {
-    // SerializeSimArmyPtrVector 0x0074E350: the count, then each army as an unowned tracked pointer.
     gpg::RType* const type = gpg::RTypeOf<fa::vector<moho::SimArmy*>>();
     fa::vector<moho::SimArmy*> armies;
     armies.resize(2);
@@ -564,7 +558,6 @@ namespace
     gpg::RType* const type = gpg::RTypeOf<std::shared_ptr<ReflPair>>();
     ASSERT_EQ(type, &gPairSharedType);
     EXPECT_EQ(std::string(type->GetName()), std::string("shared_ptr<") + kPairName + ">");
-    // Saves written by retail and by earlier builds name it the Boost way; loading still finds it by that name.
     EXPECT_EQ(gpg::REF_FindTypeNamed(type->GetName()), type);
     EXPECT_EQ(gpg::REF_FindTypeNamed((std::string("boost::shared_ptr<") + kPairName + ">").c_str()), type);
     EXPECT_EQ(type->size_, static_cast<int>(sizeof(std::shared_ptr<ReflPair>)));
@@ -656,8 +649,7 @@ namespace
   )
   {
     // RMapStringFloatTypeInfo: registered under std::map<std::string,float> (the unit's armour multipliers,
-    // UnitSave.cpp) and stored as fa::map<fa::string,float>; the count, then each key and value. Named
-    // `map<string,float>` as retail names it; earlier builds' `map<std::string,float>` still finds it.
+    // UnitSave.cpp) and stored as fa::map<fa::string,float>; the count, then each key and value.
     gpg::RType* const type = gpg::RTypeOf<std::map<std::string, float>>();
     ASSERT_NE(type, nullptr);
     EXPECT_STREQ(type->GetName(), "map<string,float>");
@@ -703,8 +695,8 @@ namespace
     Rect2ListUsesTheBinarysFieldOrder
   )
   {
-    // RListType<Rect2i> (CAiPathFinderTypeInfo.cpp); Rect2<int> saves x0 z0 x1 z1 (0x00905D00) and Rect2<float>
-    // saves x0 x1 z0 z1 (0x00905D80: +0, +8, +4, +0xC).
+    // RListType<Rect2i> (CAiPathFinderTypeInfo.cpp); Rect2<int> saves x0 z0 x1
+    // z1 and Rect2<float> saves x0 x1 z0 z1 (+8, +4, +0xC).
     gpg::RType* const listType = gpg::RTypeOf<fa::list<gpg::Rect2i>>();
     ASSERT_NE(listType, nullptr);
     EXPECT_STREQ(listType->GetName(), "list<Rect2i>");

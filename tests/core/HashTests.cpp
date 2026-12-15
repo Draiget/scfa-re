@@ -5,8 +5,6 @@
 //  - MD5: RFC 1321 appendix A.5; the million-'a' digest and the boundary-length digests were computed with
 //    Python's hashlib (an independent implementation), not with the code under test.
 //  - SHA-256: FIPS 180-2 appendix B (one block, two blocks, one million 'a'), plus hashlib for the rest.
-//  - HashDword/HashBytes: computed in Python from the retail instructions at 0x008E3EA0 and 0x008E3EC0
-//    (xor, imul 0x106D643D, then x ^= x >> 13; whole little-endian dwords first, then the tail bytes).
 
 #include <algorithm>
 #include <cstdint>

@@ -51,17 +51,12 @@
 #include "moho/misc/StartupHelpers.h"
 #include "moho/render/camera/VTransform.h"
 
-/**
- * Address: 0x00BC67C0 (FUN_00BC67C0, dynamic initializer for `sSoundConfiguration`)
- * Address: 0x00BF0DB0 (FUN_00BF0DB0, dynamic atexit destructor for `sSoundConfiguration`)
- * Address: 0x004DC230 (FUN_004DC230, boost::scoped_ptr<SoundConfiguration>::swap, emitted for its reset)
- */
 std::unique_ptr<moho::SoundConfiguration> moho::sSoundConfiguration;
 
 namespace
 {
-  // Engine addition (dedicated-server plan WPL.4): sSoundEnabled (CSimSoundManager.h), the
-  // test Sim::Sim made on sSoundConfiguration before it creates its sound manager.
+  // Added in our engine implementation (dedicated-server plan WPL.4): sSoundEnabled (CSimSoundManager.h), the test
+  // Sim::Sim made on sSoundConfiguration before it creates its sound manager.
   bool IsSoundEnabled()
   {
     const moho::SoundConfiguration* const soundConfiguration = moho::sSoundConfiguration.get();
@@ -74,12 +69,13 @@ namespace
 namespace
 {
   /**
-   * Engine addition (issue #316): X3DAudio is loaded at run time instead of being imported from
-   * X3DAudio1_7.dll, which only the DirectX End-User Runtime of June 2010 installs. Windows 10's
-   * xaudio2_9.dll exports the same two functions with the same structures (X3DAUDIO_HANDLE_BYTESIZE 20,
-   * pack 1, __cdecl; its X3DAudioInitialize returns an HRESULT the engine never read). X3DAudio1_7.dll
-   * stays the fallback for Windows before 10. Both come from System32 only. Without either, 3D audio
-   * fails to initialize and the game runs without sound, as for any other sound start-up error.
+   * Added in our engine implementation (issue #316): X3DAudio is loaded at run time instead of being
+   * imported from X3DAudio1_7.dll, which only the DirectX End-User Runtime of June 2010 installs.
+   * Windows 10's xaudio2_9.dll exports the same two functions with the same structures
+   * (X3DAUDIO_HANDLE_BYTESIZE 20, pack 1, __cdecl; its X3DAudioInitialize returns an HRESULT the engine
+   * never read). X3DAudio1_7.dll stays the fallback for Windows before 10. Both come from System32
+   * only. Without either, 3D audio fails to initialize and the game runs without sound, as for any
+   * other sound start-up error.
    */
   struct X3DAudioFunctions
   {
@@ -190,8 +186,8 @@ namespace
   };
 
 #if SCFA_PLATFORM_WINDOWS
-  // Engine addition (output recovery, defined with its state below): keeps a copy of a sound bank's
-  // bytes as read from its file.
+  // Added in our engine implementation (defined with its state below): keeps a
+  // copy of a sound bank's bytes as read from its file.
   void KeepSoundBankFile(const moho::AudioEngineImpl* engine, const void* loader, const char* begin, const char* end);
 #endif
 
@@ -203,11 +199,6 @@ namespace
     moho::AudioEngineImpl* mEngine; // +0x30
 
     /**
-     * Address: 0x004DA8E0 (FUN_004DA8E0, struct_SoundLoader::Load)
-     *
-     * gpg::StrArg
-     *
-     * What it does:
      * Resolves one sound-bank path, reads the bank bytes, creates an XACT
      * sound bank, and stores the base filename for diagnostics.
      */
@@ -248,16 +239,11 @@ namespace
     moho::AudioEngineImpl* mEngine; // +0x24
   };
 
-  // The class carries a vtable, so its own fields start at +0x04. Asserting
-  // on it directly says that; the parallel struct this replaces carried a
-  // stand-in vtable lane and asserted only that the copy matched itself,
-  // which is how it kept an invented `mReserved08` at +0x08 and pushed every
-  // field after it four bytes late. The binary has no such lane:
-  // `RWaveBankResInMemory::Load` reads the engine at `[edi+0x24]` (0x004DAC5A)
-  // and the mapped buffer at `[edi+0x28]` (0x004DABEF), and
-  // `RWaveBankResStreaming::LoadBank` reads the same engine lane at
-  // `[esi+0x24]` (0x004DAE96) - which is where a 0x1C-byte `fa::string`
-  // starting at +0x08 ends.
+  // The class carries a vtable, so its own fields start at +0x04. Asserting on
+  // it directly says that; the parallel struct this replaces carried a stand-in
+  // vtable lane and asserted only that the copy matched itself, which is how it
+  // kept an invented `mReserved08` at +0x08 and pushed every field after it
+  // four bytes late.
   SCFA_LAYOUT_ASSERT(
     offsetof(AudioWaveBankLoaderBase, mWaveBank) == 0x04,
     "AudioWaveBankLoaderBase::mWaveBank offset must be 0x04"
@@ -285,14 +271,8 @@ namespace
     ~AudioStreamingWaveBankLoader() override;
 
     /**
-     * Address: 0x004DADF0 (FUN_004DADF0, Moho::RWaveBankResStreaming::LoadBank)
-     *
-     * gpg::StrArg
-     *
-     * What it does:
-     * Resolves one streaming wave-bank path, opens its backing file handle,
-     * creates one XACT streaming wave-bank instance, stores base-name metadata,
-     * and registers the per-wavebank notification lane.
+     * Resolves one streaming wave-bank path, opens its backing file handle, creates one XACT streaming wave-bank
+     * instance, stores base-name metadata, and registers the per-wavebank notification lane.
      */
     [[nodiscard]] bool Load(gpg::StrArg waveBankPath) override;
 
@@ -317,11 +297,6 @@ namespace
     ~AudioInMemoryWaveBankLoader() override;
 
     /**
-     * Address: 0x004DAB70 (FUN_004DAB70, Moho::RWaveBankResInMemory::Load)
-     *
-     * gpg::StrArg
-     *
-     * What it does:
      * Memory-maps one wave-bank file into the resource-owned buffer, creates
      * one in-memory XACT wave-bank lane, and stores the base filename.
      */
@@ -352,44 +327,7 @@ namespace
     return category != nullptr && *category != '\0';
   }
 
-  /**
-   * Address: 0x004DB7E0 (FUN_004DB7E0)
-   *
-   * What it does:
-   * Finds one category-volume slot by category id or inserts a defaulted slot
-   * (`1.0f`) and returns its volume lane.
-   *
-   * Own `lower_bound`-style descent (tracking the best `>=` candidate, the
-   * same shape `fa::map<K,T>::operator[]` uses elsewhere in this file's
-   * sibling instantiations) followed by a hinted insert against that
-   * descent's own result when the exact key is absent -- register-traced
-   * against the real `.asm` field for field: matches `fa::map<
-   * std::uint16_t, float>::insert(const_iterator, const value_type&)`
-   * (`insert_hint` in `RbTree.h`, cited there as `FUN_004DC080` for this
-   * instantiation), including the leftmost/rightmost/predecessor-successor
-   * branch structure this function's own inline descent result feeds in as
-   * the hint. Two real callers, both members of this class: `AudioEngine::
-   * SetVolume` (`FUN_004D9DB0`) and `AudioEngine::GetVolume` (`FUN_004D9E50`)
-   * -- `GetVolume` is not a pure read in the real binary: it calls this same
-   * find-or-insert helper and silently persists a defaulted `1.0f` entry the
-   * first time a category is ever queried, exactly like `SetVolume` does
-   * just before overwriting it with the caller's actual value.
-   *
-   * Previously modelled as `FindOrInsertCategoryVolumeNode`, a hand-rolled,
-   * hand-walked BST insert reached through a duplicate `AudioCategoryVolumeNode`/
-   * `AudioMapStorage` struct pair (deleted by this migration) that built and
-   * linked new nodes directly with **no rotation/recolor step at all** -- the
-   * same missing-rebalance shape independently diagnosed on
-   * `AudioMap1CategoryNode` before its own fix
-   * (`.memory/project_audiomap1_missing_rebalance_bug.md`). That function's
-   * own address citation (0x004DC080) was itself wrong: register-tracing the
-   * real `.asm` at that address shows the genuine VC8 hinted-insert
-   * dispatcher (`insert_hint`), which -- through `insert_at`/`insert_unique`
-   * -- DOES fully rebalance on every insert. The real bug was that the
-   * previously-recovered source never reached any of those real functions at
-   * all (its own descent didn't even take a hint parameter), not that the
-   * real binary skips rebalancing on this instantiation.
-   */
+  /** Finds one category-volume slot by category id or inserts a defaulted slot (`1.0f`) and returns its volume lane. */
   [[nodiscard]] float* FindOrInsertCategoryVolume(
     fa::map<std::uint16_t, float>& map,
     const std::uint16_t category
@@ -447,11 +385,6 @@ namespace
   }
 
   /**
-   * Address: 0x004DA8E0 (FUN_004DA8E0, struct_SoundLoader::Load)
-   *
-   * gpg::StrArg
-   *
-   * What it does:
    * Resolves one sound-bank path, reads the bank bytes, creates an XACT
    * sound bank, and stores the base filename for diagnostics.
    */
@@ -480,39 +413,19 @@ namespace
     mName = moho::FILE_Base(soundBankPath, true);
     gpg::Debugf("SND: Loaded SoundBank '%s'", mName.c_str());
 #if SCFA_PLATFORM_WINDOWS
-    // Engine addition (output recovery): the bank's bytes as read, to make it again later.
+    // Added in our engine implementation: the bank's bytes as read, to make it
+    // again later.
     KeepSoundBankFile(mEngine, this, mBuffer.mBegin, mBuffer.mEnd);
 #endif
     return true;
   }
 
-  // Retail's streaming wave-bank open flags: FILE_FLAG_OVERLAPPED |
-  // FILE_FLAG_NO_BUFFERING (0x004DAE53: push 60000000h).
   constexpr DWORD kStreamingWaveBankOpenFlags = FILE_FLAG_OVERLAPPED | FILE_FLAG_NO_BUFFERING;
   static_assert(kStreamingWaveBankOpenFlags == 0x60000000u, "streaming wave-bank open flags must match retail");
 
   /**
-   * Not in the binary.
-   *
-   * What it does:
-   * Returns the flags to open one streaming wave bank with: retail's
-   * `kStreamingWaveBankOpenFlags`, or `FILE_FLAG_OVERLAPPED` alone when the
-   * bank's wave alignment is not a multiple of the logical sector size of the
-   * drive it is on.
-   *
-   * An unbuffered read must start on a logical sector, and XACT starts each
-   * wave's reads at that wave's own offset in the bank. The shipped banks are
-   * built with 2048-byte alignment (the bank-data field at +0x50), so on a
-   * drive with 4096-byte logical sectors every wave that does not happen to
-   * land on 4096 fails: `Play` reports "XACT: Invalid arg", and the failed cue
-   * later crashes the engine's teardown inside `IXACTWaveBank::Destroy`
-   * (a read of freed memory under 0x004DB004). Through the file cache the
-   * same reads work at any offset. XACT's own reads are a multiple of 4096
-   * already (`packetSize` 0x12 x 2048 bytes), so a bank rebuilt with
-   * 4096-byte alignment keeps retail's unbuffered path.
-   *
-   * Any failure while checking leaves retail's flags, so the result can only
-   * differ from retail on a drive and bank that retail cannot stream.
+   * An unbuffered read must start on a logical sector, and XACT starts each wave's reads at that wave's own offset in
+   * the bank.
    */
   [[nodiscard]] DWORD ResolveStreamingWaveBankOpenFlags(
     const char* const resolvedPath,
@@ -561,18 +474,8 @@ namespace
   }
 
   /**
-   * Address: 0x004DADF0 (FUN_004DADF0, Moho::RWaveBankResStreaming::LoadBank)
-   *
-   * gpg::StrArg
-   *
-   * What it does:
-   * Resolves one streaming wave-bank path, opens its backing file handle,
-   * creates one XACT streaming wave-bank instance, stores base-name metadata,
-   * and registers one wave-bank notification payload.
-   *
-   * Differs from retail: the open flags come from
-   * `ResolveStreamingWaveBankOpenFlags`, which drops FILE_FLAG_NO_BUFFERING for
-   * a bank its drive cannot read unbuffered.
+   * Resolves one streaming wave-bank path, opens its backing file handle, creates one XACT streaming wave-bank
+   * instance, stores base-name metadata, and registers one wave-bank notification payload.
    */
   bool AudioStreamingWaveBankLoader::Load(
     const gpg::StrArg waveBankPath
@@ -620,7 +523,7 @@ namespace
     moho::AudioNotificationDesc notification{};
     notification.type = XACTNOTIFICATIONTYPE_WAVEBANKPREPARED;
     // The notification holds an opaque XACT interface identity. It never calls
-    // through the SDK's XACT 3 vtable on this recovered XACT 2 instance.
+    // through the SDK's XACT 3 vtable on this XACT 2 instance.
     notification.pWaveBank = reinterpret_cast<IXACT3WaveBank*>(mWaveBank);
     const int registerResult = mEngine->mInstance->RegisterNotification(&notification);
     if (registerResult < 0) {
@@ -632,11 +535,6 @@ namespace
   }
 
   /**
-   * Address: 0x004DAB70 (FUN_004DAB70, Moho::RWaveBankResInMemory::Load)
-   *
-   * gpg::StrArg
-   *
-   * What it does:
    * Memory-maps one non-streaming wave-bank file, creates one in-memory XACT
    * wave-bank lane from the mapped bytes, and stores the base filename.
    */
@@ -673,9 +571,6 @@ namespace
   }
 
   /**
-   * Address: 0x004D8660 (FUN_004D8660, IsStreamingWaveBank)
-   *
-   * What it does:
    * Opens one resolved wave-bank file, reads the header and metadata lanes,
    * and returns whether the metadata streaming bit (`bit0`) is set.
    */
@@ -713,9 +608,6 @@ namespace
   }
 
   /**
-   * Address: 0x004DB1D0 (FUN_004DB1D0)
-   *
-   * What it does:
    * Appends one shared engine reference into the global sound-configuration
    * engine vector, growing storage and retaining shared ownership as needed.
    */
@@ -731,9 +623,6 @@ namespace
   }
 
   /**
-   * Address: 0x004DB090 (FUN_004DB090)
-   *
-   * What it does:
    * Stores one replacement `AudioEngineImpl*` lane and destroys the previously
    * installed implementation object when present.
    */
@@ -753,9 +642,6 @@ namespace
   }
 
   /**
-   * Address: 0x004DB900 (FUN_004DB900)
-   *
-   * What it does:
    * Returns the process-global sound-configuration singleton lane.
    */
   [[nodiscard]] moho::SoundConfiguration* GetSoundConfigurationSingletonA() noexcept
@@ -764,9 +650,6 @@ namespace
   }
 
   /**
-   * Address: 0x004DB910 (FUN_004DB910)
-   *
-   * What it does:
    * Returns the process-global sound-configuration singleton lane.
    */
   [[nodiscard]] moho::SoundConfiguration* GetSoundConfigurationSingletonB() noexcept
@@ -775,9 +658,6 @@ namespace
   }
 
   /**
-   * Address: 0x004DA890 (FUN_004DA890)
-   *
-   * What it does:
    * Applies one mute/unmute transition for the `"Global"` category on one
    * active engine implementation and stores/restores the cached global volume.
    */
@@ -796,12 +676,8 @@ namespace
   }
 
   /**
-   * Address: 0x004DAAC0 (FUN_004DAAC0)
-   *
-   * What it does:
-   * Tears down one `AudioSoundBankLoader` payload in place: destroys the
-   * active XACT sound-bank lane, resets the filename string to empty SSO
-   * state, and releases the shared mem-buffer control lane.
+   * Tears down one `AudioSoundBankLoader` payload in place: destroys the active XACT sound-bank lane, resets the
+   * filename string to empty SSO state, and releases the shared mem-buffer control lane.
    */
   void DestroyAudioSoundBankLoaderNoDelete(
     AudioSoundBankLoader* const loader
@@ -826,12 +702,8 @@ namespace
   }
 
   /**
-   * Address: 0x004DAD40 (FUN_004DAD40)
-   *
-   * What it does:
-   * Destroys one in-memory-wavebank payload in place: releases the active
-   * wave-bank runtime handle, clears the mapped-file shared buffer lanes, and
-   * resets the stored bank-name string to empty SSO state.
+   * Destroys one in-memory-wavebank payload in place: releases the active wave-bank runtime handle, clears the
+   * mapped-file shared buffer lanes, and resets the stored bank-name string to empty SSO state.
    */
   void DestroyInMemoryWaveBankResourceNoDelete(
     AudioInMemoryWaveBankLoader* const inMemoryResource
@@ -851,12 +723,8 @@ namespace
   }
 
   /**
-   * Address: 0x004DAFD0 (FUN_004DAFD0)
-   *
-   * What it does:
-   * Destroys one streaming-wavebank payload in place: releases the active
-   * wave-bank runtime handle, closes the Win32 file handle when valid, and
-   * resets the stored bank-name string to empty SSO state.
+   * Destroys one streaming-wavebank payload in place: releases the active wave-bank runtime handle, closes the Win32
+   * file handle when valid, and resets the stored bank-name string to empty SSO state.
    */
   void DestroyStreamingWaveBankResourceNoDelete(
     AudioStreamingWaveBankLoader* const streamingResource
@@ -889,9 +757,6 @@ namespace
   }
 
   /**
-   * Address: 0x004DDED0 (FUN_004DDED0)
-   *
-   * What it does:
    * Destroys one contiguous range of audio sound-bank loader pointers.
    */
   void DeleteSoundBankLoaders(
@@ -916,26 +781,8 @@ namespace
   }
 
   /**
-   * Address: 0x004DDF10 (FUN_004DDF10)
-   *
-   * What it does:
-   * Deletes every wave-bank loader in a range. `mHandles` only ever receives
-   * `AudioWaveBankLoaderBase*` -- 0x004DA2xx pushes an
-   * `AudioStreamingWaveBankLoader` or an `AudioInMemoryWaveBankLoader` -- and
-   * that base declares `virtual ~AudioWaveBankLoaderBase()`, so a plain
-   * `delete` is exactly what produces the loop body:
-   *
-   *   0x004DDF20: mov ecx, [esi]      ; the element
-   *   0x004DDF22: test ecx, ecx / je  ; delete's own null test
-   *   0x004DDF26: mov eax, [ecx]      ; vptr
-   *   0x004DDF28: mov edx, [eax]      ; slot 0, MSVC's ??_G deleting dtor
-   *   0x004DDF2A: push 1 / call edx
-   *
-   * This was hand-written as `reinterpret_cast<DeletingDtorFn>(vtable[0])`,
-   * which is the vtable magic the reconstruction contract forbids, and it
-   * carried two things the binary does not do: a `vtable[0] == nullptr` guard,
-   * and a `*cursor = nullptr` writeback. There is no `mov [esi], 0` anywhere
-   * in the body -- the caller clears the vector on the next line.
+   * Deletes every wave-bank loader in a range. `mHandles` only ever receives `AudioWaveBankLoaderBase*` -- and that
+   * base declares `virtual ~AudioWaveBankLoaderBase()`.
    */
   void DeleteWaveBankLoaders(
     void** const first,
@@ -1021,7 +868,6 @@ namespace
 
     forward = NormalizeOrDefault(forward, moho::math::Vector3f{0.0f, 0.0f, 1.0f});
 
-    // Binary SetListenerTransform stores the second axis in inverted world-up space.
     moho::math::Vector3f up{-top.x, -top.y, -top.z};
     up = NormalizeOrDefault(up, moho::math::Vector3f{0.0f, 1.0f, 0.0f});
 
@@ -1035,8 +881,8 @@ namespace
 
 #if SCFA_PLATFORM_WINDOWS
   /**
-   * Engine addition (output recovery, see `SND_RecoverOutput`): what an engine needs, besides its
-   * recovered fields, to come back on a new sound output.
+   * Added in our engine implementation (see `SND_RecoverOutput`): what an
+   * engine needs, besides its fields, to come back on a new sound output.
    */
   struct AudioOutputRecovery
   {
@@ -1114,15 +960,8 @@ namespace moho
   } // namespace
 
   /**
-   * Address: 0x004D8090 (FUN_004D8090, func_CreateXACTinstance)
-   *
-   * What it does:
-   * Chooses XACT engine CLSID from debug/audition mode + optional
-   * `HKLM\\Software\\Microsoft\\XACT\\DebugEngine`, creates the COM instance,
-   * and retries with retail CLSID when debug creation fails.
-   *
-   * FAF addition: `outEngineClass` receives the class that was created (null
-   * on the Linux client), for `SND_InstallXactClock`.
+   * Chooses XACT engine CLSID from debug/audition mode + optional `HKLM\\Software\\Microsoft\\XACT\\DebugEngine`,
+   * creates the COM instance.
    */
   int func_CreateXACTinstance(
     const std::uint32_t mode,
@@ -1180,9 +1019,6 @@ namespace moho
   fa::string SND_GetVariableName(int variableId);
 
   /**
-   * Address: 0x004D8A50 (FUN_004D8A50, func_SoundErrorCodeToMsg)
-   *
-   * What it does:
    * Maps common HRESULT/XACT failure codes to stable diagnostic text.
    */
   const char* func_SoundErrorCodeToMsg(int errorCode);
@@ -1191,16 +1027,10 @@ namespace moho
   /// and `<mmreg.h>` is already included above, so this is the platform's own
   /// struct rather than a local restatement of it.
   ///
-  /// The binary reserves exactly its 0x28 bytes: `func_AudioInitialize`
-  /// subtracts 0x2C, puts the buffer at `ebp-0x28` and reads the speaker mask
-  /// from `ebp-0x14`. IDA splits that into `char v7[20]` plus a separate
-  /// `SpeakerChannelMask` local, but both name one buffer -- which is how the
-  /// hand-written stand-in that used to sit here came to be 0x18 bytes, one
-  /// `Samples` union and one `SubFormat` GUID short. XACT wrote the trailing
-  /// GUID sixteen bytes past the end of the stack object, and `/RTC` stopped
-  /// startup on "Run-Time Check Failure #2 - Stack around the variable
-  /// 'finalMixFormat' was corrupted". The asserts below are kept because that
-  /// is the failure they catch.
+  /// XACT wrote the trailing GUID sixteen bytes past the end of the stack
+  /// object, and `/RTC` stopped startup on "Run-Time Check Failure #2 - Stack
+  /// around the variable 'finalMixFormat' was corrupted". The asserts below are
+  /// kept because that is the failure they catch.
   SCFA_LAYOUT_ASSERT(
     offsetof(WAVEFORMATEXTENSIBLE, dwChannelMask) == 0x14,
     "WAVEFORMATEXTENSIBLE::dwChannelMask offset must be 0x14"
@@ -1212,8 +1042,8 @@ namespace moho
   SCFA_LAYOUT_ASSERT(sizeof(WAVEFORMATEXTENSIBLE) == 0x28, "WAVEFORMATEXTENSIBLE size must be 0x28");
 
   /**
-   * Engine addition (issue #488): 3D sound as the original game played it, on the X3DAudio this
-   * engine loads (xaudio2_9.dll; the original imports X3DAudio1_2.dll). Two things differ there:
+   * Added in our engine implementation (issue #488): 3D sound as the original game played it, on the X3DAudio
+   * this engine loads (xaudio2_9.dll; the original imports X3DAudio1_2.dll). Two things differ there:
    *
    * - The subwoofer. X3DAudio1_2.dll sends every sound to an output's LFE channel at the LFE curve's
    *   level (the engine's flat curve: full); X3DAudio 2.9 does only with X3DAUDIO_CALCULATE_REDIRECT_TO_LFE.
@@ -1263,9 +1093,6 @@ namespace moho
   std::atomic<bool> sX3dOutputHasLfe{false};
 
   /**
-   * Address: 0x004D8170 (FUN_004D8170, func_AudioInitialize)
-   *
-   * What it does:
    * Reads XACT global `SpeedOfSound`, fetches final mix speaker-channel mask,
    * and initializes the 3D-audio handle with those two lanes.
    */
@@ -1300,9 +1127,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x004D81E0 (FUN_004D81E0, func_X3DAudioCalculate)
-   *
-   * What it does:
    * Applies default channel azimuth/curve lanes for multi-channel emitters
    * and forwards one 3D-audio solve call into `X3DAudioCalculate`.
    */
@@ -1314,9 +1138,6 @@ namespace moho
   );
 
   /**
-   * Address: 0x004D8970 (FUN_004D8970, func_RetreiveXACTCOMInterface)
-   *
-   * What it does:
    * Chooses XACT creation mode from `/xactdebug` + audition settings, creates
    * the engine COM instance, and throws `XAudioError` on failure.
    */
@@ -1345,8 +1166,8 @@ namespace moho
       throw XAudioError(fullMessage.c_str());
     }
 
-    // FAF addition, not in the shipped binary: XACT 2.9 stops working after
-    // 24.86 days of Windows uptime; give it a clock that starts with the game.
+    // Added in our engine implementation: XACT 2.9 stops working after 24.86
+    // days of Windows uptime; give it a clock that starts with the game.
     if (impl->mInstance != nullptr) {
       SND_InstallXactClock(engineClass);
     }
@@ -1361,10 +1182,8 @@ namespace moho
   );
 
   /**
-   * Engine addition (`snd_ReadAhead`): reads the start of each bank file under one voice path with
-   * several threads, so the loader finds them in the system's file cache. The first read of a small
-   * file that isn't in memory takes about 12 ms alone and under 2 ms with 8 threads. Only file reads
-   * run on the threads: no audio call, and no mounted file system lookup.
+   * Added in our engine implementation (`snd_ReadAhead`): reads the start of each bank file under one voice path with
+   * several threads, so the loader finds them in the system's file cache.
    */
   void ReadSoundBanksAhead(
     CVirtualFileSystem& fileSystem,
@@ -1426,14 +1245,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x004DA500 (FUN_004DA500, func_LoadSoundPath)
-   *
-   * gpg::StrArg voicePath
-   *
-   * What it does:
-   * Enumerates wave-bank (`*.xwb`) and sound-bank (`*.xsb`) files under one
-   * voice-path lane, constructs the corresponding loader objects, loads each
-   * bank, and appends successful resources into `mHandles`/`mBanks`.
+   * Enumerates wave-bank (`*.xwb`) and sound-bank (`*.xsb`) files under one voice-path lane, constructs the
+   * corresponding loader objects, loads each bank, and appends successful resources into `mHandles`/`mBanks`.
    */
   void func_LoadSoundPath(
     AudioEngineImpl* const impl,
@@ -1500,9 +1313,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x004D8A50 (FUN_004D8A50, func_SoundErrorCodeToMsg)
-   *
-   * What it does:
    * Translates XACT/HRESULT error codes into user-facing warning strings.
    */
   const char* func_SoundErrorCodeToMsg(
@@ -1588,12 +1398,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x004D81E0 (FUN_004D81E0, func_X3DAudioCalculate)
-   *
-   * What it does:
-   * Validates listener/emitter/settings pointers, injects default azimuth
-   * layouts for common channel counts when missing, applies default flat
-   * distance curves, and dispatches one `X3DAudioCalculate` solve.
+   * Validates listener/emitter/settings pointers, injects default azimuth layouts for common channel counts when
+   * missing, applies default flat distance curves, and dispatches one `X3DAudioCalculate` solve.
    */
   int func_X3DAudioCalculate(
     Audio3DEmitter* const emitter,
@@ -1671,19 +1477,8 @@ namespace moho
     }
 
     /**
-     * The engine's set-up after its XACT instance is initialized, shared by the constructor and
-     * the output recovery: sizes the 3D settings for the output's channels and registers the
-     * engine-wide notifications.
-     *
-     * Deliberate change from retail: retail sized mSettings (mDelayTimes and
-     * mMatrixCoefficients) in AudioEngineImpl using ResolveDstChannelCount from
-     * DirectSound's speaker setting (which on modern Windows reports 9/8 for
-     * 5.1/7.1 Surround and defaults to stereo, 2 floats). X3DAudio is initialized
-     * from XACT's real output channel mask (GetFinalMixFormat). If the output has
-     * 5.1/7.1 channels (6 or 8 floats), X3DAudioCalculate writes past the 2-float
-     * buffer into adjacent heap memory (corrupting AudioEngine instances), and
-     * SetMatrixCoefficients fails with "XACT3DApply failed: Invalid arg".
-     * Size mSettings from the real output channel count from GetFinalMixFormat.
+     * The engine's set-up after its XACT instance is initialized. X3DAudio is initialized from XACT's real output
+     * channel mask (GetFinalMixFormat).
      */
     void ConfigureEngineForOutput(
       AudioEngineImpl& impl
@@ -1724,19 +1519,8 @@ namespace moho
   } // namespace
 
   /**
-   * Address: 0x004D84D0 (FUN_004D84D0, func_SoundConfigInit)
-   *
-   * IDA signature:
-   * struct_SoundConfig *__usercall func_SoundConfigInit@<eax>(struct_SoundConfig *this@<esi>);
-   *
-   * What it does:
-   * Default-initializes a freshly allocated `SoundConfiguration`:
-   * default-constructs the embedded `gpg::time::Timer`, zeros the
-   * engine-pointer vector lanes, zeros the global settings memory
-   * buffer lanes, primes the speaker-configuration field to `3`, and
-   * clears every remaining flag, runtime-module pointer, and reserved
-   * trailing dword. The binary returns `this`; the C++ ctor returns
-   * implicitly.
+   * Default-initializes a freshly allocated `SoundConfiguration`: default-constructs the embedded `gpg::time::Timer`,
+   * zeros the engine-pointer vector lanes, zeros the global settings memory buffer lanes.
    */
   SoundConfiguration::SoundConfiguration() noexcept
     : mTime{}
@@ -1752,10 +1536,6 @@ namespace moho
   {}
 
   /**
-   * Address: 0x004D9250 (FUN_004D9250, ??1struct_SoundConfig@@QAE@@Z)
-   * Mangled: ??1struct_SoundConfig@@QAE@@Z
-   *
-   * What it does:
    * Clears all active `AudioEngineImpl` lanes, unloads optional audio runtime
    * module state, and releases retained shared engine references.
    */
@@ -1806,12 +1586,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x004D8810 (FUN_004D8810, func_HandleSoundEvent)
-   *
-   * What it does:
-   * Handles XACT notification event payloads and emits diagnostics for
-   * variable-value changes, GUI connect/disconnect signals, and wavebank
-   * streaming state changes.
+   * Handles XACT notification event payloads and emits diagnostics for variable-value changes, GUI connect/disconnect
+   * signals, and wavebank streaming state changes.
    */
   void __stdcall func_HandleSoundEvent(
     const AudioNotification* const eventDataBytes
@@ -1855,21 +1631,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x004D8C00 (FUN_004D8C00, func_InitSound)
-   *
-   * IDA signature:
-   * void callcnv_33 func_InitSound();
-   *
-   * What it does:
-   * Allocates and initializes a fresh `SoundConfiguration` slot,
-   * replaces any existing global, parses the `/audition` and
-   * `/nosound` CLI flags. When sound is enabled it also primes the
-   * lookahead time to 250ms, wires the XACT notification handler,
-   * loads the global settings buffer from `/sounds/SupCom.xgs` via
-   * the file wait handle set + VFS, exposes the loaded buffer's
-   * range through `mGlobalSettingsStart`/`mGlobalSettingsLength`,
-   * then queries DirectSound for the current speaker channel mode
-   * and stores it in `mSpeakerConfiguration`.
+   * Allocates and initializes a fresh `SoundConfiguration` slot, replaces any existing global, parses the `/audition`
+   * and `/nosound` CLI flags.
    */
   void func_InitSound()
   {
@@ -1939,9 +1702,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x004D8EE0 (FUN_004D8EE0, ?SND_Shutdown@Moho@@YAXXZ)
-   *
-   * What it does:
    * Clears and destroys the process-global sound configuration singleton.
    */
   void SND_Shutdown()
@@ -1950,22 +1710,22 @@ namespace moho
   }
 
   /**
-   * Address: 0x004D8F40 (FUN_004D8F40, ?SND_Frame@Moho@@YAXXZ)
-   *
-   * What it does:
    * Advances XACT engine work queues for each configured audio engine and
    * resets the global sound-configuration frame timer.
    */
   void SND_Frame()
   {
-    SND_UpdateMute(std::chrono::steady_clock::now()); // engine addition: a lifted mute (SND_LiftMute) comes back
+    SND_UpdateMute(
+      std::chrono::steady_clock::now()
+    ); // Added in our engine implementation: a lifted mute (SND_LiftMute) comes back
     SoundConfiguration* configuration = GetSoundConfigurationSingletonB();
     if (configuration == nullptr) {
       return;
     }
 
 #if SCFA_PLATFORM_WINDOWS
-    // Engine addition (output recovery): no DoWork while SND_RecoverOutput replaces an engine.
+    // Added in our engine implementation: no DoWork while SND_RecoverOutput
+    // replaces an engine.
     const std::lock_guard<std::mutex> workGuard(sAudioWorkLock);
 #endif
     for (std::uint32_t index = 0;; ++index) {
@@ -1992,9 +1752,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x004D8F90 (FUN_004D8F90)
-   *
-   * What it does:
    * Issues one additional SND frame pass when `snd_ExtraDoWorkCalls` is
    * enabled and the sound frame timer exceeded 100ms.
    */
@@ -2011,9 +1768,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x004D8FC0 (FUN_004D8FC0, ?SND_Mute@Moho@@YAX_N@Z)
-   *
-   * What it does:
    * Stores/restores per-engine "Global" category volume while applying
    * process-wide mute transitions.
    */
@@ -2032,9 +1786,7 @@ namespace moho
     std::chrono::steady_clock::time_point sMuteLiftedUntil{}; ///< SND_LiftMute: no mute before this
 
     /**
-     * The binary's SND_Mute body, run only when the muted state changes: with two reasons (minimized, the editor's
-     * unfocused window), muting twice would save the first mute's zero as the volume to give back. Muted while any
-     * reason holds and no lift (SND_LiftMute) runs.
+     * Muted while any reason holds and no lift (SND_LiftMute) runs.
      */
     void ApplyMuteState(
       const std::chrono::steady_clock::time_point now
@@ -2117,11 +1869,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x004D9040 (FUN_004D9040, ?SND_GetGlobalVarIndex@Moho@@...)
-   *
-   * gpg::StrArg variableName, std::uint16_t* outVarIndex
-   *
-   * What it does:
    * Resolves one global XACT variable index from the active primary engine.
    */
   bool SND_GetGlobalVarIndex(
@@ -2149,11 +1896,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x004D9090 (FUN_004D9090, ?SND_GetGlobalFloat@Moho@@...)
-   *
-   * std::uint16_t varIndex
-   *
-   * What it does:
    * Reads one global XACT variable value from the active primary engine.
    */
   float SND_GetGlobalFloat(
@@ -2178,11 +1920,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x004D90E0 (FUN_004D90E0, ?SND_SetGlobalFloat@Moho@@...)
-   *
    * std::uint16_t varIndex, float value
    *
-   * What it does:
    * Writes one global XACT variable value on the active primary engine.
    */
   void SND_SetGlobalFloat(
@@ -2204,18 +1943,14 @@ namespace moho
       gpg::Warnf("SND: Error setting global variable [index:%i]", varIndex);
     }
 #if SCFA_PLATFORM_WINDOWS
-    // Engine addition (output recovery): a rebuilt engine starts from the defaults again.
+    // Added in our engine implementation: a rebuilt engine starts from the
+    // defaults again.
     const std::lock_guard<std::mutex> guard(sOutputRecoveryLock);
     OutputRecovery()[engine->mImpl].mGlobalVariables[varIndex] = value;
 #endif
   }
 
   /**
-   * Address: 0x004D9140 (FUN_004D9140, ?SND_FindEngine@Moho@@...)
-   *
-   * gpg::StrArg
-   *
-   * What it does:
    * Finds one loaded `AudioEngine` that owns a bank matching the supplied
    * bank name.
    */
@@ -2250,11 +1985,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x004D9410 (FUN_004D9410, ??0AudioEngine@Moho@@AAE@VStrArg@gpg@@@Z)
-   *
-   * gpg::StrArg voicePath
-   *
-   * What it does:
    * Allocates and binds `AudioEngineImpl`, initializes XACT + 3D audio lanes,
    * loads voice/sound path data, and applies startup listener/category state.
    */
@@ -2283,11 +2013,11 @@ namespace moho
     const fa::string globalSettingsDigest = md5Context.Digest().ToString();
     gpg::Logf("MD5 of global settings: %s", globalSettingsDigest.c_str());
 
-    // FUN_004D9410 passes SoundConfiguration +0x34, the embedded XACT 2.5
-    // parameter object. Typed callback fields grow and align natively on x64.
+    // Typed callback fields grow and align natively on x64.
     const int initializeResult = mImpl->mInstance->Initialize(&configuration->mRuntimeParams);
     if (initializeResult < 0) {
-      // The HRESULT too (engine addition): "Unknown XACT Error" alone doesn't say which.
+      // The HRESULT too (added in our engine implementation): "Unknown XACT Error" alone
+      // doesn't say which.
       gpg::Warnf(
         "SND: Error initializing audio engine.\n%s (0x%08X)",
         func_SoundErrorCodeToMsg(initializeResult),
@@ -2304,8 +2034,8 @@ namespace moho
       return;
     }
 
-    // The 3D settings sized for the real output, and the notifications (the size is a deliberate
-    // change from retail, see ConfigureEngineForOutput).
+    // The 3D settings sized for the real output, and the notifications (see
+    // ConfigureEngineForOutput).
     ConfigureEngineForOutput(*mImpl);
 
     gpg::Logf("MEM: %i bytes SND", 0);
@@ -2323,41 +2053,23 @@ namespace moho
   }
 
   /**
-   * Address: 0x004D9340 (FUN_004D9340,
-   * ?Create@AudioEngine@Moho@@SA?AV?$shared_ptr@VAudioEngine@Moho@@@boost@@VStrArg@gpg@@@Z)
-   *
-   * gpg::StrArg voicePath
-   *
-   * What it does:
-   * Ensures global audio configuration exists, creates one `AudioEngine`
-   * object through the recovered constructor lane, and registers it into the
-   * process-global engine lane used by `SND_Frame`/`SND_Mute`.
+   * Ensures global audio configuration exists, creates one `AudioEngine` object through the constructor lane, and
+   * registers it into the process-global engine lane used by `SND_Frame`/`SND_Mute`.
    */
   std::shared_ptr<AudioEngine> AudioEngine::Create(
     const gpg::StrArg voicePath
   )
   {
-    // The binary opens with `if (!sSoundConfiguration) func_InitSound();`, and
-    // func_InitSound is the only thing that builds a *usable* configuration: it
-    // parses /audition and /nosound, primes the 250 ms look-ahead, installs
-    // func_HandleSoundEvent as the XACT notification handler, loads
-    // /sounds/SupCom.xgs into the global settings buffer and probes the
-    // DirectSound speaker mode.
-    //
     // This used to call a local EnsureSoundConfigurationForCreate() helper that
     // allocated a bare SoundConfiguration with mNoSound = 1 and
     // mHandleSoundEvent = nullptr, so the engine came up permanently muted with
-    // no notification sink - zero "Wavebank prepared" lines, against 270 from
-    // the shipped binary on the same startup.
+    // no notification sink - zero "Wavebank prepared" lines.
     if (!sSoundConfiguration) {
       func_InitSound();
     }
 
     AudioEngine* const createdEngine = new AudioEngine(voicePath);
 
-    // Address: 0x004DE750 (FUN_004DE750 -- this shared_ptr's `sp_counted_impl_p<AudioEngine>::dispose`: deletes the
-    // engine, whose destructor deletes its `AudioEngineImpl`; formerly `DestroyAudioEngineImplOwnedByCountedBlock`
-    // over a hand-made control-block layout in this file.)
     std::shared_ptr<AudioEngine> result(createdEngine);
     if (sSoundConfiguration && createdEngine != nullptr) {
       RegisterEngineRef(*sSoundConfiguration, result);
@@ -2367,9 +2079,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x004D93F0 (FUN_004D93F0)
-   *
-   * What it does:
    * Detaches and destroys the current implementation object.
    */
   void AudioEngine::Shutdown()
@@ -2385,9 +2094,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x004D9760 (FUN_004D9760)
-   *
-   * What it does:
    * Releases the active implementation object when present.
    */
   AudioEngine::~AudioEngine()
@@ -2401,9 +2107,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x004D9780 (FUN_004D9780)
-   *
-   * What it does:
    * Reconstructs the listener transform from stored 3D listener axes.
    */
   VTransform AudioEngine::GetListenerTransform()
@@ -2421,11 +2124,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x004D9FF0 (FUN_004D9FF0)
-   *
-   * Moho::AudioEngine*, Moho::SoundConfiguration*
-   *
-   * What it does:
    * Initializes map/vector sentinels, 3D emitter/listener state, and DSP buffers.
    */
   AudioEngineImpl::AudioEngineImpl(
@@ -2476,16 +2174,11 @@ namespace moho
   }
 
   /**
-   * Address: 0x004DA2A0 (FUN_004DA2A0)
-   *
-   * What it does:
    * Releases banks/maps/3D buffers and the active XACT engine instance.
    */
   AudioEngineImpl::~AudioEngineImpl()
   {
 #if SCFA_PLATFORM_WINDOWS
-    // Engine addition (output recovery): the XACT cues behind this engine's recoverable cues go
-    // with it; the game may still hold those cues and destroy them later.
     {
       const std::lock_guard<std::mutex> guard(sOutputRecoveryLock);
       if (const auto found = OutputRecovery().find(this); found != OutputRecovery().end()) {
@@ -2500,10 +2193,6 @@ namespace moho
     // every loader's dtor calls `Destroy()` on an `IXACTSoundBank` /
     // `IXACTWaveBank` that the engine instance owns, so shutting the engine
     // down ahead of them leaves those dtors dispatching through freed vtables.
-    // 0x004DA2CB-0x004DA35D clears mBanks (+0x08) and then mHandles (+0x18) --
-    // both through the destroy-range helper, then an `erase(begin(), end())`
-    // that only walks the end iterator back -- and reaches the engine
-    // teardown at 0x004DA360 with both already empty.
     DeleteSoundBankLoaders(mBanks.begin(), mBanks.end());
     mBanks.clear();
 
@@ -2522,27 +2211,19 @@ namespace moho
     mSettings.mMatrixCoefficients = nullptr;
 
     // The storage behind mBanks/mHandles is released by their own implicit
-    // member destructors, which is where 0x004DA475 and 0x004DA4CC free it --
-    // by then both ranges are empty, so those emissions only free the buffer.
+    // member destructors -- by then both ranges are empty.
     //
-    // mCategoryVolumes (fa::map<std::uint16_t, float>) and
-    // mPausedCategoryNames (fa::set<fa::string>) both tear themselves
-    // down via their own implicit member destructors, which run AFTER this
-    // point in reverse declaration order: mCategoryVolumes (declared later in
-    // AudioEngineImpl) destructs before mPausedCategoryNames (declared
-    // earlier). This matches the real binary's own call order at 0x004DA2A0,
-    // which tears down mMap2 (FUN_004DA250) before mMap1 (FUN_004DBD30) --
-    // reproduced here for free purely from declaration order, with no
-    // hand-written call needed for either tree. See RbTree.h's `~rb_tree()`
-    // citations for both instantiations.
+    // mCategoryVolumes (fa::map<std::uint16_t, float>) and mPausedCategoryNames
+    // (fa::set<fa::string>) both tear themselves down via their own implicit
+    // member destructors, which run AFTER this point in reverse declaration
+    // order: mCategoryVolumes (declared later in AudioEngineImpl) destructs
+    // before mPausedCategoryNames (declared earlier). See RbTree.h's
+    // `~rb_tree()` citations for both instantiations.
   }
 
   /**
-   * Address: 0x004D9B30 (FUN_004D9B30)
-   *
    * std::uint16_t bankId, IXACTCue**, AudioEngine*, std::uint16_t cueId, std::int32_t preloadOnly
    *
-   * What it does:
    * Dispatches cue playback through the current engine/bank selection.
    */
   int AudioEngine::Play(
@@ -2569,7 +2250,7 @@ namespace moho
       preloadOnly != 0 ? loader->mBank->Prepare(cueId, 0u, 0u, outCue) : loader->mBank->Play(cueId, 0u, 0u, outCue);
     if (result >= 0) {
 #if SCFA_PLATFORM_WINDOWS
-      // Engine addition (output recovery): the caller keeps a cue that outlives a rebuild of this
+      // Added in our engine implementation: the caller keeps a cue that outlives a rebuild of this
       // engine on another output (SND_RecoverOutput). A play with no cue back has nothing to keep.
       if (outCue != nullptr && *outCue != nullptr) {
         std::set<RecoverableCue*>* registry = nullptr;
@@ -2584,8 +2265,7 @@ namespace moho
     }
 
     // Every failure clears the cue, a play the instance limit refused too; only that one isn't
-    // logged (0x004D9B77: `mov [edi], 0`, then 0x004D9B81: `cmp esi, 0x8ac70008` / `je` past the
-    // warning).
+    // logged.
     if (outCue != nullptr) {
       *outCue = nullptr;
     }
@@ -2604,11 +2284,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x004D9BD0 (FUN_004D9BD0)
-   *
-   * gpg::StrArg bankName, std::uint16_t* outBankId
-   *
-   * What it does:
    * Finds one loaded sound-bank index by case-insensitive bank name.
    */
   bool AudioEngine::GetBankIndex(
@@ -2635,11 +2310,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x004D9C40 (FUN_004D9C40)
-   *
    * gpg::StrArg cueName, std::uint16_t bankId, std::uint16_t* outCueId
    *
-   * What it does:
    * Resolves one cue index from one loaded sound bank.
    */
   bool AudioEngine::GetCueIndex(
@@ -2668,13 +2340,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x004D9C90 (FUN_004D9C90, ?SetPaused@AudioEngine@Moho@@QAEXVStrArg@gpg@@_N@Z)
-   *
-   * gpg::StrArg category, bool paused
-   *
-   * What it does:
-   * Pauses or unpauses one named sound category and updates the paused
-   * category tracking map on success.
+   * gpg::StrArg category, bool paused Pauses or unpauses one named sound category and updates the paused category
+   * tracking map on success.
    */
   void AudioEngine::SetPaused(
     const gpg::StrArg category,
@@ -2705,11 +2372,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x004D9F50 (FUN_004D9F50, ?StopAllSounds@AudioEngine@Moho@@QAEXVStrArg@gpg@@@Z)
-   *
-   * gpg::StrArg category
-   *
-   * What it does:
    * Stops all playing cues in one resolved XACT category.
    */
   void AudioEngine::StopAllSounds(
@@ -2730,11 +2392,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x004D9DB0 (FUN_004D9DB0)
-   *
-   * gpg::StrArg, float
-   *
-   * What it does:
    * Sets volume scalar for the named sound category.
    */
   void AudioEngine::SetVolume(
@@ -2761,15 +2418,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x004D9E50 (FUN_004D9E50)
-   *
-   * gpg::StrArg
-   *
-   * What it does:
-   * Returns effective volume scalar for a category. Not a pure read: the real
-   * binary calls the same find-or-insert helper `SetVolume` uses, so querying
-   * a category for the first time persists a defaulted `1.0f` entry into the
-   * category-volume map even though nothing was ever explicitly set.
+   * Returns effective volume scalar for a category. Not a pure read: the real binary calls the same find-or-insert
+   * helper `SetVolume` uses.
    */
   float AudioEngine::GetVolume(
     const gpg::StrArg category
@@ -2789,11 +2439,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x004D9890 (FUN_004D9890)
-   *
-   * Moho::VTransform const&
-   *
-   * What it does:
    * Updates listener transform for 3D cue calculations.
    */
   void AudioEngine::SetListenerTransform(
@@ -2814,9 +2459,7 @@ namespace moho
     const float w = transform.orient_.w;
 
     // Listener basis, scalar-first. Front is column 2 of the rotation matrix
-    // (the local Z axis) and top is column 1 (the local Y axis); the previous
-    // spelling had every lane rotated one place and gave `mOrientTop.y` a
-    // `w*w` diagonal term the binary never computes.
+    // (the local Z axis) and top is column 1 (the local Y axis).
     mImpl->mListener.mOrientFront.x = ((x * z) + (w * y)) * 2.0f;
     mImpl->mListener.mOrientFront.y = ((y * z) - (w * x)) * 2.0f;
     mImpl->mListener.mOrientFront.z = 1.0f - (((x * x) + (y * y)) * 2.0f);
@@ -2845,17 +2488,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x004D82A0 (FUN_004D82A0, func_ApplySettingsToCue)
-   *
-   * What it does:
-   * Applies one X3DAudio matrix and per-cue runtime variables (`Distance`,
-   * `DopplerPitchScalar`, `OrientationAngle`) to the target cue.
-   *
-   * Engine addition (`snd_DistantSounds`): when `distantSoundMinGain` > 0, the
-   * matrix is scaled by `SND_ComputeDistantSoundGain` and XACT's `Distance` is
-   * set to 0. The sound data's own distance fade (SupCom.xgs's `Distance`
-   * curves, all of them on volume) is then replaced by that one fade, so a
-   * cue never drops below the floor however far away it is.
+   * Applies one X3DAudio matrix and per-cue runtime variables (`Distance`, `DopplerPitchScalar`, `OrientationAngle`) to
+   * the target cue.
    */
   int SND_Apply3DSettingsToCue(
     const Audio3DDspSettings* const settings,
@@ -2918,17 +2552,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x004D9A60 (FUN_004D9A60)
-   * Address: 0x0128E866 (FUN_0128E866, patch_AudioEngine_Calculate3D)
-   *
-   * Wm3::Vector3<float> const *, AudioEngine *, IXACTCue *
-   *
-   * IDA signature:
-   * void callcnv_E3 Moho::AudioEngine::Calculate3D(
-   *   Wm3::Vector3f *a1@<eax>, Moho::AudioEngine *a2@<ecx>, struct IXACTCue *a3
-   * );
-   *
-   * What it does:
    * Applies 3D listener/emitter transform to an active cue. A failed apply is
    * warned about once per process (FAF hot-patch, see the body).
    */
@@ -2974,12 +2597,8 @@ namespace moho
     const int applyResult =
       retailRefuses ? kHresultInvalidArg : SND_Apply3DSettingsToCue(&impl->mSettings, cue, snd_DistantSounds);
     if (applyResult < 0) {
-      // FAF hot-patch (FA-Binary-Patches xact_3dapply.cpp / section/xact_3d_fix.cpp):
-      // 0x004D9A60 jumps to a copy of this body at 0x01291B52 in which this warning
-      // is guarded by a process-wide byte (0x01292A60, tested at 0x01291C0D and
-      // cleared at 0x01291C24 after the first log), so it is logged once per
-      // process. The error-text lookup (0x004D8A50) still runs before the test.
-      // The XACT3DCalculate warning above keeps logging every time.
+      // The error-text lookup still runs before the test. The XACT3DCalculate warning
+      // above keeps logging every time.
       static bool sApplyFailureLogged = false;
       const char* const errorText = func_SoundErrorCodeToMsg(applyResult);
       if (!sApplyFailureLogged) {
@@ -2990,11 +2609,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x004D9FA0 (FUN_004D9FA0, ?IsStopped@AudioEngine@Moho@@QAE_NPAUIXACTCue@@@Z)
-   *
-   * IXACTCue* cue
-   *
-   * What it does:
    * Queries one cue state through `IXACTCue::GetState` and returns true when
    * the state equals `0x20` (stopped).
    */
@@ -3055,12 +2669,8 @@ namespace moho
     }
 
     /**
-     * Brings one engine back on the current default output: destroys its cues' XACT cues, its
-     * banks and its XACT instance, makes a new instance, sets it up as the constructor does, and
-     * makes the wave banks and sound banks again from the files and buffers their loaders kept.
-     * Volumes, paused categories and global variables are set again. The cues come back over the
-     * next frames (RestoreCues). False when it failed: the engine then has no instance, which
-     * every caller checks, and plays nothing until a later try works.
+     * Brings one engine back on the current default output: destroys its cues' XACT cues, its banks and its XACT
+     * instance, makes a new instance, sets it up as the constructor does.
      */
     bool RebuildEngineForOutput(
       AudioEngineImpl& impl,
@@ -3220,9 +2830,8 @@ namespace moho
     }
 
     /**
-     * Makes again, from the rebuilt sound banks, the cues the game still holds. A cue whose
-     * streaming wave bank is still being prepared fails and is tried on the next frame, up to
-     * kCueRestoreMs; then the game sees it stopped.
+     * Makes again, from the rebuilt sound banks, the cues the game still holds. A cue whose streaming wave bank is
+     * still being prepared fails and is tried on the next frame, up to kCueRestoreMs; then the game sees it stopped.
      */
     void RestoreCues(
       AudioEngineImpl& impl

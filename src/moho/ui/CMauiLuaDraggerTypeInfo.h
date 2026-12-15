@@ -21,31 +21,16 @@ namespace moho
   {
   public:
     /**
-     * Address: 0x0078DC70 (FUN_0078DC70, sub_78DC70)
-     *
-     * What it does:
      * Pre-registers the reflected `CMauiLuaDragger` descriptor.
      */
     CMauiLuaDraggerTypeInfo();
 
-    /**
-     * Address: 0x0078DD10 (FUN_0078DD10, Moho::CMauiLuaDraggerTypeInfo::dtr)
-     */
     ~CMauiLuaDraggerTypeInfo() override;
 
-    /**
-     * Address: 0x0078DD00 (FUN_0078DD00, Moho::CMauiLuaDraggerTypeInfo::GetName)
-     */
     [[nodiscard]] const char* GetName() const override;
 
-    /**
-     * Address: 0x0078DCD0 (FUN_0078DCD0, Moho::CMauiLuaDraggerTypeInfo::Init)
-     */
     void Init() override;
   };
 
-  /**
-   * Address: 0x00BDE120 (FUN_00BDE120, sub_BDE120)
-   */
   void register_CMauiLuaDraggerTypeInfoStartup();
 } // namespace moho

@@ -15,17 +15,16 @@
 #include "moho/sim/Sim.h"
 #include "moho/sim/STIMap.h"
 
-// Engine addition (server mode, plan WP9.3): what the effect classes (`CEfxEmitter`, `CEfxTrailEmitter`, `CEfxBeam`
-// and the manager's lights) read of the world, so they run in a `Sim` as before and, on the server-mode client, which
-// has no `Sim`, in a `CHostedEffectManager` (CHostedEffectManager.h) over the client's own state.
+// Added in our engine implementation (server mode, plan WP9.3): what the effect classes (`CEfxEmitter`,
+// `CEfxTrailEmitter`, `CEfxBeam` and the manager's lights) read of the world, so they run in a `Sim` as before and,
+// on the server-mode client, which has no `Sim`, in a `CHostedEffectManager` (CHostedEffectManager.h) over the
+// client's own state.
 //
 // The client implements two interfaces: `IEffectHost` (the world: particle buffer, beat, cameras, the focus army's
 // sight, the map) and `IEffectFollowTarget` (an entity an effect follows, as the client's views hold it). The effect
 // classes read both through two value classes, `CEffectWorld` and `CEffectFollow`: each method's sim branch is the
 // expression the effect code had before (same member, same call), so a sim's effects read exactly what they read
-// before, in the same order. The sim side is not a virtual interface because `Sim`, `Entity`, `CEffectManagerImpl`,
-// `CEffectImpl` and `SEntAttachInfo` keep the binary's layouts (the retail-layout asserts): none has room for a host
-// pointer or a vtable of its own.
+// before, in the same order. The sim side is not a virtual interface because `Sim`, `Entity`, `CEffectManagerImpl`.
 
 namespace moho
 {

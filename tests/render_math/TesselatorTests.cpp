@@ -48,7 +48,7 @@ namespace
           heights[static_cast<std::size_t>(x + z * mField.Width())] = Sample(x, z);
         }
       }
-      gpg::Rect2i all{}; // SetElevationRectRaw's rectangle is inclusive (0x00477F10 loops x <= x1, z <= z1)
+      gpg::Rect2i all{}; // SetElevationRectRaw's rectangle is inclusive (z <= z1)
       all.x0 = 0;
       all.z0 = 0;
       all.x1 = mLastX;
@@ -73,7 +73,7 @@ namespace
   };
 } // namespace
 
-// The terrain effect's HeightScale: heights are stored in 1/128 units (0x0080D2E0 loads 0.0078125).
+// The terrain effect's HeightScale: heights are stored in 1/128 units.
 TEST_F(
   TesselatorFixture,
   HeightScaleIsOneHundredTwentyEighth
@@ -83,7 +83,7 @@ TEST_F(
 }
 
 // A rect added at (x, z) is found there through the 512 x 512 lookup ring; another rect landing in the same
-// slot (coordinates equal modulo 512) takes the slot over, and the first no longer answers (0x0080BA30).
+// slot (coordinates equal modulo 512) takes the slot over, and the first no longer answers.
 TEST_F(
   TesselatorFixture,
   LookupFindsTheLatestRectInEachSlot
@@ -101,7 +101,7 @@ TEST_F(
 }
 
 // GetIndexAt samples the heightfield at the cell times 2^size, clamped to the field, stores the height in the
-// rect's xSize (word * 1/128 * 128), and hands back the cached index on the next request (0x0080D230).
+// rect's xSize (word * 1/128 * 128), and hands back the cached index on the next request.
 TEST_F(
   TesselatorFixture,
   IndexAtSamplesClampsAndCaches
@@ -131,8 +131,8 @@ TEST_F(
   EXPECT_EQ(heightAt(0, 30, 31), Sample(30, 31)) << "inside";
 }
 
-// A collision quad adds four rects (x, height * 128, z, 1) and the two triangles {2, 1, 0} and {1, 2, 3}
-// (0x0080C120 through 0x0080D2F0), reporting where they start.
+// A collision quad adds four rects (x, height * 128, z, 1) and the two triangles {2, 1, 0} and {1, 2,
+// 3}, reporting where they start.
 TEST_F(
   TesselatorFixture,
   CollisionQuadAddsFourRectsAndTwoTriangles
@@ -170,7 +170,8 @@ TEST_F(
   EXPECT_EQ(rects[4].zPos, 21u);
 }
 
-// The cache holds at most 65000 rects; past that AddRect stores nothing and answers the last index (0x0080C850).
+// The cache holds at most 65000 rects; past that AddRect stores nothing and
+// answers the last index.
 TEST_F(
   TesselatorFixture,
   CacheStopsAtSixtyFiveThousandRects

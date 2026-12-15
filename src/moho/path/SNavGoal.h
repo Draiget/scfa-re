@@ -14,11 +14,7 @@ namespace moho
   struct SOCellPos;
 
   /**
-   * Recovered goal rectangle payload passed to land/air navigator goal evaluators.
-   *
-   * Evidence:
-   * - CAiNavigatorLand::SetGoal (0x005A3ED0) writes/copies 9 dwords.
-   * - CAiNavigatorAir::SetGoal (0x005A4C60) consumes rectangle bounds from this payload.
+   * goal rectangle payload passed to land/air navigator goal evaluators.
    */
   struct SNavGoal
   {
@@ -47,9 +43,6 @@ namespace moho
     SNavGoal() = default;
 
     /**
-     * Address: 0x005A2CB0 (FUN_005A2CB0, Moho::SNavGoal::SNavGoal)
-     *
-     * What it does:
      * Builds a one-cell navigation goal rectangle from one map cell coordinate
      * and clears secondary bounds/layer lanes.
      */
@@ -58,21 +51,12 @@ namespace moho
     static gpg::RType* sType;
 
     /**
-     * Address: 0x0050CDB0 (FUN_0050CDB0, Moho::SNavGoal::MemberDeserialize)
-     *
-     * IDA signature:
-     * void __usercall Moho::SNavGoal::MemberDeserialize(Moho::SNavGoal *a1@<eax>, gpg::ReadArchive *a2@<ebx>);
-     *
-     * What it does:
      * Loads the first rectangle, secondary rectangle, and layer payload in
      * exact binary archive order.
      */
     void MemberDeserialize(gpg::ReadArchive* archive);
 
     /**
-     * Address: 0x0050CE60 (FUN_0050CE60, Moho::SNavGoal::MemberSerialize)
-     *
-     * What it does:
      * Stores the first rectangle, secondary rectangle, and layer payload in
      * exact binary archive order.
      */
@@ -102,77 +86,39 @@ namespace moho
   {
   public:
     /**
-     * Address: 0x0050C030 (FUN_0050C030, Moho::SNavGoalTypeInfo::SNavGoalTypeInfo)
-     *
-     * What it does:
      * Preregisters the `SNavGoal` RTTI descriptor with the reflection map.
      */
     SNavGoalTypeInfo();
 
     /**
-     * Address: 0x0050C0C0 (FUN_0050C0C0, Moho::SNavGoalTypeInfo::dtr)
-     *
-     * What it does:
      * Releases the reflected field and base vector storage.
      */
     ~SNavGoalTypeInfo() override;
 
     /**
-     * Address: 0x0050C0B0 (FUN_0050C0B0, Moho::SNavGoalTypeInfo::GetName)
-     *
-     * What it does:
      * Returns the reflected type label for `SNavGoal`.
      */
     [[nodiscard]] const char* GetName() const override;
 
     /**
-     * Address: 0x0050C090 (FUN_0050C090, Moho::SNavGoalTypeInfo::Init)
-     *
-     * What it does:
      * Sets the reflected size and finalizes the type.
      */
     void Init() override;
   };
 
-  /**
-   * VFTABLE: 0x00E0DDB4
-   *
-   * Demangled: gpg::SerSaveLoadHelper<struct Moho::SNavGoal>
-   *
-   * Per-instantiation addresses (one compiler-emitted body per `T`; see the
-   * template's class-level comment in Reflection.h for the general shape):
-   *  - ctor / compiler dynamic-initializer (`register_SNavGoalSerializer`):
-   *    0x00BC7DA0 (__xc_a-reachable; dead zero-xref COMDAT duplicates:
-   *    0x0050C190, 0x0050C840)
-   *  - dtor: 0x00BF2230 (`??1SNavGoalSerializer@Moho@@QAE@@Z`)
-   *  - Init(): 0x0050C870
-   *  - Deserialize(): 0x0050C170
-   *  - Serialize(): 0x0050C180
-   */
   struct SNavGoalSerializer : gpg::SerSaveLoadHelper<SNavGoal>
   {};
 
   SCFA_LAYOUT_ASSERT(sizeof(SNavGoalTypeInfo) == 0x64, "SNavGoalTypeInfo size must be 0x64");
 
   /**
-   * Address: 0x00BC7D80 (FUN_00BC7D80, register_SNavGoalTypeInfo)
-   *
-   * What it does:
    * Constructs the static `SNavGoalTypeInfo` instance, which preregisters it.
    */
   void register_SNavGoalTypeInfo();
 
   /**
-   * Address: 0x00BC7DA0 (FUN_00BC7DA0, register_SNavGoalSerializer)
-   *
-   * What it does:
-   * Forces this translation unit's global `SNavGoalSerializer` instance to
-   * link into the reflection bootstrap sequence ahead of default-segment
-   * consumers that query SNavGoal RTTI during static initialization. The
-   * ctor/vtable-install/atexit-dtor-registration sequence this address
-   * decompiles to is MSVC's own compiler-generated dynamic initializer for
-   * that global, not hand-written source -- see `gpg::SerSaveLoadHelper<T>`
-   * in Reflection.h.
+   * Forces this translation unit's global `SNavGoalSerializer` instance to link into the reflection bootstrap sequence
+   * ahead of default-segment consumers that query SNavGoal RTTI during static initialization.
    */
   void register_SNavGoalSerializer();
 } // namespace moho

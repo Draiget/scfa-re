@@ -23,11 +23,11 @@
 #include "remote/wire/OrdinalTable.h"
 #include "remote/wire/SessionTables.h"
 
-// Engine addition, server mode: the server side of the entities lane. It follows the entity
-// state a sim publishes in its sync packets (creations, entity and unit updates, erases and
-// deletes, in `CWldSession::DoBeat`'s order) and turns it into one view frame per beat.
-// Today it builds the full-vision frame of a canonical (focus -1) packet; the per-view filter
-// (WP5.2, the oracle of WP4) sits on top of it later.
+// Added in our engine implementation, server mode: the server side of the entities lane. It
+// follows the entity state a sim publishes in its sync packets (creations, entity and unit
+// updates, erases and deletes, in `CWldSession::DoBeat`'s order) and turns it into one view
+// frame per beat. Today it builds the full-vision frame of a canonical (focus -1) packet; the
+// per-view filter (WP5.2, the oracle of WP4) sits on top of it later.
 //
 // Erase versus delete (WP7.7): a deleted entity leaves the frame. An erased one (a prop the
 // sim is done with, `Prop::Sync`) stays as an orphaned record, flag `kEntityFlagOrphaned`,
@@ -258,8 +258,8 @@ namespace scfa::remote
   };
 
   /**
-   * What `Entity::SyncInterface` (0x0067A290) writes over its copy for a view: the attach parent
-   * and children from the live attach info, the view's visibility mode and flag, the refresh flag.
+   * What `Entity::SyncInterface` writes over its copy for a view: the attach parent and children
+   * from the live attach info, the view's visibility mode and flag, the refresh flag.
    */
   void WriteEntityBlockForView(
     moho::SSTIEntityVariableData& data,
@@ -287,9 +287,8 @@ namespace scfa::remote
       wire::CSessionTableWriters& session
     );
     /**
-     * The heights as the client holds them after this beat's edits: the server's terrain for predictions the
-     * client makes on its own copy (ground following). The sim's own field may be ahead of the frames when the
-     * sim runs ahead of them (loopback, replays).
+     * The heights as the client holds them after this beat's edits: the server's terrain for predictions the client
+     * makes on its own copy (ground following).
      */
     [[nodiscard]] const moho::CHeightField* SentTerrain() const noexcept
     {
@@ -326,10 +325,7 @@ namespace scfa::remote
 
     /**
      * This beat's units: the ids of entity family 0 in ascending order and their entities (the views' entity index
-     * starts with them). A unit seen last beat with the same id and entity keeps its tree without being read from the
-     * sim; units gone are forgotten. Then the trees due this beat are read (on the sim's workers with `parallel`): a
-     * tree whose items are the ones read before has only its values read (`STAT_CollectItems`); its item paths are
-     * interned again only when its items change.
+     * starts with them).
      */
     void Refresh(
       std::span<const std::uint32_t> ids,
@@ -407,9 +403,8 @@ namespace scfa::remote
     );
 
     /**
-     * The session tables sounds and underlay names are interned into (WP7.2); without them the
-     * frames name no sounds and no underlays. With `collectEdits` `Apply` also queues the beat's deposits
-     * and terrain edits there; views that share a session leave that to one `CSessionEditCollector`.
+     * The session tables sounds and underlay names are interned into (WP7.2); without them the frames name no sounds
+     * and no underlays.
      */
     void SetSessionTables(
       wire::CSessionTableWriters* session,
@@ -430,12 +425,7 @@ namespace scfa::remote
       mSharedStats = stats;
     }
 
-    /**
-     * Applies one packet's entity lanes to the world the frames are built from. The sim's unit
-     * stats trees it lets go of are kept until `ReleaseDropped`: a builder running on a sim
-     * worker must not drop the last reference of a sim object (.plans/sim-threading/PLAN.md §2).
-     * `direct` are this beat's updates the packet does not carry (`SDirectUpdate`).
-     */
+    /** Applies one packet's entity lanes to the world the frames are built from. */
     void Apply(const moho::SSyncData& packet, std::span<const SDirectUpdate> direct = {});
     /** Drops the stats trees `Apply` let go of; on the sim thread. */
     void ReleaseDropped();

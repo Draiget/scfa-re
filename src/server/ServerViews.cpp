@@ -462,7 +462,7 @@ namespace scfa::server
     }
 
     // Decals: the ones each player's army may see, by the sim's own per-army flags (`CDecalBuffer::CleanupTick`,
-    // 0x00779710, keeps them; a lockstep client gets those of its focus army).
+    // keeps them; a lockstep client gets those of its focus army).
     mLiveDecals.clear();
     if (moho::CDecalBuffer* const buffer = sim.mDecalBuffer; buffer != nullptr) {
       moho::CDecalHandleListNode* const head = &buffer->mHandleListHead;

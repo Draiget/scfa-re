@@ -2,8 +2,8 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// Engine addition, not in the shipped binary: the interface as one instanced draw (`ren_GpuText`,
-// `ren_GpuUiQuads`, issue #307).
+// Added in our engine implementation: the interface as one instanced draw (`ren_GpuText`, `ren_GpuUiQuads`,
+// issue #307).
 //
 // Text has to stay in the painter's order with the images around it, or a dialog's text would show through
 // the dialog on top of it. So both go in one list: each glyph and each image quad is one 96-byte record in a

@@ -1,8 +1,9 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// Engine addition (issue #480): where the touch scheme Griff's handle goes (src/moho/ui/GriffPlace.h), on a view of a
-// phone's picture: 1647x768, a handle a finger reaches 80 pixels from its middle, 120 from it to the group's units, its
-// arrow's tip 88 from its middle; and on two phones' numbers at the HUD's factors 1.6 and 1.67 (kUltra, kSmall).
+// Added in our engine implementation (issue #480): where the touch scheme Griff's handle goes
+// (src/moho/ui/GriffPlace.h), on a view of a phone's picture: 1647x768, a handle a finger reaches 80 pixels from its
+// middle, 120 from it to the group's units, its arrow's tip 88 from its middle; and on two phones' numbers at the HUD's
+// factors 1.6 and 1.67 (kUltra, kSmall).
 
 #include <cmath>
 #include <limits>

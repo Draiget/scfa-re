@@ -79,8 +79,7 @@ namespace moho::lights
     constexpr float kCellLadder[] = {0.5f, 1.0f, 2.0f, 4.0f, 8.0f, 16.0f};
 
     // Cells per side by quality level (ren_DynLights): the field is cells x cells x kLayers cells of 48 bytes, an atlas
-    // of 8 bytes a texel and two visibility buffers (105 MB at 512). Low lights big explosions and Medium the common
-    // effects, which do not need the finest shadows; High and Ultra keep 512. A multiple of kTile.
+    // of 8 bytes a texel and two visibility buffers (105 MB at 512).
     std::uint32_t CellsForLevel(
       const int level
     )

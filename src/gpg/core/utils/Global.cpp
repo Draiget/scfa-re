@@ -43,8 +43,7 @@
 #define SCFA_THREAD_SANITIZER 0
 #endif
 
-/// Engine addition: the x86 allocator finds a size class by table (true) or by the binary's
-/// binary search (false). Same class either way; `mem_SmallBlockIndexTable` (registered in Sim.cpp).
+/// Same class either way; `mem_SmallBlockIndexTable` (registered in Sim.cpp).
 bool gpg::mem_SmallBlockIndexTable = true;
 
 namespace
@@ -132,9 +131,6 @@ namespace
   SCFA_LAYOUT_ASSERT(sizeof(SmallBlockRequestLane) == 0x0C, "SmallBlockRequestLane size must be 0x0C");
 
   /**
-   * Address: 0x00957CF0 (FUN_00957CF0)
-   *
-   * What it does:
    * Resets one request lane to an empty state.
    */
   [[nodiscard]] SmallBlockRequestLane* ResetSmallBlockRequestLane(
@@ -156,7 +152,6 @@ namespace
   constexpr std::uint32_t kSmallBlockWordCount = (16384u / 4u) + 1u;
 
   /**
-   * What it does:
    * Builds the size-class lookup used by `GetSmallBlockIndex`: entry `w` is
    * the first class in `kSmallBlockSizes` whose size is `>= 4*w`.
    */
@@ -262,9 +257,6 @@ namespace
   }
 
   /**
-   * Address: 0x00957F00 (FUN_00957F00)
-   *
-   * What it does:
    * Inserts `record` at list head and repairs intrusive back-links.
    */
   void LinkRecordHead(
@@ -281,9 +273,6 @@ namespace
   }
 
   /**
-   * Address: 0x00957D00 (FUN_00957D00)
-   *
-   * What it does:
    * Pops one node from a thread-cache lane, updates count, and tracks the
    * low-watermark.
    */
@@ -305,11 +294,7 @@ namespace
   }
 
 #if SCFA_ARCH_64BIT
-  // x64 always allocates from a system heap. The engine allocator is the x86
-  // binary's: its smallest size classes (4..28 bytes, step 4) cannot hold the
-  // 8-byte free-list link a freed block carries, nor give the 16-byte
-  // alignment x64 code expects from `new`, and its record, thread-cache and
-  // page-map sizes are x86 byte counts. Every entry point funnels through
+  // x64 always allocates from a system heap. Every entry point funnels through
   // `malloc_0`/`free_0`/`msize`, so bypassing those three keeps allocation and
   // release on the same heap.
 
@@ -341,8 +326,8 @@ namespace
   [[nodiscard]] bool ImageIsLargeAddressAware() noexcept
   {
 #if !SCFA_PLATFORM_WINDOWS
-    // Engine addition (dedicated-server plan WPL.5): a 64-bit ELF process has the whole
-    // address space.
+    // Added in our engine implementation (dedicated-server plan WPL.5): a 64-bit ELF
+    // process has the whole address space.
     return true;
 #else
     const HMODULE image = ::GetModuleHandleW(nullptr);
@@ -412,11 +397,11 @@ namespace
     return ::GetProcessHeap();
   }
 
-  // Not in the binary (x64 port, plan 3a). While a system heap serves every
-  // engine block the engine allocator never starts, so its counters stay
-  // zero and the `Heap_*` engine stats would read 0B. The bytes of the live
-  // engine blocks are counted here instead, at the size the heap actually
-  // handed out (`HeapSize`), so a block adds and removes the same amount.
+  // While a system heap serves every engine block the engine allocator never
+  // starts, so its counters stay zero and the `Heap_*` engine stats would read
+  // 0B. The bytes of the live engine blocks are counted here instead, at the
+  // size the heap actually handed out (`HeapSize`), so a block adds and removes
+  // the same amount.
   std::atomic<std::size_t> gSystemHeapBytesInUse{0u};
 
   [[nodiscard]] std::size_t SystemHeapSize(void* ptr) noexcept;
@@ -450,8 +435,9 @@ namespace
   }
 
   /**
-   * Engine addition (x64 port): a size-class pool in front of the system heap for blocks of up
-   * to 4 KB, the bulk of the engine's allocations (strings, list and tree nodes, small vectors).
+   * Added in our engine implementation (x64 port): a size-class pool in front of the system heap
+   * for blocks of up to 4 KB, the bulk of the engine's allocations (strings, list and tree
+   * nodes, small vectors).
    *
    * Every system-heap block costs `HeapAlloc`/`HeapFree` plus two `HeapSize` calls for the byte
    * count, several percent of the sim thread in a large fight. Pooled blocks come from one
@@ -553,8 +539,6 @@ namespace
     constinit thread_local ThreadLists tLists{};
 
     /// `/smallpool 0` on the command line (read here, before anything else runs) or SCFA_SMALLPOOL=0.
-    /// An AddressSanitizer or ThreadSanitizer build (SCFA_ASAN, SCFA_TSAN) never pools: the sanitizer can't see
-    /// inside the pool's blocks.
     [[nodiscard]] bool TurnedOff() noexcept
     {
 #if defined(__SANITIZE_ADDRESS__) || SCFA_THREAD_SANITIZER
@@ -839,13 +823,8 @@ namespace
     }
   } // namespace small_pool
 
-  /// `gpg::GetHeapInfo` for the system-heap path (not in the binary). Every
-  /// figure is the engine's own live bytes; `inSmallBlocks` is 0, so
+  /// `gpg::GetHeapInfo` for the system-heap path. Every figure is the engine's own live bytes; `inSmallBlocks` is 0, so
   /// `Heap_TotalCheck` (`inSmallBlocks + inUse`) still equals `Heap_Total`.
-  /// `CScApp::Main` publishes these stats every frame, so this must stay a
-  /// counter read: `HeapSummary` walks every block of the heap under its
-  /// lock (about 260 ms for a 500 MB heap of small blocks), which stalled
-  /// the main thread and every allocating thread once per frame.
   void FillSystemHeapStats(
     gpg::HeapStats& stats
   ) noexcept
@@ -860,9 +839,6 @@ namespace
 #endif
 
   /**
-   * Address: 0x00957D20 (FUN_00957D20)
-   *
-   * What it does:
    * Pushes one node to the lane head and increments lane count.
    */
   [[maybe_unused]] void PushLaneNode(
@@ -921,9 +897,6 @@ namespace
   void AllocateSmallBlocksAmount(SmallBlockRequestLane* request, std::uint32_t kind, std::int32_t count, bool canGrow);
 
   /**
-   * Address: 0x00957DE0 (FUN_00957DE0)
-   *
-   * What it does:
    * Pushes `count` strided nodes into one request lane and returns the next
    * cursor after the copied range.
    */
@@ -954,9 +927,6 @@ namespace
   [[nodiscard]] ThreadHeapCache* GetOrCreateThreadHeapCache();
 
   /**
-   * Address: 0x00957C10 (FUN_00957C10, func_Sub1Cap255)
-   *
-   * What it does:
    * Maps page counts to free-region bucket indices `[0,255]`.
    */
   [[nodiscard]] std::uint32_t ClampSizeMinusOneToBucket(
@@ -970,23 +940,17 @@ namespace
   }
 
   /**
-   * Address: 0x00957C30 (FUN_00957C30, func_GetSmallBlockIndex)
-   *
-   * What it does:
    * Returns the small-block class index for a requested byte size.
    */
   [[nodiscard]] std::uint32_t GetSmallBlockIndex(
     const std::uint32_t bytes
   )
   {
-    // The binary's body binary-searches `kSmallBlockSizes` for the first
-    // class `>= bytes` (lower bound; 44 for anything above the last class).
     // Every class size is a multiple of 4, so all sizes in one 4-byte word
-    // `(4w-3 .. 4w]` share the lower bound of `4w`: the table below holds
-    // that lower bound per word and returns the identical index for every
-    // `bytes` (checked exhaustively over all 2^32 inputs against the search).
+    // `(4w-3 .. 4w]` share the lower bound of `4w`: the table below holds that
+    // lower bound per word and returns the identical index for every `bytes`
+    // (checked exhaustively over all 2^32 inputs against the search).
     if (!gpg::mem_SmallBlockIndexTable) {
-      // The binary's lower-bound binary search.
       std::uint32_t lower = 0;
       std::uint32_t upper = kSmallBlockClassCount;
       while (lower < upper) {
@@ -1010,9 +974,6 @@ namespace
   }
 
   /**
-   * Address: 0x00957D40 (FUN_00957D40, sub_957D40)
-   *
-   * What it does:
    * Reserves allocator pages from the primary heap window when possible,
    * otherwise from a new `VirtualAlloc(MEM_RESERVE)` region.
    */
@@ -1042,9 +1003,6 @@ namespace
   }
 
   /**
-   * Address: 0x00957DA0 (FUN_00957DA0, func_HeapBlockCtr)
-   *
-   * What it does:
    * Initializes a heap-record descriptor and assigns page-owner map entries.
    */
   [[nodiscard]] HeapRecord* ConstructHeapRecord(
@@ -1072,9 +1030,6 @@ namespace
   }
 
   /**
-   * Address: 0x00957E00 (FUN_00957E00, func_InitAllocatorSentinel)
-   *
-   * What it does:
    * Initializes allocator critical section and reserve ranges on first use.
    */
   [[nodiscard]] SmallBlockNode* InitAllocatorSentinel(
@@ -1105,9 +1060,6 @@ namespace
   }
 
   /**
-   * Address: 0x00957F20 (FUN_00957F20, func_PopHeapBlock)
-   *
-   * What it does:
    * Unlinks a heap-record node from its intrusive list.
    */
   [[nodiscard]] HeapRecord* PopHeapRecord(
@@ -1119,9 +1071,6 @@ namespace
   }
 
   /**
-   * Address: 0x00957F40 (FUN_00957F40, func_Dtr0001)
-   *
-   * What it does:
    * Resets all per-thread small-block cache lanes and counters.
    */
   [[nodiscard]] ThreadHeapCache* ResetThreadHeapCache(
@@ -1138,9 +1087,6 @@ namespace
   }
 
   /**
-   * Address: 0x00957F70 (FUN_00957F70, sub_957F70)
-   *
-   * What it does:
    * Optionally enters allocator critical section and marks lock state.
    */
   [[maybe_unused]] [[nodiscard]] AllocatorLockToken* EnterAllocatorLock(
@@ -1157,9 +1103,6 @@ namespace
   }
 
   /**
-   * Address: 0x00957FA0 (FUN_00957FA0)
-   *
-   * What it does:
    * Leaves allocator critical section if lock token still owns it.
    */
   [[maybe_unused]] void LeaveAllocatorLock(
@@ -1173,9 +1116,6 @@ namespace
   }
 
   /**
-   * Address: 0x00957FC0 (FUN_00957FC0, sub_957FC0)
-   *
-   * What it does:
    * Inserts a free-region heap record into size bucket lists.
    */
   [[nodiscard]] HeapRecord* InsertRecordIntoFreeBucket(
@@ -1215,9 +1155,6 @@ namespace
   }
 
   /**
-   * Address: 0x00958040 (FUN_00958040, sub_958040)
-   *
-   * What it does:
    * Splits a larger free-region record into requested and remainder records.
    */
   void SplitHeapRecord(
@@ -1255,9 +1192,6 @@ namespace
   }
 
   /**
-   * Address: 0x009580D0 (FUN_009580D0, func_FreeSmallBlock)
-   *
-   * What it does:
    * Decommits a record range and coalesces neighboring free regions.
    */
   [[nodiscard]] HeapRecord* ReleaseHeapRecord(
@@ -1311,9 +1245,6 @@ namespace
   }
 
   /**
-   * Address: 0x00958200 (FUN_00958200, func_PushHeap)
-   *
-   * What it does:
    * Returns one small block to its owning prototype and frees full-page prototypes.
    */
   [[nodiscard]] HeapRecord* PushHeapBlock(
@@ -1349,9 +1280,6 @@ namespace
   }
 
   /**
-   * Address: 0x009582C0 (FUN_009582C0, sub_9582C0)
-   *
-   * What it does:
    * Trims per-thread cache lanes back into global allocator structures.
    */
   void TrimThreadCache(
@@ -1377,9 +1305,6 @@ namespace
   }
 
   /**
-   * Address: 0x00958360 (FUN_00958360, sub_958360)
-   *
-   * What it does:
    * Flushes and releases the current thread's allocator cache object.
    */
   void FlushCurrentThreadHeapCache()
@@ -1400,9 +1325,6 @@ namespace
   }
 
   /**
-   * Address: 0x009583F0 (FUN_009583F0, TlsCallback_1)
-   *
-   * What it does:
    * On thread detach (`reason == 3`), flushes current thread allocator cache.
    */
   void __stdcall TlsCallback_1(
@@ -1415,9 +1337,6 @@ namespace
     (void)reserved;
 
 #if SCFA_ARCH_64BIT
-    // Not in the binary: the x64 SCFA_HIGHMEM test mode has to run before
-    // the CRT allocates anything, and this callback is the first code the
-    // loader runs in the image.
     if (reason == DLL_PROCESS_ATTACH) {
       BeginHighMemoryMode();
     }
@@ -1428,13 +1347,7 @@ namespace
   }
 
 #if !SCFA_PLATFORM_WINDOWS
-  /**
-   * Engine addition (dedicated-server plan WPL.5): an ELF image has no TLS callback
-   * directory. A pthread key whose destructor runs `TlsCallback_1`'s thread-detach path
-   * stands in for it: the key is given a value on each thread that makes a heap cache, so
-   * every such thread flushes it when it exits. As on Windows, a process that exits does
-   * not (key destructors run for exiting threads only).
-   */
+  /** Added in our engine implementation (dedicated-server plan WPL.5): an ELF image has no TLS callback directory. */
   void FlushThreadHeapCacheAtThreadExit(
     void*
   )
@@ -1456,9 +1369,6 @@ namespace
 #endif
 
   /**
-   * Address: 0x00958400 (FUN_00958400, func_AllocateNewBlock)
-   *
-   * What it does:
    * Reserves additional heap pages and seeds free-region metadata records.
    */
   [[nodiscard]] bool AllocateNewBlock(
@@ -1587,9 +1497,6 @@ namespace
   }
 
   /**
-   * Address: 0x00958660 (FUN_00958660, func_AllocateSmallBlock)
-   *
-   * What it does:
    * Finds or grows a committed free-region record for the requested page count.
    */
   [[nodiscard]] HeapRecord* AllocateFreeRegion(
@@ -1637,9 +1544,6 @@ namespace
   }
 
   /**
-   * Address: 0x00958760 (FUN_00958760, sub_958760)
-   *
-   * What it does:
    * Allocates a free-region record and splits any leftover pages.
    */
   [[maybe_unused]] [[nodiscard]] HeapRecord* AllocateAndSplitFreeRegion(
@@ -1654,9 +1558,6 @@ namespace
   }
 
   /**
-   * Address: 0x00958780 (FUN_00958780, func_AllocSmallBlock)
-   *
-   * What it does:
    * Allocates a large block (>= 4 KiB) and tracks it in the large-allocation list.
    */
   [[maybe_unused]] [[nodiscard]] void* AllocateLargeRegion(
@@ -1679,9 +1580,6 @@ namespace
   }
 
   /**
-   * Address: 0x009587E0 (FUN_009587E0, func_AllocateSmallBlocksAmt)
-   *
-   * What it does:
    * Fills a lane with `count` blocks for one small-block class.
    */
   void AllocateSmallBlocksAmount(
@@ -1766,9 +1664,6 @@ namespace
   }
 
   /**
-   * Address: 0x009589E0 (FUN_009589E0, func_AllocateInSmallBlock)
-   *
-   * What it does:
    * Allocates one object from the small-block allocator by byte size.
    */
   [[nodiscard]] SmallBlockNode* AllocateInSmallBlock(
@@ -1784,9 +1679,6 @@ namespace
   }
 
   /**
-   * Address: 0x00958A20 (FUN_00958A20, sub_958A20)
-   *
-   * What it does:
    * Returns current thread heap-cache object, allocating it on first use.
    */
   [[maybe_unused]] [[nodiscard]] ThreadHeapCache* GetOrCreateThreadHeapCache()
@@ -1827,24 +1719,18 @@ namespace
 } // namespace
 
 /**
- * The shipped image registers `TlsCallback_1` (0x009583F0) through the PE's own
- * TLS callback directory: the TLS data directory at RVA 0x00A4FA30 points its
- * `AddressOfCallBacks` at 0x00D410F8, whose two entries are 0x00AC6060 and
- * 0x009583F0.
- *
  * That registration is load bearing, and emulating it with a `thread_local`
  * object whose destructor calls `TlsCallback_1(nullptr, DLL_THREAD_DETACH,
  * nullptr)` -- which is what this file did until now -- is wrong twice over.
  *
- *  - It reports the wrong reason at process exit. Windows delivers
- *    `DLL_PROCESS_DETACH` there, and `TlsCallback_1` acts only on
- *    `DLL_THREAD_DETACH`, so the shipped engine flushes nothing while the
- *    process is tearing down. The bridge forced the thread-detach path anyway,
- *    from a CRT dynamic TLS destructor inside `LdrShutdownProcess`, long after
- *    the allocator's page-owner map is usable: `FlushCurrentThreadHeapCache` ->
- *    `TrimThreadCache` -> `PushHeapBlock` then read `owner->blocks` through a
- *    null `GetPageOwner` result and faulted on address 0x00000020 (observed
- *    live, with that exact stack).
+ * - It reports the wrong reason at process exit. Windows delivers
+ *   `DLL_PROCESS_DETACH` there, and `TlsCallback_1` acts only on
+ *   `DLL_THREAD_DETACH`. The bridge forced the thread-detach path anyway,
+ *   from a CRT dynamic TLS destructor inside `LdrShutdownProcess`, long after
+ *   the allocator's page-owner map is usable: `FlushCurrentThreadHeapCache`
+ *   -> `TrimThreadCache` -> `PushHeapBlock` then read `owner->blocks` through
+ *   a null `GetPageOwner` result and faulted on address 0x00000020 (observed
+ *   live, with that exact stack).
  *  - A namespace-scope `thread_local` with a non-trivial destructor is only
  *    constructed on threads that actually touch it, and nothing referenced this
  *    one, so on every other thread the per-thread cache was never returned to
@@ -1912,15 +1798,15 @@ namespace
   thread_local bool tAssertReportPending = false;
 } // namespace
 
-// 0x0093EDE0
 void gpg::HandleAssertFailure(
   const char* msg,
   int line,
   const char* file
 )
 {
-  // Engine addition: the crash report writer takes this (TakeAssertFailureReport). The previous value comes back,
-  // also if the handler throws, for an assertion that fails inside the die handler of another.
+  // Added in our engine implementation: the crash report writer takes this (TakeAssertFailureReport). The
+  // previous value comes back, also if the handler throws, for an assertion that fails inside the die handler of
+  // another.
   struct PendingScope
   {
     bool outer = std::exchange(tAssertReportPending, true);
@@ -1938,10 +1824,6 @@ bool gpg::TakeAssertFailureReport()
 }
 
 /**
- * Address: 0x00938FE0 (FUN_00938FE0, gpg::SetDieHandler)
- * Mangled: ?SetDieHandler@gpg@@YAP6AXPBD@ZP6AX0@Z@Z
- *
- * What it does:
  * Installs one process-global fatal-error callback and returns the previous
  * callback pointer.
  */
@@ -1955,10 +1837,6 @@ gpg::die_handler_t gpg::SetDieHandler(
 }
 
 /**
- * Address: 0x00938FF0 (FUN_00938FF0, gpg::InvokeDieHandler)
- * Mangled: ?InvokeDieHandler@gpg@@YAXPBD@Z
- *
- * What it does:
  * Invokes the active die handler callback when one is currently installed.
  */
 void gpg::InvokeDieHandler(
@@ -1970,7 +1848,6 @@ void gpg::InvokeDieHandler(
   }
 }
 
-// 0x00939000
 void gpg::Die(
   const char* args,
   ...
@@ -1980,8 +1857,8 @@ void gpg::Die(
   va_start(va, args);
   const fa::string msg = STR_Va(args, va);
   va_end(va);
-  // Engine addition: a Die inside an assertion's die handler ends the process all the same, so its report is a
-  // fatal one (TakeAssertFailureReport).
+  // Added in our engine implementation: a Die inside an assertion's die handler ends the process all the same,
+  // so its report is a fatal one (TakeAssertFailureReport).
   tAssertReportPending = false;
   InvokeDieHandler(msg.c_str());
   __debugbreak();
@@ -1989,9 +1866,6 @@ void gpg::Die(
 }
 
 /**
- * Address: 0x00957EF0 (FUN_00957EF0, func_SetMemHook)
- *
- * What it does:
  * Installs or clears the process-wide memory hook callback pointer.
  */
 void gpg::SetMemHook(
@@ -2004,19 +1878,8 @@ void gpg::SetMemHook(
 extern "C" void* __cdecl malloc_0(std::uint32_t size);
 
 /**
- * Address: 0x00957A70 (FUN_00957A70, malloc)
- *
- * What it does:
- * CRT thunk wrapper that forwards directly to `malloc_0`.
- *
- * The binary links the CRT statically, so this is `malloc` itself there. This
- * project links the DLL CRT, whose import library also defines `malloc` (and
- * `free`): any library that imports either one pulls that definition in, and
- * a second `malloc` here is a duplicate symbol the link only got past with
- * `/FORCE`. Every other translation unit already binds to the DLL's
- * `__imp_malloc` through `<cstdlib>`, so the engine allocator is reached by
- * name: `operator new` calls this thunk, and `malloc_0`, `realloc_0` and
- * `free_0` carry the same suffix for the same reason (see `realloc_0`).
+ * CRT thunk wrapper that forwards directly to `malloc_0`. This project links the DLL CRT, whose import library also
+ * defines `malloc` (and `free`): any library that imports either one pulls that definition in.
  */
 extern "C" void* __cdecl malloc_crt(
   size_t size
@@ -2026,9 +1889,6 @@ extern "C" void* __cdecl malloc_crt(
 }
 
 /**
- * Address: 0x00958B20 (FUN_00958B20, malloc_0)
- *
- * What it does:
  * Allocates from thread cache/small-block allocator or from large-region path.
  */
 extern "C" void* __cdecl malloc_0(
@@ -2123,14 +1983,9 @@ extern "C" void* __cdecl malloc_0(
 }
 
 /**
- * Address: 0x00958C40 (FUN_00958C40, free)
- *
- * What it does:
  * Releases small-block or large allocations and updates allocator counters.
  *
- * `free` in the binary; named `free_0` here because the DLL CRT's import
- * library defines `free` too (see `malloc_crt`). `free_crt` and `realloc_0`
- * call it by name.
+ * `free_crt` and `realloc_0` call it by name.
  */
 extern "C" void __cdecl free_0(
   void* ptr
@@ -2207,11 +2062,8 @@ extern "C" void __cdecl free_0(
 }
 
 /**
- * Address: 0x00957EA0 (FUN_00957EA0, msize)
- *
- * What it does:
  * Returns the allocation size for small-block/large-block pointers managed by
- * the recovered allocator, otherwise returns `0`.
+ * the allocator, otherwise returns `0`.
  */
 extern "C" size_t __cdecl msize(
   void* memblock
@@ -2264,9 +2116,6 @@ extern "C" size_t __cdecl msize(
 // collide with. Nothing in the engine calls `_msize` by name, so with /MD the
 // definition is unreferenced too.
 /**
- * Address: 0x00957AE0 (FUN_00957AE0, _msize)
- *
- * What it does:
  * CRT thunk wrapper for `msize`.
  */
 extern "C" size_t __cdecl _msize(
@@ -2278,19 +2127,8 @@ extern "C" size_t __cdecl _msize(
 #endif // _DLL
 
 /**
- * Address: 0x00957B00 (FUN_00957B00, realloc)
- *
- * What it does:
- * Reallocates allocator-managed blocks with grow/shrink thresholds matching
- * recovered binary behavior.
- *
- * Named `realloc_0` for the same reason `malloc_0` carries its suffix: the
- * project links the DLL CRT, so `<cstdlib>` declares `realloc` as
- * `__declspec(dllimport)` and every translation unit that includes it binds
- * to `__imp__realloc` instead of this definition. A caller that then released
- * the block through `free_crt` - which does reach the engine allocator -
- * would be freeing a CRT block against the engine's page map. Callers that
- * want the engine allocator must name it explicitly.
+ * Reallocates allocator-managed blocks with grow/shrink thresholds matching binary behavior. Named `realloc_0` for the
+ * same reason `malloc_0` carries its suffix: the project links the DLL CRT.
  */
 extern "C" void* __cdecl realloc_0(
   void* pblock,
@@ -2340,9 +2178,6 @@ extern "C" void* __cdecl realloc_0(
 // heap; this definition would take those calls over. Nothing in the engine
 // calls `_expand` by name, so with /MD the definition is unreferenced too.
 /**
- * Address: 0x00957BA0 (FUN_00957BA0, sub_957BA0 / _expand-like)
- *
- * What it does:
  * Returns `pblock` only when it already satisfies `newsize` in place.
  */
 extern "C" void* __cdecl _expand(
@@ -2364,15 +2199,8 @@ extern "C" void* __cdecl _expand(
 #endif // _DLL
 
 /**
- * Address: 0x00957AF0 (FUN_00957AF0, _free_crt)
- *
- * IDA signature:
- * void __cdecl free_crt(void *ptr);
- *
- * What it does:
- * CRT-lane thunk that forwards to the allocator's `free` (`free_0`). `operator delete`
- * reaches the small-block allocator through this hop rather than calling
- * `free` directly.
+ * CRT-lane thunk that forwards to the allocator's `free` (`free_0`). `operator delete` reaches the small-block
+ * allocator through this hop rather than calling `free` directly.
  */
 extern "C" void __cdecl free_crt(
   void* const ptr
@@ -2382,13 +2210,6 @@ extern "C" void __cdecl free_crt(
 }
 
 /**
- * Address: 0x00A825B9 (FUN_00A825B9, ??2@YAPAXI@Z)
- * Mangled: ??2@YAPAXI@Z
- *
- * IDA signature:
- * void *__cdecl operator new(size_t size);
- *
- * What it does:
  * Global `operator new`. Retries `malloc` (`malloc_crt`) for as long as the installed
  * new-handler keeps reporting that it freed memory, and throws `std::bad_alloc`
  * once the handler gives up (or when none is installed).
@@ -2414,8 +2235,8 @@ void* __cdecl operator new(
       throw std::bad_alloc{};
     }
 #else
-    // Engine addition (dedicated-server plan WPL.5): `_callnewh` is MSVC's; this is
-    // what it does.
+    // Added in our engine implementation (dedicated-server plan WPL.5): `_callnewh`
+    // is MSVC's; this is what it does.
     const std::new_handler handler = std::get_new_handler();
     if (handler == nullptr) {
       throw std::bad_alloc{};
@@ -2425,16 +2246,6 @@ void* __cdecl operator new(
   }
 }
 
-/**
- * Address: 0x00957A60 (FUN_00957A60, ??3@YAXPAX@Z)
- * Mangled: ??3@YAXPAX@Z
- *
- * IDA signature:
- * void __cdecl operator delete(void *ptr);
- *
- * What it does:
- * Global `operator delete`; a straight tail-jump to `free_crt` in the binary.
- */
 void __cdecl operator delete(
   void* const ptr
 ) noexcept
@@ -2443,13 +2254,6 @@ void __cdecl operator delete(
 }
 
 /**
- * Address: 0x00A82542 (FUN_00A82542, ??_V@YAXPAX@Z)
- * Mangled: ??_V@YAXPAX@Z
- *
- * IDA signature:
- * void __cdecl operator delete[](void *a1);
- *
- * What it does:
  * Global array `operator delete`; a tail-jump to the scalar form.
  */
 void __cdecl operator delete[](
@@ -2460,9 +2264,7 @@ void __cdecl operator delete[](
 }
 
 /**
- * Sized and array forms C++14 onward lets the compiler emit. The 2007 binary
- * predates them, so they carry no address of their own and simply funnel into
- * the recovered scalar lanes - the allocator ignores the size hint.
+ * Sized and array forms C++14 onward lets the compiler emit.
  */
 void __cdecl operator delete(
   void* const ptr,
@@ -2488,10 +2290,8 @@ void* __cdecl operator new[](
 }
 
 /**
- * The nothrow forms (fa::string grows through `new (std::nothrow)`, legacy/containers/String.cpp).
- * The library's own nothrow `new` already calls the scalar form above, but a sanitizer's doesn't:
- * AddressSanitizer allocated those blocks itself and then saw this file's `delete` free them
- * (alloc-dealloc-mismatch). Replacing them keeps every form on the same lanes everywhere.
+ * The nothrow forms (fa::string grows through `new (std::nothrow)`, legacy/containers/String.cpp). The library's own
+ * nothrow `new` already calls the scalar form above.
  */
 void* __cdecl operator new(
   const std::size_t size,
@@ -2535,9 +2335,6 @@ void __cdecl operator delete[](
 #endif // !SCFA_THREAD_SANITIZER
 
 /**
- * Address: 0x00958D60 (FUN_00958D60, func_GetHeapInfo)
- *
- * What it does:
  * Copies allocator heap counters into `outStats` under allocator lock.
  */
 void gpg::GetHeapInfo(
@@ -2568,9 +2365,6 @@ void gpg::GetHeapInfo(
 }
 
 /**
- * Address: 0x008D8FA0 (FUN_008D8FA0, func_ParseNum)
- *
- * What it does:
  * Parses one signed integer from `[start,end)` using legacy base autodetect
  * rules (`0x` hex, leading `0` octal, otherwise decimal).
  */
@@ -2626,12 +2420,7 @@ bool gpg::ParseNum(
 }
 
 /**
- * Address: 0x009071D0 (FUN_009071D0, gpg::SetThreadName)
- *
- * What it does:
- * Nothing. FAF hot-patch (FA-Binary-Patches Kill_maploader_except): 0x009071FE jumps
- * straight to the epilogue at 0x0090723B, so the 0x406D1388 thread-naming exception the
- * stock binary raised (when AQtime instrumentation was on) is never raised.
+ * Nothing.
  */
 void gpg::SetThreadName(
   [[maybe_unused]] const unsigned int id,

@@ -28,72 +28,39 @@ namespace moho
   public:
     SCFA_TYPE_POOLED(
       CUnitCarrierLand
-    ) // engine addition (sim_TypePools): its own dense pool
+    ) // Added in our engine implementation (sim_TypePools): its own dense pool
 
     /**
-     * Address: 0x00607B50 (FUN_00607B50, Moho::CUnitCarrierLandTypeInfo::NewRef)
-     * Address: 0x00607C30 (FUN_00607C30, Moho::CUnitCarrierLandTypeInfo::CtrRef)
-     *
-     * What it does:
      * Default-constructs an unbound carrier-land task for the reflection /
-     * deserialization path. The binary inlines this constructor into both
-     * `NewRef` and `CtrRef`, which is why it carries their addresses rather
-     * than one of its own.
+     * deserialization path.
      */
     CUnitCarrierLand();
 
     /**
-     * Address: 0x00606500 (FUN_00606500, ??0CUnitCarrierLand@Moho@@QAE@@Z)
-     *
-     * IDA signature:
-     * Moho::CUnitCarrierLand *__thiscall Moho::CUnitCarrierLand::CUnitCarrierLand(
-     *     Moho::CCommandTask *parentTask, Moho::CUnitCarrierLand *this, int carrier);
-     *
-     * What it does:
-     * Starts a carrier landing for `parentTask`'s unit: links the target
-     * carrier weak pointer, zeroes the reservation payload, raises
-     * `UNITSTATE_TransportLoading` on the unit, and points the unit's focus
-     * entity at the carrier (which fires `OnAssignedFocusEntity`).
+     * Starts a carrier landing for `parentTask`'s unit: links the target carrier weak pointer, zeroes the reservation
+     * payload, raises `UNITSTATE_TransportLoading` on the unit.
      */
     CUnitCarrierLand(CCommandTask* parentTask, Unit* carrier);
 
     /**
-     * Address: 0x006067A0 (FUN_006067A0, ?TaskTick@CUnitCarrierLand@Moho@@UAE?AW4ETaskStatus@2@XZ)
-     *
-     * IDA signature:
-     * int __thiscall Moho::CUnitCarrierLand::TaskTick(Moho::CUnitCarrierLand *this);
-     *
-     * What it does:
-     * Runs the carrier-landing state machine: reserve a bay, fly to the
-     * standoff point the reservation names, wait out the carrier's surfacing,
-     * descend onto the attach point, and hand the unit to the carrier's
-     * storage.
+     * Runs the carrier-landing state machine: reserve a bay, fly to the standoff point the reservation names, wait out
+     * the carrier's surfacing, descend onto the attach point, and hand the unit to the carrier's storage.
      */
     int Execute() override;
 
     /**
-     * Address: 0x00606610 (FUN_00606610, Moho::CUnitCarrierLand::~CUnitCarrierLand)
-     *
-     * What it does:
-     * Aborts an in-progress carrier landing (clears carrier motion/state,
-     * releases the focus-entity link, resets the flyer to climb, clears the
-     * target carrier's transport reservation) before base teardown.
+     * Aborts an in-progress carrier landing (clears carrier motion/state, releases the focus-entity link, resets the
+     * flyer to climb, clears the target carrier's transport reservation) before base teardown.
      */
     ~CUnitCarrierLand() override;
 
     /**
-     * Address: 0x006086C0 (FUN_006086C0, Moho::CUnitCarrierLand::MemberDeserialize)
-     *
-     * What it does:
      * Deserializes base command-task state, target transport weak pointer, and
      * carrier-landing reservation payload lanes.
      */
     void MemberDeserialize(gpg::ReadArchive* archive);
 
     /**
-     * Address: 0x00608800 (FUN_00608800, Moho::CUnitCarrierLand::MemberSerialize)
-     *
-     * What it does:
      * Serializes base command-task state, target transport weak pointer, and
      * carrier-landing reservation payload lanes.
      */

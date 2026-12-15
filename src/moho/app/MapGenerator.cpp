@@ -1,6 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// Engine addition (issue #650): see MapGenerator.h.
+// Added in our engine implementation (issue #650): see MapGenerator.h.
 
 #include "moho/app/MapGenerator.h"
 

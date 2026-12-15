@@ -16,7 +16,8 @@ namespace moho
 
   constexpr auto kPlayerUidBufSize = 16;
 
-  // Binary symbols in current FA read-clones resolve this layout as `Moho::SNetPeer`.
+  // Binary symbols in current FA read-clones resolve this layout as
+  // `moho::SNetPeer`.
   class SPeer : public TDatListItem<SPeer, void>
   {
   public:
@@ -32,9 +33,6 @@ namespace moho
     int32_t mClientInd{-1};
 
     /**
-     * Address: 0x007C05C0 (FUN_007C05C0)
-     *
-     * What it does:
      * Initializes a peer record and sets default command-source/client index sentinels.
      */
     SPeer(
@@ -47,37 +45,22 @@ namespace moho
     );
 
     /**
-     * Address: 0x007C1340 (FUN_007C1340)
-     *
-     * What it does:
      * Destroys peer-owned containers/strings and restores detached list-link state.
      */
     ~SPeer();
 
     /**
-     * Address: 0x007C0690 (FUN_007C0690)
-     *
-     * What it does:
      * Formats a human-readable peer endpoint string.
      */
     [[nodiscard]]
     fa::string ToString() const;
 
     /**
-     * Address: 0x007C2950 (FUN_007C2950)
-     *
-     * Note:
-     * For `thiscall` MSVC require this to be in ECX register, so this is not SPeer member function.
-     *
-     * What it does:
      * Builds a Lua table for peer replication/debug views.
      */
     static LuaPlus::LuaObject ToLua(LuaPlus::LuaState* state, const SPeer* peer);
 
     /**
-     * Address: 0x007C8070 (FUN_007C8070)
-     *
-     * What it does:
      * Sends `LOBMSG_NewPeer` payload for this peer over the provided connection.
      */
     void SendInfoTo(INetConnection* connection) const;

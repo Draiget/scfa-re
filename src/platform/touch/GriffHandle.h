@@ -2,10 +2,10 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// Engine addition (issue #480): Griff's handle as the screen shows it: where the game placed it in the last frame
-// while a game's frames are read, kept where a stroke from it began while the stroke is drawn, and gone once the frames
-// are not read any more, at the game's end or under a dialog that takes the fingers, whatever a finger still draws:
-// nothing would put it away later. In the screen's pixels.
+// Added in our engine implementation (issue #480): Griff's handle as the screen shows it: where the game placed it in
+// the last frame while a game's frames are read, kept where a stroke from it began while the stroke is drawn, and gone
+// once the frames are not read any more, at the game's end or under a dialog that takes the fingers, whatever a finger
+// still draws: nothing would put it away later. In the screen's pixels.
 
 namespace platform::touch
 {
@@ -32,8 +32,7 @@ namespace platform::touch
     }
 
     /// The handle of this frame of the screen's: `reading` whether a game's frames are read at all, `placed` whether
-    /// the game shows a handle, at `x`, `y`. False while a stroke keeps it where it began: the screen keeps what it
-    /// shows. Without the frames there is none, also while a stroke is drawn.
+    /// the game shows a handle, at `x`, `y`.
     bool Place(
       const bool reading,
       const bool placed,

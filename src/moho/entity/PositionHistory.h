@@ -18,16 +18,14 @@ namespace moho
 {
   /**
    * The rolling 25-tick transform ring an entity keeps once
-   * `Entity::InitPositionHistory` (0x00678800) allocates it; `Entity::
-   * AdvanceCoords` (0x00678F10) records into it and `Entity::GetPositionHistory`
-   * (0x006794F0) reads it back. Reflected as `PositionHistory`
-   * (`PositionHistoryTypeInfo::Init`, 0x00676FA0).
+   * `Entity::InitPositionHistory` allocates it; `Entity:: AdvanceCoords`
+   * records into it and `Entity::GetPositionHistory` reads it back. Reflected
+   * as `PositionHistory` (`PositionHistoryTypeInfo::Init`).
    *
    * The default constructor is implicit: MSVC emits it inline as the
-   * `eh vector constructor iterator` over `VTransform::VTransform`
-   * (0x006770F0) plus `cursor = 0` (0x00678800, 0x0067DEE0, 0x0067E020), and
-   * the copy constructor as the vector copy iterator over `VTransform`'s copy
-   * constructor (0x004FFE40 with 0x0046FC90).
+   * `eh vector constructor iterator` over `VTransform::VTransform` plus
+   * `cursor = 0`, and the copy constructor as the vector copy iterator over
+   * `VTransform`'s copy constructor.
    */
   struct PositionHistory
   {
@@ -39,17 +37,11 @@ namespace moho
     std::int32_t cursor = 0;
 
     /**
-     * Address: 0x0067EE60 (FUN_0067EE60, Moho::PositionHistory::MemberDeserialize)
-     *
-     * What it does:
      * Deserializes 25 sampled transforms and the active cursor index.
      */
     void MemberDeserialize(gpg::ReadArchive* archive);
 
     /**
-     * Address: 0x0067EED0 (FUN_0067EED0, Moho::PositionHistory::MemberSerialize)
-     *
-     * What it does:
      * Serializes 25 sampled transforms and the active cursor index.
      */
     void MemberSerialize(gpg::WriteArchive* archive) const;

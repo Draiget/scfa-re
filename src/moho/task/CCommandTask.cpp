@@ -26,9 +26,6 @@ namespace
 
   bool gCCommandTaskTypeInfoPreregistered = false;
 
-  /**
-   * Address: 0x00BF9AE0 (FUN_00BF9AE0, atexit destructor of the CCommandTaskTypeInfo object)
-   */
   [[nodiscard]] CCommandTaskTypeInfo* AcquireCCommandTaskTypeInfo()
   {
     static CCommandTaskTypeInfo sInstance;
@@ -90,9 +87,6 @@ namespace
   }
 
   /**
-   * Address: 0x00608CA0 (FUN_00608CA0, sub_608CA0)
-   *
-   * What it does:
    * Constructs and preregisters static RTTI descriptor storage for `CCommandTask`.
    */
   gpg::RType* construct_CCommandTaskTypeInfo()
@@ -105,22 +99,14 @@ namespace
 gpg::RType* CCommandTask::sType = nullptr;
 
 /**
- * Address: 0x00608E90 (FUN_00608E90, non-deleting body)
- *
- * IDA signature:
- * volatile signed __int32 *__stdcall sub_608E90(Moho::CTask *a1);
- *
- * What it does:
  * Base teardown only: `InstanceCounter<CCommandTask>`'s -1, then `CTask`.
  */
 CCommandTask::~CCommandTask() {}
 
 int CCommandTask::Execute()
 {
-  // `CCommandTask`'s own vtable slot 1 is `_purecall` in the binary: a bare
-  // command task is never scheduled, only its concrete subclasses are. Reaching
-  // here means a subclass did not install its own vtable -- which is what
-  // happened to the attack tasks while they carried `CCommandTask` as raw
+  // Reaching here means a subclass did not install its own vtable -- which is
+  // what happened to the attack tasks while they carried `CCommandTask` as raw
   // storage instead of a real base, and it aborted the sim thread with no clue
   // as to which task was at fault. Name the object before going down.
   gpg::Warnf(
@@ -132,15 +118,6 @@ int CCommandTask::Execute()
 }
 
 /**
- * Address: 0x00598A20 (FUN_00598A20, ??0CCommandTask@Moho@@QAE@@Z_0)
- *
- * Unit *, Sim *
- *
- * IDA signature:
- * Moho::CCommandTask *__stdcall Moho::CCommandTask::CCommandTask(
- *   Moho::CCommandTask *this, Moho::Unit *unit, Moho::Sim *sim);
- *
- * What it does:
  * Initializes a detached command task with explicit unit/sim context.
  */
 CCommandTask::CCommandTask(
@@ -157,12 +134,6 @@ CCommandTask::CCommandTask(
 {}
 
 /**
- * Address: 0x00598AB0 (FUN_00598AB0, ??0CCommandTask@Moho@@QAE@@Z_1)
- *
- * IDA signature:
- * Moho::CCommandTask *__stdcall Moho::CCommandTask::CCommandTask(Moho::CCommandTask *this);
- *
- * What it does:
  * Initializes a detached command task with null context.
  */
 CCommandTask::CCommandTask()
@@ -176,11 +147,6 @@ CCommandTask::CCommandTask()
 {}
 
 /**
- * Address: 0x005F08D0 (FUN_005F08D0, ??0CCommandTask@Moho@@QAE@@Z)
- *
- * CCommandTask *
- *
- * What it does:
  * Initializes one child command task from `parent` task context, inheriting
  * task-thread/unit/sim lanes and chaining dispatch-result storage.
  */
@@ -202,9 +168,6 @@ CCommandTask::CCommandTask(
 }
 
 /**
- * Address: 0x005F24B0 (FUN_005F24B0)
- *
- * What it does:
  * Returns the bound command-task unit lane pointer.
  */
 Unit* CCommandTask::GetUnit() const noexcept
@@ -212,22 +175,13 @@ Unit* CCommandTask::GetUnit() const noexcept
   return mUnit;
 }
 
-/**
- * Address: 0x00608D30 (FUN_00608D30, scalar deleting destructor thunk)
- */
 CCommandTaskTypeInfo::~CCommandTaskTypeInfo() = default;
 
-/**
- * Address: 0x00608D20 (FUN_00608D20, ?GetName@CCommandTaskTypeInfo@Moho@@UBEPBDXZ)
- */
 const char* CCommandTaskTypeInfo::GetName() const
 {
   return "CCommandTask";
 }
 
-/**
- * Address: 0x00608D00 (FUN_00608D00, ?Init@CCommandTaskTypeInfo@Moho@@UAEXXZ)
- */
 void CCommandTaskTypeInfo::Init()
 {
   size_ = sizeof(CCommandTask);
@@ -237,12 +191,6 @@ void CCommandTaskTypeInfo::Init()
 }
 
 /**
- * Address: 0x0060C210 (FUN_0060C210, Moho::CCommandTaskTypeInfo::AddBase_CTask)
- *
- * IDA signature:
- * void __stdcall Moho::CCommandTaskTypeInfo::AddBase_CTask(gpg::RType *typeInfo);
- *
- * What it does:
  * Registers `CTask` as the primary base at offset 0.
  */
 void CCommandTaskTypeInfo::AddBase_CTask(
@@ -255,9 +203,6 @@ void CCommandTaskTypeInfo::AddBase_CTask(
 namespace gpg
 {
   /**
-   * Address: 0x005F22F0 (FUN_005F22F0, gpg::RRef_CCommandTask)
-   *
-   * What it does:
    * Builds one typed reflection reference for `moho::CCommandTask*`,
    * preserving dynamic-derived ownership and base-offset adjustment.
    */
@@ -273,9 +218,6 @@ namespace gpg
 namespace moho
 {
   /**
-   * Address: 0x00BD0570 (FUN_00BD0570, sub_BD0570)
-   *
-   * What it does:
    * Ensures the `CCommandTask` RTTI descriptor is constructed and
    * preregistered.
    */
@@ -312,10 +254,6 @@ GPG_PREREGISTER_INIT(
 
 namespace moho
 {
-  /**
-   * Address: 0x00608DE0 (FUN_00608DE0, Moho::CCommandTaskSerializer::Deserialize)
-   * Address: 0x0060CFC0 (FUN_0060CFC0, shared callback body)
-   */
   void CCommandTask::MemberDeserialize(
     gpg::ReadArchive* const archive,
     const int,
@@ -349,10 +287,6 @@ namespace moho
     mDispatchResult = ReadTypedPointer<EAiResult>(archive, owner, aiResultType, "EAiResult");
   }
 
-  /**
-   * Address: 0x00608DF0 (FUN_00608DF0, Moho::CCommandTaskSerializer::Serialize)
-   * Address: 0x0060D0C0 (FUN_0060D0C0, shared callback body)
-   */
   void CCommandTask::MemberSerialize(
     gpg::WriteArchive* const archive,
     const int,
@@ -390,21 +324,11 @@ namespace moho
 
 namespace moho
 {
-  /**
-   * `gpg::SerSaveLoadHelper<CCommandTask>`, vtable 0x00E202B0.
-   *
-   * Address: 0x00BD0590 (FUN_00BD0590 -- constructs the global and registers its destructor.)
-   * Address: 0x00BF9B40 (FUN_00BF9B40 -- the global's destructor.)
-   * Address: 0x0060BA20 (FUN_0060BA20 -- `Init`.)
-   * Address: 0x00608DE0 (FUN_00608DE0 -- `Deserialize`, a forward to `MemberDeserialize`.)
-   * Address: 0x00608DF0 (FUN_00608DF0 -- `Serialize`, a forward to `MemberSerialize`.)
-   */
   struct CCommandTaskSerializer : gpg::SerSaveLoadHelper<CCommandTask>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010B1364 -- process-global `CCommandTaskSerializer` singleton.
   moho::CCommandTaskSerializer gCCommandTaskSerializer;
 } // namespace

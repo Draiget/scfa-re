@@ -23,44 +23,25 @@ namespace moho
   {
   public:
     /**
-     * Address: 0x0055B990 (FUN_0055B990, Moho::EFireStateTypeInfo::EFireStateTypeInfo)
-     *
-     * What it does:
      * Preregisters the enum type descriptor for `EFireState` with the reflection registry.
      */
     EFireStateTypeInfo();
 
-    /**
-     * Address: 0x0055BA20 (FUN_0055BA20, Moho::EFireStateTypeInfo::dtr)
-     */
     ~EFireStateTypeInfo() override;
 
-    /**
-     * Address: 0x0055BA10 (FUN_0055BA10, Moho::EFireStateTypeInfo::GetName)
-     */
     [[nodiscard]] const char* GetName() const override;
 
-    /**
-     * Address: 0x0055B9F0 (FUN_0055B9F0, Moho::EFireStateTypeInfo::Init)
-     */
     void Init() override;
 
   private:
-    /**
-     * Address: 0x0055BA50 (FUN_0055BA50, Moho::EFireStateTypeInfo::AddEnums)
-     */
     void AddEnums();
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(EFireStateTypeInfo) == 0x78, "EFireStateTypeInfo size must be 0x78");
 
   /**
-   * Address: 0x0055B990 (FUN_0055B990, static-init lane)
-   *
-   * What it does:
-   * Constructs the static `EFireStateTypeInfo` descriptor in place and
-   * returns it; construction preregisters `EFireState` with the reflection
-   * registry. Called from the CRT static-initializer array via FUN_00BCA4A0.
+   * Constructs the static `EFireStateTypeInfo` descriptor in place and returns
+   * it; construction preregisters `EFireState` with the reflection registry.
    */
   [[nodiscard]] gpg::REnumType* preregister_EFireStateTypeInfo();
 } // namespace moho

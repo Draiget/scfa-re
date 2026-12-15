@@ -53,7 +53,7 @@
 #include <type_traits>
 
 // The float16 formatter packs with gpg::gal::FloatToHalf (gpg/gal/HalfFloat.h), D3DX9's
-// conversion without D3DX (the binary calls the d3dx9 import at 0x00AC65C0).
+// conversion without D3DX.
 
 namespace gpg::gal
 {
@@ -91,18 +91,11 @@ namespace gpg::gal
       {0, 0},
     };
 
-    // Address: 0x00D44940 (DAT_00D44940)
     constexpr std::uint32_t kVertexLayoutElementCountByFormat[24] = {
       1, 1, 2, 2, 3, 3, 3, 2, 3, 7, 1, 6, 3, 4, 17, 17, 18, 3, 8, 4, 6, 4, 0, 0,
     };
 
     // The per-format input layouts handed to `ID3D10Device::CreateInputLayout`.
-    // The shipped image stores each semantic as a pointer into its own .rdata;
-    // read back from ForgedAlliance.exe those are 0x00D433EC "TEXCOORD",
-    // 0x00D433F8 "POSITION", 0x00D43C1C "BLENDINDICES", 0x00D43C2C "BINORMAL",
-    // 0x00D43C38 "TANGENT", 0x00D43C40 "COLOR" and 0x00D43C48 "NORMAL". Format
-    // and classification are the SDK enumerators for the values the binary
-    // carries, so the tables compile to the same numbers.
     constexpr D3D10_INPUT_ELEMENT_DESC kVertexLayoutElements_Format0[1] = {
       {"POSITION", 0U, DXGI_FORMAT_R32G32_FLOAT, 0U, 0U, D3D10_INPUT_PER_VERTEX_DATA, 0U},
     };
@@ -287,7 +280,6 @@ namespace gpg::gal
       {"TEXCOORD", 1U, DXGI_FORMAT_R32G32B32A32_FLOAT, 1U, 20U, D3D10_INPUT_PER_INSTANCE_DATA, 1U},
     };
 
-    // Address: 0x00F311F8 (off_F311F8)
     constexpr const D3D10_INPUT_ELEMENT_DESC* kVertexLayoutElementsByFormat[24] = {
       kVertexLayoutElements_Format0,
       kVertexLayoutElements_Format1,
@@ -353,9 +345,6 @@ namespace gpg::gal
     }
 
     /**
-     * Address: 0x008F6230 (FUN_008F6230)
-     *
-     * What it does:
      * Releases retained output COM lanes for every cached adapter-mode entry,
      * then releases the retained DXGI adapter lane.
      */
@@ -369,13 +358,6 @@ namespace gpg::gal
       SafeRelease(adapter->dxgiAdapter_);
     }
 
-    /**
-     * Address: 0x009033D0 (FUN_009033D0)
-     *
-     * What it does:
-     * Converts GAL texture format token to its backing DXGI format token by scanning
-     * the recovered 89-entry mapping table.
-     */
     [[maybe_unused]] int MapGalTextureFormatToDxgi(
       const int galFormat
     )
@@ -390,10 +372,7 @@ namespace gpg::gal
     }
 
     /**
-     * Address: 0x009040D0 (FUN_009040D0)
-     *
-     * What it does:
-     * Returns byte size per texel/block for recovered GAL texture format IDs.
+     * Returns byte size per texel/block for GAL texture format IDs.
      */
     [[maybe_unused]] unsigned int GetTextureFormatBlockBytes(
       const unsigned int format
@@ -457,9 +436,6 @@ namespace gpg::gal
     }
 
     /**
-     * Address: 0x00904340 (FUN_00904340)
-     *
-     * What it does:
      * Validates one vertex-format token and returns the matching static
      * element-layout table pointer.
      */
@@ -475,9 +451,6 @@ namespace gpg::gal
     }
 
     /**
-     * Address: 0x00904400 (FUN_00904400)
-     *
-     * What it does:
      * Validates one vertex-format token and returns the static element count.
      */
     [[maybe_unused]] std::uint32_t GetVertexLayoutElementCountOrThrow(
@@ -491,8 +464,8 @@ namespace gpg::gal
       return kVertexLayoutElementCountByFormat[format];
     }
     /**
-     * The blend state both packs create (0x0090282B, 0x00902C0B): no
-     * blending, colour writes on render target 0 only.
+     * The blend state both packs create: no blending, colour writes on render
+     * target 0 only.
      */
     [[maybe_unused]] [[nodiscard]] D3D10_BLEND_DESC OpaqueBlendDesc()
     {
@@ -509,11 +482,8 @@ namespace gpg::gal
     }
   } // namespace
 
-  // FAF addition, not in the shipped binary. GPG's D3D10 SetColorWriteState
-  // and SetWireframeState (0x008FE6F0, 0x008FE6E0) are empty, so the engine's
-  // colour-write masks (13 call sites) and wireframe toggle did nothing under
-  // /D3D10. These hold what the engine last asked for; one device exists at a
-  // time, and the binary-sized PipelineStateD3D10 has no room for them.
+  // Added in our engine implementation. These hold what the engine last asked
+  // for; one device exists at a time.
   extern UINT8 sColorWriteMask;
   extern bool sWireframe;
 } // namespace gpg::gal

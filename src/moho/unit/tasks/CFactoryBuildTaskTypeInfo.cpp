@@ -13,9 +13,6 @@
 namespace
 {
   /**
-   * Address: 0x005FC500 (FUN_005FC500, Moho::CFactoryBuildTaskTypeInfo::Delete)
-   *
-   * What it does:
    * Deletes one heap-owned `CFactoryBuildTask` instance.
    */
   void DeleteCFactoryBuildTaskOwned(
@@ -26,9 +23,6 @@ namespace
   }
 
   /**
-   * Address: 0x005FC590 (FUN_005FC590, Moho::CFactoryBuildTaskTypeInfo::Destruct)
-   *
-   * What it does:
    * Executes one in-place `CFactoryBuildTask` destructor lane.
    */
   void DestroyCFactoryBuildTaskInPlace(
@@ -39,11 +33,8 @@ namespace
   }
 
   /**
-   * Address: 0x005FD420 (FUN_005FD420, func_RTypeAddBaseCCommandTask)
-   *
-   * What it does:
    * Registers `CCommandTask` as the zero-offset reflected base, looking its type up once into
-   * `CCommandTask::sType` (0x010C6FF4). `Init` (0x005FA190) is its only caller.
+   * `CCommandTask::sType`. `Init` is its only caller.
    */
   void AddBaseCCommandTask(
     gpg::RType* const typeInfo
@@ -61,10 +52,6 @@ namespace
 namespace moho
 {
   /**
-   * Address: 0x005FA130 (FUN_005FA130, preregister_CFactoryBuildTaskTypeInfo)
-   * Address: 0x00BF9480 (FUN_00BF9480, atexit destructor of the CFactoryBuildTaskTypeInfo object)
-   *
-   * What it does:
    * Constructs/preregisters the startup `CFactoryBuildTaskTypeInfo`
    * reflection lane.
    */
@@ -81,12 +68,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x005FA190 (FUN_005FA190, Moho::CFactoryBuildTaskTypeInfo::Init)
-   *
-   * What it does:
-   * Size and lifecycle callbacks, base init, the `CCommandTask` base (0x005FA1BC), then
-   * `Finish`. Without the base, saving a factory's build task failed `isDer` (it is written
-   * through `CTask*`).
+   * Size and lifecycle callbacks, base init, the `CCommandTask` base, then `Finish`. Without the base, saving a
+   * factory's build task failed `isDer` (it is written through `CTask*`).
    */
   void CFactoryBuildTaskTypeInfo::Init()
   {
@@ -104,9 +87,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x005FC480 (FUN_005FC480, Moho::CFactoryBuildTaskTypeInfo::NewRef)
-   *
-   * What it does:
    * Allocates one `CFactoryBuildTask` and returns a typed reflection ref.
    */
   gpg::RRef CFactoryBuildTaskTypeInfo::NewRef()
@@ -118,9 +98,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x005FC520 (FUN_005FC520, Moho::CFactoryBuildTaskTypeInfo::CtrRef)
-   *
-   * What it does:
    * Placement-constructs one `CFactoryBuildTask` in caller storage and
    * returns a typed reflection ref.
    */

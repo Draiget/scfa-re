@@ -10,31 +10,13 @@
 
 namespace moho
 {
-  /**
-   * Address: 0x00771130 (FUN_00771130, Moho::IEffectTypeInfo::dtr)
-   *
-   * IDA signature:
-   * void **__thiscall Moho::IEffectTypeInfo::dtr(void **this, char a2);
-   */
   IEffectTypeInfo::~IEffectTypeInfo() = default;
 
-  /**
-   * Address: 0x00771120 (FUN_00771120, Moho::IEffectTypeInfo::GetName)
-   *
-   * IDA signature:
-   * const char *Moho::IEffectTypeInfo::GetName();
-   */
   const char* IEffectTypeInfo::GetName() const
   {
     return "IEffect";
   }
 
-  /**
-   * Address: 0x007710F0 (FUN_007710F0, Moho::IEffectTypeInfo::Init)
-   *
-   * IDA signature:
-   * int __thiscall Moho::IEffectTypeInfo::Init(gpg::RType *this);
-   */
   void IEffectTypeInfo::Init()
   {
     size_ = sizeof(IEffect);
@@ -44,9 +26,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00771090 (FUN_00771090, preregister_IEffectTypeInfo)
-   *
-   * What it does:
    * Constructs/preregisters RTTI metadata for `moho::IEffect`.
    */
   [[nodiscard]] gpg::RType* preregister_IEffectTypeInfo()
@@ -56,12 +35,6 @@ namespace moho
     return &typeInfo;
   }
 
-  /**
-   * Address: 0x00771340 (FUN_00771340, Moho::IEffectTypeInfo::AddBase_CScriptObject)
-   *
-   * IDA signature:
-   * void __stdcall sub_771340(gpg::RType *a1);
-   */
   void IEffectTypeInfo::AddBase_CScriptObject(
     gpg::RType* const typeInfo
   )

@@ -68,14 +68,8 @@ namespace moho
   gpg::RType* CUnitFireAtTask::sType = nullptr;
 
   /**
-   * Address: 0x0060C0EA-0x0060C10C, inlined into
-   * `CUnitFireAtTaskTypeInfo::NewRef` (0x0060C0B0) and its `CtrRef` sibling:
-   * dispatch lane and target cleared, target point -1, not mobile, weapon and
-   * nuclear flag cleared. The target position triple at +0x40 is left as it
-   * lies, as in every one of these factories.
-   *
-   * What it does:
-   * Default-constructs one task for the reflection factory.
+   * `CUnitFireAtTaskTypeInfo::NewRef` and its `CtrRef` sibling: dispatch lane and target cleared, target point -1, not
+   * mobile, weapon and nuclear flag cleared.
    */
   CUnitFireAtTask::CUnitFireAtTask()
   {
@@ -89,14 +83,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0060B800 (FUN_0060B800, ??1CUnitFireAtTask@Moho@@QAE@@Z)
-   * Address: 0x0060B240 (FUN_0060B240, vtable-slot-2 scalar deleting
-   * destructor: tail-calls the body below then conditionally frees the
-   * object -- ordinary C++ `delete` semantics, not modeled as a separate
-   * function here)
-   * Mangled: ??1CUnitFireAtTask@Moho@@QAE@@Z
-   *
-   * What it does:
    * Clears the owner-unit busy bit, unlinks the embedded target weak node,
    * and then falls through to inherited command-task teardown.
    */
@@ -113,9 +99,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0060B1B0 (FUN_0060B1B0, ??2CUnitFireAtTask@Moho@@QAE@@Z)
-   *
-   * What it does:
    * Allocates one fire-at task object and forwards constructor arguments into
    * in-place task construction.
    */
@@ -134,9 +117,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0060B260 (FUN_0060B260, ??0CUnitFireAtTask@Moho@@QAE@@Z)
-   *
-   * What it does:
    * Initializes one fire-at task from dispatch context and picks the first
    * matching manual-fire weapon lane for the requested nuke/non-nuke mode.
    */
@@ -178,15 +158,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x0060B380 (FUN_0060B380, Moho::CUnitFireAtTask::TaskTick)
-   *
-   * IDA signature:
-   * int __thiscall Moho::CUnitFireAtTask::TaskTick(Moho::CUnitFireAtTask *this);
-   *
-   * What it does:
-   * Drives one manual-fire order: closes to (or backs off to) the chosen
-   * weapon's firing band, waits for the silo to hold a round, fires once, and
-   * ends when the unit stops being busy.
+   * Drives one manual-fire order: closes to (or backs off to) the chosen weapon's firing band, waits for the silo to
+   * hold a round, fires once, and ends when the unit stops being busy.
    */
   int CUnitFireAtTask::Execute()
   {
@@ -245,8 +218,8 @@ namespace moho
         return 1;
       }
 
-      // 0x0060B5BA `comiss` + `jbe`: an unordered compare takes the branch too, so a NaN distance (a target at NaN,
-      // 26935320 at beat 13621) counts as in the band, and an immobile launcher keeps the order instead of ending it.
+      // `comiss` + `jbe`: an unordered compare takes the branch too, so a NaN distance (a target at NaN, 26935320 at
+      // beat 13621) counts as in the band, and an immobile launcher keeps the order instead of ending it.
       if (!(groundDistance > maxRadius)) {
         // In the band: stop moving and make sure a round is loaded.
         if (unit->IsMobile() && navigator) {
@@ -334,19 +307,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x0060D430 (FUN_0060D430, Moho::CUnitFireAtTask::MemberDeserialize)
-   *
-   * IDA signature:
-   * void __usercall sub_60D430(Moho::CUnitFireAtTask *this@<ecx>, gpg::ReadArchive *archive@<eax>);
-   *
-   * What it does:
-   * Loads fire-at-task state from an archive in binary lane order:
-   *   1. base `CCommandTask` subobject (by reflected type).
-   *   2. `mDispatch` at +0x30, read as a tracked `CCommandTask*` pointer
-   *      (`IAiCommandDispatchImpl` derives from `CCommandTask`).
-   *   3. `mTarget` at +0x34 (by reflected type).
-   *   4. `mWeapon` at +0x54, read as a tracked pointer.
-   *   5. `mIsNuclear` at +0x58, read through the `ESiloType` reflected type.
+   * Loads fire-at-task state from an archive in binary lane order: 1. base `CCommandTask` subobject (by reflected
+   * type). 2. `mDispatch` at +0x30, read as a tracked `CCommandTask*` pointer 3.
    */
   void CUnitFireAtTask::MemberDeserialize(
     gpg::ReadArchive* const archive
@@ -369,17 +331,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x0060D510 (FUN_0060D510, Moho::CUnitFireAtTask::MemberSerialize)
-   *
-   * IDA signature:
-   * void __usercall sub_60D510(Moho::CUnitFireAtTask *this@<eax>, gpg::WriteArchive *archive@<edi>);
-   *
-   * What it does:
-   * Writes fire-at-task state to an archive in the same binary lane order as
-   * `MemberDeserialize`: base `CCommandTask` subobject, `mDispatch` (as an
-   * unowned tracked `CCommandTask*` pointer), `mTarget` (by reflected type),
-   * `mWeapon` (as an unowned tracked pointer), then `mIsNuclear` (through the
-   * `ESiloType` reflected type).
+   * Writes fire-at-task state to an archive in the same binary lane order as `MemberDeserialize`: base `CCommandTask`
+   * subobject, `mDispatch` (as an unowned tracked `CCommandTask*` pointer), `mTarget` (by reflected type).
    */
   void CUnitFireAtTask::MemberSerialize(
     gpg::WriteArchive* const archive
@@ -405,20 +358,7 @@ namespace moho
 
   namespace
   {
-    // Address: 0x00BD06B0 (FUN_00BD06B0, register_CUnitFireAtTaskSerializer)
     // -- MSVC's own compiler-generated dynamic initializer for this global
-    // runs the real `gpg::SerSaveLoadHelper<CUnitFireAtTask>` ctor chain
-    // (self-links into `sNewHelpers`, binds `mLoadCallback`/`mSaveCallback`
-    // to the template's `Deserialize`/`Serialize` -- the real compiled
-    // bodies at 0x0060B100/0x0060B110, which tail-call
-    // `CUnitFireAtTask::MemberDeserialize`/`MemberSerialize` above -- then
-    // installs first the base template's vtable, then this derived class's
-    // own; the intermediate base-vtable write is elided by the compiler
-    // since it is immediately overwritten) and registers the atexit dtor
-    // (0x00BF9CF0, ResetLinks()-shaped unlink-then-self-link body).
-    // `FUN_0060B150` and `FUN_0060B180` are duplicate-emission twins of that
-    // exact unlink/reset lane (same `ResetLinks()` shape, folded to separate
-    // addresses); they have no distinct source-level body of their own.
     CUnitFireAtTaskSerializer gCUnitFireAtTaskSerializer;
 
     struct CUnitFireAtTaskSerializerBootstrap
@@ -433,14 +373,8 @@ namespace moho
   } // namespace
 
   /**
-   * Address: 0x00BD06B0 (FUN_00BD06B0, register_CUnitFireAtTaskSerializer)
-   *
-   * What it does:
-   * Forces this translation unit's global `CUnitFireAtTaskSerializer`
-   * instance to link into the reflection bootstrap sequence. See the Doxygen
-   * comment on the declaration (CUnitFireAtTask.h) and on
-   * `gCUnitFireAtTaskSerializer` above for why this function's body has no
-   * field-setting logic of its own.
+   * Forces this translation unit's global `CUnitFireAtTaskSerializer` instance to link into the reflection bootstrap
+   * sequence.
    */
   void register_CUnitFireAtTaskSerializer()
   {

@@ -16,41 +16,26 @@ namespace moho
   {
   public:
     /**
-     * Address: 0x007F5C10 (FUN_007F5C10, Moho::CRenFrame::CRenFrame)
-     *
-     * What it does:
      * Initializes frame-pass name/state lanes and clears dynamic frame-sheet storage.
      */
     CRenFrame();
 
     /**
-     * Address: 0x007F5C80 (FUN_007F5C80, Moho::CRenFrame::~CRenFrame)
-     *
-     * What it does:
      * Releases dynamic frame-sheet ownership and destroys frame-pass texture slots.
      */
     ~CRenFrame();
 
     /**
-     * Address: 0x007F5D00 (FUN_007F5D00, Moho::CRenFrame::SetTexture)
-     *
-     * What it does:
      * Assigns the frame pass render-target texture into the primary texture lane.
      */
     void SetTexture(unsigned int textureSlot, std::shared_ptr<ID3DRenderTarget> texture);
 
     /**
-     * Address: 0x007F5DA0 (FUN_007F5DA0, Moho::CRenFrame::InitTransformedVerts)
-     *
-     * What it does:
      * Rebuilds the transformed full-screen quad geometry for the requested frame size.
      */
     void InitTransformedVerts(float width, float height);
 
     /**
-     * Address: 0x007F6030 (FUN_007F6030, Moho::CRenFrame::Render)
-     *
-     * What it does:
      * Binds frame-pass textures/shader variables and issues the full-screen frame draw.
      */
     void Render(int width, int height);

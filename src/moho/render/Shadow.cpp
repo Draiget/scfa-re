@@ -74,17 +74,16 @@ namespace moho
 
   class IWldTerrainRes;
 
-  // Defined in moho/app/WxRuntimeTypes.cpp (0x007FA170); folds in both the
-  // map and terrain null checks.
+  // Defined in moho/app/WxRuntimeTypes.cpp; folds in both the map and terrain
+  // null checks.
   [[nodiscard]] IWldTerrainRes* REN_GetTerrainRes();
 
   namespace
   {
     /**
-     * Engine addition: `ren_ShadowStable`. 1 fits the shadow map so its texels stay on the same
-     * world positions while the camera pans, which stops shadow edges crawling (ShadowStableFit.h).
-     * 0 is the binary's fit. -1 (the default) is 1 on every renderer but Direct3D 9, which keeps the
-     * original look.
+     * Added in our engine implementation: `ren_ShadowStable`. 1 fits the shadow map so its texels
+     * stay on the same world positions while the camera pans, which stops shadow edges crawling
+     * (ShadowStableFit.h).
      */
     int ren_ShadowStable = -1;
 
@@ -98,8 +97,7 @@ namespace moho
     /** Direct3D 9 keeps the sizes FAF's options slider had before it reached 4096. */
     constexpr int kShadowSizeLimitD3D9 = 2048;
 
-    // The box lengths the stable fit used last frame, per axis. Shadow's layout is the binary's,
-    // and the render thread alone reads these; two world views only cost each other the hold.
+    // The box lengths the stable fit used last frame, per axis.
     float sShadowStableWidth = 0.0f;
     float sShadowStableHeight = 0.0f;
 
@@ -116,11 +114,12 @@ namespace moho
     }
 
     /**
-     * Engine addition: `ren_ShadowCascades`. On Direct3D 12 and Vulkan the shadow textures become a
-     * 2x2 atlas of `ren_ShadowSize` tiles: one holds the map the original fits over the whole shadowed
-     * view, and up to this many hold the same light space over the near part of the view at more texels
-     * per world unit (gpg/gal/effects/ShadowCascades.h). 0 keeps the single map. A tile that would cover
-     * nearly as much as the whole-view map both ways is skipped, so a top-down view draws only that one.
+     * Added in our engine implementation: `ren_ShadowCascades`. On Direct3D 12 and Vulkan the shadow
+     * textures become a 2x2 atlas of `ren_ShadowSize` tiles: one holds the map the original fits over
+     * the whole shadowed view, and up to this many hold the same light space over the near part of the
+     * view at more texels per world unit (gpg/gal/effects/ShadowCascades.h). 0 keeps the single map. A
+     * tile that would cover nearly as much as the whole-view map both ways is skipped, so a top-down
+     * view draws only that one.
      */
     int ren_ShadowCascades = 3;
 
@@ -131,8 +130,9 @@ namespace moho
     );
 
     /**
-     * Engine addition: `ren_ShadowCascadeSplit`. Tile k of n (0 the finest) reaches this fraction to the
-     * power n - k of the shadowed depth range, so with 3 tiles and 0.5 they reach 1/8, 1/4 and 1/2 of it.
+     * Added in our engine implementation: `ren_ShadowCascadeSplit`. Tile k of n (0 the finest) reaches
+     * this fraction to the power n - k of the shadowed depth range, so with 3 tiles and 0.5 they reach
+     * 1/8, 1/4 and 1/2 of it.
      */
     float ren_ShadowCascadeSplit = 0.5f;
 
@@ -143,12 +143,12 @@ namespace moho
     );
 
     /**
-     * Engine addition: `ren_ShadowCasterCull`. The light camera's box is fitted around the shadowed part
-     * of the view, so it also holds meshes whose shadows fall only outside it; at near zoom it held twice
-     * the meshes the view draws. With this on, a mesh is drawn into the shadow map only when its bounding
-     * sphere, moved along the light down to the lowest terrain in view, can reach the shadowed part of
-     * the view (ShadowCasterRegion in Mesh.h). Shadows outside the view, which only a water reflection
-     * might show, can lose casters.
+     * Added in our engine implementation: `ren_ShadowCasterCull`. The light camera's box is fitted around
+     * the shadowed part of the view, so it also holds meshes whose shadows fall only outside it; at near
+     * zoom it held twice the meshes the view draws. With this on, a mesh is drawn into the shadow map
+     * only when its bounding sphere, moved along the light down to the lowest terrain in view, can reach
+     * the shadowed part of the view (ShadowCasterRegion in Mesh.h). Shadows outside the view, which only
+     * a water reflection might show, can lose casters.
      */
     bool ren_ShadowCasterCull = true;
 
@@ -166,9 +166,10 @@ namespace moho
     ShadowCasterRegion sCasterRegion{};
 
     /**
-     * Engine addition: `ren_ShadowTileReuse`. The finer cascade tiles take their meshes from the
-     * whole-view tile's batch, filtered by their own box (MeshRenderer::BatchFromSaved), instead of a
-     * full Batch each: a second spatial query, LOD walk and bucket build per tile.
+     * Added in our engine implementation: `ren_ShadowTileReuse`. The finer cascade tiles take their
+     * meshes from the whole-view tile's batch, filtered by their own box
+     * (MeshRenderer::BatchFromSaved), instead of a full Batch each: a second spatial query, LOD walk
+     * and bucket build per tile.
      */
     bool ren_ShadowTileReuse = true;
 
@@ -191,8 +192,7 @@ namespace moho
 
     /**
      * The same, with the shadow filter's kernel (shadowfilter::FootprintTexels, up to 10 texels) in place of the blur's
-     * reach when it is the larger: a tap that left the tile would read the gutter, which holds nothing, and light the
-     * shadow along the tile's edge.
+     * reach when it is the larger: a tap that left the tile would read the gutter, which holds nothing.
      */
     [[nodiscard]] float CascadeMarginTexels()
     {
@@ -222,9 +222,9 @@ namespace moho
       return shadowfilter::WantedMapSize(ren_ShadowSize, CascadeAtlasWanted());
     }
 
-    // The shadow renderers whose targets are the atlas. Shadow's layout is the binary's.
-    // Each also holds two more blur quads: the blur covers only the tiles a frame draws, tile 0 alone or
-    // the top row, and these read just that part of the atlas (the shadow renderer's own quad reads all).
+    // The shadow renderers whose targets are the atlas. Each also holds two more blur quads: the blur
+    // covers only the tiles a frame draws, tile 0 alone or the top row, and these read just that part of
+    // the atlas (the shadow renderer's own quad reads all).
     struct CascadeAtlas
     {
       const Shadow* shadow = nullptr;
@@ -363,13 +363,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x009407D0 (FUN_009407D0, sub_9407D0)
-   *
-   * What it does:
-   * Builds a right-handed look-at matrix. The binary forwards to D3DXMatrixLookAtRH.
-   * Engine change (issue #317): computed here with D3DX's formula, so the client needs
-   * D3DX9 only for the Direct3D 9 renderer. Against d3dx9_43 over 10^6 random inputs it
-   * differs by at most 8.7e-6 of each term's scale (tmp/claude/half/lookat.cpp, 2026-11-06).
+   * Builds a right-handed look-at matrix. Changed in our engine implementation (issue #317): computed here with D3DX's
+   * formula, so the client needs D3DX9 only for the Direct3D 9 renderer.
    */
   gpg::gal::Matrix* MatrixLookAtRH(
     gpg::gal::Matrix* const outMatrix,
@@ -407,9 +402,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x007FE120 (FUN_007FE120, ??0Shadow@Moho@@QAE@@Z)
-   *
-   * What it does:
    * Initializes shadow-renderer fidelity/size flags, constructs the light-space
    * camera at `+0x18`, and null-clears every resource handle.
    */
@@ -430,17 +422,8 @@ namespace moho
   {}
 
   /**
-   * Address: 0x007FE760 (FUN_007FE760)
-   *
-   * IDA signature:
-   * int __usercall sub_7FE760@<eax>(Moho::Shadow *this@<esi>);
-   *
-   * What it does:
-   * Clears the cached fidelity/blur/size settings and releases every render
-   * resource the shadow renderer holds. Called from the destructor, from
-   * `Init` (on entry and again on either failure path), and from
-   * `WRenViewport::D3DWindowOnDeviceExit` when the device drops its
-   * default-pool resources.
+   * Clears the cached fidelity/blur/size settings and releases every render resource the shadow renderer holds. Called
+   * from the destructor, from `Init` (on entry and again on either failure path).
    */
   int Shadow::ReleaseRenderResources() noexcept
   {
@@ -457,7 +440,8 @@ namespace moho
     }
 
     mShadowSize = 0;
-    // Engine addition (ren_ShadowCascades): the targets that were the atlas are gone.
+    // Added in our engine implementation (ren_ShadowCascades): the targets that were
+    // the atlas are gone.
     sAtlasShadows.erase(
       std::remove_if(
         sAtlasShadows.begin(),
@@ -472,9 +456,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x007FE200 (FUN_007FE200, ??1Shadow@Moho@@UAE@XZ)
-   *
-   * What it does:
    * Runs non-deleting teardown for one shadow runtime object.
    */
   Shadow::~Shadow()
@@ -483,9 +464,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x007FEE70 (FUN_007FEE70)
-   *
-   * What it does:
    * Selects `mBlurTargetB` (+0x2F0) when `mShadowBlurEnabled` (+0x0C) is set,
    * otherwise `mShadowMap` (+0x2E0), and returns a retained copy.
    */
@@ -495,9 +473,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x007DB350 (FUN_007DB350)
-   *
-   * What it does:
    * Returns a retained copy of the shadow-map render target for shader binding.
    */
   std::shared_ptr<CD3DRenderTarget>& Shadow::GetShadowMap(
@@ -509,25 +484,15 @@ namespace moho
   }
 
   /**
-   * Address: 0x007FE3E0 (FUN_007FE3E0, Moho::Shadow::Init)
-   *
-   * IDA signature:
-   * int __usercall Moho::Shadow::Init@<eax>(int fidelity, Moho::Shadow *this);
-   *
-   * What it does:
-   * Rebuilds every shadow render resource for the requested fidelity. Latches
-   * the current shadow-size/blur tuning, drops what was held before, and for a
-   * non-zero fidelity allocates the shadow-map target (plus the two blur
-   * ping-pong targets when blur is enabled), the depth stencil, and the
-   * fullscreen quad the blur passes draw - scaled to the shadow resolution.
+   * Rebuilds every shadow render resource for the requested fidelity. Latches the current shadow-size/blur tuning,
+   * drops what was held before.
    */
   int Shadow::Init(
     const int fidelity
   )
   {
-    // Both tuning values are sampled before the reset below, which zeroes the
-    // cached copies.
-    // Engine addition (shadow filtering): with the filter on (shadowfilter::Active) its level sets the map size (the
+    // Both tuning values are sampled before the reset below, which zeroes the cached copies. Added in our engine
+    // implementation (shadow filtering): with the filter on (shadowfilter::Active) its level sets the map size (the
     // tile size of the atlas) and the variance blur is not used (the patched lookups compare depth in the raw map), so
     // its two targets are not allocated.
     const int shadowSize = RenderingOnD3D9() ? std::min(ren_ShadowSize, kShadowSizeLimitD3D9) : WantedShadowSize();
@@ -547,14 +512,12 @@ namespace moho
     // wider one.
     const int targetFormat = (fidelity != 1) ? 7 : 2;
 
-    // The binary pulls the GAL device singleton here and discards it; the call
-    // is kept because it is what forces the backend to be resolved before the
-    // resource factory below is used.
     (void)gpg::gal::Device::GetInstance();
 
     ID3DDeviceResources* const resources = D3D_GetDevice()->GetResources();
 
-    // Engine addition (ren_ShadowCascades): every target is the 2x2 atlas of shadowSize tiles.
+    // Added in our engine implementation (ren_ShadowCascades): every target is the 2x2 atlas
+    // of shadowSize tiles.
     const bool atlas = CascadeAtlasWanted() && CascadeContent(shadowSize) > 64;
     const int textureSize = atlas ? 2 * shadowSize : shadowSize;
 
@@ -580,8 +543,6 @@ namespace moho
     }
 
     // The template is a unit quad; scale it out to the shadow-map resolution.
-    // The binary leaves the texture coordinates alone, which is what passing
-    // 1.0f for both texture scales does here.
     const float shadowSizeF = static_cast<float>(textureSize);
     FillScreenQuadVertexSheet(*mQuadVertexSheet, shadowSizeF, shadowSizeF, 1.0f, 1.0f);
     if (atlas) {
@@ -601,9 +562,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x007FE940 (FUN_007FE940, sub_7FE940)
-   *
-   * What it does:
    * Builds the light-space camera the shadow map is rendered with.
    *
    * The light basis is built around the sun direction, using the camera's
@@ -739,8 +697,8 @@ namespace moho
     CGeomSolid3 shadowFrustum{viewCamera.solid2};
     shadowFrustum.planes_[5].Constant = (ren_ShadowCoeff * zoom) - shadowFrustum.planes_[4].Constant;
 
-    // Engine change (ren_ShadowVolumeCache): the same frustum and terrain give the same box, and this
-    // walk of the height field's tiers was 2 % of a frame at near zoom.
+    // Changed in our engine implementation (ren_ShadowVolumeCache): the same frustum and terrain give
+    // the same box, and this walk of the height field's tiers was 2 % of a frame at near zoom.
     moho::math::AxisAlignedBox3f volume{};
     const std::uint64_t terrainRevision = HeightFieldRevision(heightField);
     const std::uint32_t planeCount = static_cast<std::uint32_t>(shadowFrustum.planes_.Size());
@@ -767,7 +725,8 @@ namespace moho
     if (volume.Max.X() <= volume.Min.X()) {
       return false;
     }
-    // Engine addition: ground drawn as models (the editor's mesh terrain) at heights the height field doesn't reach.
+    // Added in our engine implementation: ground drawn as models (the editor's mesh terrain) at heights the height
+    // field doesn't reach.
     if (ren_ShadowExtraMinY <= ren_ShadowExtraMaxY) {
       volume.Min.Y() = std::min(volume.Min.Y(), ren_ShadowExtraMinY);
       volume.Max.Y() = std::max(volume.Max.Y(), ren_ShadowExtraMaxY);
@@ -776,10 +735,11 @@ namespace moho
     // Lift the top so casters standing above the terrain still fit.
     volume.Max.Y() = volume.Max.Y() + 8.0f;
 
-    // Engine addition: the stable fit looks at the world origin rather than the view centre, from
-    // far enough back that the largest map stays in front of the eye. The camera's forward axis
-    // sets the light's up axis above, and panning doesn't change it, so a pan leaves this light
-    // space where it is. Zooming or turning the camera re-fits it, as the original always does.
+    // Added in our engine implementation: the stable fit looks at the world origin rather than
+    // the view centre, from far enough back that the largest map stays in front of the eye. The
+    // camera's forward axis sets the light's up axis above, and panning doesn't change it, so a
+    // pan leaves this light space where it is. Zooming or turning the camera re-fits it, as the
+    // original always does.
     const bool stableFit = ShadowStableFitEnabled();
     const moho::math::Vector3f center = stableFit ? moho::math::Vector3f(0.0f, 0.0f, 0.0f)
                                                   : moho::math::Vector3f(
@@ -804,7 +764,8 @@ namespace moho
     const float farMagnitude = std::fabs(lightSpaceVolume.Min.Z());
     const float nearDepth = std::min(nearMagnitude, farMagnitude) - 25.0f;
     const float farDepth = std::max(nearMagnitude, farMagnitude);
-    // Engine addition (shadow filtering): the world size of the light volume, for the penumbra estimate of the filter.
+    // Added in our engine implementation (shadow filtering): the world size of the light volume, for the penumbra
+    // estimate of the filter.
     shadowfilter::SetLightVolume(lightSpaceVolume.Max.X() - lightSpaceVolume.Min.X(), farDepth - nearDepth);
 
     ShadowStableBox box{
@@ -813,8 +774,9 @@ namespace moho
       lightSpaceVolume.Min.Y(),
       lightSpaceVolume.Max.Y(),
     };
-    // Engine addition (ren_ShadowCascades): in the atlas the whole-view map is one tile, drawn into a
-    // viewport the gutters inset (the stable fit's size argument is that viewport plus its usual border).
+    // Added in our engine implementation (ren_ShadowCascades): in the atlas the whole-view map is one
+    // tile, drawn into a viewport the gutters inset (the stable fit's size argument is that viewport plus
+    // its usual border).
     const bool atlas = IsCascadeAtlas(*this);
     const int content = atlas ? CascadeContent(mShadowSize) : mShadowSize - 2;
     if (stableFit) {
@@ -823,12 +785,12 @@ namespace moho
       );
     }
 
-    // Orthographic projection fitted to the light-space volume, built by
-    // hand rather than through a helper - the binary writes these seven
-    // elements and zeroes the rest (BuildShadowLightCamera).
+    // Orthographic projection fitted to the light-space volume, built by hand
+    // rather than through a helper.
     BuildShadowLightCamera(lightView, nearDepth, farDepth, box, mCamera);
 
-    // Engine addition (ren_ShadowCasterCull): the region the mesh batches keep casters for.
+    // Added in our engine implementation (ren_ShadowCasterCull): the region the mesh
+    // batches keep casters for.
     sCasterRegion = ShadowCasterRegion{};
     {
       const float lightLength = std::sqrt(
@@ -868,10 +830,8 @@ namespace moho
   namespace
   {
     /**
-     * Engine addition (ren_ShadowCascades): fits this frame's finer atlas tiles and publishes where every
-     * tile sits. Tile k covers the part of the shadowed view frustum, above the lowest terrain it shows and
-     * below the volume's top, nearer than the split of the depth range (ren_ShadowCascadeSplit), in the
-     * whole-view map's light space and cut to its box. RenderShadowMap batches the meshes for each tile.
+     * Added in our engine implementation (ren_ShadowCascades): fits this frame's finer atlas tiles and publishes where
+     * every tile sits.
      */
     void PrepareCascades(
       const int shadowSize,
@@ -1008,21 +968,8 @@ namespace moho
   } // namespace
 
   /**
-   * Address: 0x007FEEA0 (FUN_007FEEA0, sub_7FEEA0)
-   *
-   * What it does:
-   * Draws the shadow map for this frame: terrain depth first, then every
-   * mesh, both from the light camera PrepareLightCamera built.
-   *
-   * With no valid light camera it only rebinds the targets and returns, so
-   * the map is left cleared rather than holding the previous frame.
-   *
-   * Every pass insets its viewport by one pixel on each side. That border
-   * is what stops the blur taps and the shadow lookup from sampling past
-   * the edge of the map.
-   *
-   * When blur is on the depth map is turned into a variance map by two
-   * separable passes, shadow map -> A -> B, each drawing the unit quad.
+   * Draws the shadow map for this frame: terrain depth first, then every mesh, both from the light camera
+   * PrepareLightCamera built.
    */
   void Shadow::RenderShadowMap(
     TerrainCommon* const terrain,
@@ -1083,8 +1030,9 @@ namespace moho
     MeshRenderer* const meshRenderer = MeshRenderer::GetInstance();
     gShadowCasterRegion = ren_ShadowCasterCull ? sCasterRegion : ShadowCasterRegion{};
 
-    // Engine addition (ren_RayTracedShadows): with rays, the ground and opaque meshes shadow by ray from the
-    // scene built off the whole-view batch (RayScene.h); the map draws only alpha-tested meshes.
+    // Added in our engine implementation (ren_RayTracedShadows): with rays, the ground and opaque meshes
+    // shadow by ray from the scene built off the whole-view batch (RayScene.h); the map draws only
+    // alpha-tested meshes.
     bool rays = RayScene::Instance().Active();
     IWldTerrainRes* const rayTerrainRes = rays ? REN_GetTerrainRes() : nullptr;
     const CHeightField* const rayHeightField =
@@ -1095,8 +1043,8 @@ namespace moho
     // Rays can drop out here (the device couldn't build the scene), or leave the ground uncovered (a tile still
     // being built, or one whose geometry failed): then this tile draws its terrain depth after all, and so do the
     // rest.
-    // Engine addition: a height field whose surface isn't drawn (the editor's mesh terrain shown alone) casts
-    // nothing either; its depth would shadow the ground drawn as models over it.
+    // Added in our engine implementation: a height field whose surface isn't drawn (the editor's mesh terrain
+    // shown alone) casts nothing either; its depth would shadow the ground drawn as models over it.
     bool terrainInMap = !rays && ren_TerrainSurface;
     const auto submitRays = [&](const GeomCamera3& tileCamera) {
       if (rays) {
@@ -1113,10 +1061,10 @@ namespace moho
       }
     };
     if (IsCascadeAtlas(*this)) {
-      // Engine addition (ren_ShadowCascades): each tile draws into its own viewport of the atlas, with the
-      // meshes batched for its own light camera. Drawing the whole-view batch into every tile and leaving
-      // the rest to clipping cost four times the mesh depth work (Vulkan top view: +0.48 ms with it,
-      // +0.10 ms without meshes in the finer tiles, tmp/claude/csm/split).
+      // Added in our engine implementation (ren_ShadowCascades): each tile draws into its own viewport of
+      // the atlas, with the meshes batched for its own light camera. Drawing the whole-view batch into
+      // every tile and leaving the rest to clipping cost four times the mesh depth work (Vulkan top view:
+      // +0.48 ms with it, +0.10 ms without meshes in the finer tiles, tmp/claude/csm/split).
       device->GetView(&savedPos, &savedSize, &savedMinDepth, &savedMaxDepth);
       const int content = CascadeContent(mShadowSize);
       for (int tile = 0; tile <= sCascadeFrame.finer; ++tile) {
@@ -1130,8 +1078,9 @@ namespace moho
         if (terrainInMap) {
           terrain->DrawTerrainDepth(camera);
         }
-        // Engine change (ren_ShadowTileReuse): a finer tile's box lies inside the whole-view tile's, in the same
-        // light space and depth range, so its meshes are the whole-view tile's that fall in its box.
+        // Changed in our engine implementation (ren_ShadowTileReuse): a finer tile's box lies inside the
+        // whole-view tile's, in the same light space and depth range, so its meshes are the whole-view tile's
+        // that fall in its box.
         if (tile > 0 && ren_ShadowTileReuse) {
           meshRenderer->BatchFromSaved(REN_GetGameTick(), REN_GetSimDeltaSeconds(), camera, sWholeTileBatch);
         } else {
@@ -1159,7 +1108,8 @@ namespace moho
     gShadowCasterRegion.active = false;
 
     restoreViewport();
-    // Engine addition (ren_RayTracedShadows): only the shadow pass leaves the traced meshes out.
+    // Added in our engine implementation (ren_RayTracedShadows): only the shadow pass leaves the
+    // traced meshes out.
     gMeshDepthSkipsTraced = false;
     gMeshDepthSkipsAlpha = false;
 
@@ -1221,11 +1171,11 @@ namespace moho
 
     auto& shaderVars = GetTerrainShaderVars();
 
-    // Engine addition (ren_ShadowCascades): the atlas blurs only the tiles this frame drew - tile 0, the
-    // top row, or all four - with a quad that reads just that part. The viewport is that part exactly, so
-    // each blurred texel lines up with the texel it came from; the gutters keep the edge taps off the
-    // tiles' content. The original's whole-map quad over a viewport inset one texel shifts its result by
-    // up to two texels at the far edge.
+    // Added in our engine implementation (ren_ShadowCascades): the atlas blurs only the tiles this frame
+    // drew - tile 0, the top row, or all four - with a quad that reads just that part. The viewport is
+    // that part exactly, so each blurred texel lines up with the texel it came from; the gutters keep the
+    // edge taps off the tiles' content. The original's whole-map quad over a viewport inset one texel
+    // shifts its result by up to two texels at the far edge.
     const CascadeAtlas* const atlas = FindCascadeAtlas(*this);
     ID3DVertexSheet* blurQuad = mQuadVertexSheet.get();
     moho::math::Vector2i blurSize{ShadowTextureSize(*this), ShadowTextureSize(*this)};
@@ -1272,18 +1222,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x007F7D10 (FUN_007F7D10,
-   *          ?RenderShadows@WRenViewport@Moho@@AAEXPAVIRenTerrain@2@M@Z)
-   *
-   * What it does:
-   * The frame's shadow pass. Re-initialises the shadow renderer when any of
-   * the three tuning lanes has moved since it was last built, derives the
-   * light camera from the sun direction, and draws the map.
-   *
-   * The fidelity is clamped to what the device reports it can do, and the
-   * clamped value is written back to the global - so a request for more than
-   * the hardware supports is remembered as the value actually used, not the
-   * value asked for.
+   * The frame's shadow pass. Re-initialises the shadow renderer when any of the three tuning lanes has moved since it
+   * was last built, derives the light camera from the sun direction, and draws the map.
    */
   void Shadow::RenderFrameShadows(
     TerrainCommon* const terrain,
@@ -1302,7 +1242,8 @@ namespace moho
     }
     shadow_Fidelity = fidelity;
 
-    // Engine addition (ren_ShadowCascades): turning the atlas on or off rebuilds the targets too.
+    // Added in our engine implementation (ren_ShadowCascades): turning the atlas on or off
+    // rebuilds the targets too.
     const bool atlasChanged =
       mShadowFidelity != 0 && (CascadeAtlasWanted() && CascadeContent(mShadowSize) > 64) != IsCascadeAtlas(*this);
     const bool filtered = shadowfilter::Active();
@@ -1329,7 +1270,8 @@ namespace moho
     const moho::math::Vector3f sunDirection = terrainRes->GetSunDirection();
     const bool cameraValid = PrepareLightCamera(viewCamera, sunDirection, zoom);
     if (!cameraValid) {
-      // Engine addition (ren_ShadowCascades): no tiles this frame, so no lookup follows last frame's.
+      // Added in our engine implementation (ren_ShadowCascades): no tiles this frame, so no lookup
+      // follows last frame's.
       PublishNoCascades();
     }
     shadowfilter::UpdateShaderVars(ShadowTextureSize(*this), cameraValid);

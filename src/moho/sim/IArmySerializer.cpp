@@ -50,9 +50,6 @@ namespace
 namespace moho
 {
   /**
-   * Address: 0x005506B0 (FUN_005506B0, preregister_SSTIArmyConstantDataTypeInfo)
-   *
-   * What it does:
    * Constructs/preregisters RTTI metadata for `SSTIArmyConstantData`.
    */
   gpg::RType* preregister_SSTIArmyConstantDataTypeInfo()
@@ -62,9 +59,6 @@ namespace moho
     return &typeInfo;
   }
 
-  /**
-   * Address: 0x005517A0 (FUN_005517A0, Moho::IArmy::MemberDeserialize)
-   */
   void IArmy::MemberDeserialize(
     gpg::ReadArchive* const archive
   )
@@ -85,9 +79,6 @@ namespace moho
     archive->Read(variableType, &mVarDat, variableOwnerRef);
   }
 
-  /**
-   * Address: 0x00551820 (FUN_00551820, Moho::IArmy::MemberSerialize)
-   */
   void IArmy::MemberSerialize(
     gpg::WriteArchive* const archive
   ) const
@@ -109,9 +100,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00579430 (FUN_00579430, Moho::IArmy::GetAllianceWith)
-   *
-   * What it does:
    * Resolves alliance relation against `other` using the neutral/ally/enemy
    * relation bitsets, defaulting to neutral.
    */
@@ -142,9 +130,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x005D5540 (FUN_005D5540, Moho::IArmy::IsEnemy)
-   *
-   * What it does:
    * Returns whether `armyIndex` is present in the enemy relation bitset.
    */
   bool IArmy::IsEnemy(
@@ -158,9 +143,6 @@ namespace moho
     return mVarDat.mEnemies.Contains(armyIndex);
   }
 
-  /**
-   * Address: 0x00707CA0 (FUN_00707CA0)
-   */
   bool IArmy::IsCivilian() const
   {
     return mConstDat.mIsCivilian != 0u;
@@ -181,21 +163,11 @@ GPG_PREREGISTER_INIT(
 
 namespace moho
 {
-  /**
-   * `gpg::SerSaveLoadHelper<IArmy>`, vtable 0x00E175B4.
-   *
-   * Address: 0x00BC9B70 (FUN_00BC9B70 -- constructs the global and registers its destructor.)
-   * Address: 0x00BF4900 (FUN_00BF4900 -- the global's destructor.)
-   * Address: 0x00550E30 (FUN_00550E30 -- `Init`.)
-   * Address: 0x00550C00 (FUN_00550C00 -- `Deserialize`, a forward to `MemberDeserialize`.)
-   * Address: 0x00550C10 (FUN_00550C10 -- `Serialize`, a forward to `MemberSerialize`.)
-   */
   struct IArmySerializer : gpg::SerSaveLoadHelper<IArmy>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010AC364 -- process-global `IArmySerializer` singleton.
   moho::IArmySerializer gIArmySerializer;
 } // namespace

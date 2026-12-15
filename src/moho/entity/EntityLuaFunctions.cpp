@@ -5,7 +5,7 @@
 
 namespace
 {
-  // _c_CreateEntity global Lua factory (name/help preserved from FUN_006922D0).
+  // _c_CreateEntity global Lua factory.
   constexpr const char* kCreateEntityName = "_c_CreateEntity";
   constexpr const char* kCreateEntityHelpText = "_c_CreateEntity(spec)";
 } // namespace
@@ -199,27 +199,24 @@ namespace
       return;
     }
 
-    // 0x00692080 / 0x00692181 (cfunc_EntityKillL): each lane is gated on that
-    // entity's own `RealtimeStatsEnabled` byte (+0x1F8) before its ArmyRef.
+    // Each lane is gated on that entity's own `RealtimeStatsEnabled` byte
+    // (+0x1F8) before its ArmyRef.
     if (victim->IsRealtimeStatsEnabled() && victim->ArmyRef != nullptr) {
       fa::string statPath = fa::string(kEntityRealtimeStatsPrefix) + victim->GetUniqueName();
-      statPath += gpg::STR_Printf("_KilledBy_Army%d_", instigator->GetArmyIndex()); // 0x006920E6: 0-based
+      statPath += gpg::STR_Printf("_KilledBy_Army%d_", instigator->GetArmyIndex());
       statPath += ResolveEntityBlueprintId(instigator);
       AccumulateArmyRealtimeStat(victim->ArmyRef, statPath, 1L);
     }
 
     if (instigator->IsRealtimeStatsEnabled() && instigator->ArmyRef != nullptr) {
       fa::string statPath = fa::string(kEntityRealtimeStatsPrefix) + instigator->GetUniqueName();
-      statPath += gpg::STR_Printf("_Kills_Army%d_", victim->GetArmyIndex()); // 0x006921E6: 0-based
+      statPath += gpg::STR_Printf("_Kills_Army%d_", victim->GetArmyIndex());
       statPath += ResolveEntityBlueprintId(victim);
       AccumulateArmyRealtimeStat(instigator->ArmyRef, statPath, 1L);
     }
   }
 
   /**
-   * Address: 0x0051C400 (FUN_0051C400)
-   *
-   * What it does:
    * Samples one randomized projectile spawn offset from blueprint position lanes
    * using symmetric per-axis spread ranges.
    */
@@ -240,12 +237,7 @@ namespace
   }
 
   /**
-   * Inlined in `cfunc_EntitySetCollisionShapeL` (0x0068F2D5-0x0068F301).
-   *
-   * What it does:
-   * Resolves the shape name through the reflected `ECollisionShape` enum
-   * (`IsEnumType()->GetEnumValue`, 0x008D9FD0), whose option match is a CRT
-   * `_stricmp` -- "box", "SPHERE" etc. are accepted exactly as in retail.
+   * Inlined in `cfunc_EntitySetCollisionShapeL`.
    */
   [[nodiscard]] bool TryParseCollisionShapeName(
     const char* const shapeName,
@@ -304,15 +296,8 @@ namespace
   }
 
   /**
-   * Inlined in `cfunc_EntityCreateProjectileAtBoneL` (0x0068A8EF-0x0068A96C).
-   *
-   * What it does:
-   * Returns the bone's local +Z axis rotated by `orient_` (w,x,y,z), exactly
-   * as the binary computes it in SSE single precision and WITHOUT
-   * normalising it:
-   *   x = (z*x + y*w) * 2
-   *   y = (z*y - x*w) * 2
-   *   z = 1 - (y*y + x*x) * 2
+   * Inlined in `cfunc_EntityCreateProjectileAtBoneL`. Returns the bone's local +Z axis rotated by `orient_` (w,x,y,z) -
+   * (y*y + x*x) * 2
    */
   [[nodiscard]] moho::math::Vector3f ResolveBoneForwardVector(
     const moho::VTransform& transform
@@ -341,9 +326,6 @@ namespace
   }
 
   /**
-   * Address: 0x00692700 (FUN_00692700, func_ShakeCamera)
-   *
-   * What it does:
    * Appends one camera-shake request to the sim sync camera-shake queue.
    */
   void func_ShakeCamera(
@@ -478,9 +460,6 @@ namespace moho
 {
 
   /**
-   * Address: 0x0068A090 (FUN_0068A090, cfunc_EntityCreateProjectile)
-   *
-   * What it does:
    * Unwraps Lua callback context and forwards to `cfunc_EntityCreateProjectileL`.
    */
   int cfunc_EntityCreateProjectile(
@@ -491,9 +470,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068A0B0 (FUN_0068A0B0, func_EntityCreateProjectile_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the `Entity:CreateProjectile(proj_bp, [ox,oy,oz], [dx,dy,dz])`
    * Lua binder.
    */
@@ -511,9 +487,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068A110 (FUN_0068A110, cfunc_EntityCreateProjectileL)
-   *
-   * What it does:
    * Spawns one projectile from `(entity, projectileBlueprint[, offset][,dir])`
    * and returns the spawned projectile Lua object.
    */
@@ -612,9 +585,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068A670 (FUN_0068A670, cfunc_EntityCreateProjectileAtBone)
-   *
-   * What it does:
    * Unwraps Lua callback context and forwards to
    * `cfunc_EntityCreateProjectileAtBoneL`.
    */
@@ -626,9 +596,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068A690 (FUN_0068A690, func_EntityCreateProjectileAtBone_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the `Entity:CreateProjectileAtBone(projectile_blueprint, bone)`
    * Lua binder.
    */
@@ -646,9 +613,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068A6F0 (FUN_0068A6F0, cfunc_EntityCreateProjectileAtBoneL)
-   *
-   * What it does:
    * Spawns one projectile from a resolved entity bone, applies randomized
    * launch speed, and returns the spawned projectile Lua object.
    */
@@ -726,9 +690,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068AAF0 (FUN_0068AAF0, cfunc_EntityShakeCamera)
-   *
-   * What it does:
    * Unwraps Lua callback context and forwards to `cfunc_EntityShakeCameraL`.
    */
   int cfunc_EntityShakeCamera(
@@ -739,9 +700,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068AB10 (FUN_0068AB10, func_EntityShakeCamera_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the `Entity:ShakeCamera(radius, max, min, duration)` Lua binder.
    */
   CScrLuaInitForm* func_EntityShakeCamera_LuaFuncDef()
@@ -758,9 +716,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068AB70 (FUN_0068AB70, cfunc_EntityShakeCameraL)
-   *
-   * What it does:
    * Resolves `(entity, radius, max, min, duration)` and enqueues one camera
    * shake request centered on the entity world position.
    */
@@ -817,9 +772,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068B0D0 (FUN_0068B0D0, func_GetBlueprintSim_LuaFuncDef)
-   *
-   * What it does:
    * Publishes global Lua function `GetBlueprint(entity)`.
    */
   CScrLuaInitForm* func_GetBlueprintSim_LuaFuncDef()
@@ -835,20 +787,7 @@ namespace moho
     return &binder;
   }
 
-  /**
-   * Address: 0x00692330 (FUN_00692330, cfunc__c_CreateEntityL)
-   *
-   * IDA signature:
-   * int __usercall cfunc__c_CreateEntityL@<eax>(LuaPlus::LuaState *this@<ebx>);
-   *
-   * What it does:
-   * Global Lua `_c_CreateEntity(spec)` factory. Requires exactly 2 args, resolves
-   * the Sim from the Lua global userdata, and derives the owning army index from
-   * the spec table's "Owner" (integer or game-object) / "Army" (one-based) fields,
-   * defaulting to 255. Reserves a created-entity id `((army|0x500)<<20)`,
-   * heap-constructs one Entity bound to arg 1's Lua object, and pushes the new
-   * entity's Lua userdata.
-   */
+  /** Global Lua `_c_CreateEntity(spec)` factory. */
   int cfunc__c_CreateEntityL(
     LuaPlus::LuaState* const state
   )
@@ -896,12 +835,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006922B0 (FUN_006922B0, cfunc__c_CreateEntity)
-   *
-   * IDA signature:
-   * int __cdecl cfunc__c_CreateEntity(lua_State *a1);
-   *
-   * What it does:
    * Unwraps the raw Lua callback context and forwards to `cfunc__c_CreateEntityL`.
    */
   int cfunc__c_CreateEntity(
@@ -912,9 +845,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006922D0 (FUN_006922D0, func__c_CreateEntity_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the global Lua factory `_c_CreateEntity(spec)` binder.
    */
   CScrLuaInitForm* func__c_CreateEntity_LuaFuncDef()
@@ -926,9 +856,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068B0B0 (FUN_0068B0B0, cfunc_GetBlueprintSim)
-   *
-   * What it does:
    * Unwraps Lua callback context and forwards to `cfunc_GetBlueprintSimL`.
    */
   int cfunc_GetBlueprintSim(
@@ -939,9 +866,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068B130 (FUN_0068B130, cfunc_GetBlueprintSimL)
-   *
-   * What it does:
    * Resolves one entity arg and pushes that entity blueprint Lua table.
    */
   int cfunc_GetBlueprintSimL(
@@ -963,9 +887,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068AD80 (FUN_0068AD80, func_EntityGetAIBrain_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the `GetAIBrain(self)` Lua binder.
    */
   CScrLuaInitForm* func_EntityGetAIBrain_LuaFuncDef()
@@ -982,9 +903,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068AD60 (FUN_0068AD60, cfunc_EntityGetAIBrain)
-   *
-   * What it does:
    * Unwraps Lua callback context and forwards to `cfunc_EntityGetAIBrainL`.
    */
   int cfunc_EntityGetAIBrain(
@@ -995,9 +913,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068ADE0 (FUN_0068ADE0, cfunc_EntityGetAIBrainL)
-   *
-   * What it does:
    * Resolves one entity and returns owning army brain Lua object when present.
    */
   int cfunc_EntityGetAIBrainL(
@@ -1035,9 +950,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068AF50 (FUN_0068AF50, func_EntityGetBlueprint_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the `blueprint = Entity:GetBlueprint()` Lua binder.
    */
   CScrLuaInitForm* func_EntityGetBlueprint_LuaFuncDef()
@@ -1054,9 +966,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068AF30 (FUN_0068AF30, cfunc_EntityGetBlueprint)
-   *
-   * What it does:
    * Unwraps Lua callback context and forwards to `cfunc_EntityGetBlueprintL`.
    */
   int cfunc_EntityGetBlueprint(
@@ -1067,9 +976,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068AFB0 (FUN_0068AFB0, cfunc_EntityGetBlueprintL)
-   *
-   * What it does:
    * Resolves one optional entity and pushes its blueprint Lua table or nil.
    */
   int cfunc_EntityGetBlueprintL(
@@ -1091,9 +997,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068B230 (FUN_0068B230, func_EntityGetArmy_LuaFuncDef)
-   *
-   * What it does:
    * Publishes `Entity:GetArmy()` Lua binder.
    */
   CScrLuaInitForm* func_EntityGetArmy_LuaFuncDef()
@@ -1110,9 +1013,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068B210 (FUN_0068B210, cfunc_EntityGetArmy)
-   *
-   * What it does:
    * Unwraps Lua callback context and forwards to `cfunc_EntityGetArmyL`.
    */
   int cfunc_EntityGetArmy(
@@ -1123,9 +1023,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068B290 (FUN_0068B290, cfunc_EntityGetArmyL)
-   *
-   * What it does:
    * Returns one-based army index for this entity, or `-1` when unowned.
    */
   int cfunc_EntityGetArmyL(
@@ -1151,9 +1048,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068B390 (FUN_0068B390, func_EntityGetBoneDirection_LuaFuncDef)
-   *
-   * What it does:
    * Publishes `Entity:GetBoneDirection(bone_name)` Lua binder.
    */
   CScrLuaInitForm* func_EntityGetBoneDirection_LuaFuncDef()
@@ -1170,9 +1064,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068B370 (FUN_0068B370, cfunc_EntityGetBoneDirection)
-   *
-   * What it does:
    * Unwraps Lua callback context and forwards to `cfunc_EntityGetBoneDirectionL`.
    */
   int cfunc_EntityGetBoneDirection(
@@ -1183,15 +1074,7 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068B3F0 (FUN_0068B3F0, cfunc_EntityGetBoneDirectionL)
-   *
-   * What it does:
    * Resolves one bone transform and returns its forward direction vector.
-   *
-   * Ground truth (`FUN_0068B3F0.c`) rotates via `Moho::MultQuadVec(&n, &obj,
-   * (Wm3::Quaternionf*)&v10)`, not the generic `Quaternion::Rotate` (`.w`-scalar
-   * `ToMat3()`) this replaces -- `boneTransform.
-   * orient_` is always this engine's scalar-first convention.
    */
   int cfunc_EntityGetBoneDirectionL(
     LuaPlus::LuaState* const state
@@ -1218,9 +1101,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068B590 (FUN_0068B590, func_EntityIsValidBone_LuaFuncDef)
-   *
-   * What it does:
    * Publishes `Entity:IsValidBone(nameOrIndex,allowNil=false)` Lua binder.
    */
   CScrLuaInitForm* func_EntityIsValidBone_LuaFuncDef()
@@ -1237,9 +1117,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068B570 (FUN_0068B570, cfunc_EntityIsValidBone)
-   *
-   * What it does:
    * Unwraps Lua callback context and forwards to `cfunc_EntityIsValidBoneL`.
    */
   int cfunc_EntityIsValidBone(
@@ -1250,9 +1127,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068B5F0 (FUN_0068B5F0, cfunc_EntityIsValidBoneL)
-   *
-   * What it does:
    * Validates one bone identifier (name/index) and returns boolean validity.
    */
   int cfunc_EntityIsValidBoneL(
@@ -1301,9 +1175,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068B810 (FUN_0068B810, func_EntityGetBoneCount_LuaFuncDef)
-   *
-   * What it does:
    * Publishes `Entity:GetBoneCount()` Lua binder.
    */
   CScrLuaInitForm* func_EntityGetBoneCount_LuaFuncDef()
@@ -1320,9 +1191,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068B7F0 (FUN_0068B7F0, cfunc_EntityGetBoneCount)
-   *
-   * What it does:
    * Unwraps Lua callback context and forwards to `cfunc_EntityGetBoneCountL`.
    */
   int cfunc_EntityGetBoneCount(
@@ -1333,9 +1201,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068B870 (FUN_0068B870, cfunc_EntityGetBoneCountL)
-   *
-   * What it does:
    * Resolves one entity arg and pushes skeleton bone count.
    */
   int cfunc_EntityGetBoneCountL(
@@ -1352,9 +1217,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068B960 (FUN_0068B960, func_EntityGetBoneName_LuaFuncDef)
-   *
-   * What it does:
    * Publishes `Entity:GetBoneName(i)` Lua binder.
    */
   CScrLuaInitForm* func_EntityGetBoneName_LuaFuncDef()
@@ -1371,9 +1233,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068B940 (FUN_0068B940, cfunc_EntityGetBoneName)
-   *
-   * What it does:
    * Unwraps Lua callback context and forwards to `cfunc_EntityGetBoneNameL`.
    */
   int cfunc_EntityGetBoneName(
@@ -1384,9 +1243,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068B9C0 (FUN_0068B9C0, cfunc_EntityGetBoneNameL)
-   *
-   * What it does:
    * Resolves one bone index and pushes its name or nil.
    */
   int cfunc_EntityGetBoneNameL(
@@ -1416,9 +1272,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068BB00 (FUN_0068BB00, func_EntityRequestRefreshUI_LuaFuncDef)
-   *
-   * What it does:
    * Publishes `Entity:RequestRefreshUI()` Lua binder.
    */
   CScrLuaInitForm* func_EntityRequestRefreshUI_LuaFuncDef()
@@ -1435,9 +1288,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068BAE0 (FUN_0068BAE0, cfunc_EntityRequestRefreshUI)
-   *
-   * What it does:
    * Unwraps Lua callback context and forwards to `cfunc_EntityRequestRefreshUIL`.
    */
   int cfunc_EntityRequestRefreshUI(
@@ -1448,9 +1298,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068BB60 (FUN_0068BB60, cfunc_EntityRequestRefreshUIL)
-   *
-   * What it does:
    * Resolves one entity and marks it dirty for downstream UI refresh.
    */
   int cfunc_EntityRequestRefreshUIL(
@@ -1466,9 +1313,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068C030 (FUN_0068C030, func_EntityAttachBoneTo_LuaFuncDef)
-   *
-   * What it does:
    * Publishes `Entity:AttachBoneTo(selfbone, entity, bone)` Lua binder.
    */
   CScrLuaInitForm* func_EntityAttachBoneTo_LuaFuncDef()
@@ -1485,9 +1329,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068C010 (FUN_0068C010, cfunc_EntityAttachBoneTo)
-   *
-   * What it does:
    * Unwraps Lua callback context and forwards to `cfunc_EntityAttachBoneToL`.
    */
   int cfunc_EntityAttachBoneTo(
@@ -1498,9 +1339,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068C2D0 (FUN_0068C2D0, func_EntitySetParentOffset_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the `Entity:SetParentOffset(vector)` Lua binder.
    */
   CScrLuaInitForm* func_EntitySetParentOffset_LuaFuncDef()
@@ -1517,9 +1355,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068C2B0 (FUN_0068C2B0, cfunc_EntitySetParentOffset)
-   *
-   * What it does:
    * Unwraps Lua callback context and forwards to `cfunc_EntitySetParentOffsetL`.
    */
   int cfunc_EntitySetParentOffset(
@@ -1530,9 +1365,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068C330 (FUN_0068C330, cfunc_EntitySetParentOffsetL)
-   *
-   * What it does:
    * Rewrites relative attach position/orientation for an already-attached child.
    */
   int cfunc_EntitySetParentOffsetL(
@@ -1557,9 +1389,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068C4C0 (FUN_0068C4C0, func_EntityDetachFrom_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the `Entity:DetachFrom([skipBallistic])` Lua binder.
    */
   CScrLuaInitForm* func_EntityDetachFrom_LuaFuncDef()
@@ -1576,9 +1405,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068C4A0 (FUN_0068C4A0, cfunc_EntityDetachFrom)
-   *
-   * What it does:
    * Unwraps Lua callback context and forwards to `cfunc_EntityDetachFromL`.
    */
   int cfunc_EntityDetachFrom(
@@ -1589,9 +1415,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068C520 (FUN_0068C520, cfunc_EntityDetachFromL)
-   *
-   * What it does:
    * Detaches this entity from its current parent and pushes success boolean.
    */
   int cfunc_EntityDetachFromL(
@@ -1627,9 +1450,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068C8D0 (FUN_0068C8D0, func_EntityGetParent_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the `Entity:GetParent()` Lua binder.
    */
   CScrLuaInitForm* func_EntityGetParent_LuaFuncDef()
@@ -1646,9 +1466,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068C8B0 (FUN_0068C8B0, cfunc_EntityGetParent)
-   *
-   * What it does:
    * Unwraps Lua callback context and forwards to `cfunc_EntityGetParentL`.
    */
   int cfunc_EntityGetParent(
@@ -1659,9 +1476,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068C930 (FUN_0068C930, cfunc_EntityGetParentL)
-   *
-   * What it does:
    * Pushes attached parent entity Lua object, or `self` when detached.
    */
   int cfunc_EntityGetParentL(
@@ -1682,9 +1496,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068CA20 (FUN_0068CA20, func_EntityGetCollisionExtents_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the `Entity:GetCollisionExtents()` Lua binder.
    */
   CScrLuaInitForm* func_EntityGetCollisionExtents_LuaFuncDef()
@@ -1701,9 +1512,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068CA00 (FUN_0068CA00, cfunc_EntityGetCollisionExtents)
-   *
-   * What it does:
    * Unwraps Lua callback context and forwards to
    * `cfunc_EntityGetCollisionExtentsL`.
    */
@@ -1715,9 +1523,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068CC50 (FUN_0068CC50, func_EntityPlaySound_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the `Entity:PlaySound(params)` Lua binder.
    */
   CScrLuaInitForm* func_EntityPlaySound_LuaFuncDef()
@@ -1734,9 +1539,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068CC30 (FUN_0068CC30, cfunc_EntityPlaySound)
-   *
-   * What it does:
    * Unwraps Lua callback context and forwards to `cfunc_EntityPlaySoundL`.
    */
   int cfunc_EntityPlaySound(
@@ -1747,9 +1549,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068CCB0 (FUN_0068CCB0, cfunc_EntityPlaySoundL)
-   *
-   * What it does:
    * Resolves `(entity, soundParams)` and queues one entity-bound sound request.
    */
   int cfunc_EntityPlaySoundL(
@@ -1774,9 +1573,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068CDE0 (FUN_0068CDE0, func_EntitySetAmbientSound_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the `Entity:SetAmbientSound(paramTableDetail,paramTableRumble)`
    * Lua binder.
    */
@@ -1794,9 +1590,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068CDC0 (FUN_0068CDC0, cfunc_EntitySetAmbientSound)
-   *
-   * What it does:
    * Unwraps Lua callback context and forwards to `cfunc_EntitySetAmbientSoundL`.
    */
   int cfunc_EntitySetAmbientSound(
@@ -1807,9 +1600,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068CE40 (FUN_0068CE40, cfunc_EntitySetAmbientSoundL)
-   *
-   * What it does:
    * Resolves optional detail/rumble sound params and updates entity ambient
    * sound lanes.
    */
@@ -1844,9 +1634,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068CF80 (FUN_0068CF80, func_EntityGetFractionComplete_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the `Entity:GetFractionComplete()` Lua binder.
    */
   CScrLuaInitForm* func_EntityGetFractionComplete_LuaFuncDef()
@@ -1863,9 +1650,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068CF60 (FUN_0068CF60, cfunc_EntityGetFractionComplete)
-   *
-   * What it does:
    * Unwraps Lua callback context and forwards to `cfunc_EntityGetFractionCompleteL`.
    */
   int cfunc_EntityGetFractionComplete(
@@ -1876,9 +1660,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068CFE0 (FUN_0068CFE0, cfunc_EntityGetFractionCompleteL)
-   *
-   * What it does:
    * Resolves `self` and returns current build fraction as one Lua number.
    */
   int cfunc_EntityGetFractionCompleteL(
@@ -1895,9 +1676,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068D0C0 (FUN_0068D0C0, func_EntityAdjustHealth_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the `Entity:AdjustHealth(instigator, delta)` Lua binder.
    */
   CScrLuaInitForm* func_EntityAdjustHealth_LuaFuncDef()
@@ -1914,9 +1692,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068D0A0 (FUN_0068D0A0, cfunc_EntityAdjustHealth)
-   *
-   * What it does:
    * Unwraps Lua callback context and forwards to `cfunc_EntityAdjustHealthL`.
    */
   int cfunc_EntityAdjustHealth(
@@ -1927,9 +1702,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068D120 (FUN_0068D120, cfunc_EntityAdjustHealthL)
-   *
-   * What it does:
    * Resolves `(entity, [instigator], delta)`, logs the delta, and applies one
    * `Entity::AdjustHealth` dispatch.
    */
@@ -1961,9 +1733,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068D2D0 (FUN_0068D2D0, func_EntityGetHealth_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the `Entity:GetHealth()` Lua binder.
    */
   CScrLuaInitForm* func_EntityGetHealth_LuaFuncDef()
@@ -1980,9 +1749,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068D2B0 (FUN_0068D2B0, cfunc_EntityGetHealth)
-   *
-   * What it does:
    * Unwraps Lua callback context and forwards to `cfunc_EntityGetHealthL`.
    */
   int cfunc_EntityGetHealth(
@@ -1993,9 +1759,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068D330 (FUN_0068D330, cfunc_EntityGetHealthL)
-   *
-   * What it does:
    * Resolves `self` and returns current entity health as one Lua number.
    */
   int cfunc_EntityGetHealthL(
@@ -2012,9 +1775,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068D410 (FUN_0068D410, func_EntityGetMaxHealth_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the `Entity:GetMaxHealth()` Lua binder.
    */
   CScrLuaInitForm* func_EntityGetMaxHealth_LuaFuncDef()
@@ -2031,9 +1791,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068D3F0 (FUN_0068D3F0, cfunc_EntityGetMaxHealth)
-   *
-   * What it does:
    * Unwraps Lua callback context and forwards to `cfunc_EntityGetMaxHealthL`.
    */
   int cfunc_EntityGetMaxHealth(
@@ -2044,9 +1801,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068D470 (FUN_0068D470, cfunc_EntityGetMaxHealthL)
-   *
-   * What it does:
    * Resolves `self` and returns current entity max-health as one Lua number.
    */
   int cfunc_EntityGetMaxHealthL(
@@ -2063,9 +1817,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068D550 (FUN_0068D550, func_EntitySetHealth_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the `Entity:SetHealth(instigator,health)` Lua binder.
    */
   CScrLuaInitForm* func_EntitySetHealth_LuaFuncDef()
@@ -2082,9 +1833,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068D530 (FUN_0068D530, cfunc_EntitySetHealth)
-   *
-   * What it does:
    * Unwraps Lua callback context and forwards to `cfunc_EntitySetHealthL`.
    */
   int cfunc_EntitySetHealth(
@@ -2095,9 +1843,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068D5B0 (FUN_0068D5B0, cfunc_EntitySetHealthL)
-   *
-   * What it does:
    * Resolves `(entity, [instigator], health)` and applies delta through one
    * `Entity::AdjustHealth` call.
    */
@@ -2127,9 +1872,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068D730 (FUN_0068D730, func_EntitySetMaxHealth_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the `Entity:SetMaxHealth(maxhealth)` Lua binder.
    */
   CScrLuaInitForm* func_EntitySetMaxHealth_LuaFuncDef()
@@ -2146,9 +1888,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068D710 (FUN_0068D710, cfunc_EntitySetMaxHealth)
-   *
-   * What it does:
    * Unwraps Lua callback context and forwards to `cfunc_EntitySetMaxHealthL`.
    */
   int cfunc_EntitySetMaxHealth(
@@ -2159,9 +1898,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068D790 (FUN_0068D790, cfunc_EntitySetMaxHealthL)
-   *
-   * What it does:
    * Resolves `(entity, maxhealth)` and writes one new max-health value.
    */
   int cfunc_EntitySetMaxHealthL(
@@ -2183,9 +1919,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068D8A0 (FUN_0068D8A0, func_EntitySetVizToFocusPlayer_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the `Entity:SetVizToFocusPlayer(type)` Lua binder.
    */
   CScrLuaInitForm* func_EntitySetVizToFocusPlayer_LuaFuncDef()
@@ -2202,9 +1935,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068D880 (FUN_0068D880, cfunc_EntitySetVizToFocusPlayer)
-   *
-   * What it does:
    * Unwraps Lua callback context and forwards to
    * `cfunc_EntitySetVizToFocusPlayerL`.
    */
@@ -2216,9 +1946,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068D900 (FUN_0068D900, cfunc_EntitySetVizToFocusPlayerL)
-   *
-   * What it does:
    * Resolves `(entity, visibilityMode)` and applies
    * `Entity::SetVizToFocusPlayer`.
    */
@@ -2232,9 +1959,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068DA20 (FUN_0068DA20, func_EntitySetVizToEnemies_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the `Entity:SetVizToEnemies(type)` Lua binder.
    */
   CScrLuaInitForm* func_EntitySetVizToEnemies_LuaFuncDef()
@@ -2251,9 +1975,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068DA00 (FUN_0068DA00, cfunc_EntitySetVizToEnemies)
-   *
-   * What it does:
    * Unwraps Lua callback context and forwards to
    * `cfunc_EntitySetVizToEnemiesL`.
    */
@@ -2265,9 +1986,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068DA80 (FUN_0068DA80, cfunc_EntitySetVizToEnemiesL)
-   *
-   * What it does:
    * Resolves `(entity, visibilityMode)` and applies `Entity::SetVizToEnemies`.
    */
   int cfunc_EntitySetVizToEnemiesL(
@@ -2280,9 +1998,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068DBA0 (FUN_0068DBA0, func_EntitySetVizToAllies_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the `Entity:SetVizToAllies(type)` Lua binder.
    */
   CScrLuaInitForm* func_EntitySetVizToAllies_LuaFuncDef()
@@ -2299,9 +2014,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068DB80 (FUN_0068DB80, cfunc_EntitySetVizToAllies)
-   *
-   * What it does:
    * Unwraps Lua callback context and forwards to `cfunc_EntitySetVizToAlliesL`.
    */
   int cfunc_EntitySetVizToAllies(
@@ -2312,9 +2024,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068DC00 (FUN_0068DC00, cfunc_EntitySetVizToAlliesL)
-   *
-   * What it does:
    * Resolves `(entity, visibilityMode)` and applies `Entity::SetVizToAllies`.
    */
   int cfunc_EntitySetVizToAlliesL(
@@ -2327,9 +2036,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068DD20 (FUN_0068DD20, func_EntitySetVizToNeutrals_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the `Entity:SetVizToNeutrals(type)` Lua binder.
    */
   CScrLuaInitForm* func_EntitySetVizToNeutrals_LuaFuncDef()
@@ -2346,9 +2052,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068DD00 (FUN_0068DD00, cfunc_EntitySetVizToNeutrals)
-   *
-   * What it does:
    * Unwraps Lua callback context and forwards to
    * `cfunc_EntitySetVizToNeutralsL`.
    */
@@ -2360,9 +2063,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068DD80 (FUN_0068DD80, cfunc_EntitySetVizToNeutralsL)
-   *
-   * What it does:
    * Resolves `(entity, visibilityMode)` and applies `Entity::SetVizToNeutrals`.
    */
   int cfunc_EntitySetVizToNeutralsL(
@@ -2375,9 +2075,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068BC30 (FUN_0068BC30, func_EntityGetEntityId_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the `Entity:GetEntityId()` Lua binder.
    */
   CScrLuaInitForm* func_EntityGetEntityId_LuaFuncDef()
@@ -2394,9 +2091,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068BC10 (FUN_0068BC10, cfunc_EntityGetEntityId)
-   *
-   * What it does:
    * Unwraps Lua callback context and forwards to `cfunc_EntityGetEntityIdL`.
    */
   int cfunc_EntityGetEntityId(
@@ -2407,9 +2101,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068BC90 (FUN_0068BC90, cfunc_EntityGetEntityIdL)
-   *
-   * What it does:
    * Resolves `self` and pushes the numeric entity id as a Lua string.
    */
   int cfunc_EntityGetEntityIdL(
@@ -2427,9 +2118,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068C670 (FUN_0068C670, func_EntityDetachAll_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the `Entity:DetachAll(bone,[skipBallistic])` Lua binder.
    */
   CScrLuaInitForm* func_EntityDetachAll_LuaFuncDef()
@@ -2446,9 +2134,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068C650 (FUN_0068C650, cfunc_EntityDetachAll)
-   *
-   * What it does:
    * Unwraps Lua callback context and forwards to `cfunc_EntityDetachAllL`.
    */
   int cfunc_EntityDetachAll(
@@ -2459,9 +2144,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068C6D0 (FUN_0068C6D0, cfunc_EntityDetachAllL)
-   *
-   * What it does:
    * Detaches every child attached on one parent-bone lane and returns `self`.
    */
   int cfunc_EntityDetachAllL(
@@ -2483,12 +2165,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068C090 (FUN_0068C090, cfunc_EntityAttachBoneToL)
-   *
-   * What it does:
-   * Validates `Entity:AttachBoneTo(selfbone, entity, bone)`, resolves child and
-   * parent entities with bone indices, and dispatches one typed `AttachTo`
-   * operation.
+   * Validates `Entity:AttachBoneTo(selfbone, entity, bone)`, resolves child and parent entities with bone indices, and
+   * dispatches one typed `AttachTo` operation.
    */
   int cfunc_EntityAttachBoneToL(
     LuaPlus::LuaState* const state
@@ -2522,9 +2200,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068F1A0 (FUN_0068F1A0, func_EntitySetCollisionShape_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the `Entity:SetCollisionShape(...)` Lua binder.
    */
   CScrLuaInitForm* func_EntitySetCollisionShape_LuaFuncDef()
@@ -2541,9 +2216,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068F180 (FUN_0068F180, cfunc_EntitySetCollisionShape)
-   *
-   * What it does:
    * Unwraps Lua callback context and forwards to `cfunc_EntitySetCollisionShapeL`.
    */
   int cfunc_EntitySetCollisionShape(
@@ -2554,9 +2226,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068F200 (FUN_0068F200, cfunc_EntitySetCollisionShapeL)
-   *
-   * What it does:
    * Applies collision-shape runtime override (`None`/`Box`/`Sphere`) from Lua args.
    */
   int cfunc_EntitySetCollisionShapeL(
@@ -2593,9 +2262,6 @@ namespace moho
     }
 
     if (shape == COLSHAPE_None) {
-      // 0x0068F4DC: `SetCollisionShape('None')` clears the primitive outright;
-      // it is the only Lua entry point that does, and it is a different
-      // function from `RevertCollisionShape` (0x0067AE70).
       entity->SetCollisionShapeNone();
       return 0;
     }
@@ -2625,9 +2291,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068F050 (FUN_0068F050, func_EntityReachedMaxShooters_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the `Entity:ReachedMaxShooters()` Lua binder.
    */
   CScrLuaInitForm* func_EntityReachedMaxShooters_LuaFuncDef()
@@ -2644,9 +2307,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068F030 (FUN_0068F030, cfunc_EntityReachedMaxShooters)
-   *
-   * What it does:
    * Unwraps Lua callback context and forwards to
    * `cfunc_EntityReachedMaxShootersL`.
    */
@@ -2658,9 +2318,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068F0B0 (FUN_0068F0B0, cfunc_EntityReachedMaxShootersL)
-   *
-   * What it does:
    * Returns whether the current shooter count has reached the blueprint cap.
    */
   int cfunc_EntityReachedMaxShootersL(
@@ -2680,9 +2337,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068F520 (FUN_0068F520, func_EntityGetOrientation_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the `Entity:GetOrientation()` Lua binder.
    */
   CScrLuaInitForm* func_EntityGetOrientation_LuaFuncDef()
@@ -2699,9 +2353,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068F500 (FUN_0068F500, cfunc_EntityGetOrientation)
-   *
-   * What it does:
    * Unwraps Lua callback context and forwards to `cfunc_EntityGetOrientationL`.
    */
   int cfunc_EntityGetOrientation(
@@ -2712,9 +2363,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068F580 (FUN_0068F580, cfunc_EntityGetOrientationL)
-   *
-   * What it does:
    * Pushes the entity world orientation quaternion as one Lua object.
    */
   int cfunc_EntityGetOrientationL(
@@ -2734,9 +2382,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068F880 (FUN_0068F880, func_EntityGetHeading_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the `Entity:GetHeading()` Lua binder.
    */
   CScrLuaInitForm* func_EntityGetHeading_LuaFuncDef()
@@ -2753,9 +2398,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068F860 (FUN_0068F860, cfunc_EntityGetHeading)
-   *
-   * What it does:
    * Unwraps Lua callback context and forwards to `cfunc_EntityGetHeadingL`.
    */
   int cfunc_EntityGetHeading(
@@ -2766,9 +2408,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0068F8E0 (FUN_0068F8E0, cfunc_EntityGetHeadingL)
-   *
-   * What it does:
    * Computes one yaw heading from the entity world orientation quaternion.
    */
   int cfunc_EntityGetHeadingL(
@@ -2781,11 +2420,10 @@ namespace moho
     const LuaPlus::LuaObject entityObject(LuaPlus::LuaStackObject(state, 1));
     Entity* const entity = SCR_FromLua_Entity(entityObject, state);
 
-    // 0x0068F968..0x0068F9D5: the forward axis' x/z components --
     // `(z*x + w*y) * 2` over `1 - (y*y + x*x) * 2` -- into a float `fpatan`
-    // (0x004E9DF0) stored as float. The denominator summed z*z + y*y, which
-    // agrees only for a level orientation; a structure on a slope reported a
-    // heading off by ~1e-4 rad (replay 26935800 beat 618, UEF build effect).
+    // stored as float. The denominator summed z*z + y*y, which agrees only for
+    // a level orientation; a structure on a slope reported a heading off by
+    // ~1e-4 rad (replay 26935800 beat 618, UEF build effect).
     const moho::math::Quaternionf& orientation = entity->mVarDat.mCurTransform.orient_;
     const float numerator = ((orientation.z * orientation.x) + (orientation.w * orientation.y)) * 2.0f;
     const float denominator = 1.0f - (((orientation.y * orientation.y) + (orientation.x * orientation.x)) * 2.0f);
@@ -2795,9 +2433,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00690BB0 (FUN_00690BB0, func_EntityGetScale_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the `Entity:GetScale()` Lua binder.
    */
   CScrLuaInitForm* func_EntityGetScale_LuaFuncDef()
@@ -2814,9 +2449,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00690B90 (FUN_00690B90, cfunc_EntityGetScale)
-   *
-   * What it does:
    * Unwraps Lua callback context and forwards to `cfunc_EntityGetScaleL`.
    */
   int cfunc_EntityGetScale(
@@ -2827,9 +2459,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00690C10 (FUN_00690C10, cfunc_EntityGetScaleL)
-   *
-   * What it does:
    * Pushes the current draw scale as `(sx, sy, sz)`.
    */
   int cfunc_EntityGetScaleL(
@@ -2850,9 +2479,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00690100 (FUN_00690100, func_EntityAddLocalImpulse_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the `Entity:AddLocalImpulse(...)` Lua binder.
    */
   CScrLuaInitForm* func_EntityAddLocalImpulse_LuaFuncDef()
@@ -2869,9 +2495,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006900E0 (FUN_006900E0, cfunc_EntityAddLocalImpulse)
-   *
-   * What it does:
    * Unwraps Lua callback context and forwards to `cfunc_EntityAddLocalImpulseL`.
    */
   int cfunc_EntityAddLocalImpulse(
@@ -2881,22 +2504,7 @@ namespace moho
     return cfunc_EntityAddLocalImpulseL(moho::SCR_ResolveBindingState(luaContext));
   }
 
-  /**
-   * Address: 0x00690160 (FUN_00690160, cfunc_EntityAddLocalImpulseL)
-   *
-   * What it does:
-   * Forwards local impulse+point to entity physics body state when present.
-   *
-   * Ground truth (`FUN_00690160.c`) does not inline any local-to-world
-   * conversion here at all -- it parses the 7 Lua args and calls
-   * `Moho::SPhysBody::AddLocalImpulse(mPhysBody, &a2, &a3)` directly, the same
-   * method `Entity::AddLocalImpulse` and `Unit::AddLocalImpulse` already
-   * delegate to. The previous body reimplemented that conversion inline via
-   * `moho::math::MultiplyQuaternionVector` (the quaternion-convention mismatch
-   * shared with every other `mOrientation`/`orient_`-consuming site) and, on
-   * top of that, never applied `mCollisionOffset` at all -- a second,
-   * independent divergence from `SPhysBody::AddLocalImpulse`'s real behavior.
-   */
+  /** Forwards local impulse+point to entity physics body state when present. */
   int cfunc_EntityAddLocalImpulseL(
     LuaPlus::LuaState* const state
   )
@@ -2905,8 +2513,6 @@ namespace moho
 
     const LuaPlus::LuaObject entityObject(LuaPlus::LuaStackObject(state, 1));
     Entity* const entity = SCR_FromLua_Entity(entityObject, state);
-    // 0x006901F6..0x00690382 type-checks and reads all six numbers before the
-    // 0x006903A1 body null test, so a bad argument errors even without a body.
     const moho::math::Vector3f localImpulse{
       ReadLuaNumberArgument(state, 2),
       ReadLuaNumberArgument(state, 3),
@@ -2927,9 +2533,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00690400 (FUN_00690400, func_EntityAddWorldImpulse_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the `Entity:AddWorldImpulse(...)` Lua binder.
    */
   CScrLuaInitForm* func_EntityAddWorldImpulse_LuaFuncDef()
@@ -2946,9 +2549,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006903E0 (FUN_006903E0, cfunc_EntityAddWorldImpulse)
-   *
-   * What it does:
    * Unwraps Lua callback context and forwards to `cfunc_EntityAddWorldImpulseL`.
    */
   int cfunc_EntityAddWorldImpulse(
@@ -2959,9 +2559,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00690460 (FUN_00690460, cfunc_EntityAddWorldImpulseL)
-   *
-   * What it does:
    * Applies one world-space impulse at one world-space point to entity physics
    * body state when present.
    */
@@ -2989,9 +2586,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006907B0 (FUN_006907B0, func_EntitySetMesh_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the `Entity:SetMesh(meshBp, keepActor)` Lua binder.
    */
   CScrLuaInitForm* func_EntitySetMesh_LuaFuncDef()
@@ -3008,9 +2602,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00690790 (FUN_00690790, cfunc_EntitySetMesh)
-   *
-   * What it does:
    * Unwraps Lua callback context and forwards to `cfunc_EntitySetMeshL`.
    */
   int cfunc_EntitySetMesh(
@@ -3021,9 +2612,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00690810 (FUN_00690810, cfunc_EntitySetMeshL)
-   *
-   * What it does:
    * Resolves mesh id + keep-actor flag and dispatches to `Entity::SetMesh`.
    */
   int cfunc_EntitySetMeshL(
@@ -3072,9 +2660,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00690D40 (FUN_00690D40, func_EntitySetScale_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the `Entity:SetScale(s)` / `Entity:SetScale(sx,sy,sz)` Lua binder.
    */
   CScrLuaInitForm* func_EntitySetScale_LuaFuncDef()
@@ -3091,9 +2676,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00690D20 (FUN_00690D20, cfunc_EntitySetScale)
-   *
-   * What it does:
    * Unwraps Lua callback context and forwards to `cfunc_EntitySetScaleL`.
    */
   int cfunc_EntitySetScale(
@@ -3104,9 +2686,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00690DA0 (FUN_00690DA0, cfunc_EntitySetScaleL)
-   *
-   * What it does:
    * Applies non-uniform draw scale override and returns `self`.
    */
   int cfunc_EntitySetScaleL(
@@ -3164,9 +2743,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00691050 (FUN_00691050, func_EntityAddManualScroller_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the `Entity:AddManualScroller(scrollSpeed1, scrollSpeed2)` Lua
    * binder.
    */
@@ -3184,9 +2760,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00691030 (FUN_00691030, cfunc_EntityAddManualScroller)
-   *
-   * What it does:
    * Unwraps Lua callback context and forwards to
    * `cfunc_EntityAddManualScrollerL`.
    */
@@ -3198,9 +2771,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006910B0 (FUN_006910B0, cfunc_EntityAddManualScrollerL)
-   *
-   * What it does:
    * Installs one manual texture-scroller definition on the entity and keeps
    * Lua stack shape compatible with original callback lane.
    */
@@ -3222,9 +2792,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00691280 (FUN_00691280, func_EntityAddThreadScroller_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the `Entity:AddThreadScroller(sideDist, scrollMult)` Lua binder.
    */
   CScrLuaInitForm* func_EntityAddThreadScroller_LuaFuncDef()
@@ -3241,9 +2808,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00691260 (FUN_00691260, cfunc_EntityAddThreadScroller)
-   *
-   * What it does:
    * Unwraps Lua callback context and forwards to
    * `cfunc_EntityAddThreadScrollerL`.
    */
@@ -3255,9 +2819,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006912E0 (FUN_006912E0, cfunc_EntityAddThreadScrollerL)
-   *
-   * What it does:
    * Installs one threaded texture-scroller definition on the entity.
    */
   int cfunc_EntityAddThreadScrollerL(
@@ -3278,9 +2839,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006914A0 (FUN_006914A0, func_EntityAddPingPongScroller_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the eight-parameter ping-pong scroller Lua binder.
    */
   CScrLuaInitForm* func_EntityAddPingPongScroller_LuaFuncDef()
@@ -3297,9 +2855,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00691480 (FUN_00691480, cfunc_EntityAddPingPongScroller)
-   *
-   * What it does:
    * Unwraps Lua callback context and forwards to
    * `cfunc_EntityAddPingPongScrollerL`.
    */
@@ -3311,9 +2866,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00691500 (FUN_00691500, cfunc_EntityAddPingPongScrollerL)
-   *
-   * What it does:
    * Installs one ping-pong texture-scroller definition on the entity.
    */
   int cfunc_EntityAddPingPongScrollerL(
@@ -3340,9 +2892,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00691860 (FUN_00691860, func_EntityRemoveScroller_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the `Entity:RemoveScroller()` Lua binder.
    */
   CScrLuaInitForm* func_EntityRemoveScroller_LuaFuncDef()
@@ -3359,9 +2908,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00691840 (FUN_00691840, cfunc_EntityRemoveScroller)
-   *
-   * What it does:
    * Unwraps Lua callback context and forwards to `cfunc_EntityRemoveScrollerL`.
    */
   int cfunc_EntityRemoveScroller(
@@ -3372,9 +2918,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006918C0 (FUN_006918C0, cfunc_EntityRemoveScrollerL)
-   *
-   * What it does:
    * Replaces entity scroller state with one neutral/no-op definition.
    */
   int cfunc_EntityRemoveScrollerL(
@@ -3390,9 +2933,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00691A20 (FUN_00691A20, func_EntityDestroy_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the `Entity:Destroy()` Lua binder.
    */
   CScrLuaInitForm* func_EntityDestroy_LuaFuncDef()
@@ -3409,9 +2949,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00691A00 (FUN_00691A00, cfunc_EntityDestroy)
-   *
-   * What it does:
    * Unwraps Lua callback context and forwards to `cfunc_EntityDestroyL`.
    */
   int cfunc_EntityDestroy(
@@ -3422,9 +2959,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00691A80 (FUN_00691A80, cfunc_EntityDestroyL)
-   *
-   * What it does:
    * Resolves optional entity arg, logs script-side destroy request, and queues
    * entity destruction when present.
    */
@@ -3435,8 +2969,6 @@ namespace moho
     moho::SCR_ExpectExactArgs(state, 1, kEntityDestroyHelpText);
 
     const LuaPlus::LuaObject entityObject(LuaPlus::LuaStackObject(state, 1));
-    // 0x00691AF0: retail resolves through the raising `SCR_FromLua_EntityOpt`
-    // (non-game-object / wrong type -> Lua error; destroyed -> nullptr).
     Entity* const entity = SCR_FromLua_EntityOpt(entityObject);
     if (entity != nullptr) {
       if (entity->SimulationRef != nullptr) {
@@ -3451,9 +2983,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00691B60 (FUN_00691B60, func_EntityBeenDestroyed_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the `Entity:BeenDestroyed()` Lua binder.
    */
   CScrLuaInitForm* func_EntityBeenDestroyed_LuaFuncDef()
@@ -3470,9 +2999,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00691B40 (FUN_00691B40, cfunc_EntityBeenDestroyed)
-   *
-   * What it does:
    * Unwraps Lua callback context and forwards to `cfunc_EntityBeenDestroyedL`.
    */
   int cfunc_EntityBeenDestroyed(
@@ -3483,9 +3009,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00691BC0 (FUN_00691BC0, cfunc_EntityBeenDestroyedL)
-   *
-   * What it does:
    * Returns `true` when the entity handle is nil/invalid or destroy-queued.
    */
   int cfunc_EntityBeenDestroyedL(
@@ -3496,7 +3019,6 @@ namespace moho
     moho::SCR_ExpectExactArgs(state, 1, kEntityBeenDestroyedHelpText);
 
     const LuaPlus::LuaObject entityObject(LuaPlus::LuaStackObject(state, 1));
-    // 0x00691C30: retail resolves through the raising `SCR_FromLua_EntityOpt`.
     Entity* const entity = SCR_FromLua_EntityOpt(entityObject);
     const bool beenDestroyed = (entity == nullptr) || (entity->DestroyQueuedFlag != 0u);
     lua_pushboolean(rawState, beenDestroyed ? 1 : 0);
@@ -3504,9 +3026,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00691C90 (FUN_00691C90, cfunc_EntityKill)
-   *
-   * What it does:
    * Unwraps Lua callback context and forwards to `cfunc_EntityKillL`.
    */
   int cfunc_EntityKill(
@@ -3517,9 +3036,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00691CB0 (FUN_00691CB0, func_EntityKill_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the `Entity:Kill(instigator, type, excessDamageRatio)` Lua
    * binder.
    */
@@ -3537,9 +3053,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00691D10 (FUN_00691D10, cfunc_EntityKillL)
-   *
-   * What it does:
    * Resolves `(self, [instigator], [killType], [excessDamageRatio])`,
    * dispatches `Entity::Kill`, and updates realtime kill stat lanes.
    */
@@ -3616,9 +3129,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00690A10 (FUN_00690A10, func_EntitySetDrawScale_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the `Entity:SetDrawScale(size)` Lua binder.
    */
   CScrLuaInitForm* func_EntitySetDrawScale_LuaFuncDef()
@@ -3635,9 +3145,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006909F0 (FUN_006909F0, cfunc_EntitySetDrawScale)
-   *
-   * What it does:
    * Unwraps Lua callback context and forwards to `cfunc_EntitySetDrawScaleL`.
    */
   int cfunc_EntitySetDrawScale(
@@ -3648,9 +3155,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00690A70 (FUN_00690A70, cfunc_EntitySetDrawScaleL)
-   *
-   * What it does:
    * Resolves `(entity, size)`, updates uniform draw scale, and requeues the
    * entity in the sim coord-update list.
    */
@@ -3680,9 +3184,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00695580 (FUN_00695580, cfunc_EntityFallDown)
-   *
-   * What it does:
    * Unwraps Lua callback context and forwards to `cfunc_EntityFallDownL`.
    */
   int cfunc_EntityFallDown(
@@ -3693,9 +3194,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00695600 (FUN_00695600, cfunc_EntityFallDownL)
-   *
-   * What it does:
    * Reads one entity argument, creates one `MotorFallDown` motor bound to the
    * Lua state, sets it on the entity, and returns the motor Lua object.
    */
@@ -3721,9 +3219,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006955A0 (FUN_006955A0, func_EntityFallDown_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the `Entity:FallDown(dx,dy,dz,force)` Lua binder.
    */
   CScrLuaInitForm* func_EntityFallDown_LuaFuncDef()
@@ -3740,9 +3235,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006969E0 (FUN_006969E0, cfunc_EntitySinkAway)
-   *
-   * What it does:
    * Unwraps Lua callback context and forwards to `cfunc_EntitySinkAwayL`.
    */
   int cfunc_EntitySinkAway(
@@ -3753,12 +3245,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00696A60 (FUN_00696A60, cfunc_EntitySinkAwayL)
-   *
-   * What it does:
-   * Reads `(entity, sinkDeltaY)`, creates one `MotorSinkAway` motor bound to the
-   * Lua state and sink velocity, sets it on the entity, and returns the motor
-   * Lua object.
+   * Reads `(entity, sinkDeltaY)`, creates one `MotorSinkAway` motor bound to the Lua state and sink velocity, sets it
+   * on the entity, and returns the motor Lua object.
    */
   int cfunc_EntitySinkAwayL(
     LuaPlus::LuaState* const state
@@ -3789,9 +3277,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00696A00 (FUN_00696A00, func_EntitySinkAway_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the `Entity:SinkAway(vy)` Lua binder.
    */
   CScrLuaInitForm* func_EntitySinkAway_LuaFuncDef()
@@ -3808,12 +3293,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006FCA80 (FUN_006FCA80, cfunc_EntityPushOver)
-   *
-   * IDA signature:
-   * int __cdecl cfunc_EntityPushOver(int a1);
-   *
-   * What it does:
    * Unwraps the Lua callback context and forwards to `cfunc_EntityPushOverL`.
    */
   int cfunc_EntityPushOver(
@@ -3824,26 +3303,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x006FCB00 (FUN_006FCB00, cfunc_EntityPushOverL)
-   *
-   * IDA signature:
-   * int __thiscall cfunc_EntityPushOverL(LuaPlus::LuaState *this);
-   *
-   * What it does:
-   * Implements `Entity:PushOver(nx, ny, nz, depth)`. Reads the entity plus one
-   * push direction (nx,ny,nz) scaled by depth, adds it to the entity's bone-tip
-   * world position to form a target surface normal (clamped so the entity is
-   * not pushed below its own Y), and — when that normal is non-degenerate —
-   * tilts the entity's current orientation so its local up-axis aligns to the
-   * pushed normal (shortest-arc pre-multiply), then commits the result as a
-   * pending transform.
-   *
-   * Ground truth (`FUN_006FCB00.c`) re-derived term-by-term: the final
-   * compose is `tran.orient = tiltDelta * o` (delta left/first, existing
-   * orientation right/second) using `tiltDelta.w` as the delta's scalar lane
-   * -- matching `BuildTiltShortestArcDelta`'s corrected labelling above, not
-   * the generic `moho::math::Quaternionf::Multiply` (`.w`-scalar on both operands),
-   * which produced a wrong composite once `tiltDelta` was mislabelled.
+   * Implements `Entity:PushOver(nx, ny, nz, depth)`. Reads the entity plus one push direction (nx,ny,nz) scaled by
+   * depth.
    */
   int cfunc_EntityPushOverL(
     LuaPlus::LuaState* const state
@@ -3897,15 +3358,13 @@ namespace moho
     if (moho::math::Vector3f::Normalize(&pushedUp) != 0.0f) {
       const moho::math::Quaternionf o = tran.orient_;
 
-      // Local up-axis from the current orientation, spelled with the raw
-      // VTransform::orient_ union lanes exactly as the binary reads Entity's
-      // Orientation Vector4f (the same construct as the recovered COORDS_Tilt).
+      // Local up-axis from the current orientation.
       const moho::math::Vector3f currentUp{
         // Column 1 of the rotation matrix - the local up axis - in the
         // scalar-first form: (2(xy-wz), 1-2(x*x+z*z), 2(yz+wx)). Identical to
         // the sibling extraction further down this file and to
-        // `QuaternionExtractYAxisColumn` (0x00694AF0). The previous spelling
-        // carried a `w*w` diagonal term, which the binary never computes.
+        // `QuaternionExtractYAxisColumn`. The previous spelling carried a `w*w`
+        // diagonal term.
         ((o.y * o.x) - (o.w * o.z)) * 2.0f,
         1.0f - (((o.z * o.z) + (o.x * o.x)) * 2.0f),
         ((o.z * o.y) + (o.w * o.x)) * 2.0f,
@@ -3914,10 +3373,8 @@ namespace moho
       moho::math::Quaternionf tiltDelta{};
       BuildTiltShortestArcDelta(pushedUp, &tiltDelta, currentUp);
 
-      // 0x006FCE1D-0x006FCF08: `tiltDelta * o`, scalar-first, inlined with
-      // its own add grouping -- the `delta.w` term joins the first sum and
-      // the `o.w` term comes third, which is NOT the grouping `MultiplyQuat`
-      // carries for 0x0054BC00, so the lanes are spelled here as emitted.
+      // `tiltDelta * o`, scalar-first, inlined with its own add grouping -- the
+      // `delta.w` term joins the first sum and the `o.w` term comes third.
       const moho::math::Quaternionf& d = tiltDelta;
       tran.orient_.w = (((d.w * o.w) - (d.x * o.x)) - (d.y * o.y)) - (d.z * o.z);
       tran.orient_.x = (((d.y * o.z) + (d.w * o.x)) + (d.x * o.w)) - (d.z * o.y);
@@ -3930,9 +3387,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006FCAA0 (FUN_006FCAA0, func_EntityPushOver_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the `Entity:PushOver(nx, ny, nz, depth)` Lua binder form.
    */
   CScrLuaInitForm* func_EntityPushOver_LuaFuncDef()

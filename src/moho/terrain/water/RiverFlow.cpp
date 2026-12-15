@@ -1,7 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// Engine addition, not in the binary: the flow texture and the shader variables of the rivers of a map, see
-// RiverFlow.h.
+// Added in our engine implementation: the flow texture and the shader variables
+// of the rivers of a map, see RiverFlow.h.
 #include "moho/terrain/water/RiverFlow.h"
 #include "moho/terrain/water/RiverFlowBind.h"
 

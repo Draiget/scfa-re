@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// Engine addition, not in the shipped binary.
+// Added in our engine implementation.
 //
 // `ren_Weather`: rain, snow and storms drawn by the client on any map (WeatherShader.h): falling drops or flakes in
 // a box round the camera, wet ground with puddles, snow on upward-facing ground, lightning flashes and dimmer light

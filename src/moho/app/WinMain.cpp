@@ -45,30 +45,15 @@
 #include "moho/core/CpuBudget.h"
 #include "moho/misc/StartupHelpers.h"
 
-// crashtest lua_table_corrupt builds a raw VM; lua_open is recovered in
-// lua/LuaObject.cpp inside `extern "C"`.
+// crashtest lua_table_corrupt builds a raw VM.
 extern "C" lua_State* lua_open();
 extern "C" int __cdecl _purecall();
 
 namespace
 {
   /**
-   * The shipped exe's CRT (VS2005 msvcr80, `__tmainCRTStartup`) calls
-   * GetStartupInfo before it runs any initializer; today's CRT asks only in
-   * `invoke_main`, after them. The order matters under FAF's install: its ASI
-   * loader (bin\dsound.dll) loads `scripts\UptimeFaker32.asi` on the first call
-   * the exe makes to one of the kernel32 functions it hooks, and UptimeFaker
-   * rebases QueryPerformanceCounter and GetTickCount to a one-day uptime. The
-   * static `gpg::time::Timer`s (wakeupTimer, startTime, ...) must sample the
-   * rebased counter too: one real sample stored first leaves
-   * `gpg::time::GetCycle`'s never-backwards clamp ahead of every later reading,
-   * so the frame clock stops and the intro movie never starts. Asking first, as
-   * the old CRT did, keeps every sample on one timeline.
-   *
-   * UptimeFaker is no longer needed for sound: the 24.8-day bug it worked
-   * around is XACT 2.9's clock, which `SND_InstallXactClock`
-   * (moho/audio/XactClock.cpp) now runs from process start. This stays for
-   * installs that still load it.
+   * The order matters under FAF's install: its ASI loader (bin\dsound.dll) loads `scripts\UptimeFaker32.asi` on the
+   * first call the exe makes to one of the kernel32 functions it hooks.
    */
   int __cdecl QueryStartupInfoBeforeInitializers()
   {
@@ -93,11 +78,10 @@ extern "C" __declspec(allocate(".CRT$XIB")) int(__cdecl* const gQueryStartupInfo
 
 namespace
 {
-  // The allocation log (`/alloclog`, `SC_StartMemoryLog`): the open file
-  // (0x010A648C), the lock every hook call takes (0x010A6344), the re-entry
-  // guard that keeps the log's own allocations out of it (0x010A6490), and the
-  // return addresses whose symbol line is already in the file - `MemHookAddr`
-  // (0x010C6264), built by its dynamic initializer 0x00BE8FA0.
+  // The allocation log (`/alloclog`, `SC_StartMemoryLog`): the open file, the
+  // lock every hook call takes, the re-entry guard that keeps the log's own
+  // allocations out of it, and the return addresses whose symbol line is
+  // already in the file - `MemHookAddr`.
   std::FILE* sAllocLogFile = nullptr;
   CRITICAL_SECTION sAllocLogLock{};
   bool sInMemHook = false;
@@ -108,9 +92,6 @@ namespace
   FILTERKEYS sSavedFilterKeys{};
 
   /**
-   * Address: 0x008D2140 (FUN_008D2140, func_CleanupAllocLoc)
-   *
-   * What it does:
    * Removes the allocation hook, closes the log file and deletes its lock.
    */
   void func_CleanupAllocLoc()
@@ -122,15 +103,8 @@ namespace
   }
 
   /**
-   * Address: 0x008D1E50 (FUN_008D1E50, func_MemHook)
-   *
-   * int isFreeing, int size, ...
-   *
-   * What it does:
-   * Appends one record under the lock, unless the hook is already running on
-   * this thread's record: thread id, performance counter, the operation, size
-   * and pointer, then up to 64 return addresses and a 0 terminator. An address
-   * seen for the first time also gets its resolved symbol line, NUL included.
+   * int isFreeing, int size, ... Appends one record under the lock, unless the hook is already running on this thread's
+   * record: thread id, performance counter, the operation, size and pointer.
    */
   void func_MemHook(
     const int isFreeing,
@@ -177,12 +151,8 @@ namespace
   }
 
   /**
-   * Address: 0x008D2170 (FUN_008D2170)
-   *
-   * What it does:
-   * Opens the log file for binary write; if that works, writes the
-   * performance-counter frequency as its header, sets up the lock, registers
-   * the cleanup for exit and installs the hook.
+   * Opens the log file for binary write; if that works, writes the performance-counter frequency as its header, sets up
+   * the lock, registers the cleanup for exit and installs the hook.
    */
   void InitializeAllocationLog(
     const char* const path
@@ -203,16 +173,8 @@ namespace
   }
 
   /**
-   * Address: 0x008D4260 (FUN_008D4260, sub_8D4260)
-   *
-   * void*
-   *
-   * What it does:
    * `SC_StartMemoryLog <filename>` console command. Forwards the filename
    * argument straight to `InitializeAllocationLog` above.
-   *
-   * Registrar: FUN_00BE9700 (`__xc_a` lane), data-xref
-   * `dword_F5BEFC = offset sub_8D4260` is the callsite evidence.
    */
   void SC_StartMemoryLog(
     const fa::vector<fa::string>& args
@@ -265,16 +227,7 @@ namespace
   }
 
   /**
-   * Address: 0x008D42B0 (FUN_008D42B0, sub_8D42B0)
-   *
-   * What it does:
-   * `SC_StopMemoryLog` console command. `func_CleanupAllocLoc` above already
-   * reproduces the binary's exact teardown sequence (clear the mem hook,
-   * close the alloc-log runtime) - this command just runs it on demand
-   * instead of only at process exit.
-   *
-   * Registrar: FUN_00BE9740 (`__xc_a` lane), data-xref
-   * `dword_F5BF0C = offset sub_8D42B0` is the callsite evidence.
+   * `SC_StopMemoryLog` console command.
    */
   void SC_StopMemoryLog(
     const fa::vector<fa::string>& args
@@ -284,25 +237,17 @@ namespace
     func_CleanupAllocLoc();
   }
 
-  /// 0x00E4F23C, the `.data` initializer of `Moho::CConFunc_SC_StartMemoryLog`
-  /// (+0x08), read directly from the shipped PE.
+  /// , the `.data` initializer of `moho::CConFunc_SC_StartMemoryLog` (+0x08),
+  /// read directly from the shipped PE.
   constexpr const char* kConsoleStartupSCStartMemoryLogDescription = "Start up memory logging to filename";
 
-  /**
-   * Address: 0x00BE9700 (FUN_00BE9700, dynamic initializer for `gCConFunc_SC_StartMemoryLog`)
-   * Address: 0x00C08F10 (FUN_00C08F10, dynamic atexit destructor for `gCConFunc_SC_StartMemoryLog`)
-   */
   moho::CConFunc
     gCConFunc_SC_StartMemoryLog("SC_StartMemoryLog", kConsoleStartupSCStartMemoryLogDescription, &SC_StartMemoryLog);
 
-  /// 0x00E4F274, the `.data` initializer of `Moho::CConFunc_SC_StopMemoryLog`
-  /// (+0x08), read directly from the shipped PE.
+  /// , the `.data` initializer of `moho::CConFunc_SC_StopMemoryLog` (+0x08),
+  /// read directly from the shipped PE.
   constexpr const char* kConsoleStartupSCStopMemoryLogDescription = "Stop memory logging";
 
-  /**
-   * Address: 0x00BE9740 (FUN_00BE9740, dynamic initializer for `gCConFunc_SC_StopMemoryLog`)
-   * Address: 0x00C08F40 (FUN_00C08F40, dynamic atexit destructor for `gCConFunc_SC_StopMemoryLog`)
-   */
   moho::CConFunc
     gCConFunc_SC_StopMemoryLog("SC_StopMemoryLog", kConsoleStartupSCStopMemoryLogDescription, &SC_StopMemoryLog);
 
@@ -311,19 +256,8 @@ namespace
   moho::CConFunc
     gCConFunc_ScfaCrashTest("scfa_crashtest", "Crash the game on purpose to test the crash report", &SC_ScfaCrashTest);
 
-  // The binary runs these registrars from the CRT static-initializer array;
-  // this file-scope bootstrap object reproduces that, matching the
-  // `ResolutionConsoleRegistrations`/`FrameDumpConsoleRegistrations` pattern
-  // established in moho/app/ResolutionCommands.cpp / FrameDumpCommands.cpp.
   /**
-   * Address: 0x004F1500 (FUN_004F1500)
-   *
-   * What it does:
    * Fatal die-handler callback registered by WinMain.
-   *
-   * Deviation from the 2007 binary (documented): also writes the local crash
-   * report (`scfa_crash.txt`) before the dialog, so an engine `Die()` leaves a
-   * persistent record instead of only a transient message box.
    */
   void FatalErrorDieHandler(
     const char* const message
@@ -335,19 +269,8 @@ namespace
   }
 
   /**
-   * `/crashtest <kind>` (deviation, documented): drives one crash path on
-   * purpose, so the report contents can be verified per kind. Kinds:
-   *   nullread         - access violation reading address 0
-   *   nullwrite        - access violation writing address 0
-   *   intdiv           - integer divide by zero
-   *   purecall         - pure virtual call (CRT fatal)
-   *   terminate        - std::terminate (uncaught exception)
-   *   watch            - arm a hardware watchpoint on a local, write it,
-   *                      verify the first-write report fires
-   *   lua_table_corrupt- opens a Lua VM, builds a table with a
-   *                      nil-key/non-nil-value node (the stray-write
-   *                      signature), then faults reading null: the report's
-   *                      Lua section must show the flagged table
+   * `/crashtest <kind>` (deviation, documented): drives one crash path on purpose, so the report contents can be
+   * verified per kind.
    */
   [[noreturn]]
   void RunCrashTest(
@@ -363,9 +286,8 @@ namespace
       volatile int one = 1;
       (void)(one / zero);
     } else if (kind != nullptr && std::strcmp(kind, "purecall") == 0) {
-      // Directly into the CRT purecall handler (the same one CrashHooks
-      // installs its logger under); a constructed-dangling-vtable route is
-      // UB-shaped and less deterministic than the handler itself.
+      // Directly into the CRT purecall handler (the same one CrashHooks installs its logger under); a
+      // constructed-dangling-vtable route is UB-shaped and less deterministic than the handler itself.
       ::_purecall();
     } else if (kind != nullptr && std::strcmp(kind, "watch") == 0) {
       // End-to-end hardware-watchpoint verification.
@@ -400,9 +322,6 @@ namespace
   }
 
   /**
-   * Address: 0x008D4320 (FUN_008D4320)
-   *
-   * What it does:
    * Applies startup accessibility tweaks or restores previously captured values.
    */
   void ConfigureAccessibilitySystemParameters(
@@ -436,9 +355,6 @@ namespace
   }
 
   /**
-   * Address: 0x008D4410 (FUN_008D4410)
-   *
-   * What it does:
    * Launches Windows Media Center shell when `/mediacenter` is requested.
    */
   [[nodiscard]]
@@ -471,14 +387,8 @@ namespace
 } // namespace
 
 /**
- * Address: 0x008D44A0 (FUN_008D44A0)
- * Mangled: _WinMain@16
- *
- * HINSTANCE,HINSTANCE,LPSTR,int
- *
- * What it does:
- * Applies startup command-line behavior, executes CScApp through WIN_AppExecute,
- * restores input system settings, and returns IWinApp::exitValue.
+ * HINSTANCE,HINSTANCE,LPSTR,int Applies startup command-line behavior, executes CScApp through WIN_AppExecute, restores
+ * input system settings, and returns IWinApp::exitValue.
  */
 int (*gGameReplayPlayerMain)(int argc, char** argv) = nullptr;
 
@@ -494,7 +404,8 @@ int WINAPI WinMain(
   (void)lpCmdLine;
   (void)nShowCmd;
 
-  // Engine addition (replay timeline): the viewer's hidden process, this same exe with no window or device.
+  // Added in our engine implementation (replay timeline): the viewer's hidden process, this same exe with
+  // no window or device.
   if (gGameReplayPlayerMain != nullptr && moho::CFG_GetArgOption("/replaykeyframes", 0, nullptr)) {
     return gGameReplayPlayerMain(0, nullptr);
   }
@@ -587,9 +498,9 @@ int WINAPI WinMain(
 
   gpg::SetDieHandler(&FatalErrorDieHandler);
 
-  // Engine addition: how the game was started (moho/app/OutsideLaunch.h). A launcher this engine refuses, or
-  // another program running the lobby of a copy that isn't an official release on the game's own network, gets a
-  // message and the game ends before it opens a window.
+  // Added in our engine implementation: how the game was started (moho/app/OutsideLaunch.h). A launcher this
+  // engine refuses, or another program running the lobby of a copy that isn't an official release on the game's
+  // own network, gets a message and the game ends before it opens a window.
   if (const std::optional<std::string> refusal = moho::APP_CheckOutsideLaunch(); refusal.has_value()) {
     moho::WIN_OkBox("Supreme Commander: Forged Alliance", refusal->c_str());
     return 1;
@@ -609,7 +520,8 @@ int WINAPI WinMain(
       }
       selectedMask = static_cast<DWORD_PTR>(1ULL << bitIndex);
     }
-    // Engine change: through the CPU budget, so the worker pools size to the one CPU (CpuBudget.h).
+    // Changed in our engine implementation: through the CPU budget, so the worker pools size to the
+    // one CPU (CpuBudget.h).
     (void)moho::SetProcessCpus(selectedMask);
   }
 

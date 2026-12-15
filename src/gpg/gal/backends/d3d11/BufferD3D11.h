@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// FAF addition, not in the shipped binary: the Direct3D 11 counterparts of
+// Added in our engine implementation: the Direct3D 11 counterparts of
 // VertexBufferD3D10, IndexBufferD3D10 and VertexFormatD3D10.
 
 #include <cstdint>

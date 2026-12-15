@@ -12,7 +12,7 @@
 #include "moho/sim/SimDriver.h"
 #include "moho/sim/UserArmy.h"
 
-// Engine addition, server mode: see SessionSummary.h.
+// Added in our engine implementation, server mode: see SessionSummary.h.
 
 namespace scfa::remote::client
 {

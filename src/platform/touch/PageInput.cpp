@@ -1,6 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// Engine addition (issue #480): fingers in the menus (PageInput.h).
+// Added in our engine implementation (issue #480): fingers in the menus
+// (PageInput.h).
 
 #include "platform/touch/PageInput.h"
 

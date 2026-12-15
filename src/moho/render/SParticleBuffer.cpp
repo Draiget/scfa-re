@@ -35,9 +35,6 @@ namespace moho
   } // namespace
 
   /**
-   * Address: 0x0048E250 (FUN_0048E250)
-   *
-   * What it does:
    * Initializes particle-buffer state lanes and null GPU resource handles.
    */
   ParticleBuffer::ParticleBuffer()
@@ -51,10 +48,6 @@ namespace moho
   {}
 
   /**
-   * Address: 0x0048E2A0 (FUN_0048E2A0)
-   * Mangled: ??1ParticleBuffer@Moho@@UAE@XZ
-   *
-   * What it does:
    * Tears down particle-buffer runtime state and releases retained GPU resources.
    */
   ParticleBuffer::~ParticleBuffer()
@@ -63,10 +56,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0048E3E0 (FUN_0048E3E0)
-   * Mangled: ?Shutdown@ParticleBuffer@Moho@@QAEXXZ
-   *
-   * What it does:
    * Releases all retained GPU handles and clears count/initialized lanes.
    */
   void ParticleBuffer::Shutdown()
@@ -80,10 +69,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0048E4E0 (FUN_0048E4E0)
-   * Mangled: ?Reset@ParticleBuffer@Moho@@QAEXXZ
-   *
-   * What it does:
    * Releases all retained GPU handles and clears initialized lane only.
    */
   void ParticleBuffer::Reset()
@@ -96,10 +81,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0048E5D0 (FUN_0048E5D0)
-   * Mangled: ?Size@ParticleBuffer@Moho@@QBEHXZ
-   *
-   * What it does:
    * Returns configured maximum particle count.
    */
   int ParticleBuffer::Size() const
@@ -108,10 +89,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0048E5E0 (FUN_0048E5E0)
-   * Mangled: ?Lock@ParticleBuffer@Moho@@QAEPAUInstanced@12@H@Z
-   *
-   * What it does:
    * Ensures particle GPU resources exist, then locks instance data from start.
    */
   ParticleBuffer::Instanced* ParticleBuffer::Lock(
@@ -129,10 +106,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0048E610 (FUN_0048E610)
-   * Mangled: ?Lock@ParticleBuffer@Moho@@QAEPAUInstanced@12@HH@Z
-   *
-   * What it does:
    * Ensures particle GPU resources exist, then locks one instance-data subrange.
    */
   ParticleBuffer::Instanced* ParticleBuffer::Lock(
@@ -154,9 +127,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0048E640 (FUN_0048E640)
-   *
-   * What it does:
    * Ensures particle GPU resources exist, then unlocks instance data stream.
    */
   void ParticleBuffer::UnlockInstanceBuffer()
@@ -167,10 +137,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0048E660 (FUN_0048E660)
-   * Mangled: ?Render@ParticleBuffer@Moho@@QAEXHH@Z
-   *
-   * What it does:
    * Binds particle instance/quad buffers and renders one instanced-pass chain.
    */
   void ParticleBuffer::Render(
@@ -249,10 +215,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0048E830 (FUN_0048E830)
-   * Mangled: ?Initialize@ParticleBuffer@Moho@@AAE_NXZ
-   *
-   * What it does:
    * Lazily creates particle vertex/index GPU resources and seeds static quad data.
    */
   bool ParticleBuffer::Initialize()
@@ -300,8 +262,9 @@ namespace moho
     std::shared_ptr<gpg::gal::VertexBuffer> instanceVertexBuffer;
     instanceVertexBuffer = device->CreateVertexBuffer(&instanceVertexContext);
     mInstanceVertexBuffer = instanceVertexBuffer;
-    // Engine change (ren_CopyWrittenOnly): each particle is written once at its birth, after the last
-    // Lock(count) discard, and every draw reads ranges written since; a new recording copies only those.
+    // Changed in our engine implementation (ren_CopyWrittenOnly): each particle is written once at its
+    // birth, after the last Lock(count) discard, and every draw reads ranges written since; a new
+    // recording copies only those.
     if (instanceVertexBuffer) {
       device->CopyWrittenOnly(*instanceVertexBuffer);
     }

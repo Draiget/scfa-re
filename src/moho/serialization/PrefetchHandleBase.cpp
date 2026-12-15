@@ -22,7 +22,8 @@
 namespace
 {
   using PrefetchTypeMap = std::map<std::string, gpg::RType*, std::less<>>;
-  // Engine addition: keys registered by type_info at static init, resolved at first RES_FindPrefetchType.
+  // Added in our engine implementation: keys registered by type_info at static init, resolved at first
+  // RES_FindPrefetchType.
   using PrefetchPendingMap = std::map<std::string, const std::type_info*, std::less<>>;
   [[nodiscard]] PrefetchPendingMap& GetPrefetchPendingMap()
   {
@@ -33,9 +34,6 @@ namespace
   PrefetchTypeMap* gPrefetchTypeMap = nullptr;
 
   /**
-   * Address: 0x004A4FB0 (FUN_004A4FB0, Moho::GetPrefetchTypeMap)
-   *
-   * What it does:
    * Returns process-global map of textual prefetch-kind keys to reflected type
    * descriptors, constructing map storage on first use.
    */
@@ -53,23 +51,17 @@ namespace
 #endif
 
   /**
-   * Address: 0x004A71B0 (FUN_004A71B0, Moho::CPrefetchset::NewRef)
-   *
-   * What it does:
    * Allocates one CPrefetchSet object and returns it wrapped in `gpg::RRef`.
    */
   [[nodiscard]] gpg::RRef NewPrefetchSetRef()
   {
     // fa::vector's default constructor already null-initialises all three
-    // lanes; the binary's explicit zeroing here IS that constructor inlined.
+    // lanes.
     moho::CPrefetchSet* const object = new (std::nothrow) moho::CPrefetchSet();
     return gpg::RRef(object, gpg::RTypeOf<moho::CPrefetchSet>());
   }
 
   /**
-   * Address: 0x004A7270 (FUN_004A7270)
-   *
-   * What it does:
    * Constructs one CPrefetchSet in caller-provided storage and returns the
    * reflected object reference.
    */
@@ -79,21 +71,15 @@ namespace
   {
     auto* const object = static_cast<moho::CPrefetchSet*>(objectStorage);
     if (object != nullptr) {
-      // Placement-new runs fa::vector's default constructor, which is what
-      // the binary's explicit lane zeroing right after it is.
+      // Placement-new runs fa::vector's default constructor.
       new (object) moho::CPrefetchSet();
     }
     return gpg::RRef(object, gpg::RTypeOf<moho::CPrefetchSet>());
   }
 
   /**
-   * Address: 0x004A7220 (FUN_004A7220, Moho::CPrefetchset::Delete)
-   *
-   * What it does:
-   * Destroys all `PrefetchHandleBase` elements, frees backing storage, and
-   * deletes the owning CPrefetchSet object. The empty-vector assignment is
-   * VC8 `_Tidy()`: one element sweep, one deallocate, empty triple
-   * (FUN_004A89A0 is that sweep's out-of-line body).
+   * Destroys all `PrefetchHandleBase` elements, frees backing storage, and deletes the owning CPrefetchSet object. The
+   * empty-vector assignment is VC8 `_Tidy()`: one element sweep, one deallocate, empty triple.
    */
   void DeletePrefetchSet(
     void* const objectStorage
@@ -110,12 +96,8 @@ namespace
   }
 
   /**
-   * Address: 0x004A72E0 (FUN_004A72E0)
-   *
-   * What it does:
    * Destroys all `PrefetchHandleBase` elements and frees vector backing storage
-   * without deleting the owning CPrefetchSet storage. As above, the
-   * empty-vector assignment is the single `_Tidy()` the binary performed.
+   * without deleting the owning CPrefetchSet storage.
    */
   void DestructPrefetchSet(
     void* const objectStorage
@@ -130,9 +112,6 @@ namespace
   }
 
   /**
-   * Address: 0x004A5270 (FUN_004A5270)
-   *
-   * What it does:
    * Assigns CPrefetchSet lifecycle callback lanes in one reflected type
    * descriptor.
    */
@@ -159,9 +138,6 @@ namespace
     [[nodiscard]] const char* GetName() const override;
 
     /**
-     * Address: 0x004A5180 (FUN_004A5180, Moho::CPrefetchSetTypeInfo::Init)
-     *
-     * What it does:
      * Initializes reflected CPrefetchSet runtime metadata and wires object
      * lifecycle callback lanes.
      */
@@ -174,18 +150,12 @@ namespace
     }
   };
 
-  /**
-   * Address: 0x004A51D0 (FUN_004A51D0, Moho::CPrefetchSetTypeInfo::dtr)
-   */
   CPrefetchSetTypeInfo::~CPrefetchSetTypeInfo()
   {
     bases_.clear();
     fields_.clear();
   }
 
-  /**
-   * Address: 0x004A51C0 (FUN_004A51C0, Moho::CPrefetchSetTypeInfo::GetName)
-   */
   const char* CPrefetchSetTypeInfo::GetName() const
   {
     return "CPrefetchSet";
@@ -194,9 +164,6 @@ namespace
   CPrefetchSetTypeInfo gPrefetchSetTypeInfo{};
 
   /**
-   * Address: 0x004A5120 (FUN_004A5120)
-   *
-   * What it does:
    * Constructs and preregisters reflected type-info object for CPrefetchSet.
    */
   [[nodiscard]] gpg::RType* EnsurePrefetchSetTypeRegistered()
@@ -220,9 +187,6 @@ namespace
 
   PrefetchSetTypeRegistration gPrefetchSetTypeRegistration{};
 
-  /**
-   * Address: 0x00BF05C0 (FUN_00BF05C0, atexit destructor of the PrefetchHandleBaseTypeInfo object)
-   */
   [[nodiscard]] moho::PrefetchHandleBaseTypeInfo* AcquirePrefetchHandleBaseTypeInfo()
   {
     static moho::PrefetchHandleBaseTypeInfo sInstance;
@@ -248,9 +212,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00BC5BC0 (FUN_00BC5BC0, register_PrefetchHandleBaseTypeInfo)
-   *
-   * What it does:
    * Materializes prefetch-handle type-info startup registration; the
    * `PrefetchHandleBaseTypeInfo` constructor performs the preregistration.
    */
@@ -260,10 +221,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x004ABF30 (FUN_004ABF30,
-   * ?RES_PrefetchResource@Moho@@YA?AVPrefetchHandleBase@1@VStrArg@gpg@@PBVRType@4@@Z)
-   *
-   * What it does:
    * `ResourceManager::PrefetchResource` on the singleton.
    */
   PrefetchHandleBase RES_PrefetchResource(
@@ -275,9 +232,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x004A5060 (FUN_004A5060, Moho::RES_RegisterPrefetchType)
-   *
-   * What it does:
    * Registers one textual prefetch kind key to the reflected type used for
    * prefetch payload creation.
    */
@@ -349,9 +303,6 @@ namespace moho
     return sType;
   }
 
-  /**
-   * Address: 0x004AF0B0 (FUN_004AF0B0, Moho::PrefetchHandleBase::MemberDeserialize)
-   */
   void PrefetchHandleBase::MemberDeserialize(
     gpg::ReadArchive* archive
   )
@@ -377,9 +328,6 @@ namespace moho
     archive->WriteRefCounts(mPtr->mRecord->mType);
   }
 
-  /**
-   * Address: 0x004ABE00 (FUN_004ABE00, Moho::PrefetchHandleBase::GetName)
-   */
   const fa::string& PrefetchHandleBase::GetName() const
   {
     GPG_ASSERT(mPtr.get() != nullptr && mPtr->mRecord != nullptr);
@@ -402,21 +350,11 @@ GPG_PREREGISTER_INIT(
 
 namespace moho
 {
-  /**
-   * `gpg::SerSaveLoadHelper<PrefetchHandleBase>`, vtable 0x00E07658.
-   *
-   * Address: 0x00BC5BE0 (FUN_00BC5BE0 -- constructs the global and registers its destructor.)
-   * Address: 0x00BF0620 (FUN_00BF0620 -- the global's destructor.)
-   * Address: 0x004ACCF0 (FUN_004ACCF0 -- `Init`.)
-   * Address: 0x004ABD30 (FUN_004ABD30 -- `Deserialize`, a forward to `MemberDeserialize`.)
-   * Address: 0x004ABD40 (FUN_004ABD40 -- `Serialize`, `MemberSerialize` inlined.)
-   */
   struct PrefetchHandleBaseSerializer : gpg::SerSaveLoadHelper<PrefetchHandleBase>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010A8938 -- process-global `PrefetchHandleBaseSerializer` singleton.
   moho::PrefetchHandleBaseSerializer gPrefetchHandleBaseSerializer;
 } // namespace

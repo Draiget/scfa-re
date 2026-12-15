@@ -2,8 +2,8 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// Oriented 2D box: centre, two orthonormal axes, two non-negative extents
-// (32 bytes). Vertices as Wild Magic 3.8's Box2 computed them (tests/math_types).
+// Oriented 2D box: centre, two orthonormal axes, two non-negative extents (32
+// bytes).
 
 #include <type_traits>
 

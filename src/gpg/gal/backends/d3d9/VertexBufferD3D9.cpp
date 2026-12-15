@@ -31,9 +31,6 @@ namespace gpg::gal
   } // namespace
 
   /**
-   * Address: 0x008F56B0 (FUN_008F56B0)
-   *
-   * What it does:
    * Initializes one empty D3D9 vertex-buffer wrapper with default
    * context/resource lanes.
    */
@@ -46,9 +43,6 @@ namespace gpg::gal
   {}
 
   /**
-   * Address: 0x008F58E0 (FUN_008F58E0, gpg::gal::VertexBufferD3D9::VertexBufferD3D9)
-   *
-   * What it does:
    * Initializes one D3D9 vertex-buffer wrapper and binds the provided
    * context/native buffer payload.
    */
@@ -62,9 +56,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008F5760 (FUN_008F5760)
-   *
-   * What it does:
    * Releases any retained native vertex-buffer handle and restores
    * the embedded context lanes to default values.
    */
@@ -77,9 +68,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008F5850 (FUN_008F5850)
-   *
-   * What it does:
    * Releases any previous native vertex-buffer handle, resets context lanes,
    * then assigns one new context + native buffer payload.
    */
@@ -94,12 +82,8 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008F57B0 (FUN_008F57B0)
-   * Address: 0x008F58C0 (FUN_008F58C0, slot 0: the scalar deleting destructor)
-   *
-   * What it does:
    * Releases the native vertex buffer and resets the context, then the
-   * `VertexBuffer` base destructor runs (inlined, 0x008F5833).
+   * `VertexBuffer` base destructor runs (inlined).
    */
   VertexBufferD3D9::~VertexBufferD3D9()
   {
@@ -107,9 +91,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008F5700 (FUN_008F5700)
-   *
-   * What it does:
    * Returns the context the buffer was created from.
    */
   VertexBufferContext* VertexBufferD3D9::GetContext()
@@ -118,9 +99,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008F5950 (FUN_008F5950)
-   *
-   * What it does:
    * Locks the retained D3D9 vertex buffer and returns mapped vertex data.
    */
   void* VertexBufferD3D9::Lock(
@@ -148,9 +126,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008F5B40 (FUN_008F5B40)
-   *
-   * What it does:
    * Unlocks the retained D3D9 vertex buffer and clears lock-tracking state.
    */
   void VertexBufferD3D9::Unlock()
@@ -173,9 +148,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008F5CE0 (FUN_008F5CE0, gpg::gal::VertexBufferD3D9::GetD3D)
-   *
-   * What it does:
    * Returns the retained D3D9 vertex-buffer handle and throws when unset.
    */
   IDirect3DVertexBuffer9* VertexBufferD3D9::GetD3D()

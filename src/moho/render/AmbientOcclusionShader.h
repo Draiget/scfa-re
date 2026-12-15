@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// Engine addition, not in the shipped binary.
+// Added in our engine implementation.
 //
 // HLSL for `ren_Ao` (AmbientOcclusionRenderer), with contact shadows and terrain shadows
 // from the heightfield (`TerrainShadowCS` bakes them once per map): screen-space ambient occlusion
@@ -69,7 +69,7 @@ Texture2D<float> SceneDepth : register(t6);
 Texture2D<float4> ShadowMap : register(t4);
 
 #ifdef SCFA_RAY_QUERY
-// Engine addition (ren_RayAo): the device's ray-traced scene (gpg/gal/RayTracing.h, moho/render/RayScene.h).
+// Added in our engine implementation (ren_RayAo): the device's ray-traced scene (gpg/gal/RayTracing.h, moho/render/RayScene.h).
 #ifdef __spirv__
 [[vk::binding(0, 2)]]
 #endif

@@ -13,9 +13,6 @@ using namespace moho;
 
 namespace
 {
-  /**
-   * Address: 0x00C02DA0 (FUN_00C02DA0, atexit destructor of the CMauiEditTypeInfo object)
-   */
   [[nodiscard]] CMauiEditTypeInfo& AcquireCMauiEditTypeInfo()
   {
     static CMauiEditTypeInfo sInstance;
@@ -32,15 +29,8 @@ namespace
   CMauiEditTypeInfoBootstrap gCMauiEditTypeInfoBootstrap;
 
   /**
-   * Address: 0x00794EC0 (FUN_00794EC0, Moho::CMauiEditTypeInfo::AddBase_CMauiControl)
-   *
-   * What it does:
-   * Declares CMauiControl as CMauiEdit's reflected base, at offset 0, resolving it
-   * through the cached `CMauiControl::sType` slot exactly as the binary does.
-   *
-   * Without the base edge the reflection graph has CMauiEdit standing alone, so
-   * `RType::IsDerivedFrom` cannot walk from it to CScriptObject and every
-   * reflected reference built from a CMauiEdit fails its upcast.
+   * Declares CMauiControl as CMauiEdit's reflected base, at offset 0. Without the base edge the reflection graph has
+   * CMauiEdit standing alone.
    */
   void AddCMauiControlBase(
     gpg::RType& typeInfo
@@ -50,38 +40,22 @@ namespace
   }
 } // namespace
 
-/**
- * Address: 0x0078EE90 (FUN_0078EE90, Moho::CMauiEditTypeInfo::CMauiEditTypeInfo)
- */
 CMauiEditTypeInfo::CMauiEditTypeInfo()
   : gpg::RType()
 {
   gpg::PreRegisterRType(typeid(CMauiEdit), this);
 }
 
-/**
- * Address: 0x0078EF30 (FUN_0078EF30, Moho::CMauiEditTypeInfo::dtr)
- */
 CMauiEditTypeInfo::~CMauiEditTypeInfo() = default;
 
-/**
- * Address: 0x0078EF20 (FUN_0078EF20, Moho::CMauiEditTypeInfo::GetName)
- */
 const char* CMauiEditTypeInfo::GetName() const
 {
   return "CMauiEdit";
 }
 
 /**
- * Address: 0x0078EEF0 (FUN_0078EEF0, Moho::CMauiEditTypeInfo::Init)
- *
- * IDA signature:
- * int __thiscall Moho::CMauiEditTypeInfo::Init(gpg::RType *this);
- *
- * What it does:
- * Sets the reflected size to 408 (0x198 - the size the binary hands to
- * `operator new` at the matching construction site), declares the CMauiControl
- * base, then runs the base initialiser and finishes the descriptor.
+ * Sets the reflected size to 408 (0x198), declares the CMauiControl base, then
+ * runs the base initialiser and finishes the descriptor.
  */
 void CMauiEditTypeInfo::Init()
 {
@@ -93,9 +67,6 @@ void CMauiEditTypeInfo::Init()
 }
 
 /**
- * Address: 0x00BDE230 (FUN_00BDE230, register_CMauiEditTypeInfoStartup)
- *
- * What it does:
  * Constructs the `CMauiEdit` type-info object.
  */
 void moho::register_CMauiEditTypeInfoStartup()

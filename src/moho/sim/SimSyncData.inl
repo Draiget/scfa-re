@@ -2,9 +2,6 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 // Part of Sim.cpp, included there: sync data, blips and logging.
 
-/**
- * Address: 0x00560940 (FUN_00560940)
- */
 SSyncSizes SSyncData::GetSizes() const
 {
   SSyncSizes sizes{};
@@ -16,9 +13,6 @@ SSyncSizes SSyncData::GetSizes() const
   return sizes;
 }
 
-/**
- * Address: 0x00560A00 (FUN_00560A00, Moho::SSyncData::ReserveSizes)
- */
 void SSyncData::ReserveSizes(
   const SSyncSizes& sizes
 )
@@ -30,16 +24,6 @@ void SSyncData::ReserveSizes(
   mPublishedCommandPackets.reserve(static_cast<std::size_t>(sizes.mCommandPackets));
 }
 
-/**
- * Address: 0x00744F70 (FUN_00744F70, sub_744F70)
- *
- * IDA signature:
- * int __cdecl sub_744F70(int a1, int a2)
- *
- * What it does:
- * Ser-load callback thunk: forwards archive/object args to 0x00754C60.
- * Extra serializer callback args are ignored in retail.
- */
 void moho::SimSerializerLoadThunk(
   gpg::ReadArchive* archive,
   void* objectPtr,
@@ -54,16 +38,6 @@ void moho::SimSerializerLoadThunk(
   static_cast<Sim*>(objectPtr)->SerializeLoadBody(archive);
 }
 
-/**
- * Address: 0x00744F80 (FUN_00744F80, sub_744F80)
- *
- * IDA signature:
- * void __cdecl sub_744F80(Moho::CMauiControl *a1)
- *
- * What it does:
- * Ser-save callback thunk: forwards archive/object args to 0x007551C0.
- * Extra serializer callback args are ignored in retail.
- */
 void moho::SimSerializerSaveThunk(
   gpg::WriteArchive* archive,
   void* objectPtr,
@@ -79,15 +53,6 @@ void moho::SimSerializerSaveThunk(
 }
 
 /**
- * Address: 0x00747460 (FUN_00747460, ?GetSimVar@Sim@Moho@@QAEPAVCSimConVarInstanceBase@2@PAVCSimConVarBase@2@@Z)
- *
- * Moho::CSimConVarBase *
- *
- * IDA signature:
- * Moho::CSimConVarInstanceBase *__usercall Moho::Sim::GetSimVar@<eax>(Moho::Sim *this@<edi>, Moho::CSimConVarBase
- * *var@<ebx>);
- *
- * What it does:
  * Returns the cached Sim convar instance for `var->mIndex`, creating it on first access.
  */
 CSimConVarInstanceBase* Sim::GetSimVar(
@@ -172,9 +137,6 @@ CSyncObserver* Sim::SyncObserver() noexcept
 #endif
 
 /**
- * Address: 0x00743370 (FUN_00743370, func_FormatBeatStr)
- *
- * What it does:
  * Builds one checksum-log file path as `<prefix>beat%05d.log`.
  */
 [[nodiscard]] static fa::string FormatBeatLogFilePath(
@@ -186,15 +148,13 @@ CSyncObserver* Sim::SyncObserver() noexcept
 }
 
 /**
- * Address: 0x0074ADB0 (FUN_0074ADB0, ?FlushLog@Sim@Moho@@AAEXXZ)
- *
- * What it does:
  * Closes the active checksum log file, trims retained stale log files,
  * and opens the current beat log file.
  */
 void Sim::FlushLog()
 {
-  // Engine addition (issue #216): the recorder closes the same beat, the one just retired.
+  // Added in our engine implementation (issue #216): the recorder closes the same beat,
+  // the one just retired.
   if (CDesyncRecorder* const recorder = CDesyncRecorder::For(this)) {
     recorder->EndBeat(*this, static_cast<int>(mCurBeat) - 1);
   }
@@ -237,7 +197,8 @@ namespace
 
 namespace moho
 {
-  /// Engine addition: switch for MD5UpdateBatch (batched checksum updates). Live; same digests.
+  /// Added in our engine implementation: switch for MD5UpdateBatch (batched checksum updates).
+  /// Live; same digests.
   bool sim_ParallelCoords = true;
   // The trace is text only: the checksum is the same with it or without it.
   bool dbg_RulesTraceAlways = false;
@@ -321,10 +282,8 @@ namespace
   constexpr std::size_t kBlipRefreshNear = 4u;
 
   /**
-   * Engine addition (`sim_ParallelBlipRefresh`): the walk of `Sim::RefreshBlips` on the sim workers. A refresh reads
-   * its source unit and writes its blip; the ones that reach further run here, in walk order. One that calls
-   * OnLayerChange runs alone, after everything ahead of it, and what is behind it is looked at afresh, as the script
-   * may have changed any unit.
+   * Added in our engine implementation (`sim_ParallelBlipRefresh`): the walk of `Sim::RefreshBlips` on the sim workers.
+   * A refresh reads its source unit and writes its blip; the ones that reach further run here, in walk order.
    */
   void RefreshBlipsParallel(
     const CEntityFlatList& flat,
@@ -384,19 +343,14 @@ namespace
 } // namespace
 
 /**
- * Address: 0x005C3710 (FUN_005C3710, sub_5C3710)
- *
- * What it does:
  * Refreshes command/visibility blips for the active sim frame.
  */
 void Sim::RefreshBlips()
 {
-  // 0x005C3710 walks `mEntityDB->mAllUnits` from lower_bound(0x30000000) to
-  // lower_bound(0x40000000) -- the recon-blip id family -- through
-  // `CUnitIterAllArmies::Next`, refreshing each blip from its source unit.
   auto& entities = mEntityDB->mAllUnits;
   const auto blipsEnd = entities.lower_bound(kReconBlipFamilyEndId);
-  std::vector<ReconBlip*>& walk = CAiReconDBImpl::RefreshWalk(); // engine addition (sim_ReconRefreshByBlip)
+  std::vector<ReconBlip*>& walk =
+    CAiReconDBImpl::RefreshWalk(); // Added in our engine implementation (sim_ReconRefreshByBlip)
   walk.clear();
   if (const CEntityFlatList* const flat = mEntityDB->FlatBlips(); flat != nullptr) {
     if (sim_ParallelBlipRefresh && CSimWorkerPool::ParallelEnabled()) {
@@ -565,13 +519,6 @@ void moho::SIM_ApplyDesyncTestNudge(
 }
 namespace
 {
-  /**
-   * Generic (end_ - first_) / sizeof(T) size helper used by the
-   * three non-inlined `size()` thunks the binary emits for the
-   * `SDebugWorldText`, `SDebugScreenText`, and `SDebugDecal` debug
-   * vector specializations. The first-pointer null-guard mirrors
-   * the binary's early-out for uninitialized vectors.
-   */
   template <class TDebugRecord>
   [[nodiscard]] std::size_t DebugVectorSizeThunk(
     const fa::vector<TDebugRecord>* const vec
@@ -586,38 +533,8 @@ namespace
 } // namespace
 
 /**
- * Address: 0x0044F880 (FUN_0044F880, Moho::QuatCrossAdd)
- *
- * What it does:
- * Builds a quaternion that rotates normalized `v1` toward normalized `v2`.
- *
- * The half-vector construction: normalize v1 and v2, normalize their sum,
- * and read the rotation off dot(add, v1) plus v1 x add. The scalar lands in
- * memory lane 0 and the cross terms in lanes 1..3, which is `moho::math::Quaternionf`
- * `.w` then `.x/.y/.z` -- the same scalar-first layout `QuatToMatrix`
- * (0x00452FD0) consumes, where lane 0 is the term that appears in no
- * diagonal.
- *
- * An earlier pass read `FUN_0044F880.c`'s `dest->x = <dot>` literally and put
- * the scalar in `.x`. IDA's own struct for this type names offset 0 `x`, so
- * that line is lane 0, not `moho::math::Quaternion`'s `.x` (which is lane 1). Every
- * caller feeds the result straight into `MultQuadVec` -- `AddWireCircle`
- * below, `CD3DPrimBatcher::DRAW_Circle` -- so the shift rotated every
- * debug/prim circle out of its own plane.
- *
- * Self-check: v1 == v2 gives add == v1, dot == 1 and a zero cross, i.e. the
- * identity {1,0,0,0}. Under the shifted form it gave {0,1,0,0}, a
- * half-turn about X for two identical vectors.
- *
- * Degenerate half-vector (v1 and v2 opposed): `fcompi` + `jbe` at 0x0044F8E1
- * takes the fallback when `!(Normalize(add) > 0)`, so NaN takes it too. The
- * fallback (0x0044F970..0x0044F9A3) is a half turn about a CALLER-SUPPLIED
- * axis, passed in `edi`: `NormalizeVectorInto(&v1copy, *edi)`, then
- * `{w = 0, x/y/z = that normalised axis}`. It is not a half turn about v1.
- * Callers and their asm-proven fallback axes: `QuatFromVecRot` (0x0069AAF3,
- * (0,1,0)); `CDebugCanvas::AddWireCircle` (0x00450050),
- * `CDebugCanvas::AddWireSphere` (0x00450139), `DRAW_WireCircle`
- * (0x00453EF0) and `DRAW_Circle` (0x00456220), all (1,0,0).
+ * Builds a quaternion that rotates normalized `v1` toward normalized `v2`. The half-vector construction: normalize v1
+ * and v2, normalize their sum, and read the rotation off dot(add, v1) plus v1 x add.
  */
 moho::math::Quaternionf* moho::QuatCrossAdd(
   moho::math::Quaternionf* const dest,
@@ -646,7 +563,6 @@ moho::math::Quaternionf* moho::QuatCrossAdd(
     return dest;
   }
 
-  // 0x0044F920..0x0044F952 sums the dot as (z + y) + x.
   dest->w = ((add.z * v1.z) + (v1.y * add.y)) + (add.x * v1.x);
   dest->x = (add.z * v1.y) - (v1.z * add.y);
   dest->y = (v1.z * add.x) - (add.z * v1.x);
@@ -655,9 +571,6 @@ moho::math::Quaternionf* moho::QuatCrossAdd(
 }
 
 /**
- * Address: 0x00746280 (FUN_00746280, ?Logf@Sim@Moho@@QAAXPBDZZ)
- *
- * What it does:
  * Writes one formatted line into the active sim log stream when logging is enabled.
  */
 void Sim::LogfAlways(
@@ -668,8 +581,8 @@ void Sim::LogfAlways(
   va_list args;
   va_start(args, fmt);
 
-  // Engine addition (issue #216): the desync recorder keeps the same text in memory. It formats
-  // from a copy of `args`, so the file below still gets them unread.
+  // Added in our engine implementation (issue #216): the desync recorder keeps the same text in
+  // memory. It formats from a copy of `args`, so the file below still gets them unread.
   if (CDesyncRecorder* const recorder = CDesyncRecorder::For(this)) {
     recorder->Append(fmt, args);
   }
@@ -682,9 +595,6 @@ void Sim::LogfAlways(
 }
 
 /**
- * Address: 0x007462A0 (FUN_007462A0, ?Printf@Sim@Moho@@QAAXPBDZZ)
- *
- * What it does:
  * Formats one line and appends it into `mPrintField`.
  */
 void Sim::Printf(
@@ -719,10 +629,8 @@ namespace
   );
 
   /**
-   * Engine addition: the part of `Sim::Sim` that builds its Lua state from the rules alone - a
-   * fresh state, the core and sim init sets, then the rules' blueprints - either on the sim
-   * thread or ahead of it (SIM_PrepareLuaState). The binding of the sim itself to the state
-   * follows in the constructor.
+   * Added in our engine implementation: the part of `Sim::Sim` that builds its Lua state from the rules alone - a fresh
+   * state, the core and sim init sets, then the rules' blueprints.
    */
   LuaPlus::LuaState* BuildSimLuaState(
     RRuleGameRules* const rules
@@ -744,7 +652,8 @@ namespace
     return state;
   }
 
-  /// Engine addition: the state SIM_PrepareLuaState is building, and the rules it is for.
+  /// Added in our engine implementation: the state SIM_PrepareLuaState is building, and
+  /// the rules it is for.
   struct PreparedSimLuaState
   {
     std::mutex lock;
@@ -803,10 +712,8 @@ void moho::SIM_PrepareLuaState(
     return;
   }
 #if SCFA_ARCH_64BIT
-  // A table array the sim thread sizes into the binary's 896-byte class passes a block of the
-  // sim's free list (SimBlockLane::PassTopBlock), and a helper thread never does. The list is
-  // empty until a sim frees a formation or projectile; one a previous game in this process left
-  // has the state built on the sim thread, as before.
+  // The list is empty until a sim frees a formation or projectile; one a previous game in this
+  // process left has the state built on the sim thread, as before.
   if (!SimBlockLane::FreeBlocks().empty()) {
     return;
   }
@@ -852,19 +759,8 @@ void moho::SIM_DiscardPreparedLuaState(
 Sim* Sim::sInstance = nullptr;
 
 /**
- * Address: 0x007434D0 (FUN_007434D0, ??0Sim@Moho@@AAE@PAULaunchInfoBase@1@@Z)
- * Mangled: ??0Sim@Moho@@AAE@PAULaunchInfoBase@1@@Z
- *
- * IDA signature:
- * Moho::Sim *__stdcall Moho::Sim::Sim(Moho::Sim *this, Moho::LaunchInfoBase *info);
- *
- * What it does:
- * Placement-constructed factory constructor. Establishes the full 0xAF8 Sim
- * layout, seeds the command-source vector + focus army from the launch info,
- * optionally opens the synclog file, builds a fresh Lua state, runs the "core"
- * and "sim" init sets, loads `simInit.lua`/`saveload.lua`, loads terrain types,
- * allocates the occupation grid and path tables, then exports the rules to Lua
- * and seeds the rolling sim checksum.
+ * Placement-constructed factory constructor. Establishes the full 0xAF8 Sim layout, seeds the command-source vector +
+ * focus army from the launch info, optionally opens the synclog file, builds a fresh Lua state.
  */
 Sim::Sim(
   LaunchInfoBase* const info
@@ -902,8 +798,6 @@ Sim::Sim(
   , mSyncArmy(-1)
   , mDidSync(false)
 {
-  // POD lanes the compiler does not default-init are cleared here to match the
-  // binary's explicit member zeroing.
   mSyncReserveUnused = 0;
   mSyncSizes = SSyncSizes{};
   mContext.Reset();
@@ -929,7 +823,8 @@ Sim::Sim(
     mLog = std::fopen(beatFile.c_str(), "w");
   }
 
-  // Engine addition (issue #216): the desync recorder starts with beat 0, as the file does.
+  // Added in our engine implementation (issue #216): the desync recorder starts with beat
+  // 0, as the file does.
   CDesyncRecorder::Attach(*this);
 
   Logf("********** beat %d **********\n", mCurBeat);
@@ -945,9 +840,9 @@ Sim::Sim(
   mSyncFilter.focusArmy = info->mCommandSources.mOriginalSource;
 
   // A fresh Lua state with the core + sim init form sets and the rules' blueprints, then this
-  // Sim bound as its global userdata. Engine addition: the state the session loader had built
-  // ahead of the sim (SIM_PrepareLuaState) when there is one, otherwise built here; the binary
-  // bound the Sim and set the debug hook before running the init sets, none of which reads them.
+  // Sim bound as its global userdata. Added in our engine implementation: the state the session
+  // loader had built ahead of the sim (SIM_PrepareLuaState) when there is one, otherwise built
+  // here, none of which reads them.
   {
     LuaPlus::LuaState* newState = TakePreparedLuaState(mRules);
     if (newState == nullptr) {
@@ -1002,14 +897,15 @@ Sim::Sim(
   }
 
   // Seed the rolling sim checksum from the rules and log the initial digest.
-  // Engine addition: a recorder that isn't recording drops the text, so with one like that only the
-  // /synclog file, if any, gets the trace (dbg_RulesTraceAlways 1: every session writes it, as before).
+  // Added in our engine implementation: a recorder that isn't recording drops the text, so with one
+  // like that only the /synclog file, if any, gets the trace (dbg_RulesTraceAlways 1: every session
+  // writes it, as before).
   CDesyncRecorder* const recorder = CDesyncRecorder::For(this);
   if (recorder != nullptr && (recorder->IsRecording() || dbg_RulesTraceAlways)) {
-    // Engine addition (issue #216): REF_UpdateMD5 traces into a FILE*, so the recorder takes the
-    // rules trace through a temporary file the CRT deletes when it is closed; the /synclog file,
-    // when there is one, gets the same text. A recorder keeping checksums only would drop the
-    // text, so it gets none and the checksum is taken as without a recorder.
+    // Added in our engine implementation (issue #216): REF_UpdateMD5 traces into a FILE*, so the
+    // recorder takes the rules trace through a temporary file the CRT deletes when it is closed;
+    // the /synclog file, when there is one, gets the same text. A recorder keeping checksums
+    // only would drop the text, so it gets none and the checksum is taken as without a recorder.
     std::FILE* const trace = std::tmpfile();
     if (trace == nullptr) {
       gpg::Warnf("Desync recorder: no temporary file for the rules trace; beat 0 is recorded without it");

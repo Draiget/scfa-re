@@ -1,8 +1,8 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-//
-// Engine addition (lua_LeanInterpreter): the lean form of luaV_execute, included by LuaObjectVm.inl
-// after LuaExecute<kThreaded>, whose handlers it repeats. Off, nothing here runs.
+// Added in our engine implementation (lua_LeanInterpreter): the lean form of luaV_execute, included
+// by LuaObjectVm.inl after LuaExecute<kThreaded>, whose handlers it repeats. Off, nothing here
+// runs.
 
 // luaD_precall's numbers for a C function's frame: the stack slots it guarantees and its CallInfo::state.
 constexpr int kLeanMinCStackSlots = 20;
@@ -10,13 +10,8 @@ constexpr int kLeanFrameCFunction = 3;
 
 extern "C++" {
 /**
- * Engine addition (lua_LeanInterpreter): the first step of luaV_index(L, t, key, 0) for a string key
- * that table `t` itself does not hold, taken without the calls when the metatable's `__index` is a
- * table: the metatable's "no __index" flag answers nil; a missing `__index` sets that flag as
- * luaT_gettm does and answers nil; a table handler answers its own slot for the key when that holds
- * a value, which is luaV_gettable(handler, key, 0)'s answer. Null otherwise: with `*next` null the
- * caller makes the whole call (a callable or other handler), with `*next` set the caller goes on as
- * luaV_gettable would, with luaV_index(L, *next, key, 1).
+ * Added in our engine implementation (lua_LeanInterpreter): the first step of luaV_index(L, t, key, 0) for a string key
+ * that table `t` itself does not hold.
  */
 [[nodiscard]] static inline const TObject* LuaLeanIndexString(
   lua_State* const L,
@@ -48,8 +43,8 @@ extern "C++" {
 }
 
 /**
- * Engine addition (lua_LeanInterpreter): luaV_index(L, t, key, 0) for a string key, through
- * LuaLeanIndexString first. `savePc` runs before any call.
+ * Added in our engine implementation (lua_LeanInterpreter): luaV_index(L, t, key, 0) for a
+ * string key, through LuaLeanIndexString first. `savePc` runs before any call.
  */
 template <typename SavePc>
 [[nodiscard]] static inline const TObject* LuaLeanIndex(
@@ -93,29 +88,8 @@ template <typename SavePc>
 }
 
 /**
- * Engine addition (lua_LeanInterpreter): luaV_execute's body with the handlers of
- * LuaExecute<true> (lua_ThreadedDispatch), arranged so the work around each instruction is smaller:
- *
- * - `pc`, `base`, `k` and the closure stay in locals the compiler can keep in registers. LuaExecute
- *   publishes `&pc` in the frame (`ci->pc`) for the crash handler, which pins `pc` to memory and
- *   costs a load and a store on every instruction; here `ci->pc` is null and the crash handler reads
- *   `savedpc`.
- * - Each handler ends by fetching and dispatching the next instruction itself, so each one has its
- *   own indirect jump and history for the branch predictor.
- * - LuaExecute writes `ci->savedpc` after every instruction, which keeps it at the address of the
- *   instruction being run for anything that reads it: the debug library (lines, locals, names), error
- *   messages, hooks, and the coroutine and call machinery. Here it is written only right before the
- *   handler does something that can reach such a reader: a call (precall, a tag method, luaV_index,
- *   luaV_settable, luaV_concat, the comparison functions on tables and userdata), an allocation
- *   (which can raise a memory error), a collection check (finalizers run Lua), an error, or a hook.
- *   Each of those writes the same value LuaExecute's would hold there; the stores LuaExecute makes
- *   for calls, returns, tail calls and yields are made here as well.
- * - `base` is read from the state again after each of those, as the stack can move.
- *
- * The same functions are called in the same order with the same arguments and the same results:
- * the comparisons still call luaV_equalval, luaV_lessthan and luaV_lessequal as LuaExecute does
- * (#376). `kCheck` (lua_LeanInterpreterCheck) also notes each instruction's index in its frame for
- * LuaLeanCheckFrame.
+ * Added in our engine implementation (lua_LeanInterpreter): luaV_execute's body with the handlers of LuaExecute<true>
+ * (lua_ThreadedDispatch), arranged so the work around each instruction is smaller: - `pc`, `base`.
  */
 template <bool kCheck>
 TObject* LuaExecuteLean(

@@ -31,7 +31,6 @@ namespace moho
   /**
    * Resolvable sound variable descriptor.
    *
-   * Binary shape recovered from FUN_004E02B0/FUN_004E0330:
    * - +0x00: resolved runtime variable id (0xFFFF = unresolved/invalid)
    * - +0x02: resolve-attempt flag (set by DoResolve)
    * - +0x04: variable name (MSVC8 string)
@@ -40,18 +39,15 @@ namespace moho
   {
   public:
     /**
-     * What it does:
-     * Reads the variable name and hands back the shared variable of that name,
-     * owned by the sound system. Inlined into `SerConstructHelper<CSndVar>::Construct`
-     * 0x004E0560.
+     * Reads the variable name and hands back the shared variable of that name, owned
+     * by the sound system. Inlined into `SerConstructHelper<CSndVar>::Construct`.
      */
     static void
     MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
 
     /**
-     * What it does:
      * Saves the variable's name. Inlined into
-     * `SerSaveConstructHelper<CSndVar>::SaveConstructArgs` 0x004E0430.
+     * `SerSaveConstructHelper<CSndVar>::SaveConstructArgs`.
      */
     void MemberSaveConstructArgs(
       gpg::WriteArchive& archive,
@@ -63,27 +59,16 @@ namespace moho
     inline static gpg::RType* sType = nullptr;
 
     /**
-     * Address: 0x004E02B0 (FUN_004E02B0)
-     *
-     * gpg::StrArg name
-     *
-     * What it does:
      * Initializes variable id/flags and stores the variable name token.
      */
     explicit CSndVar(const char* name);
 
     /**
-     * Address: 0x004E0330 (FUN_004E0330)
-     *
-     * What it does:
      * Releases name storage and resets the instance to unresolved state.
      */
     ~CSndVar();
 
     /**
-     * Address: 0x004E0390 (FUN_004E0390)
-     *
-     * What it does:
      * Lazily resolves the named global sound variable id and caches the result.
      */
     bool DoResolve() const;
@@ -96,9 +81,6 @@ namespace moho
   };
 
   /**
-   * Address: 0x004DF390 (FUN_004DF390, func_NewCSndVar)
-   *
-   * What it does:
    * Returns one interned `CSndVar` for the supplied variable name, creating a
    * new descriptor on first use.
    */

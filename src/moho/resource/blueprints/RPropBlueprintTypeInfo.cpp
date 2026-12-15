@@ -17,9 +17,6 @@ namespace
 {
   using TypeInfo = moho::RPropBlueprintTypeInfo;
 
-  /**
-   * Address: 0x00BF30F0 (FUN_00BF30F0, atexit destructor of the TypeInfo object)
-   */
   [[nodiscard]] TypeInfo& AcquireRPropBlueprintTypeInfo()
   {
     static TypeInfo sInstance;
@@ -39,31 +36,19 @@ namespace
 
 namespace moho
 {
-  /**
-   * Address: 0x0051D950 (FUN_0051D950, Moho::RPropBlueprintTypeInfo::RPropBlueprintTypeInfo)
-   */
   RPropBlueprintTypeInfo::RPropBlueprintTypeInfo()
     : gpg::RType()
   {
     gpg::PreRegisterRType(typeid(RPropBlueprint), this);
   }
 
-  /**
-   * Address: 0x0051DA20 (FUN_0051DA20, Moho::RPropBlueprintTypeInfo::dtr)
-   */
   RPropBlueprintTypeInfo::~RPropBlueprintTypeInfo() = default;
 
-  /**
-   * Address: 0x0051DA10 (FUN_0051DA10, Moho::RPropBlueprintTypeInfo::GetName)
-   */
   const char* RPropBlueprintTypeInfo::GetName() const
   {
     return "RPropBlueprint";
   }
 
-  /**
-   * Address: 0x0051DEA0 (FUN_0051DEA0, Moho::RPropBlueprintTypeInfo::AddBase_REntityBlueprint)
-   */
   void RPropBlueprintTypeInfo::AddBaseREntityBlueprint(
     gpg::RType* const typeInfo
   )
@@ -71,9 +56,6 @@ namespace moho
     gpg::AddReflectedBase<moho::REntityBlueprint>(typeInfo);
   }
 
-  /**
-   * Address: 0x0051D9B0 (FUN_0051D9B0, Moho::RPropBlueprintTypeInfo::Init)
-   */
   void RPropBlueprintTypeInfo::Init()
   {
     size_ = sizeof(RPropBlueprint);
@@ -98,9 +80,6 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x00BC8810 (FUN_00BC8810, register_RPropBlueprintTypeInfo)
-   */
   void register_RPropBlueprintTypeInfo()
   {
     register_RPropBlueprintDefenseTypeInfo();

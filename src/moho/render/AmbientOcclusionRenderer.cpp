@@ -93,8 +93,8 @@ namespace moho
     &ren_AoContactThickness
   );
 
-  // Engine addition (ren_RayAo): ambient occlusion by rays against the ray-traced scene (RayScene.h) while
-  // ray-traced shadows are on.
+  // Added in our engine implementation (ren_RayAo): ambient occlusion by rays against the ray-traced scene
+  // (RayScene.h) while ray-traced shadows are on.
   int ren_RayAo = 0;
   int ren_RayAoRays = 6;
   TConVar<int> gTConVar_ren_RayAo(
@@ -132,7 +132,7 @@ namespace moho
     &ren_TerrainShadowBakeMs
   );
 
-  // Defined in moho/app/WxRuntimeTypes.cpp (0x007FA170).
+  // Defined in moho/app/WxRuntimeTypes.cpp.
   [[nodiscard]] IWldTerrainRes* REN_GetTerrainRes();
 
   namespace
@@ -190,7 +190,8 @@ namespace moho
       if (BackendReadsBoundDepth(*device) && (device->GetGpuDrivenFeatures() & kNeeded) == kNeeded) {
         gpg::gal::GpuProgramDesc compute{};
         compute.name = "AmbientOcclusion";
-        // Engine addition (ren_RayAo): with ray queries the source also traces (SCFA_RAY_QUERY).
+        // Added in our engine implementation (ren_RayAo): with ray queries the source also
+        // traces (SCFA_RAY_QUERY).
         mRaySource =
           ((device->GetGpuDrivenFeatures() & gpg::gal::kGpuFeatureRayQuery) != 0U) ? "#define SCFA_RAY_QUERY 1\n" : "";
         mRaySource += kAmbientOcclusionShaderSource;
@@ -496,10 +497,10 @@ namespace moho
       }
     }
 
-    // Engine addition (ren_RayTracedShadows / ren_RayAo): while the frame's shadows are traced (RayScene published
-    // its constants this frame), the sun's terms are the lit passes' own: no contact shadows (they read a shadow map
-    // that no longer holds the ground and opaque meshes) and no terrain-shadow bake (the rays shade hills), with or
-    // without ren_RayAo. With it, occlusion is traced too.
+    // Added in our engine implementation (ren_RayTracedShadows / ren_RayAo): while the frame's shadows are traced
+    // (RayScene published its constants this frame), the sun's terms are the lit passes' own: no contact shadows
+    // (they read a shadow map that no longer holds the ground and opaque meshes) and no terrain-shadow bake (the
+    // rays shade hills), with or without ren_RayAo. With it, occlusion is traced too.
     if (gpg::gal::effects::gRayShadows.vectors[4][0] > 0.0f) {
       constants.sun[3] = 0.0f;
       constants.terrainGrid[3] = 0.0f;

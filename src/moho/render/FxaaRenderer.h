@@ -16,9 +16,9 @@ namespace moho
   extern int ren_Fxaa;
 
   /**
-   * Engine addition (`ren_Fxaa`): anti-aliasing of the finished world views on Direct3D 11, 12 and Vulkan, which have
-   * no multisampled back buffer and so ignored the Anti-Aliasing option until now. 0 off, 1 FXAA (this class, on by
-   * default), 2 SMAA 1x (SmaaRenderer); Options > Video > Anti-aliasing sets it.
+   * Added in our engine implementation (`ren_Fxaa`): anti-aliasing of the finished world views on Direct3D 11, 12 and
+   * Vulkan, which have no multisampled back buffer and so ignored the Anti-Aliasing option until now. 0 off, 1 FXAA
+   * (this class, on by default), 2 SMAA 1x (SmaaRenderer); Options > Video > Anti-aliasing sets it.
    */
   class FxaaRenderer
   {

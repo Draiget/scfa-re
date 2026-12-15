@@ -15,12 +15,6 @@ namespace
 
 namespace moho
 {
-  /**
-   * Address: 0x0070DDF0 (FUN_0070DDF0, sub_70DDF0)
-   *
-   * IDA signature:
-   * gpg::RType *sub_70DDF0();
-   */
   CArmyStatsTypeInfo::CArmyStatsTypeInfo()
     : gpg::RType()
   {
@@ -28,9 +22,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00BDA180 (FUN_00BDA180, sub_BDA180)
-   *
-   * What it does:
    * Forces CArmyStats RTTI preregistration bootstrap.
    */
   void register_CArmyStatsTypeInfo()
@@ -38,25 +29,13 @@ namespace moho
     (void)gCArmyStatsTypeInfo;
   }
 
-  /**
-   * Address: 0x0070DE80 (FUN_0070DE80, Moho::CArmyStatsTypeInfo::dtr)
-   */
   CArmyStatsTypeInfo::~CArmyStatsTypeInfo() = default;
 
-  /**
-   * Address: 0x0070DE70 (FUN_0070DE70, Moho::CArmyStatsTypeInfo::GetName)
-   */
   const char* CArmyStatsTypeInfo::GetName() const
   {
     return "CArmyStats";
   }
 
-  /**
-   * Address: 0x0070DE50 (FUN_0070DE50, Moho::CArmyStatsTypeInfo::Init)
-   *
-   * IDA signature:
-   * int __thiscall Moho::CArmyStatsTypeInfo::Init(gpg::RType *this);
-   */
   void CArmyStatsTypeInfo::Init()
   {
     size_ = sizeof(CArmyStats);
@@ -65,9 +44,6 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x007125A0 (FUN_007125A0)
-   */
   void CArmyStatsTypeInfo::AddBase_StatsCArmyStatItem(
     gpg::RType* const typeInfo
   )

@@ -14,9 +14,6 @@ using namespace moho;
 
 namespace
 {
-  /**
-   * Address: 0x00BF6260 (FUN_00BF6260, atexit destructor of the CAiBrainTypeInfo object)
-   */
   [[nodiscard]] CAiBrainTypeInfo& AcquireCAiBrainTypeInfo()
   {
     static CAiBrainTypeInfo sInstance;
@@ -24,9 +21,6 @@ namespace
   }
 
   /**
-   * Address: 0x00581830 (FUN_00581830)
-   *
-   * What it does:
    * Registers `CScriptObject` as one reflected base lane for `CAiBrain` at
    * offset `+0x00`.
    */
@@ -49,9 +43,6 @@ namespace
 } // namespace
 
 /**
- * Address: 0x00579B20 (FUN_00579B20, ??0CAiBrainTypeInfo@Moho@@QAE@XZ)
- *
- * What it does:
  * Preregisters `CAiBrain` RTTI for this type-info helper.
  */
 CAiBrainTypeInfo::CAiBrainTypeInfo()
@@ -60,22 +51,13 @@ CAiBrainTypeInfo::CAiBrainTypeInfo()
   gpg::PreRegisterRType(typeid(CAiBrain), this);
 }
 
-/**
- * Address: 0x00579BB0 (FUN_00579BB0, scalar deleting thunk)
- */
 CAiBrainTypeInfo::~CAiBrainTypeInfo() = default;
 
-/**
- * Address: 0x00579BA0 (FUN_00579BA0, ?GetName@CAiBrainTypeInfo@Moho@@UBEPBDXZ)
- */
 const char* CAiBrainTypeInfo::GetName() const
 {
   return "CAiBrain";
 }
 
-/**
- * Address: 0x00579B80 (FUN_00579B80, ?Init@CAiBrainTypeInfo@Moho@@UAEXXZ)
- */
 void CAiBrainTypeInfo::Init()
 {
   size_ = sizeof(CAiBrain);
@@ -85,9 +67,6 @@ void CAiBrainTypeInfo::Init()
 }
 
 /**
- * Address: 0x00BCB3D0 (FUN_00BCB3D0, register_Moho::CAiBrainTypeInfo)
- *
- * What it does:
  * Ensures startup construction of `CAiBrainTypeInfo`.
  */
 void moho::register_CAiBrainTypeInfoStartup()

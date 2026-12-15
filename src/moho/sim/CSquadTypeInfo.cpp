@@ -14,9 +14,6 @@
 // objects query CSquad RTTI during static initialization.
 namespace
 {
-  /**
-   * Address: 0x00C00470 (FUN_00C00470, atexit destructor of the moho::CSquadTypeInfo object)
-   */
   [[nodiscard]] moho::CSquadTypeInfo* AcquireCSquadTypeInfo()
   {
     static moho::CSquadTypeInfo sInstance;
@@ -28,9 +25,6 @@ namespace
 namespace moho
 {
   /**
-   * Address: 0x00723CC0 (FUN_00723CC0, construct-and-preregister worker)
-   *
-   * What it does:
    * Preregisters `CSquad` RTTI so lookup resolves to this type helper.
    */
   CSquadTypeInfo::CSquadTypeInfo()
@@ -39,15 +33,9 @@ namespace moho
     gpg::PreRegisterRType(typeid(CSquad), this);
   }
 
-  /**
-   * Address: 0x00723D50 (FUN_00723D50, scalar deleting thunk)
-   */
   CSquadTypeInfo::~CSquadTypeInfo() = default;
 
   /**
-   * Address: 0x00723D40 (FUN_00723D40)
-   *
-   * What it does:
    * Returns the reflection type name literal for CSquad.
    */
   const char* CSquadTypeInfo::GetName() const
@@ -56,9 +44,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00723D20 (FUN_00723D20)
-   *
-   * What it does:
    * Writes `size_` for CSquad, then performs base-init/finalization.
    */
   void CSquadTypeInfo::Init()
@@ -69,9 +54,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00BDABC0 (FUN_00BDABC0, register_CSquadTypeInfo)
-   *
-   * What it does:
    * Registers the `CSquad` type-info object and installs process-exit cleanup.
    */
   void register_CSquadTypeInfo()

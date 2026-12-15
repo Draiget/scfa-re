@@ -11,9 +11,6 @@
 
 namespace
 {
-  /**
-   * Address: 0x00BFE940 (FUN_00BFE940, atexit destructor of the CCommandDBTypeInfo object)
-   */
   [[nodiscard]] moho::CCommandDBTypeInfo& GetCCommandDBTypeInfo() noexcept
   {
     static moho::CCommandDBTypeInfo sInstance;
@@ -24,9 +21,6 @@ namespace
 
 namespace moho
 {
-  /**
-   * Address: 0x006E0880 (FUN_006E0880, sub_6E0880)
-   */
   CCommandDBTypeInfo::CCommandDBTypeInfo()
     : gpg::RType()
   {
@@ -34,9 +28,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006E0970 (FUN_006E0970, CCommandDBTypeInfo non-deleting cleanup body)
-   *
-   * What it does:
    * Clears reflected base/field vector lanes for one `CCommandDBTypeInfo`
    * instance while preserving outer storage ownership.
    */
@@ -47,25 +38,16 @@ namespace moho
     gpg::ClearTypeLists(typeInfo);
   }
 
-  /**
-   * Address: 0x006E0910 (FUN_006E0910, Moho::CCommandDBTypeInfo::dtr)
-   */
   CCommandDBTypeInfo::~CCommandDBTypeInfo()
   {
     DestroyCCommandDbTypeInfoBody(this);
   }
 
-  /**
-   * Address: 0x006E0900 (FUN_006E0900, Moho::CCommandDBTypeInfo::GetName)
-   */
   const char* CCommandDBTypeInfo::GetName() const
   {
     return "CCommandDB";
   }
 
-  /**
-   * Address: 0x006E08E0 (FUN_006E08E0, Moho::CCommandDBTypeInfo::Init)
-   */
   void CCommandDBTypeInfo::Init()
   {
     size_ = sizeof(CCommandDB);
@@ -73,9 +55,6 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x00BD8C40 (FUN_00BD8C40, sub_BD8C40)
-   */
   void register_CCommandDBTypeInfo()
   {
     (void)GetCCommandDBTypeInfo();

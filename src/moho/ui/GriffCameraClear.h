@@ -2,12 +2,13 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// Engine addition (issue #480): how far past the map's edges the touch scheme Griff lets the main map's camera go
-// (docs/TOUCH_CONTROLS.md, "Past the map's edges"). The game's panels lie over the view along its edges, and on a
-// phone's small screen they hid the map's edges where the engine holds the camera (CameraImpl::ClampTargetPos). Griff
-// measures what the panels cover (Measure, from FAF's controls: src/moho/ui/Griff.cpp), and the camera's clamp
-// (src/moho/render/camera/CameraImpl.cpp) lets the focus go so far that each edge of the map can come out from under
-// them (Allowed). The rules alone, for their tests (tests/touch/GriffCameraClearTests.cpp).
+// Added in our engine implementation (issue #480): how far past the map's edges the touch scheme Griff lets the main
+// map's camera go (docs/TOUCH_CONTROLS.md, "Past the map's edges"). The game's panels lie over the view along its
+// edges, and on a phone's small screen they hid the map's edges where the engine holds the camera
+// (CameraImpl::ClampTargetPos). Griff measures what the panels cover (Measure, from FAF's controls:
+// src/moho/ui/Griff.cpp), and the camera's clamp (src/moho/render/camera/CameraImpl.cpp) lets the focus go so far
+// that each edge of the map can come out from under them (Allowed). The rules alone, for their tests
+// (tests/touch/GriffCameraClearTests.cpp).
 
 #include <algorithm>
 #include <atomic>
@@ -64,9 +65,7 @@ namespace moho::griff::camera_clear
   };
 
   /// The panels that the controls of the game's UI over the view make up: pieces that overlap by more than `overlap`
-  /// each way, also through others, are one panel, the box about them, as a bracket at the screen's edge with the body
-  /// it holds and the icons on it. Panels that only meet, side by side or as FAF's unit view stands on its orders
-  /// panel, are two. A piece without area covers nothing and makes no panel. In the order of their first pieces.
+  /// each way, also through others, are one panel, the box about them.
   [[nodiscard]] inline std::vector<Rect> Panels(
     const std::vector<Rect>& all,
     const float overlap
@@ -121,10 +120,7 @@ namespace moho::griff::camera_clear
   }
 
   /// What the panels along the view's edges cover of it (`rules`). Each that stands at an edge counts for the edge it
-  /// reaches in from least, as a part of the view's width or height: a panel in a corner, as the construction panel at
-  /// the bottom right, for the edge it lies along. One that covers too much of the view counts for none, as a dialog's
-  /// shadow over the whole screen; one on its way in, sliding past an edge, neither; nor one that stands at no edge, as
-  /// a window.
+  /// reaches in from least, as a part of the view's width or height: a panel in a corner.
   [[nodiscard]] inline Margins Covered(
     const std::vector<Rect>& panels,
     const Rect& view,
@@ -228,12 +224,7 @@ namespace moho::griff::camera_clear
   };
 
   /// How near the focus may come to each edge of the map: the engine's own spans (`spanX`, `spanZ`: half of the view
-  /// that its clamp keeps over the map at the zoom), or less where that keeps the edge under a panel. `corners` is the
-  /// ground under the clear view's corners (ClearCorners), from the focus: each edge comes as far in as the nearest of
-  /// the corners that lie towards it, so that all of the edge the clear view spans lies in it, also where the view
-  /// shows less ground (the near rows of a tilted camera). A corner that shows no ground looks at ground ever farther
-  /// its way, which bounds no edge: each edge goes by the corners towards it alone, and keeps the engine's span where
-  /// none of them shows ground. Never more than the engine's spans.
+  /// that its clamp keeps over the map at the zoom), or less where that keeps the edge under a panel.
   [[nodiscard]] inline Spans Allowed(
     const float spanX,
     const float spanZ,
@@ -285,11 +276,7 @@ namespace moho::griff::camera_clear
   }
 
   /// How near the world camera's focus may come to the map's edges at `zoom` (Allowed), by what the camera's last frame
-  /// showed: the ground under the corners of the view clear of `margins` (ClearCorners), on the plane of the focus
-  /// (`focusY`), from where the view's middle meets the height of the target the clamp holds (`targetY`), scaled from
-  /// the zoom that frame drew (`drawnZoom`: the view's width at the focus) to `zoom`. `through(partX, partY)` is the
-  /// frame's Ray through a point of the view, as parts of its width and height from its top left. The engine's spans
-  /// (`spanX`, `spanZ`) without margins, or where the view's middle shows no ground.
+  /// showed: the ground under the corners of the view clear of `margins` (ClearCorners).
   template <class Through>
   [[nodiscard]] Spans ClearSpans(
     const Margins& margins,

@@ -130,9 +130,6 @@ namespace moho
 #endif
 
   /**
-   * Address: 0x00720F70 (FUN_00720F70, Moho::COORDS_CanMoveAt)
-   *
-   * What it does:
    * Validates whether `moveUnit` can occupy/move through `*pos` while filtering
    * nearby collision occupants against movement/attachment/formation rules.
    */
@@ -206,8 +203,8 @@ namespace moho
       }
 
       // Transport-style blocker: has an AiTransport and is not a pod-staging
-      // platform (the loop `break` path in the decompiler). Otherwise fall
-      // through to the general velocity/attachment logic.
+      // platform. Otherwise fall through to the general velocity/attachment
+      // logic.
       bool blockedByTransport = false;
       if (curUnit->AiTransport != nullptr) {
         if (!EntityCategory::HasBlueprint(curUnit->GetBlueprint(), catPodStagingPlatform)) {
@@ -231,11 +228,7 @@ namespace moho
         }
         // else same formation layer -> does not block.
       } else {
-        // Velocity path: velocity/compare evaluated before the layer test, as in
-        // the binary. The binary compares velocity to a static zero vector with
-        // Wm3::Vector3<float>::CompareArrays (FUN_004F0A50, a 12-byte memcmp),
-        // i.e. moho::math::Vector3f::operator!= -- an exact bit compare, so -0.0f
-        // counts as moving.
+        // Velocity path: velocity/compare evaluated before the layer test.
         const moho::math::Vector3f curVel = curUnit->GetVelocity();
         const moho::math::Vector3f kZeroVelocity{0.0f, 0.0f, 0.0f};
         const bool isMoving = curVel != kZeroVelocity;
@@ -276,17 +269,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x0062ABA0 (FUN_0062ABA0, sub_62ABA0)
-   *
-   * IDA signature:
-   * char __usercall sub_62ABA0@<al>(Wm3::Vector3f *a1@<edi>, Moho::Unit *a2@<esi>, int a3);
-   *
-   * What it does:
-   * Converts `worldPosition` to the unit footprint's origin cell and asks the
-   * occupancy grid whether the unit is blocked there under `mode`.
-   *
-   * The conversion is the same one `SFootprint::ToCellPos` performs, and it
-   * rounds: the binary uses two bare fistp stores with no __ftol call.
+   * Converts `worldPosition` to the unit footprint's origin cell and asks the occupancy grid whether the unit is
+   * blocked there under `mode`. The conversion is the same one `SFootprint::ToCellPos` performs.
    */
   bool UnitIsBlockedAt(
     const moho::math::Vector3f& worldPosition,
@@ -300,10 +284,6 @@ namespace moho
   }
 
   /**
-   * Address: inlined at 0x00597D33-0x00597D6A and 0x00598031-0x0059807A
-   * (Moho::Sim::DoCollisionsFor, FUN_00597CD0)
-   *
-   * What it does:
    * See the header declaration - density folded over the bounding-box volume.
    */
   float BlueprintCollisionMass(
@@ -314,10 +294,6 @@ namespace moho
   }
 
   /**
-   * Address: inlined at 0x00598086-0x005980B8 and 0x0059813E-0x0059816F
-   * (Moho::Sim::DoCollisionsFor, FUN_00597CD0)
-   *
-   * What it does:
    * See the header declaration - the footprint-flag gate on receiving an
    * impulse.
    */
@@ -333,20 +309,7 @@ namespace moho
       ((pushedFlags & kIgnoreStructures) != 0u && (againstFlags & kIgnoreStructures) != 0u);
   }
 
-  /**
-   * FAF divergence from the shipped binary - not a recovered function.
-   *
-   * What it does:
-   * See the header declaration. Every gate below mirrors one the collision
-   * resolver applies before it will actually move `obstacle`, so the planner
-   * only walks through what the physics really does displace:
-   *   - `IsMobile` / `UNITSTATE_Immobile` mirror the two impulse branches'
-   *     own immobility tests (asm 0x005980C4, 0x00598177);
-   *   - `CollisionImpulseAllowed(obstacle, mover)` is the candidate-impulse
-   *     branch's footprint gate, receiver first (asm 0x0059813E);
-   *   - the mass comparison is the momentum split, strengthened from the
-   *     binary's `share > 0.1` acceptance to a clear-dominance margin.
-   */
+  /** See the header declaration. */
   bool UnitCanShoveAside(
     const Unit& mover,
     const Unit& obstacle
@@ -374,9 +337,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0062AA90 (FUN_0062AA90, func_UnitWontFitAt)
-   *
-   * What it does:
    * Returns true when `unit` cannot place its footprint at `worldPosition`
    * due to map bounds or occupancy-cap fit checks.
    */
@@ -393,11 +353,8 @@ namespace moho
       return true;
     }
 
-    // The binary converts these with fld/fistp (0x0062AB0D-0x0062AB11 and
-    // 0x0062AB32-0x0062AB36), i.e. round-to-nearest under the default FPU
-    // control word - not truncation. `SFootprint::ToCellPos` (FUN_00579300) is
-    // the same computation and already rounds correctly, so defer to it rather
-    // than open-code a second copy.
+    // `SFootprint::ToCellPos` is the same computation and already rounds
+    // correctly, so defer to it rather than open-code a second copy.
     const SOCellPos cellPos = footprint.ToCellPos(worldPosition);
 
     EOccupancyCaps occupancyCaps = OCCUPY_MobileCheck(footprint, mapData, cellPos);
@@ -412,7 +369,7 @@ namespace moho
 
 namespace
 {
-  // Guard condition recovered from Unit::ToggleScriptBit: state 14 == UNITSTATE_Attached.
+  // Guard condition from Unit::ToggleScriptBit: state 14 == UNITSTATE_Attached.
   constexpr EUnitState kTransportScriptBitGuardState = UNITSTATE_Attached;
   constexpr std::uint32_t kCommandCapPause = 0x00020000u;  // RULEUCC_Pause
   constexpr std::uint32_t kToggleCapGeneric = 0x00000040u; // RULEUTC_GenericToggle
@@ -448,9 +405,6 @@ namespace
   }
 
   /**
-   * Address: 0x00593290 (FUN_00593290)
-   *
-   * What it does:
    * Resolves one army stat lane by name, synchronizes it as a float, and
    * applies one pointed float delta through `StatItem::AddFloat`.
    */
@@ -537,21 +491,8 @@ namespace
     return (static_cast<std::uint8_t>(value) & static_cast<std::uint8_t>(flag)) != 0u;
   }
 
-  // Ground truth for both reachable callers (`FUN_0062EAC0.c`,
-  // `func_UnitMoreInLineToOther`; `FUN_006A8C20.c`, `Unit::GetFormationVector`)
-  // builds the forward vector via `Moho::VAxes3::VAxes3(&result, &orient)`
-  // and reads its `.vZ` member -- NOT the generic `Quaternion::Rotate((0,0,
-  // 1))` (`.w`-scalar `ToMat3()`) the previous body used.
-  // `VAxes3::vZ` is the scalar-first rotation matrix's row 0 (see
-  // `VAxes3::VAxes3`'s doc comment in `MathReflection.cpp` for the
-  // constructor fix this depends on) -- numerically the same as
-  // `Moho::MultQuadVec` against `(0,0,1)` would give, once `VAxes3`'s own
-  // constructor is correct.
-  //
-  // The flattened `(vZ.x, 0, vZ.z)` is normalised by `NormalizeVectorInto`
-  // (0x0044F7E0, called at 0x006A8CF3; inlined with the same length-> 0
-  // threshold and reciprocal multiply at 0x0062EAD8-0x0062EB4B). There is
-  // no near-zero tolerance: any positive length normalises.
+  // `VAxes3::vZ` is the scalar-first rotation matrix's row 0 (see `VAxes3::VAxes3`'s doc comment in
+  // `MathReflection.cpp` for the constructor fix this depends on).
   [[nodiscard]] moho::math::Vector3f ForwardXZ(
     const Unit& unit
   ) noexcept
@@ -577,12 +518,8 @@ namespace
   }
 
   /**
-   * Address: 0x0062CEF0 (FUN_0062CEF0, func_CalcBombDrop)
-   *
-   * What it does:
-   * Solves one ballistic intercept lane from current/target position,
-   * velocity, and gravity; writes NaN-vector lanes when no valid time root
-   * exists.
+   * Solves one ballistic intercept lane from current/target position, velocity, and gravity; writes NaN-vector lanes
+   * when no valid time root exists.
    */
   [[nodiscard]] moho::math::Vector3f* ComputeBombDropAimPoint(
     const moho::math::Vector3f& velocity,
@@ -595,8 +532,7 @@ namespace
     const float gravityMagnitude =
       std::sqrt((gravity.x * gravity.x) + (gravity.y * gravity.y) + (gravity.z * gravity.z));
 
-    // 0x0062CF38-0x0062CF83: `-0.0f - g` per lane, then `moho::math::Vector3f::Normalize`
-    // (0x00452AF0).
+    // `-0.0f - g` per lane, then `moho::math::Vector3f::Normalize`.
     moho::math::Vector3f oppositeGravityDirection{
       -gravity.x,
       -gravity.y,
@@ -605,9 +541,8 @@ namespace
     moho::math::Vector3f::Normalize(&oppositeGravityDirection);
     const moho::math::Vector3f& n = oppositeGravityDirection;
 
-    // Every dot product and squared length below accumulates z first, then
-    // x (or y for the squared lengths), then the remaining lane, exactly as
-    // the SSE chains at 0x0062CF8A-0x0062D0E6 do.
+    // Every dot product and squared length below accumulates z first, then x
+    // (or y for the squared lengths), then the remaining lane.
     const float velocityAlongGravity = ((velocity.z * n.z) + (velocity.x * n.x)) + (velocity.y * n.y);
     const float projectedSpeedX = n.x * velocityAlongGravity;
     const float projectedSpeedY = velocityAlongGravity * n.y;
@@ -629,8 +564,8 @@ namespace
       (projectedDistanceX * projectedDistanceX)
     );
 
-    // 0x0062D0F0: `comiss 0, dot` / `jbe` -> +2 unless the dot is strictly
-    // negative (an unordered dot picks +2).
+    // `comiss 0, dot` / `jbe` -> +2 unless the dot is strictly negative (an
+    // unordered dot picks +2).
     const float projectedDistanceDot =
       ((projectedDistanceZ * n.z) + (projectedDistanceX * n.x)) + (projectedDistanceY * n.y);
     const float signedScale = (0.0f > projectedDistanceDot) ? -2.0f : 2.0f;
@@ -646,8 +581,6 @@ namespace
     const float root = std::sqrt(rootDiscriminant);
     const float inverseGravityMagnitude = 1.0f / gravityMagnitude;
     float travelTime = -((root - projectedSpeedMagnitude) * inverseGravityMagnitude);
-    // 0x0062D1C8 `jb` / 0x0062D28C `jae`: an unordered time counts as
-    // negative at both tests.
     if (!(travelTime >= 0.0f)) {
       travelTime = -(((-projectedSpeedMagnitude) - root) * inverseGravityMagnitude);
     }
@@ -657,8 +590,8 @@ namespace
       return out;
     }
 
-    // 0x0062D20C-0x0062D231: each gravity lane is `((g * 0.5f) * t) * t`,
-    // multiplied left to right, then the `v * t` lane is added to it.
+    // Each gravity lane is `((g * 0.5f) * t) * t`, multiplied left to right,
+    // then the `v * t` lane is added to it.
     out->x = targetPosition.x - ((((gravity.x * 0.5f) * travelTime) * travelTime) + (velocity.x * travelTime));
     out->y = targetPosition.y - ((((gravity.y * 0.5f) * travelTime) * travelTime) + (velocity.y * travelTime));
     out->z = targetPosition.z - ((((gravity.z * 0.5f) * travelTime) * travelTime) + (velocity.z * travelTime));
@@ -682,7 +615,7 @@ namespace
     }
   }
 
-  // 0x006A7827..0x006A784F: `addss 0.5`, stored to float, then the inlined floor.
+  // `addss 0.5`, stored to float, then the inlined floor.
   [[nodiscard]] std::int32_t RoundOccupyRectEdge(
     const float value
   ) noexcept
@@ -690,9 +623,6 @@ namespace
     return fa::FloorToIntX87(value + 0.5f);
   }
 
-  /**
-   * Address: 0x0062EAC0 (FUN_0062EAC0, func_UnitMoreInLineToOther)
-   */
   [[nodiscard]] const Unit* UnitMoreInLineToOther(
     const Unit* const a1,
     const Unit* const a2
@@ -702,9 +632,9 @@ namespace
       return nullptr;
     }
 
-    // 0x0062EC3C / 0x0062ED0B: the inlined direction normalise sums the
-    // squared lanes as `(dz*dz + dy*dy) + dx*dx`, then multiplies by
-    // `1/len` when `len > 0` (zero vector otherwise).
+    // The inlined direction normalise sums the squared lanes as
+    // `(dz*dz + dy*dy) + dx*dx`, then multiplies by `1/len` when `len > 0`
+    // (zero vector otherwise).
     const auto directionTo = [](const moho::math::Vector3f& from, const moho::math::Vector3f& to) noexcept {
       const moho::math::Vector3f delta{to.x - from.x, to.y - from.y, to.z - from.z};
       const float length = std::sqrt(((delta.z * delta.z) + (delta.y * delta.y)) + (delta.x * delta.x));
@@ -720,26 +650,22 @@ namespace
     const moho::math::Vector3f a2ToA1 = directionTo(a2->GetPosition(), a1->GetPosition());
     const moho::math::Vector3f a1ToA2 = directionTo(a1->GetPosition(), a2->GetPosition());
 
-    // 0x0062ED8F-0x0062EDD4: dot products accumulate `(y + z) + x` for the
-    // first and `(z + y) + x` for the second.
+    // Dot products accumulate `(y + z) + x` for the first and `(z + y) + x` for
+    // the second.
     const float a2Alignment = ((a2ToA1.y * a2Forward.y) + (a2ToA1.z * a2Forward.z)) + (a2ToA1.x * a2Forward.x);
     const float a1Alignment = ((a1ToA2.z * a1Forward.z) + (a1ToA2.y * a1Forward.y)) + (a1ToA2.x * a1Forward.x);
     if (a2Alignment <= 0.0f && a1Alignment <= 0.0f) {
       return nullptr;
     }
-    // 0x0062EDE6: `comiss a2Alignment, a1Alignment` / `ja` picks a1; an
-    // unordered compare falls through to a2.
+    // `comiss a2Alignment, a1Alignment` / `ja` picks a1; an unordered compare
+    // falls through to a2.
     return (a2Alignment > a1Alignment) ? a1 : a2;
   }
 }
 
 /**
- * Alias of FUN_00593970 (non-canonical helper lane).
- *
- * What it does:
- * Public wrapper that mirrors the anonymous-namespace `GetUnitOptional`
- * helper: non-throwing conversion from Lua payload to `Unit*`, returning
- * null when the payload is missing or of a non-unit runtime type.
+ * Public wrapper that mirrors the anonymous-namespace `GetUnitOptional` helper: non-throwing conversion from Lua
+ * payload to `Unit*`, returning null when the payload is missing or of a non-unit runtime type.
  */
 moho::Unit* moho::SCR_GetUnitOptional(
   const LuaPlus::LuaObject& unitObject
@@ -779,10 +705,6 @@ LuaPlus::LuaObject CScrLuaMetatableFactory<Unit>::Create(
 }
 
 /**
- * Address: 0x00564660 (FUN_00564660,
- * ?ARMOR_GetArmorDefinations@Moho@@YA?AV?$list@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@std@@PAVLuaState@LuaPlus@@VStrArg@gpg@@@Z)
- *
- * What it does:
  * Loads `/lua/armordefinition.lua`, resolves `armordefinition` table rows for
  * one armor type, and returns raw `<damageType multiplier>` string lanes.
  */
@@ -830,18 +752,11 @@ fa::list<fa::string> moho::ARMOR_GetArmorDefinations(
     break;
   }
 
-  // 0x00564970 is `func_StringLinkedListCpyRange` -- the copy constructor of
-  // the return value, emitted because NRVO does not apply to a function with
-  // three return statements. The binary has ONE local: the tail at LABEL_14
-  // is `func_StringLinkedListCpyRange(dest, &list)` then `func_FreeLinkedList
-  // (&list)`, i.e. copy-out then destroy. The source line is just this.
+  // The source line is just this.
   return definitions;
 }
 
 /**
- * Address: 0x006C39F0 (FUN_006C39F0)
- *
- * What it does:
  * Rebinds this unit's creator weak-reference lane and marks game-data sync
  * dirty for replication.
  */
@@ -897,20 +812,8 @@ namespace
 {
 
   /**
-   * Address: 0x006AB960 (FUN_006AB960, sub_6AB960)
-   *
-   * IDA signature:
-   * unsigned int __usercall sub_6AB960@<eax>(
-   *   gpg::fastvector_int* snapshot@<eax>,
-   *   std::vector<WeakPtr<CUnitCommand>>* source@<ebx>);
-   *
-   * What it does:
-   * Appends the `CmdId` of every live command in `source` (a weak-command
-   * vector) onto the `snapshot` lane, in order. Each source slot is resolved
-   * through its intrusive weak pointer; dead / cleared slots are skipped. The
-   * caller has already reset `snapshot` to its inline storage, so this is the
-   * pure append pass that rebuilds the per-sim command-id snapshot from the
-   * owning queue's live commands (`command->mConstDat.cmd`).
+   * Appends the `CmdId` of every live command in `source` (a weak-command vector) onto the `snapshot` lane, in order.
+   * Each source slot is resolved through its intrusive weak pointer; dead / cleared slots are skipped.
    */
   void AppendLiveCommandIdsToSnapshot(
     gpg::fastvector_n<moho::CmdId, 8>& snapshot,
@@ -963,9 +866,6 @@ namespace moho
 {
 
   /**
-   * Address: 0x0055C020 (FUN_0055C020, preregister_UnitWeaponInfoTypeInfo)
-   *
-   * What it does:
    * Constructs/preregisters RTTI metadata for `UnitWeaponInfo`.
    */
   gpg::RType* preregister_UnitWeaponInfoTypeInfo()

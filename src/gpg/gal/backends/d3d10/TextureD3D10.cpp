@@ -7,13 +7,6 @@ namespace gpg::gal
   namespace
   {
 
-    /**
-     * Address: 0x009033A0 (FUN_009033A0)
-     *
-     * What it does:
-     * Converts DXGI texture-format tokens to GAL texture-format tokens through
-     * the recovered 89-entry mapping table, with fallback format token `20`.
-     */
     int MapDxgiToGalTextureFormat(
       const int dxgiFormat
     )
@@ -28,9 +21,6 @@ namespace gpg::gal
     }
 
     /**
-     * Address: 0x008FD1B0 (FUN_008FD1B0)
-     *
-     * What it does:
      * Creates a staging texture copy (`usage=3`, `bind=0`, `cpuAccess=0x20000`) from
      * the source texture and issues a native D3D10 copy-resource from source to staging.
      */
@@ -57,10 +47,7 @@ namespace gpg::gal
     }
 
     /**
-     * Address: 0x00903E10 (FUN_00903E10)
-     *
-     * What it does:
-     * Executes the recovered non-deleting destructor body lanes for `TextureD3D10`.
+     * Executes the non-deleting destructor body lanes for `TextureD3D10`.
      */
     void DestroyTextureD3D10Body(
       TextureD3D10* const texture
@@ -71,9 +58,6 @@ namespace gpg::gal
   } // namespace
 
   /**
-   * Address: 0x00903310 (FUN_00903310)
-   *
-   * What it does:
    * Initializes vtable/context lanes and clears retained texture lock/state members.
    */
   TextureD3D10::TextureD3D10()
@@ -89,11 +73,6 @@ namespace gpg::gal
   {}
 
   /**
-   * Address: 0x00904050 (FUN_00904050)
-   *
-   * TextureContext const *,void *,void *
-   *
-   * What it does:
    * Initializes one D3D10 texture wrapper from caller context + retained texture/SRV
    * handles, then rebuilds mip/format-dependent lock state.
    */
@@ -115,21 +94,12 @@ namespace gpg::gal
     InitializeState(context, texture, shaderResourceView);
   }
 
-  /**
-   * Address: 0x00904030 (FUN_00904030)
-   *
-   * What it does:
-   * Owns the deleting-destructor path and delegates body lanes to `FUN_00903E10`.
-   */
   TextureD3D10::~TextureD3D10()
   {
     DestroyTextureD3D10Body(this);
   }
 
   /**
-   * Address: 0x00903370 (FUN_00903370)
-   *
-   * What it does:
    * Returns the embedded texture-context lane at `this+0x04`.
    */
   TextureContext* TextureD3D10::GetContext()
@@ -138,13 +108,8 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00903410 (FUN_00903410)
-   *
-   * What it does:
-   * Maps one texture level and returns the mapping, also recorded in
-   * `lockHistory_[level]`. D3D10 maps whole levels, so the rect is unused; a
-   * read-only lock of a texture without CPU read access goes through a
-   * staging copy.
+   * Maps one texture level and returns the mapping, also recorded in `lockHistory_[level]`. D3D10 maps whole levels, so
+   * the rect is unused; a read-only lock of a texture without CPU read access goes through a staging copy.
    */
   TextureLockRect TextureD3D10::Lock(
     const int level,
@@ -203,9 +168,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00903700 (FUN_00903700)
-   *
-   * What it does:
    * Unmaps one texture level and clears lock-tracking state lanes.
    */
   int TextureD3D10::Unlock(
@@ -230,8 +192,6 @@ namespace gpg::gal
       texture_->Unmap(static_cast<UINT>(level));
     }
 
-    // The binary returns what the staging copy's Release returned (or the null
-    // pointer when there was none) and clears the lock state after it.
     int releaseResult = 0;
     if (stagingTexture_ != nullptr) {
       releaseResult = static_cast<int>(stagingTexture_->Release());
@@ -243,11 +203,8 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00903390 (FUN_00903390)
-   *
-   * What it does:
-   * Releases one mapping by unlocking its level - a virtual call to slot 3
-   * (`mov eax,[ecx]; call [eax+0xC]`), `ret 0x10` for the by-value rect.
+   * Releases one mapping by unlocking its level - a virtual call to slot 3,
+   * `ret 0x10` for the by-value rect.
    */
   int TextureD3D10::Unlock(
     const TextureLockRect lock
@@ -257,9 +214,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x009038D0 (FUN_009038D0)
-   *
-   * What it does:
    * Serializes texture bytes into the caller-provided memory buffer.
    */
   void TextureD3D10::SaveToBuffer(
@@ -275,7 +229,7 @@ namespace gpg::gal
     auto* const device = static_cast<DeviceD3D10*>(Device::GetInstance());
 
     // An empty blob made first and released last; the encoded one below is
-    // never released (the binary leaks it).
+    // never released.
     ID3D10Blob* scratchBlob = nullptr;
     HRESULT result = device->CreateBlob(0U, &scratchBlob);
     if (result < 0) {
@@ -301,9 +255,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00903BE0 (FUN_00903BE0)
-   *
-   * What it does:
    * Validates and returns the retained texture lane.
    */
   ID3D10Texture2D* TextureD3D10::GetTextureOrThrow()
@@ -316,9 +267,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00903CA0 (FUN_00903CA0)
-   *
-   * What it does:
    * Validates and returns the retained shader-resource-view lane.
    */
   ID3D10ShaderResourceView* TextureD3D10::GetShaderResourceViewOrThrow()
@@ -331,9 +279,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00903D60 (FUN_00903D60)
-   *
-   * What it does:
    * Releases retained texture/state resources and resets texture context lanes.
    */
   void TextureD3D10::DestroyState()
@@ -354,11 +299,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00903E70 (FUN_00903E70)
-   *
-   * TextureContext const *,void *,void *
-   *
-   * What it does:
    * Rebuilds texture wrapper state from caller context + texture/SRV handles and
    * allocates per-level lock-history storage.
    */

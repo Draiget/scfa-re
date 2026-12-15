@@ -48,20 +48,12 @@ namespace
     }
 
     /**
-     * Address: 0x00513C80 (FUN_00513C80, Moho::EFootprintFlagsTypeInfo::dtr)
-     *
-     * What it does:
-     * `EFootprintFlagsTypeInfo` adds no data members of its own, so the
-     * vtable-slot-2 scalar deleting destructor just tail-calls
-     * `gpg::REnumType::~REnumType` then conditionally frees the object --
-     * exactly what a defaulted destructor produces.
+     * `EFootprintFlagsTypeInfo` adds no data members of its own, so the vtable-slot-2 scalar deleting destructor just
+     * tail-calls `gpg::REnumType::~REnumType` then conditionally frees the object.
      */
     ~EFootprintFlagsTypeInfo() override = default;
 
     /**
-     * Address: 0x00513C20 (FUN_00513C20, Moho::EFootprintFlagsTypeInfo::Init)
-     *
-     * What it does:
      * Sets enum size metadata, initializes enum RTTI base lanes, then registers
      * footprint-flag entries and finalizes the type.
      */
@@ -75,9 +67,6 @@ namespace
 
   private:
     /**
-     * Address: 0x00513CB0 (FUN_00513CB0, Moho::EFootprintFlagsTypeInfo::AddEnums)
-     *
-     * What it does:
      * Registers reflected footprint-flag enum names under the `FPFLAGS_`
      * prefix.
      */
@@ -94,25 +83,15 @@ namespace
   class RStringVectorTypeInfo final : public gpg::RType, public gpg::RIndexed
   {
   public:
-    /**
-     * Address: 0x00513560 (FUN_00513560, gpg::RVectorType_string::dtr)
-     */
     ~RStringVectorTypeInfo() override;
 
     /**
-     * Address: 0x00512C30 (FUN_00512C30, gpg::RVectorType_string::GetName)
-     *
-     * What it does:
-     * Lazily builds/caches the reflected lexical type label for one
-     * `vector<string>` lane using the current reflected string element type
-     * name.
+     * Lazily builds/caches the reflected lexical type label for one `vector<string>` lane using the current reflected
+     * string element type name.
      */
     [[nodiscard]] const char* GetName() const override;
 
     /**
-     * Address: 0x00512CF0 (FUN_00512CF0, gpg::RVectorType_string::GetLexical)
-     *
-     * What it does:
      * Appends `size=` metadata to inherited lexical text for one reflected
      * `vector<string>` value.
      */
@@ -121,27 +100,18 @@ namespace
     [[nodiscard]] const gpg::RIndexed* IsIndexed() const override;
 
     /**
-     * Address: 0x00512CD0 (FUN_00512CD0, gpg::RVectorType_string::Init)
-     *
-     * What it does:
      * Sets reflected vector size/version and installs archive serializer lanes
      * for one `vector<string>` descriptor.
      */
     void Init() override;
 
     /**
-     * Address: 0x00512E60 (FUN_00512E60, gpg::RVectorType_string::SerLoad)
-     *
-     * What it does:
      * Reads one serialized string-vector lane (count + string elements) and
      * replaces destination storage.
      */
     static void SerLoad(gpg::ReadArchive* archive, void* objectPtr, int version, gpg::RRef* ownerRef);
 
     /**
-     * Address: 0x00512F60 (FUN_00512F60, gpg::RVectorType_string::SerSave)
-     *
-     * What it does:
      * Writes one reflected string-vector lane as count + element payloads.
      */
     static void SerSave(gpg::WriteArchive* archive, void* objectPtr, int version, gpg::RRef* ownerRef);
@@ -149,9 +119,6 @@ namespace
     [[nodiscard]] gpg::RRef SubscriptIndex(void* obj, int ind) const override;
     [[nodiscard]] size_t GetCount(void* obj) const override;
     /**
-     * Address: 0x00512DC0 (FUN_00512DC0, gpg::RVectorType_string::SetCount)
-     *
-     * What it does:
      * Resizes one reflected string-vector lane to a requested count using a
      * default-constructed fill string.
      */
@@ -163,16 +130,9 @@ namespace
   using StringVector = fa::vector<fa::string>;
   constexpr std::size_t kStringVectorMaxElements = 0x9249249u;
 
-  /**
-   * Address: 0x00513560 (FUN_00513560, gpg::RVectorType_string::dtr)
-   */
   RStringVectorTypeInfo::~RStringVectorTypeInfo() = default;
 
   /**
-   * Address: 0x00512C30 (FUN_00512C30, gpg::RVectorType_string::GetName)
-   * Address: 0x00BF2760 (FUN_00BF2760, atexit destructor of GetName's cached name)
-   *
-   * What it does:
    * Builds `vector<std::string>` once from the reflected string element type
    * name and returns it.
    */
@@ -204,14 +164,8 @@ namespace
   }
 
   /**
-   * Address: 0x00512FC0 (FUN_00512FC0, gpg::RVectorType_string::Reserve)
-   *
-   * What it does:
-   * Ensures a reflected string vector has enough capacity for a pending load
-   * or append sequence and preserves any pre-existing elements. The binary
-   * body's move-relocate loop is `fa::vector<fa::string>::reserve`'s
-   * own growth step (FUN_00513980, cited on `reserve` in
-   * legacy/containers/Vector.h), so the canonical template call covers it.
+   * Ensures a reflected string vector has enough capacity for a pending load or
+   * append sequence and preserves any pre-existing elements.
    */
   [[nodiscard]] std::size_t EnsureStringVectorCapacity(
     StringVector& value,
@@ -231,9 +185,6 @@ namespace
   }
 
   /**
-   * Address: 0x00512E60 (FUN_00512E60, gpg::RVectorType_string::SerLoad)
-   *
-   * What it does:
    * Reads one serialized string-vector lane (count + string elements) and
    * replaces destination storage.
    */
@@ -314,11 +265,6 @@ namespace
   }
 
   /**
-   * Address: 0x00512DC0 (FUN_00512DC0, gpg::RVectorType_string::SetCount)
-   * Address: 0x005130E0 (FUN_005130E0, the `resize(n, value)` emission this
-   * call produces for `fa::vector<fa::string>`)
-   *
-   * What it does:
    * Resizes one reflected string-vector lane to a requested count using a
    * default-constructed fill string.
    */
@@ -337,10 +283,6 @@ namespace
   }
 
   /**
-   * Address: 0x00513BC0 (FUN_00513BC0, sub_513BC0)
-   * Address: 0x00BF2810 (FUN_00BF2810, atexit destructor of the EFootprintFlagsTypeInfo object)
-   *
-   * What it does:
    * Materializes the `EFootprintFlags` enum type descriptor and preregisters
    * it against `typeid(moho::EFootprintFlags)`.
    */
@@ -352,10 +294,6 @@ namespace
   }
 
   /**
-   * Address: 0x005134B0 (FUN_005134B0, sub_5134B0)
-   * Address: 0x00BF2790 (FUN_00BF2790, atexit destructor of the RStringVectorTypeInfo object)
-   *
-   * What it does:
    * Materializes the reflected `vector<string>` descriptor and preregisters
    * it against `typeid(fa::vector<fa::string>)`.
    */
@@ -472,9 +410,6 @@ namespace
 namespace moho
 {
   /**
-   * Address: 0x00BC8340 (FUN_00BC8340, register_EFootprintFlagsTypeInfo)
-   *
-   * What it does:
    * Materializes the reflected `EFootprintFlags` enum descriptor.
    */
   void register_EFootprintFlagsTypeInfo()
@@ -483,9 +418,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00BC82B0 (FUN_00BC82B0, register_RStringVectorTypeInfo)
-   *
-   * What it does:
    * Materializes the reflected `vector<string>` descriptor.
    */
   void register_RStringVectorTypeInfo()
@@ -493,32 +425,20 @@ namespace moho
     (void)AcquireRStringVectorTypeInfo();
   }
 
-  /**
-   * Address: 0x00512730 (FUN_00512730, Moho::REntityBlueprintTypeInfo::REntityBlueprintTypeInfo)
-   */
   REntityBlueprintTypeInfo::REntityBlueprintTypeInfo()
     : gpg::RType()
   {
     gpg::PreRegisterRType(typeid(REntityBlueprint), this);
   }
 
-  /**
-   * Address: 0x005127D0 (FUN_005127D0, Moho::REntityBlueprintTypeInfo::dtr)
-   */
   REntityBlueprintTypeInfo::~REntityBlueprintTypeInfo() = default;
 
-  /**
-   * Address: 0x005127C0 (FUN_005127C0, Moho::REntityBlueprintTypeInfo::GetName)
-   */
   const char* REntityBlueprintTypeInfo::GetName() const
   {
     return "REntityBlueprint";
   }
 
   /**
-   * Address: 0x005131D0 (FUN_005131D0, Moho::REntityBlueprintTypeInfo::AddBase_RBlueprint)
-   *
-   * What it does:
    * Adds `RBlueprint` as the reflected base lane at offset 0.
    */
   void REntityBlueprintTypeInfo::AddBaseRBlueprint(
@@ -529,11 +449,7 @@ namespace moho
   }
 
   /**
-   * Address: 0x00512870 (FUN_00512870, Moho::REntityBlueprintTypeInfo::AddFields)
-   *
-   * What it does:
-   * Registers entity-blueprint reflection fields, version tags, and editor
-   * help text in the same order as the binary.
+   * Registers entity-blueprint reflection fields, version tags.
    */
   void REntityBlueprintTypeInfo::AddFields(
     gpg::RType* const typeInfo
@@ -697,9 +613,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00512790 (FUN_00512790, Moho::REntityBlueprintTypeInfo::Init)
-   *
-   * What it does:
    * Sets `REntityBlueprint` size, registers `RBlueprint` as base metadata,
    * and publishes derived field descriptors.
    */
@@ -712,9 +625,6 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x00BC8290 (FUN_00BC8290, register_REntityBlueprintTypeInfo)
-   */
   void register_REntityBlueprintTypeInfo()
   {
     (void)AcquireREntityBlueprintTypeInfo();

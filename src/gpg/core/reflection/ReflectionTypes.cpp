@@ -75,9 +75,6 @@ namespace gpg
   {}
 
   /**
-   * Address: 0x00401280 (FUN_00401280)
-   *
-   * What it does:
    * Initializes an empty reflection reference `{nullptr, nullptr}`.
    */
   RRef::RRef() noexcept
@@ -86,9 +83,6 @@ namespace gpg
   {}
 
   /**
-   * Address: 0x00401290 (FUN_00401290)
-   *
-   * What it does:
    * Initializes a reflection reference from explicit object/type lanes.
    */
   RRef::RRef(
@@ -100,9 +94,6 @@ namespace gpg
   {}
 
   /**
-   * Address: 0x009204A0 (FUN_009204A0)
-   *
-   * What it does:
    * Initializes one reflection reference from Lua `TString*` by routing through
    * `gpg::RRef_TString`.
    */
@@ -119,9 +110,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x009204D0 (FUN_009204D0)
-   *
-   * What it does:
    * Initializes one reflection reference from a Lua `Table*` by routing through
    * `gpg::RRef_Table`.
    */
@@ -138,9 +126,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x00920670 (FUN_00920670)
-   *
-   * What it does:
    * Initializes one reflection reference from Lua `LClosure*` by routing
    * through `gpg::RRef_LClosure`.
    */
@@ -157,9 +142,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x009206A0 (FUN_009206A0)
-   *
-   * What it does:
    * Initializes one reflection reference from Lua `UpVal*` by routing through
    * `gpg::RRef_UpVal`.
    */
@@ -176,9 +158,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x00920750 (FUN_00920750)
-   *
-   * What it does:
    * Initializes one reflection reference from Lua `Proto*` by routing through
    * `gpg::RRef_Proto`.
    */
@@ -195,9 +174,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x00920780 (FUN_00920780)
-   *
-   * What it does:
    * Initializes one reflection reference from raw Lua `lua_State*` by routing
    * through `gpg::RRef_lua_State`.
    */
@@ -214,9 +190,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x009207B0 (FUN_009207B0)
-   *
-   * What it does:
    * Initializes one reflection reference from Lua `Udata*` by routing through
    * `gpg::RRef_Udata`.
    */
@@ -233,9 +206,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x00950640 (FUN_00950640)
-   *
-   * What it does:
    * Initializes one reflection reference from `gpg::ArchiveToken*` by routing
    * through `gpg::RRef_ArchiveToken`.
    */
@@ -251,9 +221,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x008D6DA0 (FUN_008D6DA0)
-   *
-   * What it does:
    * Initializes one reflection reference from `moho::RUnitBlueprint*` by
    * routing through `gpg::RRef_RUnitBlueprint`.
    */
@@ -270,9 +237,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x008E1580 (FUN_008E1580)
-   *
-   * What it does:
    * Initializes one reflection reference from `char*` by routing through
    * `gpg::RRef_char`.
    */
@@ -289,9 +253,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x008E1650 (FUN_008E1650)
-   *
-   * What it does:
    * Initializes one reflection reference from `short*` by routing through
    * `gpg::RRef_short`.
    */
@@ -308,9 +269,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x008E17C0 (FUN_008E17C0)
-   *
-   * What it does:
    * Initializes one reflection reference from `long*` by routing through
    * `gpg::RRef_long`.
    */
@@ -327,9 +285,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x008E1890 (FUN_008E1890)
-   *
-   * What it does:
    * Initializes one reflection reference from `signed char*` by routing through
    * `gpg::RRef_schar`.
    */
@@ -346,9 +301,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x008E1A00 (FUN_008E1A00)
-   *
-   * What it does:
    * Initializes one reflection reference from `unsigned short*` by routing
    * through `gpg::RRef_ushort`.
    */
@@ -369,9 +321,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x0084AB10 (FUN_0084AB10, gpg::RRef::CurrentUIState)
-   *
-   * What it does:
    * Builds one reflected reference bound to global `moho::sUIState`.
    */
   RRef* RRef::CurrentUIState(
@@ -384,9 +333,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x00920400 (FUN_00920400, gpg::RRef::TryUpcast_lua_State)
-   *
-   * What it does:
    * Upcasts this reflected reference to one raw `lua_State*` lane and throws
    * `BadRefCast` with source/target type names on mismatch.
    */
@@ -407,9 +353,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x008E17F0 (FUN_008E17F0, gpg::RRef::TryUpcast_long)
-   *
-   * What it does:
    * Upcasts this reflected reference to one `long*` lane and throws
    * `BadRefCast` with source/target type names on mismatch.
    */
@@ -420,9 +363,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x008E15B0 (FUN_008E15B0, gpg::RRef::TryUpcast_char)
-   *
-   * What it does:
    * Upcasts this reflected reference to one plain `char*` lane and throws
    * `BadRefCast` with source/target type names on mismatch.
    */
@@ -433,9 +373,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x008E1680 (FUN_008E1680, gpg::RRef::TryUpcast_short)
-   *
-   * What it does:
    * Upcasts this reflected reference to one `short*` lane and throws
    * `BadRefCast` with source/target type names on mismatch.
    */
@@ -446,9 +383,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x008E1720 (FUN_008E1720, gpg::RRef::TryUpcast_int)
-   *
-   * What it does:
    * Upcasts this reflected reference to one `int*` lane and throws
    * `BadRefCast` with source/target type names on mismatch.
    */
@@ -459,9 +393,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x008E18C0 (FUN_008E18C0, gpg::RRef::TryUpcast_schar)
-   *
-   * What it does:
    * Upcasts this reflected reference to one `signed char*` lane and throws
    * `BadRefCast` with source/target type names on mismatch.
    */
@@ -472,9 +403,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x008E1960 (FUN_008E1960, gpg::RRef::TryUpcast_uchar)
-   *
-   * What it does:
    * Upcasts this reflected reference to one `unsigned char*` lane and throws
    * `BadRefCast` with source/target type names on mismatch.
    */
@@ -485,9 +413,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x008E1A30 (FUN_008E1A30, gpg::RRef::TryUpcast_ushort)
-   *
-   * What it does:
    * Upcasts this reflected reference to one `unsigned short*` lane and throws
    * `BadRefCast` with source/target type names on mismatch.
    */
@@ -498,9 +423,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x008E1AD0 (FUN_008E1AD0, gpg::RRef::TryUpcast_uint)
-   *
-   * What it does:
    * Upcasts this reflected reference to one `unsigned int*` lane and throws
    * `BadRefCast` with source/target type names on mismatch.
    */
@@ -511,9 +433,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x008E1BA0 (FUN_008E1BA0, gpg::RRef::TryUpcast_ulong)
-   *
-   * What it does:
    * Upcasts this reflected reference to one `unsigned long*` lane and throws
    * `BadRefCast` with source/target type names on mismatch.
    */
@@ -524,9 +443,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x0054E230 (FUN_0054E230, gpg::RRef::TryUpcast_CAniPose)
-   *
-   * What it does:
    * Upcasts this reflected reference to one `CAniPose` object lane and throws
    * `BadRefCast` with source/target names on mismatch.
    */
@@ -537,9 +453,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x0067FBA0 (FUN_0067FBA0, gpg::RRef::TryUpcast_PositionHistory)
-   *
-   * What it does:
    * Upcasts this reflected reference to one `PositionHistory` object lane and
    * throws `BadRefCast` with source/target names on mismatch.
    */
@@ -550,9 +463,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x004A35D0 (FUN_004A35D0)
-   *
-   * What it does:
    * Reads this reference as lexical text using the bound reflection type.
    */
   fa::string RRef::GetLexical() const
@@ -561,9 +471,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x004A3600 (FUN_004A3600)
-   *
-   * What it does:
    * Writes one lexical text value through the bound reflection type.
    */
   bool RRef::SetLexical(
@@ -574,9 +481,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x00406690 (FUN_00406690)
-   *
-   * What it does:
    * Returns reflected type name for this reference, or `"null"` when untyped.
    */
   const char* RRef::GetName() const
@@ -589,9 +493,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x004A3630 (FUN_004A3630)
-   *
-   * What it does:
    * Returns indexed element count for this reference, or zero when unindexed.
    */
   size_t RRef::GetCount() const
@@ -605,9 +506,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x004A3650 (FUN_004A3650)
-   *
-   * What it does:
    * Returns the bound runtime reflection type descriptor.
    */
   const RType* RRef::GetRType() const
@@ -616,9 +514,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x004A3660 (FUN_004A3660)
-   *
-   * What it does:
    * Returns indexed-view support for the bound type.
    */
   const RIndexed* RRef::IsIndexed() const
@@ -627,9 +522,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x004CC9E0 (FUN_004CC9E0, gpg::RRef::IsPointer)
-   *
-   * What it does:
    * Returns pointer-view support for the bound type.
    */
   const RIndexed* RRef::IsPointer() const
@@ -661,9 +553,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x004CC9B0 (FUN_004CC9B0, gpg::RRef::GetNumFields)
-   *
-   * What it does:
    * Returns reflected field count for the bound type.
    */
   int RRef::GetNumFields() const
@@ -689,11 +578,6 @@ namespace gpg
     return out;
   }
 
-  /**
-   * Address: 0x004A48A0 (FUN_004A48A0 -- an out-of-line copy of this body in the
-   * Sim reflection-debug object, `RRef` in `ecx`, index in `eax`; zero callers and
-   * no references, a linker-retained copy nothing runs.)
-   */
   const char* RRef::GetFieldName(
     const int ind
   ) const
@@ -712,9 +596,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x008DD460 (FUN_008DD460, ?IsA@RObject@gpg@@QBE_NPAVRType@2@@Z_0)
-   *
-   * What it does:
    * Returns whether this object's dynamic reflected type is derived from one
    * requested target type lane.
    */
@@ -726,10 +607,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x008DD950 (FUN_008DD950, ??0RType@gpg@@QAE@XZ_0)
-   * Demangled: gpg::RType::RType
-   *
-   * What it does:
    * Initializes one reflection type descriptor to an empty, uninitialized state:
    * callback lanes cleared, vectors empty, and version/size reset to zero.
    */
@@ -756,10 +633,6 @@ namespace gpg
   {}
 
   /**
-   * Address: 0x00401350 (FUN_00401350)
-   * Demangled: gpg::RType::StaticGetClass
-   *
-   * What it does:
    * Lazily resolves and caches the reflection descriptor for `RType`.
    */
   RType* RType::StaticGetClass()
@@ -771,10 +644,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x00401370 (FUN_00401370)
-   * Demangled: gpg::RType::GetClass
-   *
-   * What it does:
    * Lazily resolves and caches the family descriptor for `RType`.
    */
   RType* RType::GetClass() const
@@ -783,10 +652,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x00401390 (FUN_00401390)
-   * Demangled: gpg::RType::GetDerivedObjectRef
-   *
-   * What it does:
    * Packs `{this, GetClass()}` into an `RRef` handle.
    */
   RRef RType::GetDerivedObjectRef()
@@ -798,12 +663,8 @@ namespace gpg
   }
 
   /**
-   * Address: 0x008DC130 (FUN_008DC130, gpg::RType::NewRef)
-   *
-   * What it does:
-   * Invokes the registered default-constructor callback and returns the
-   * produced reference, or throws `BadRefCast` when no constructor callback is
-   * registered for this type.
+   * Invokes the registered default-constructor callback and returns the produced reference, or throws `BadRefCast` when
+   * no constructor callback is registered for this type.
    */
   RRef RType::NewRef() const
   {
@@ -815,10 +676,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x008DB100 (FUN_008DB100)
-   * Demangled: gpg::RType::GetLexical
-   *
-   * What it does:
    * Returns default lexical text in the form `"<name> at 0x<ptr>"`.
    */
   fa::string RType::GetLexical(
@@ -830,10 +687,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x008D86E0 (FUN_008D86E0)
-   * Demangled: gpg::RType::SetLexical
-   *
-   * What it does:
    * Base implementation rejects lexical assignment and returns false.
    */
   bool RType::SetLexical(
@@ -845,10 +698,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x004013B0 (FUN_004013B0)
-   * Demangled: gpg::RType::IsIndexed
-   *
-   * What it does:
    * Base implementation reports non-indexed type.
    */
   const RIndexed* RType::IsIndexed() const
@@ -857,10 +706,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x004013C0 (FUN_004013C0)
-   * Demangled: gpg::RType::IsPointer
-   *
-   * What it does:
    * Base implementation reports non-pointer type.
    */
   const RIndexed* RType::IsPointer() const
@@ -869,10 +714,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x004013D0 (FUN_004013D0)
-   * Demangled: gpg::RType::IsEnumType
-   *
-   * What it does:
    * Base implementation reports non-enum type.
    */
   const REnumType* RType::IsEnumType() const
@@ -883,20 +724,8 @@ namespace gpg
   void RType::Init() {}
 
   /**
-   * Address: 0x008DF4A0
-   * SLOT: 10
-   *
-   * What it does:
-   * Finalization: builds indices over 20-byte member records. Sorts `fields_`
-   * by `mName` using the binary's own MSVC8 introsort (`fa::sort`, not
-   * `std::sort` -- the 2007 implementation's tie-breaking/pivot-selection
-   * shape is observably different, see `legacy/algorithms/Sort.h`). This is
-   * the real instantiation root for that header's `gpg::RField` sort family:
-   * `_Sort` (0x008DD790), `_Unguarded_partition` (0x008DAA00), `_Median`
-   * (0x008DA410), `_Med3` (0x008D9EE0), `iter_swap` (0x008D9E20),
-   * `_Insertion_sort` (0x008DB430), `make_heap`/`_Adjust_heap`
-   * (0x008DB2A0/0x008DAF60), and `sort_heap`/`_Adjust_heap`
-   * (0x008DBF60/0x008DB080).
+   * Finalization: builds indices over 20-byte member records. This is the real instantiation root for that header's
+   * `gpg::RField` sort family: `_Sort`, `_Unguarded_partition`, `_Median`, `_Med3`, `iter_swap`, `_Insertion_sort`.
    */
   void RType::Finish()
   {
@@ -918,9 +747,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x008D8640 (FUN_008D8640, gpg::RType::Version)
-   *
-   * What it does:
    * Sets RTTI version once and asserts on conflicting subsequent writes.
    */
   void RType::Version(
@@ -932,14 +758,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x008DF500 (FUN_008DF500)
-   *
-   * gpg::RField const &
-   *
-   * IDA signature:
-   * void __thiscall gpg::RType::AddBase(gpg::RType *this, gpg::RField const *field);
-   *
-   * What it does:
    * Appends one direct base descriptor and flattens all fields from the base
    * type into this type's field table with subobject-offset adjustment.
    */
@@ -958,10 +776,10 @@ namespace gpg
       return;
     }
 
-    // Index by counter and re-read the base's field range every iteration, as
-    // the binary does. Caching begin()/end() across the push_back below is only
-    // safe while `baseType->fields_` and `fields_` are distinct buffers; the
-    // original never assumes that, and a stale pointer here reads freed memory.
+    // Index by counter and re-read the base's field range every iteration.
+    // Caching begin()/end() across the push_back below is only safe while
+    // `baseType->fields_` and `fields_` are distinct buffers; the original
+    // never assumes that, and a stale pointer here reads freed memory.
     for (std::size_t index = 0;; ++index) {
       const RField* const start = baseType->fields_.begin();
       if (!start) {
@@ -995,16 +813,11 @@ namespace gpg
   void RType::RegisterType()
   {
     // 1) Map name -> type
-    // original: this->vtable->GetName(this)
     const char* name = GetName();
-    // original: *sub_8DF330(map, &name) = this;
     GetRTypeMap()[name] = this;
 
     // 2) Append `this` to the global type-index vector.
     //
-    // The binary (FUN_008DF960) inlines the fast append and, when the vector
-    // is at capacity, calls the out-of-line grow lane
-    // `fa::vector<RType*>::insert` (FUN_008DD050) as `_Insert_n(_Mylast, 1, this)`.
     // Mirror that shape so the front-end emits that per-T `insert` symbol: fast
     // path when there is spare capacity, otherwise invoke `insert(end(), 1, this)`.
     TypeVec& typeVec = GetRTypeVec();
@@ -1016,9 +829,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x004EA0E0 (FUN_004EA0E0, gpg::RType::AddBlueprintAxisAlignedBox3f)
-   *
-   * What it does:
    * Appends six float fields for one axis-aligned-box payload:
    * min xyz at offsets 0/4/8 and max xyz at offsets 12/16/20.
    */
@@ -1115,9 +925,6 @@ namespace gpg
     return found;
   }
 
-  /**
-   * Address: 0x004180A0 (FUN_004180A0, gpg::REnumType::REnumType)
-   */
   gpg::REnumType::REnumType()
     : gpg::RType()
     , mPrefix(nullptr)
@@ -1207,9 +1014,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x008D86F0 (FUN_008D86F0, gpg::REnumType::StripPrefix)
-   *
-   * What it does:
    * Returns `name` advanced past the configured enum prefix when it matches,
    * otherwise returns `name` unchanged.
    */
@@ -1222,7 +1026,7 @@ namespace gpg
       return name;
     }
 
-    // Compute prefix length once (the original code effectively did strlen twice)
+    // Compute prefix length once
     const std::size_t n = std::strlen(mPrefix);
     if (std::strncmp(name, mPrefix, n) == 0) {
       return name + n;
@@ -1232,9 +1036,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x008D9FD0 (FUN_008D9FD0)
-   *
-   * What it does:
    * Scans enum options and writes the matched integer value for a
    * case-insensitive enum token name.
    */
@@ -1255,9 +1056,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x008DF5F0 (FUN_008DF5F0, gpg::REnumType::AddEnum)
-   *
-   * What it does:
    * Appends one `{value,name}` enum option entry to the reflected enum table.
    */
   void REnumType::AddEnum(

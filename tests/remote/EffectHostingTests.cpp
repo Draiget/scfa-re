@@ -516,7 +516,8 @@ TEST(
   EXPECT_FLOAT_EQ(local.orient_.w, 1.0f);
   EXPECT_FLOAT_EQ(beamEntity->BoneLocal(0).pos_.z, 0.0f);
   EXPECT_FLOAT_EQ(beamEntity->BoneLocal(2).pos_.z, 0.0f) << "only bone 1 is moved locally (0x006731A0)";
-  // `GetBoneWorldTransform` (0x006730B0): any bone but 0 along the transform's +Z; identity orientation here.
+  // `GetBoneWorldTransform`: any bone but 0 along the transform's +Z; identity
+  // orientation here.
   EXPECT_FLOAT_EQ(beamEntity->BoneWorld(1).pos_.z, 35.0f);
   EXPECT_FLOAT_EQ(beamEntity->BoneWorld(0).pos_.z, 10.0f);
 
@@ -564,7 +565,8 @@ TEST(
   EXPECT_EQ(params.mBlendMode, 4);
   EXPECT_STREQ(params.mTexture.c_str(), texture.c_str());
 
-  // The beam takes them as the sim's does (0x00654A70): the colour at start and end, the UV lanes.
+  // The beam takes them as the sim's does: the colour at start and end, the UV
+  // lanes.
   CFakeHost host;
   moho::CHostedEffectManager manager(host);
   moho::IEffect* const beam = manager.HostBeamWithParams(params, nullptr, -1);

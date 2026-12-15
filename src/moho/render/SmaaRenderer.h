@@ -14,10 +14,10 @@ namespace gpg::gal
 namespace moho
 {
   /**
-   * Engine addition (`ren_Fxaa 2`): SMAA 1x over the finished world views on Direct3D 11, 12 and Vulkan, as the second
-   * algorithm behind the Anti-aliasing option. It hosts like FxaaRenderer (the view's head copy in, the view's
-   * rectangle of the head out) and adds the two working targets of the edge and blend-weight passes, made at the size
-   * of the copy.
+   * Added in our engine implementation (`ren_Fxaa 2`): SMAA 1x over the finished world views on Direct3D 11, 12 and
+   * Vulkan, as the second algorithm behind the Anti-aliasing option. It hosts like FxaaRenderer (the view's head copy
+   * in, the view's rectangle of the head out) and adds the two working targets of the edge and blend-weight passes,
+   * made at the size of the copy.
    */
   class SmaaRenderer
   {

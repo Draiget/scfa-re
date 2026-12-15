@@ -2,9 +2,9 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// Engine addition (issue #480): a finger's stroke from the selection's handle (the touch scheme Griff,
-// docs/TOUCH_CONTROLS.md, "The handle and routes"): what lifting it gives, its waypoints, and what the screen says it
-// gives.
+// Added in our engine implementation (issue #480): a finger's stroke from the selection's handle (the touch scheme
+// Griff, docs/TOUCH_CONTROLS.md, "The handle and routes"): what lifting it gives, its waypoints, and what the screen
+// says it gives.
 
 namespace platform::touch::stroke
 {
@@ -57,17 +57,11 @@ namespace platform::touch::stroke
   [[nodiscard]] int Classify(const float* xs, const float* ys, int count, float millimetre);
 
   /// What lifting gives, checked in this order, by what the end is on (kEnd and its flags, 0 unknown) and the stroke's
-  /// mode: a panel gives nothing, the minimap its place; then a loop; then FAF's order there: an attack, and with FAF's
-  /// attack-move armed an attack-move, assist with engineers or guard, reclaim; a plain move is the route. A loop is a
-  /// patrol where FAF offers one; for factories alone it is their rally route, as any stroke. The handle's rest is
-  /// FAF's Distribute orders, whatever lies under it.
+  /// mode: a panel gives nothing, the minimap its place; then a loop; then FAF's order there: an attack.
   [[nodiscard]] int Meaning(int end, int mode);
 
   /// Writes the waypoints of the first `count` points of xs/ys into outX/outY, which have room for `room`, and returns
-  /// how many: about one every `step` along the straight, and every corner the finger drew, ending on the stroke's end;
-  /// not its start. The corners stay (Ramer-Douglas-Peucker within `tolerance`): far out, `step` is a long way on the
-  /// map, and a route that cut a corner would go elsewhere. When out has too little room, the last waypoint is the
-  /// stroke's end all the same.
+  /// how many: about one every `step` along the straight, and every corner the finger drew, ending on the stroke's end.
   int Waypoints(
     const float* xs,
     const float* ys,

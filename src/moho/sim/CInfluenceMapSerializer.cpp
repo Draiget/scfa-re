@@ -28,10 +28,6 @@ namespace
 
 namespace moho
 {
-  /**
-   * Address: 0x0071F330 (FUN_0071F330, sub_71F330)
-   * Address: 0x0071E2F0 (FUN_0071E2F0)
-   */
   void CInfluenceMap::MemberDeserialize(
     gpg::ReadArchive* const archive,
     const int,
@@ -67,10 +63,6 @@ namespace moho
 #endif
   }
 
-  /**
-   * Address: 0x0071F400 (FUN_0071F400, sub_71F400)
-   * Address: 0x0071E300 (FUN_0071E300)
-   */
   void CInfluenceMap::MemberSerialize(
     gpg::WriteArchive* const archive,
     const int,
@@ -99,21 +91,11 @@ namespace moho
 
 namespace moho
 {
-  /**
-   * `gpg::SerSaveLoadHelper<CInfluenceMap>`, vtable 0x00E3176C.
-   *
-   * Address: 0x00BDA6C0 (FUN_00BDA6C0 -- constructs the global and registers its destructor.)
-   * Address: 0x00BFFF40 (FUN_00BFFF40 -- the global's destructor.)
-   * Address: 0x00718B60 (FUN_00718B60 -- `Init`.)
-   * Address: 0x00717700 (FUN_00717700 -- `Deserialize`, a forward to `MemberDeserialize`.)
-   * Address: 0x00717710 (FUN_00717710 -- `Serialize`, a forward to `MemberSerialize`.)
-   */
   struct CInfluenceMapSerializer : gpg::SerSaveLoadHelper<CInfluenceMap>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010B9434 -- process-global `CInfluenceMapSerializer` singleton.
   moho::CInfluenceMapSerializer gCInfluenceMapSerializer;
 } // namespace

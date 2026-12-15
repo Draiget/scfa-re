@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// Engine addition, not in the shipped binary (see gpg/gal/PipelineDiskCache.h).
+// Added in our engine implementation (see gpg/gal/PipelineDiskCache.h).
 
 #include <chrono>
 #include <cstddef>

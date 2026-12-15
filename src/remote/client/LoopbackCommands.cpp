@@ -4,7 +4,7 @@
 
 #include "moho/sim/ISTIDriver.h"
 
-// Engine addition, server mode: see LoopbackCommands.h.
+// Added in our engine implementation, server mode: see LoopbackCommands.h.
 
 namespace scfa::remote::client
 {

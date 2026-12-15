@@ -69,9 +69,6 @@ namespace
   }
 
   /**
-   * Address: 0x005104F0 (FUN_005104F0)
-   *
-   * What it does:
    * Binds the callback lanes used by `RTrailBlueprintTypeInfo` for object
    * allocation, placement construction, deletion, and destruction.
    */
@@ -99,32 +96,20 @@ namespace
 
 namespace moho
 {
-  /**
-   * Address: 0x0050F1D0 (FUN_0050F1D0, Moho::RTrailBlueprintTypeInfo::RTrailBlueprintTypeInfo)
-   */
   RTrailBlueprintTypeInfo::RTrailBlueprintTypeInfo()
     : gpg::RType()
   {
     gpg::PreRegisterRType(typeid(RTrailBlueprint), this);
   }
 
-  /**
-   * Address: 0x0050F290 (FUN_0050F290, scalar deleting destructor thunk)
-   */
   RTrailBlueprintTypeInfo::~RTrailBlueprintTypeInfo() = default;
 
-  /**
-   * Address: 0x0050F280 (FUN_0050F280)
-   */
   const char* RTrailBlueprintTypeInfo::GetName() const
   {
     return "RTrailBlueprint";
   }
 
   /**
-   * Address: 0x00510E50 (FUN_00510E50, Moho::RTrailBlueprintTypeInfo::AddBase_REffectBlueprint)
-   *
-   * What it does:
    * Registers `REffectBlueprint` as this type's reflected base at offset 0 - single
    * inheritance, so the sub-object starts where the object does.
    */
@@ -136,9 +121,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0050F230 (FUN_0050F230)
-   *
-   * What it does:
    * Sets `RTrailBlueprint` size, binds lifetime/new/delete hooks, registers
    * `REffectBlueprint` base metadata, and publishes trail-specific fields.
    */
@@ -152,9 +134,6 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x0050F330 (FUN_0050F330, Moho::RTrailBlueprintTypeInfo::AddFields)
-   */
   void RTrailBlueprintTypeInfo::AddFields(
     gpg::RType* const typeInfo
   )
@@ -184,9 +163,6 @@ namespace moho
     typeInfo->AddField<fa::string>("RampTexture", offsetof(RTrailBlueprint, RampTexture), 3, "RampTextureName");
   }
 
-  /**
-   * Address: 0x00BC8070 (FUN_00BC8070, register_RTrailBlueprintTypeInfo)
-   */
   void register_RTrailBlueprintTypeInfo()
   {
     (void)AcquireRTrailBlueprintTypeInfo();

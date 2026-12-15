@@ -27,9 +27,6 @@
 using namespace moho;
 
 /**
- * Address: 0x005E87E0 (FUN_005E87E0, ?AI_CreateTransport@Moho@@YAPAVIAiTransport@1@PAVUnit@1@@Z)
- *
- * What it does:
  * Allocates one `CAiTransportImpl` bound to `unit` and returns it through the
  * `IAiTransport` interface lane.
  */
@@ -47,30 +44,18 @@ namespace moho
   {
   public:
     /**
-     * Address: 0x005E9E40 (FUN_005E9E40, moho::RBroadcasterRType_EAiTransportEvent::SerLoad)
-     *
-     * What it does:
-     * Deserializes one intrusive `Broadcaster<EAiTransportEvent>` lane by
-     * reading listener pointers until a null sentinel and relinking each
-     * listener node into the broadcaster ring.
+     * Deserializes one intrusive `Broadcaster<EAiTransportEvent>` lane by reading listener pointers until a null
+     * sentinel and relinking each listener node into the broadcaster ring.
      */
     static void SerLoad(gpg::ReadArchive* archive, void* objectPtr, int version, gpg::RRef* ownerRef);
 
     /**
-     * Address: 0x005E9EB0 (FUN_005E9EB0, moho::RBroadcasterRType_EAiTransportEvent::SerSave)
-     *
-     * What it does:
-     * Serializes one intrusive `Broadcaster<EAiTransportEvent>` lane by writing
-     * each linked listener pointer as `UNOWNED` and terminating with one null
-     * pointer record.
+     * Serializes one intrusive `Broadcaster<EAiTransportEvent>` lane by writing each linked listener pointer as
+     * `UNOWNED` and terminating with one null pointer record.
      */
     static void SerSave(gpg::WriteArchive* archive, void* objectPtr, int version, gpg::RRef* ownerRef);
 
     /**
-     * Address: 0x005ECC40 (FUN_005ECC40,
-     * moho::RBroadcasterRType_EAiTransportEvent::RBroadcasterRType_EAiTransportEvent)
-     *
-     * What it does:
      * Constructs and preregisters the broadcaster RTTI lane for
      * `Broadcaster<EAiTransportEvent>`.
      */
@@ -79,12 +64,7 @@ namespace moho
     [[nodiscard]] const char* GetName() const override;
 
     /**
-     * Address: 0x005E8CA0 (FUN_005E8CA0, ?Init@RBroadcasterRType_EAiTransportEvent@Moho@@UAEXXZ)
-     *
-     * What it does:
      * Sizes the reflected broadcaster lane and installs its serializer pair.
-     * The version stamp is part of the emission, not decoration - the archive
-     * reads it back to pick a load path.
      */
     void Init() override
     {
@@ -100,9 +80,6 @@ namespace moho
   {
   public:
     /**
-     * Address: 0x005ECCA0 (FUN_005ECCA0, moho::RListenerRType_EAiTransportEvent::RListenerRType_EAiTransportEvent)
-     *
-     * What it does:
      * Constructs and preregisters the listener RTTI lane for
      * `Listener<EAiTransportEvent>`.
      */
@@ -111,12 +88,8 @@ namespace moho
     [[nodiscard]] const char* GetName() const override;
 
     /**
-     * Address: 0x005E8D60 (?Init@RListenerRType_EAiTransportEvent@Moho@@UAEXXZ)
-     *
-     * What it does:
-     * Sizes the reflected listener lane. Unlike the broadcaster side this
-     * type carries no serializers and no version stamp - the emission sets
-     * size only.
+     * Sizes the reflected listener lane. Unlike the broadcaster side this type
+     * carries no serializers and no version stamp.
      */
     void Init() override
     {
@@ -132,25 +105,16 @@ namespace gpg
   {
   public:
     /**
-     * Address: 0x005ECD00 (FUN_005ECD00, gpg::RVectorType_int::RVectorType_int)
-     *
-     * What it does:
      * Constructs and preregisters reflection metadata for
      * `fa::vector<int>`.
      */
     RVectorType_int();
 
-    /**
-     * Address: 0x005ED070 (FUN_005ED070, gpg::RVectorType_int::dtr)
-     */
     ~RVectorType_int() override;
 
     [[nodiscard]] const char* GetName() const override;
 
     /**
-     * Address: 0x005E8E30 (FUN_005E8E30, gpg::RVectorType_int::GetLexical)
-     *
-     * What it does:
      * Appends `size=<count>` suffix to the base lexical representation for
      * one `vector<int>` payload.
      */
@@ -158,25 +122,16 @@ namespace gpg
     [[nodiscard]] const gpg::RIndexed* IsIndexed() const override;
 
     /**
-     * Address: 0x005E8E10 (FUN_005E8E10, gpg::RVectorType_int::Init)
-     *
-     * What it does:
      * Initializes vector<int> RTTI metadata lanes including ser callbacks.
      */
     void Init() override;
 
     /**
-     * Address: 0x005E9F20 (FUN_005E9F20, gpg::RVectorType_int::SerLoad)
-     *
-     * What it does:
      * Deserializes one `fa::vector<int>` payload from archive lanes.
      */
     static void SerLoad(gpg::ReadArchive* archive, void* objectPtr, int version, gpg::RRef* ownerRef);
 
     /**
-     * Address: 0x005EA020 (FUN_005EA020, gpg::RVectorType_int::SerSave)
-     *
-     * What it does:
      * Serializes one `fa::vector<int>` payload into archive lanes.
      */
     static void SerSave(gpg::WriteArchive* archive, void* objectPtr, int version, gpg::RRef* ownerRef);
@@ -190,26 +145,16 @@ namespace gpg
   {
   public:
     /**
-     * Address: 0x005ECD70 (FUN_005ECD70,
-     * gpg::RVectorType_SAiReservedTransportBone::RVectorType_SAiReservedTransportBone)
-     *
-     * What it does:
      * Constructs and preregisters reflection metadata for
      * `fa::vector<SAiReservedTransportBone>`.
      */
     RVectorType_SAiReservedTransportBone();
 
-    /**
-     * Address: 0x005ED0D0 (FUN_005ED0D0, gpg::RVectorType_SAiReservedTransportBone::dtr)
-     */
     ~RVectorType_SAiReservedTransportBone() override;
 
     [[nodiscard]] const char* GetName() const override;
 
     /**
-     * Address: 0x005E90A0 (FUN_005E90A0, gpg::RVectorType_SAiReservedTransportBone::GetLexical)
-     *
-     * What it does:
      * Appends `size=<count>` suffix to the base lexical representation for
      * one `vector<SAiReservedTransportBone>` payload.
      */
@@ -217,25 +162,16 @@ namespace gpg
     [[nodiscard]] const gpg::RIndexed* IsIndexed() const override;
 
     /**
-     * Address: 0x005E9080 (FUN_005E9080, gpg::RVectorType_SAiReservedTransportBone::Init)
-     *
-     * What it does:
      * Initializes `vector<SAiReservedTransportBone>` RTTI metadata lanes.
      */
     void Init() override;
 
     /**
-     * Address: 0x005EA070 (FUN_005EA070, gpg::RVectorType_SAiReservedTransportBone::SerLoad)
-     *
-     * What it does:
      * Deserializes one `vector<SAiReservedTransportBone>` payload.
      */
     static void SerLoad(gpg::ReadArchive* archive, void* objectPtr, int version, gpg::RRef* ownerRef);
 
     /**
-     * Address: 0x005EA1E0 (FUN_005EA1E0, gpg::RVectorType_SAiReservedTransportBone::SerSave)
-     *
-     * What it does:
      * Serializes one `vector<SAiReservedTransportBone>` payload.
      */
     static void SerSave(gpg::WriteArchive* archive, void* objectPtr, int version, gpg::RRef* ownerRef);
@@ -249,25 +185,16 @@ namespace gpg
   {
   public:
     /**
-     * Address: 0x005ECDE0 (FUN_005ECDE0, gpg::RVectorType_SAttachPoint::RVectorType_SAttachPoint)
-     *
-     * What it does:
      * Constructs and preregisters reflection metadata for
      * `fa::vector<SAttachPoint>`.
      */
     RVectorType_SAttachPoint();
 
-    /**
-     * Address: 0x005ED130 (FUN_005ED130, gpg::RVectorType_SAttachPoint::dtr)
-     */
     ~RVectorType_SAttachPoint() override;
 
     [[nodiscard]] const char* GetName() const override;
 
     /**
-     * Address: 0x005E9310 (FUN_005E9310, gpg::RVectorType_SAttachPoint::GetLexical)
-     *
-     * What it does:
      * Appends `size=<count>` suffix to the base lexical representation for
      * one `vector<SAttachPoint>` payload.
      */
@@ -275,25 +202,16 @@ namespace gpg
     [[nodiscard]] const gpg::RIndexed* IsIndexed() const override;
 
     /**
-     * Address: 0x005E92F0 (FUN_005E92F0, gpg::RVectorType_SAttachPoint::Init)
-     *
-     * What it does:
      * Initializes `vector<SAttachPoint>` RTTI metadata lanes.
      */
     void Init() override;
 
     /**
-     * Address: 0x005EA260 (FUN_005EA260, gpg::RVectorType_SAttachPoint::SerLoad)
-     *
-     * What it does:
      * Deserializes one `vector<SAttachPoint>` payload.
      */
     static void SerLoad(gpg::ReadArchive* archive, void* objectPtr, int version, gpg::RRef* ownerRef);
 
     /**
-     * Address: 0x005EA370 (FUN_005EA370, gpg::RVectorType_SAttachPoint::SerSave)
-     *
-     * What it does:
      * Serializes one `vector<SAttachPoint>` payload.
      */
     static void SerSave(gpg::WriteArchive* archive, void* objectPtr, int version, gpg::RRef* ownerRef);
@@ -408,10 +326,6 @@ namespace
 } // namespace
 
 /**
- * Address: 0x005E8C00 (FUN_005E8C00, Moho::RBroadcasterRType_EAiTransportEvent::GetName)
- * Address: 0x00BF8D60 (FUN_00BF8D60, atexit destructor of GetName's cached name)
- *
- * What it does:
  * Builds the runtime type name `Broadcaster<EAiTransportEvent>` once from the
  * registered enum type name and returns it.
  */
@@ -422,9 +336,6 @@ const char* moho::RBroadcasterRType_EAiTransportEvent::GetName() const
 }
 
 /**
- * Address: 0x005E9E40 (FUN_005E9E40, moho::RBroadcasterRType_EAiTransportEvent::SerLoad)
- *
- * What it does:
  * Reads listener pointers until a null sentinel and relinks each listener's
  * intrusive broadcaster node before the destination broadcaster sentinel.
  */
@@ -451,9 +362,6 @@ void moho::RBroadcasterRType_EAiTransportEvent::SerLoad(
 }
 
 /**
- * Address: 0x005E9EB0 (FUN_005E9EB0, moho::RBroadcasterRType_EAiTransportEvent::SerSave)
- *
- * What it does:
  * Serializes one intrusive broadcaster lane by writing each listener pointer
  * as `UNOWNED` and appending a null sentinel pointer.
  */
@@ -483,10 +391,6 @@ void moho::RBroadcasterRType_EAiTransportEvent::SerSave(
 }
 
 /**
- * Address: 0x005E8CC0 (FUN_005E8CC0, Moho::RListenerRType_EAiTransportEvent::GetName)
- * Address: 0x00BF8D30 (FUN_00BF8D30, atexit destructor of GetName's cached name)
- *
- * What it does:
  * Builds the runtime type name `Listener<EAiTransportEvent>` once from the
  * registered enum type name and returns it.
  */
@@ -497,9 +401,6 @@ const char* moho::RListenerRType_EAiTransportEvent::GetName() const
 }
 
 /**
- * Address: 0x005ECC40 (FUN_005ECC40, moho::RBroadcasterRType_EAiTransportEvent::RBroadcasterRType_EAiTransportEvent)
- *
- * What it does:
  * Constructs and preregisters the broadcaster RTTI lane for
  * `Broadcaster<EAiTransportEvent>`.
  */
@@ -510,9 +411,6 @@ moho::RBroadcasterRType_EAiTransportEvent::RBroadcasterRType_EAiTransportEvent()
 }
 
 /**
- * Address: 0x005ECCA0 (FUN_005ECCA0, moho::RListenerRType_EAiTransportEvent::RListenerRType_EAiTransportEvent)
- *
- * What it does:
  * Constructs and preregisters the listener RTTI lane for
  * `Listener<EAiTransportEvent>`.
  */
@@ -523,9 +421,6 @@ moho::RListenerRType_EAiTransportEvent::RListenerRType_EAiTransportEvent()
 }
 
 /**
- * Address: 0x005ECD00 (FUN_005ECD00, gpg::RVectorType_int::RVectorType_int)
- *
- * What it does:
  * Constructs and preregisters reflection metadata for
  * `fa::vector<int>`.
  */
@@ -534,16 +429,9 @@ gpg::RVectorType_int::RVectorType_int()
   gpg::PreRegisterRType(typeid(fa::vector<int>), this);
 }
 
-/**
- * Address: 0x005ED070 (FUN_005ED070, gpg::RVectorType_int::dtr)
- */
 gpg::RVectorType_int::~RVectorType_int() = default;
 
 /**
- * Address: 0x005E8D70 (FUN_005E8D70, gpg::RVectorType_int::GetName)
- * Address: 0x00BF8D00 (FUN_00BF8D00, atexit destructor of GetName's cached name)
- *
- * What it does:
  * Builds the runtime type name `vector<int>` once from the registered `int`
  * reflection type and returns it.
  */
@@ -554,9 +442,6 @@ const char* gpg::RVectorType_int::GetName() const
 }
 
 /**
- * Address: 0x005E8E30 (FUN_005E8E30, gpg::RVectorType_int::GetLexical)
- *
- * What it does:
  * Appends `size=<count>` suffix to the base lexical representation for one
  * `vector<int>` payload.
  */
@@ -573,9 +458,6 @@ const gpg::RIndexed* gpg::RVectorType_int::IsIndexed() const
 }
 
 /**
- * Address: 0x005E8E10 (FUN_005E8E10, gpg::RVectorType_int::Init)
- *
- * What it does:
  * Initializes vector<int> RTTI metadata lanes including ser callbacks.
  */
 void gpg::RVectorType_int::Init()
@@ -587,9 +469,6 @@ void gpg::RVectorType_int::Init()
 }
 
 /**
- * Address: 0x005E9F20 (FUN_005E9F20, gpg::RVectorType_int::SerLoad)
- *
- * What it does:
  * Deserializes one integer vector from archive lanes and replaces destination
  * storage in one assignment.
  */
@@ -622,9 +501,6 @@ void gpg::RVectorType_int::SerLoad(
 }
 
 /**
- * Address: 0x005EA020 (FUN_005EA020, gpg::RVectorType_int::SerSave)
- *
- * What it does:
  * Serializes one integer vector payload element-by-element.
  */
 void gpg::RVectorType_int::SerSave(
@@ -689,9 +565,6 @@ void gpg::RVectorType_int::SetCount(
 }
 
 /**
- * Address: 0x005ECD70 (FUN_005ECD70, gpg::RVectorType_SAiReservedTransportBone::RVectorType_SAiReservedTransportBone)
- *
- * What it does:
  * Constructs and preregisters reflection metadata for
  * `fa::vector<SAiReservedTransportBone>`.
  */
@@ -700,16 +573,9 @@ gpg::RVectorType_SAiReservedTransportBone::RVectorType_SAiReservedTransportBone(
   gpg::PreRegisterRType(typeid(fa::vector<moho::SAiReservedTransportBone>), this);
 }
 
-/**
- * Address: 0x005ED0D0 (FUN_005ED0D0, gpg::RVectorType_SAiReservedTransportBone::dtr)
- */
 gpg::RVectorType_SAiReservedTransportBone::~RVectorType_SAiReservedTransportBone() = default;
 
 /**
- * Address: 0x005E8FE0 (FUN_005E8FE0, gpg::RVectorType_SAiReservedTransportBone::GetName)
- * Address: 0x00BF8CD0 (FUN_00BF8CD0, atexit destructor of GetName's cached name)
- *
- * What it does:
  * Builds the runtime type name for `vector<SAiReservedTransportBone>` once
  * and returns it.
  */
@@ -720,9 +586,6 @@ const char* gpg::RVectorType_SAiReservedTransportBone::GetName() const
 }
 
 /**
- * Address: 0x005E90A0 (FUN_005E90A0, gpg::RVectorType_SAiReservedTransportBone::GetLexical)
- *
- * What it does:
  * Appends `size=<count>` suffix to the base lexical representation for one
  * `vector<SAiReservedTransportBone>` payload.
  */
@@ -739,9 +602,6 @@ const gpg::RIndexed* gpg::RVectorType_SAiReservedTransportBone::IsIndexed() cons
 }
 
 /**
- * Address: 0x005E9080 (FUN_005E9080, gpg::RVectorType_SAiReservedTransportBone::Init)
- *
- * What it does:
  * Initializes reserved-bone vector RTTI metadata lanes including ser callbacks.
  */
 void gpg::RVectorType_SAiReservedTransportBone::Init()
@@ -753,9 +613,6 @@ void gpg::RVectorType_SAiReservedTransportBone::Init()
 }
 
 /**
- * Address: 0x005EA070 (FUN_005EA070, gpg::RVectorType_SAiReservedTransportBone::SerLoad)
- *
- * What it does:
  * Deserializes reserved-transport-bone vector payload and replaces destination
  * storage.
  */
@@ -792,16 +649,10 @@ void gpg::RVectorType_SAiReservedTransportBone::SerLoad(
     loaded.push_back(entry);
   }
 
-  // Route the per-T copy-assignment through the canonical helper
-  // (FUN_005EA480) so the MSVC8 vector<SAiReservedTransportBone>::operator=
-  // template emission symbol shape is preserved.
   *storage = loaded;
 }
 
 /**
- * Address: 0x005EA1E0 (FUN_005EA1E0, gpg::RVectorType_SAiReservedTransportBone::SerSave)
- *
- * What it does:
  * Serializes reserved-transport-bone vector payload element-by-element.
  */
 void gpg::RVectorType_SAiReservedTransportBone::SerSave(
@@ -874,9 +725,6 @@ void gpg::RVectorType_SAiReservedTransportBone::SetCount(
 }
 
 /**
- * Address: 0x005ECDE0 (FUN_005ECDE0, gpg::RVectorType_SAttachPoint::RVectorType_SAttachPoint)
- *
- * What it does:
  * Constructs and preregisters reflection metadata for
  * `fa::vector<SAttachPoint>`.
  */
@@ -885,16 +733,9 @@ gpg::RVectorType_SAttachPoint::RVectorType_SAttachPoint()
   gpg::PreRegisterRType(typeid(fa::vector<moho::SAttachPoint>), this);
 }
 
-/**
- * Address: 0x005ED130 (FUN_005ED130, gpg::RVectorType_SAttachPoint::dtr)
- */
 gpg::RVectorType_SAttachPoint::~RVectorType_SAttachPoint() = default;
 
 /**
- * Address: 0x005E9250 (FUN_005E9250, gpg::RVectorType_SAttachPoint::GetName)
- * Address: 0x00BF8CA0 (FUN_00BF8CA0, atexit destructor of GetName's cached name)
- *
- * What it does:
  * Builds the runtime type name for `vector<SAttachPoint>` once and returns it.
  */
 const char* gpg::RVectorType_SAttachPoint::GetName() const
@@ -904,9 +745,6 @@ const char* gpg::RVectorType_SAttachPoint::GetName() const
 }
 
 /**
- * Address: 0x005E9310 (FUN_005E9310, gpg::RVectorType_SAttachPoint::GetLexical)
- *
- * What it does:
  * Appends `size=<count>` suffix to the base lexical representation for one
  * `vector<SAttachPoint>` payload.
  */
@@ -923,9 +761,6 @@ const gpg::RIndexed* gpg::RVectorType_SAttachPoint::IsIndexed() const
 }
 
 /**
- * Address: 0x005E92F0 (FUN_005E92F0, gpg::RVectorType_SAttachPoint::Init)
- *
- * What it does:
  * Initializes attach-point vector RTTI metadata lanes including ser callbacks.
  */
 void gpg::RVectorType_SAttachPoint::Init()
@@ -937,9 +772,6 @@ void gpg::RVectorType_SAttachPoint::Init()
 }
 
 /**
- * Address: 0x005EA260 (FUN_005EA260, gpg::RVectorType_SAttachPoint::SerLoad)
- *
- * What it does:
  * Deserializes attach-point vector payload and replaces destination storage.
  */
 void gpg::RVectorType_SAttachPoint::SerLoad(
@@ -979,9 +811,6 @@ void gpg::RVectorType_SAttachPoint::SerLoad(
 }
 
 /**
- * Address: 0x005EA370 (FUN_005EA370, gpg::RVectorType_SAttachPoint::SerSave)
- *
- * What it does:
  * Serializes attach-point vector payload element-by-element.
  */
 void gpg::RVectorType_SAttachPoint::SerSave(
@@ -1056,26 +885,18 @@ void gpg::RVectorType_SAttachPoint::SetCount(
 gpg::RType* IAiTransport::sType = nullptr;
 
 /**
- * Address: 0x005E3C50 (FUN_005E3C50)
- * Address: 0x005E82A0 (FUN_005E82A0)
- *
- * What it does:
  * Installs the interface vtable; the `Broadcaster` base self-links the
  * listener ring. The second address is an equivalent copy.
  */
 IAiTransport::IAiTransport() = default;
 
 /**
- * Address: 0x005E3C70 (FUN_005E3C70, scalar deleting thunk target)
- *
- * What it does:
  * Nothing of its own: the `Broadcaster` base's destructor unlinks the
  * listener ring.
  */
 IAiTransport::~IAiTransport() = default;
 
 /**
- * What it does:
  * Sync-facing alias for teleport-beacon lookup.
  */
 Unit* IAiTransport::TransportGetTeleportBeaconForSync() const
@@ -1084,9 +905,6 @@ Unit* IAiTransport::TransportGetTeleportBeaconForSync() const
 }
 
 /**
- * Address: 0x00BCEFA0 (FUN_00BCEFA0, register_RBroadcasterRType_EAiTransportEvent)
- *
- * What it does:
  * Registers the broadcaster reflection lane for `EAiTransportEvent` and
  * installs process-exit cleanup.
  */
@@ -1096,9 +914,6 @@ void moho::register_RBroadcasterRType_EAiTransportEvent()
 }
 
 /**
- * Address: 0x00BCEFC0 (FUN_00BCEFC0, register_RListenerRType_EAiTransportEvent)
- *
- * What it does:
  * Registers the listener reflection lane for `EAiTransportEvent` and installs
  * process-exit cleanup.
  */
@@ -1108,9 +923,6 @@ void moho::register_RListenerRType_EAiTransportEvent()
 }
 
 /**
- * Address: 0x00BCEFE0 (FUN_00BCEFE0, register_RVectorType_int)
- *
- * What it does:
  * Constructs/preregisters the `fa::vector<int>` reflection type and
  * installs process-exit cleanup.
  */
@@ -1120,9 +932,6 @@ void moho::register_RVectorType_int()
 }
 
 /**
- * Address: 0x00BCF000 (FUN_00BCF000, register_RVectorType_SAiReservedTransportBone)
- *
- * What it does:
  * Constructs/preregisters the `fa::vector<SAiReservedTransportBone>`
  * reflection type and installs process-exit cleanup.
  */
@@ -1132,9 +941,6 @@ void moho::register_RVectorType_SAiReservedTransportBone()
 }
 
 /**
- * Address: 0x00BCF020 (FUN_00BCF020, register_RVectorType_SAttachPoint)
- *
- * What it does:
  * Constructs/preregisters the `fa::vector<SAttachPoint>` reflection type
  * and installs process-exit cleanup.
  */

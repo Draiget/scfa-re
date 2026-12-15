@@ -168,10 +168,8 @@ namespace scfa::editor
     /** Whether it was asked (running or done). */
     [[nodiscard]] bool NamedAsked(const std::string& name) const;
     /**
-     * The bytes behind a link (a map's picture): from the FAF client's preview cache (`%ProgramData%\FAForever\cache\
-     * maps\large` or `small`, named after the link's last part, as its AssetService keeps them), else the editor's own
-     * cache, else downloaded on a worker thread and kept in the editor's cache. Empty until here; one byte when the
-     * picture can't be had.
+     * The bytes behind a link (a map's picture): from the FAF client's preview cache
+     * (`%ProgramData%\FAForever\cache\ maps\large` or `small`, named after the link's last part, as its AssetService.
      */
     std::string Picture(const std::string& url);
     /** Where the editor keeps the pictures it downloads. */

@@ -20,9 +20,7 @@ namespace moho
 
   /**
    * Kind of one local command-issue event. The values are the literals the
-   * queueing bodies pass to the event constructor (`mov ecx, N` before the
-   * call to 0x008B3DC0): 0 at 0x008B4720, 1 at 0x008B4960, 2 at 0x008B49D0,
-   * 3 at 0x008B48F1, 4 at 0x008B4A5F, 5 at 0x008B4AE3.
+   * queueing bodies pass to the event constructor: 0, 1, 2, 3, 4, 5.
    */
   enum class ECommandIssueEvent : std::uint32_t
   {
@@ -35,21 +33,10 @@ namespace moho
   };
 
   /**
-   * One edit the UI made to a command before the sim confirmed it: the
-   * helper keeps these in `mLocalQueue` and replays them over the last
-   * replicated command state until the sim's beat catches up
-   * (`UserCommandIssueHelper::AdvanceLocalEventsToBeat`, 0x008B4C20).
-   *
-   * Both special members the binary emits out of line are the implicit ones:
-   *
-   * Address: 0x008B56F0 (FUN_008B56F0 -- the implicit copy constructor:
-   * member-wise, the unit set through its range constructor 0x00831310,
-   * `mTarget` through 0x008B40F0, `mCells` through 0x00552C90; `+0x34` is
-   * padding and is not copied. Reached from `fa::deque::push_back`
-   * 0x008B4E80.)
-   * Address: 0x008B4800 (FUN_008B4800 -- the implicit destructor, members in
-   * reverse: `mCells` back to inline storage, `mTarget`'s weak link unlinked,
-   * `mUnits` erased (0x007B33B0) and its head freed.)
+   * One edit the UI made to a command before the sim confirmed it: the helper
+   * keeps these in `mLocalQueue` and replays them over the last replicated
+   * command state until the sim's beat catches up
+   * (`UserCommandIssueHelper::AdvanceLocalEventsToBeat`).
    */
   struct UserCommandIssueLocalEvent
   {
@@ -63,17 +50,8 @@ namespace moho
     gpg::fastvector_n<SOCellPos, 2> mCells; // +0x38
 
     /**
-     * Address: 0x008B3DC0 (FUN_008B3DC0, sub_8B3DC0)
-     *
-     * IDA signature:
-     * Moho::UserCommandIssueLocalEvent *__userpurge sub_8B3DC0@<eax>(
-     *     Moho::UserCommandIssueLocalEvent *this@<esi>, int type@<ecx>, int cmdId);
-     *
-     * What it does:
-     * Stores the beat and kind, brings the unit set up empty (head sentinel
-     * through 0x007B4640), zeroes the count and the target's type and weak
-     * link, and points the cell vector at its inline storage. The target
-     * position, `mCommandType` and the padding are left unwritten.
+     * Stores the beat and kind, brings the unit set up empty, zeroes the count and the target's type and weak link, and
+     * points the cell vector at its inline storage.
      */
     UserCommandIssueLocalEvent(CmdId cmdId, ECommandIssueEvent type);
   };
@@ -109,7 +87,7 @@ namespace moho
    * command queues' link runs and the command graph's draw nodes hold
    * `WeakPtr<UserCommandIssueHelper>`s, whose owner slot is the helper itself
    * (`WeakObject` at +0x00, so the decode is `slot - 0`). The destructor
-   * detaches them last, after every member (0x008B4049..0x008B4060).
+   * detaches them last, after every member.
    */
   struct UserCommandIssueHelper : WeakObject
   {
@@ -123,16 +101,11 @@ namespace moho
     /// Local edits not yet confirmed by the sim, oldest first. Block size 1
     /// (0x50-byte element), so each map slot owns one event.
     fa::deque<UserCommandIssueLocalEvent> mLocalQueue; // +0x0B8
-    /// Units the command applies to, rebuilt from `mVariableData.mEntIds`
-    /// plus the queued select/deselect edits (`GetEntitiesUnderCursor`, 0x008B43F0,
-    /// which runs the `WeakSet<UserUnit>` bodies: `Add` 0x00822270, `Remove`
-    /// 0x008B2890, `SkipDead` 0x007B29C0).
+    /// Units the command applies to, rebuilt from `mVariableData.mEntIds` plus
+    /// the queued select/deselect edits (`GetEntitiesUnderCursor`).
     WeakSet<UserUnit> mCursorEntitySet; // +0x0CC
 
     /**
-     * Address: 0x008B3EC0 (FUN_008B3EC0, struct_CommandIssueHelper::struct_CommandIssueHelper)
-     *
-     * What it does:
      * Copies command constant data, initializes variable command payload
      * state and local queue lanes, and creates an empty cursor weak-set.
      */
@@ -143,22 +116,14 @@ namespace moho
     );
 
     /**
-     * Address: 0x008B4C20 (FUN_008B4C20)
-     *
-     * What it does:
      * Retires this helper once its due sequence is reached, otherwise drains
      * due local command-issue events and marks variable data dirty.
      */
     void AdvanceLocalEventsToBeat(std::int32_t beat) noexcept;
 
     /**
-     * Address: 0x008B3F80 (FUN_008B3F80, struct_CommandIssueHelper::~struct_CommandIssueHelper)
-     * Mangled: ??1struct_CommandIssueHelper@@QAE@@Z
-     *
-     * What it does:
-     * Removes this helper from the active session command map, releases its
-     * cursor weak-set and local event queue, then lets typed command payload
-     * members destroy in source order.
+     * Removes this helper from the active session command map, releases its cursor weak-set and local event queue, then
+     * lets typed command payload members destroy in source order.
      */
     ~UserCommandIssueHelper() noexcept;
   };

@@ -51,11 +51,6 @@ namespace moho
   SCFA_LAYOUT_ASSERT(offsetof(SZipFileCachedEntry, mData) == 0x08, "SZipFileCachedEntry::mData offset must be 0x08");
   SCFA_LAYOUT_ASSERT(sizeof(SZipFileCachedEntry) == 0x10, "SZipFileCachedEntry size must be 0x10");
 
-  /**
-   * Zip entry names compare case-insensitively: every descent in the binary's
-   * name index ends in a `_stricmp` of the two `c_str()`s (`_Lbound` at
-   * 0x0046E5B0, `find` at 0x0046D960).
-   */
   struct ZipEntryNameLess
   {
     [[nodiscard]] static bool operator()(
@@ -70,11 +65,10 @@ namespace moho
   /**
    * Canonical entry name -> index into `CZipFile::mEntries`.
    *
-   * IDA types the emissions `std::map_string_uint`. The node is 0x30 (its
-   * allocator, 0x0046F170, computes `lea edx,[ecx+ecx*2]; shl edx,4`) with the
-   * key at `node+0x0C` -- `find` reads `_Bx` at `node+0x10` and `_Myres` at
-   * `node+0x24`, the plain 0x1C `fa::string` -- the index at `node+0x28`,
-   * and colour/nil at `+0x2C`/`+0x2D`.
+   * The node is 0x30 (its allocator) with the key at `node+0x0C` -- `find`
+   * reads `_Bx` at `node+0x10` and `_Myres` at `node+0x24`, the plain 0x1C
+   * `fa::string` -- the index at `node+0x28`, and colour/nil at
+   * `+0x2C`/`+0x2D`.
    */
   using SZipFileNameIndexMap = fa::map<fa::string, std::uint32_t, ZipEntryNameLess>;
 
@@ -112,10 +106,10 @@ namespace moho
   SCFA_LAYOUT_ASSERT(sizeof(SZipLocalFileHeader) == 0x1E, "SZipLocalFileHeader size must be 0x1E");
 
   /**
-   * Engine addition (`res_ZipKeepOpen`): while one of these lives on a thread, that thread's
-   * `CZipFile::ReadEntry` calls keep each archive open instead of opening it for every file. All of
-   * them close when it ends, as an open archive can't be replaced. Reads return the same bytes.
-   * `/nozipkeepopen` turns it off at startup.
+   * Added in our engine implementation (`res_ZipKeepOpen`): while one of these lives on a thread,
+   * that thread's `CZipFile::ReadEntry` calls keep each archive open instead of opening it for
+   * every file. All of them close when it ends, as an open archive can't be replaced. Reads return
+   * the same bytes. `/nozipkeepopen` turns it off at startup.
    */
   class CZipFileReadScope
   {
@@ -133,110 +127,70 @@ namespace moho
   {
   public:
     /**
-     * Engine addition (plan WPR.35): whether `ReadEntry` keeps every file it decompressed for the
-     * next read, as the binary does. A program with no UI, whose loaded data lives elsewhere, turns
-     * this off before it reads anything: a second read decompresses the file again.
+     * A program with no UI, whose loaded data lives elsewhere.
      */
     static void SetKeepEntryData(bool keep) noexcept;
 
     static constexpr std::uint32_t kInvalidEntryIndex = 0xFFFFFFFFu;
 
     /**
-     * Address: 0x0046BEF0 (FUN_0046BEF0, Moho::CZipFile::CZipFile)
-     *
-     * gpg::StrArg
-     *
-     * What it does:
      * Opens one zip archive path, parses central-directory metadata, and builds
      * entry-index lookup state used by the runtime read APIs.
      */
     explicit CZipFile(gpg::StrArg sourcePath);
 
     /**
-     * Address: 0x0046C6E0 (FUN_0046C6E0, Moho::CZipFile::~CZipFile)
-     *
-     * What it does:
      * Releases map/vector-owned zip metadata and resets the owned path string.
      */
     ~CZipFile();
 
     /**
-     * Address: 0x0046D2F0 (FUN_0046D2F0, Moho::CZipFile::FindFile)
-     *
-     * What it does:
      * Resolves one canonical zip entry name to entry index, or returns `0xFFFFFFFF`.
      */
     [[nodiscard]] std::uint32_t FindFile(const fa::string& canonicalPath) const;
 
     /**
-     * Address: 0x0046D380 (FUN_0046D380, Moho::CZipFile::OpenFile)
-     *
-     * What it does:
      * Opens one zip entry by canonical path as a memory-backed read stream.
      */
     [[nodiscard]] fa::auto_ptr<gpg::Stream> OpenFile(const fa::string& canonicalPath) const;
 
     /**
-     * Address: 0x0046D420 (FUN_0046D420, Moho::CZipFile::ReadFile)
-     *
-     * What it does:
      * Reads one zip entry by canonical path into immutable shared-memory bytes.
      */
     [[nodiscard]] gpg::MemBuffer<const char> ReadFile(const fa::string& canonicalPath) const;
 
     /**
-     * Address: 0x0046D460 (FUN_0046D460, Moho::CZipFile::CopyFile)
-     *
-     * What it does:
      * Reads one zip entry by canonical path and returns a mutable byte copy.
      */
     [[nodiscard]] gpg::MemBuffer<char> CopyFile(const fa::string& canonicalPath) const;
 
     /**
-     * Address: 0x0046C770 (FUN_0046C770, Moho::CZipFile::GetEntryName)
-     *
-     * What it does:
      * Returns the canonical zip-entry name for one validated entry index.
      */
     [[nodiscard]] const fa::string& GetEntryName(std::uint32_t entryIndex) const;
 
     /**
-     * Address: 0x0046C810 (FUN_0046C810, Moho::CZipFile::GetEntrySize)
-     *
-     * What it does:
      * Returns uncompressed byte size for one validated zip entry.
      */
     [[nodiscard]] std::uint32_t GetEntrySize(std::uint32_t entryIndex) const;
 
     /**
-     * Address: 0x0046C8B0 (FUN_0046C8B0, Moho::CZipFile::GetEntryLastModTime)
-     *
-     * What it does:
      * Converts the entry DOS date/time pair into Win32 FILETIME.
      */
     [[nodiscard]] FILETIME GetEntryLastModTime(std::uint32_t entryIndex) const;
 
     /**
-     * Address: 0x0046CA80 (FUN_0046CA80, Moho::CZipFile::OpenEntry)
-     *
-     * What it does:
      * Opens one zip entry by index as a memory-backed read stream.
      */
     [[nodiscard]] fa::auto_ptr<gpg::Stream> OpenEntry(std::uint32_t entryIndex) const;
 
     /**
-     * Address: 0x0046CB80 (FUN_0046CB80, Moho::CZipFile::ReadEntry)
-     *
-     * What it does:
      * Reads one zip entry by index, inflating method-8 entries when needed, and
      * caches immutable bytes for later reads.
      */
     [[nodiscard]] gpg::MemBuffer<const char> ReadEntry(std::uint32_t entryIndex) const;
 
     /**
-     * Address: 0x0046D250 (FUN_0046D250, Moho::CZipFile::CopyEntry)
-     *
-     * What it does:
      * Reads one zip entry by index and returns a mutable byte copy.
      */
     [[nodiscard]] gpg::MemBuffer<char> CopyEntry(std::uint32_t entryIndex) const;
@@ -254,8 +208,9 @@ namespace moho
 #if SCFA_RETAIL_LAYOUT
     SZipFileNameIndexMap mEntryByCanonicalPath{}; // +0x2C
 #else
-    // Engine change: entry indices sorted by name, in place of the binary's map. The map keeps a
-    // second copy of every name and a node per entry, for lookups only this file makes.
+    // Changed in our engine implementation: entry indices sorted by name. The map keeps
+    // a second copy of every name and a node per entry, for lookups only this file
+    // makes.
     fa::vector<std::uint32_t> mEntryByCanonicalPath{};
 #endif
   };

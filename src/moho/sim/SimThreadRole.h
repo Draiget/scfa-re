@@ -2,15 +2,15 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// Engine addition, not recovered from the binary: which kind of thread is running, so code that
-// only its owning thread may touch can refuse to run on a CSimWorkerPool worker.
+// Added in our engine implementation: which kind of thread is running, so code that only its
+// owning thread may touch can refuse to run on a CSimWorkerPool worker.
 //
 // Several "reads" in the sim mutate shared state: copying a WeakPtr links a node into the target's
 // owner chain, every LuaPlus::LuaObject links into its root state's used-object list, and so on.
-// None of that is synchronized (the binary was single-threaded there), so parallel sim code must
-// not do it. MOHO_ASSERT_NOT_SIM_WORKER turns a violation into an immediate assert instead of a
-// rare heap corruption. It is on in Debug builds; define MOHO_SIM_AFFINITY_CHECKS=1 to keep it in
-// Release. The header is kept dependency-free because WeakPtr.h includes it.
+// None of that is synchronized, so parallel sim code must not do it. MOHO_ASSERT_NOT_SIM_WORKER
+// turns a violation into an immediate assert instead of a rare heap corruption. It is on in Debug
+// builds; define MOHO_SIM_AFFINITY_CHECKS=1 to keep it in Release. The header is kept
+// dependency-free because WeakPtr.h includes it.
 
 namespace gpg
 {

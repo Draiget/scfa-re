@@ -52,15 +52,8 @@ namespace
   }
 
   /**
-   * Address: 0x00585690 (FUN_00585690, func_RRefSim)
-   *
-   * IDA signature:
-   * gpg::RRef *__cdecl func_RRefSim(gpg::RRef *outRef, Moho::Sim *sim);
-   *
-   * What it does:
-   * Builds owner `RRef` for Sim serializer paths. Exact `Sim` pointers keep
-   * static type; derived runtime types are resolved and back-adjusted to the
-   * complete object start.
+   * Builds owner `RRef` for Sim serializer paths. Exact `Sim` pointers keep static type; derived runtime types are
+   * resolved and back-adjusted to the complete object start.
    */
   gpg::RRef MakeSimOwnerRef(
     Sim* sim
@@ -123,13 +116,8 @@ namespace
 } // namespace
 
 /**
- * Address: 0x00745020 (FUN_00745020, ?SerMapData@Sim@Moho@@AAEXAAVWriteArchive@gpg@@H@Z)
- *
- * What it does:
- * Serializes map playable-rect state by writing:
- * - one `Rect2i` copied from `mMapData->mPlayableRect`;
- * - the size of `mLoadedMapRects` (+0x0A08);
- * - each loaded `Rect2i` element.
+ * Serializes map playable-rect state by writing: - one `Rect2i` copied from `mMapData->mPlayableRect`; - the size of
+ * `mLoadedMapRects` (+0x0A08); - each loaded `Rect2i` element.
  */
 void Sim::SerMapData(
   gpg::WriteArchive* const archive
@@ -151,17 +139,8 @@ void Sim::SerMapData(
 }
 
 /**
- * Address: 0x00745120 (FUN_00745120, ?SerMapData@Sim@Moho@@AAEXAAVReadArchive@gpg@@H@Z)
- *
- * What it does:
- * Reads the playable rectangle and applies it to `mMapData`, reads the loaded
- * map-rect list into `mLoadedMapRects`, then makes `mCachedMapRects` a copy of
- * it (`resize` 0x0074D930 + `std::copy` 0x00753860).
- *
- * The cached list is resized even when the archive held no rectangles
- * (0x00745258..0x00745261 run unconditionally), so a load always leaves it the
- * same length as the loaded list. The overlay version skipped both steps for
- * an empty list and kept whatever the cache held before the load.
+ * Reads the playable rectangle and applies it to `mMapData`, reads the loaded map-rect list into `mLoadedMapRects`,
+ * then makes `mCachedMapRects` a copy of it.
  */
 void Sim::SerMapData(
   gpg::ReadArchive* const archive
@@ -190,9 +169,6 @@ void Sim::SerMapData(
 }
 
 /**
- * Address: 0x007452B0 (FUN_007452B0, ?SerArmies@Sim@Moho@@AAEXAAVWriteArchive@gpg@@H@Z)
- *
- * What it does:
  * Serializes owned army pointers from `mArmiesList` as count + owned
  * `SimArmy` raw-pointer entries.
  */
@@ -214,9 +190,6 @@ void Sim::SerArmies(
 }
 
 /**
- * Address: 0x00745330 (FUN_00745330, ?SerArmies@Sim@Moho@@AAEXAAVReadArchive@gpg@@H@Z)
- *
- * What it does:
  * Reads owned army pointers from archive into `mArmiesList` using
  * archive-count resize + per-entry owned pointer load.
  */
@@ -242,9 +215,6 @@ void Sim::SerArmies(
 }
 
 /**
- * Address: 0x007456D0 (FUN_007456D0, ?SerDirtyEnts@Sim@Moho@@AAEXAAVWriteArchive@gpg@@H@Z)
- *
- * What it does:
  * Writes one unowned entity-pointer chain from `mCoordEntities` and
  * terminates the stream with a null entity sentinel.
  */
@@ -265,9 +235,6 @@ void Sim::SerDirtyEnts(
 }
 
 /**
- * Address: 0x00745760 (FUN_00745760, ?SerDirtyEnts@Sim@Moho@@AAEXAAVReadArchive@gpg@@H@Z)
- *
- * What it does:
  * Reads one unowned entity-pointer stream and relinks each loaded entity's
  * coord-node into `mCoordEntities` until a null sentinel is encountered.
  */
@@ -291,16 +258,8 @@ void Sim::SerDirtyEnts(
 namespace
 {
   /**
-   * Address: 0x00744E50 (FUN_00744E50, sub_744E50)
-   *
-   * IDA signature:
-   * void __usercall sub_744E50(gpg::ReadArchive* archive@<esi>, LuaPlus::LuaObject table);
-   *
-   * What it does:
-   * Reads (key, value) LuaObject pairs from `archive` and assigns each into
-   * `table` until a nil-key sentinel is read. Used to restore the sim's Lua
-   * globals table at the end of the load-serialization pass. `table` is taken by
-   * value (an owned copy destroyed on return), matching the binary.
+   * Reads (key, value) LuaObject pairs from `archive` and assigns each into `table` until a nil-key sentinel is read.
+   * Used to restore the sim's Lua globals table at the end of the load-serialization pass.
    */
   void ReadLuaTableEntriesFromArchive(
     gpg::ReadArchive* const archive,
@@ -329,26 +288,8 @@ namespace
   }
 
   /**
-   * Address: 0x007551C0 (the save half, nine `PreCreatedPtr` calls at
-   * 0x0075520A..0x00755391) and 0x00754C60 (the load half, nine
-   * `TrackPointer` calls at 0x00754C95..0x00754E1C)
-   *
-   * What it does:
-   * Names the nine objects that already exist on both ends of a sim archive
-   * before any payload moves: the sim itself, its Lua state, the game rules
-   * and the footprint blueprint they own, the map, the path tables, and the
-   * three task stages.
-   *
-   * Registering them up front is what lets everything nested below refer to
-   * them by index instead of by value. It is not an optimisation: none of
-   * those types carries a construct or new-ref callback, so a nested write
-   * that met one of them for the first time would have nothing to build it
-   * with and would raise `SerializationError`. A blueprint's save-construct
-   * arguments are exactly that case -- they lead with the owning
-   * `RRuleGameRules*` -- which is why the serializer opens here.
-   *
-   * Both halves register the same nine in the same order, which is also what
-   * keeps the two tracked-pointer tables index-aligned.
+   * Names the nine objects that already exist on both ends of a sim archive before any payload moves: the sim itself,
+   * its Lua state, the game rules and the footprint blueprint they own, the map, the path tables.
    */
   void CollectSimArchiveRoots(
     moho::Sim* const sim,
@@ -370,9 +311,6 @@ namespace
 } // namespace
 
 /**
- * Alias of FUN_00754C60 (non-canonical helper lane).
- *
- * What it does:
  * Core Sim load-serialization routine used by Sim serializer callback.
  */
 void Sim::SerializeLoadBody(
@@ -446,7 +384,8 @@ void Sim::SerializeLoadBody(
   LuaPlus::LuaObject globals = mLuaState->GetGlobals();
   ReadLuaTableEntriesFromArchive(archive, globals);
 
-  // Engine addition (replay keyframes): after the entities, whose load dirties these caches.
+  // Added in our engine implementation (replay keyframes): after the entities, whose load
+  // dirties these caches.
   if (gSimExactArchive.load(std::memory_order_relaxed)) {
     // Not reachable from the globals, and without it a table with holes reports a shorter length,
     // so `table.insert` writes over a live entry.
@@ -465,9 +404,6 @@ void Sim::SerializeLoadBody(
 }
 
 /**
- * Address: 0x00745390 (FUN_00745390, ?SerVars@Sim@Moho@@AAEXAAVWriteArchive@gpg@@H@Z)
- *
- * What it does:
  * Writes active sim-console variables as `(name, lexical value)` string pairs
  * and terminates the lane with an empty string name sentinel.
  */
@@ -499,22 +435,7 @@ void Sim::SerVars(
   archive->WriteString(&endOfVars);
 }
 
-/**
- * Address: 0x00745500 (FUN_00745500, ?SerVars@Sim@Moho@@AAEXAAVReadArchive@gpg@@H@Z)
- * Mangled: ?SerVars@Sim@Moho@@AAEXAAVReadArchive@gpg@@H@Z
- *
- * IDA signature:
- * void __stdcall Moho::Sim::SerVars(Moho::Sim *this, gpg::ReadArchive &archive, int);
- *
- * What it does:
- * Load counterpart of SerVars(WriteArchive*): restores console-variable
- * overrides. Reads a var name; while non-empty, reads its lexical value,
- * looks the name up in the `simcons` sim-command registry, and (when found)
- * resolves/creates the per-Sim CSimConVarInstanceBase indexed by
- * CSimConVarBase::mIndex, growing `mSimVars` to the global convar-index
- * counter, then applies the value through the instance's reflection RRef via
- * SetLexical. Unknown names are logged.
- */
+/** Load counterpart of SerVars(WriteArchive*): restores console-variable overrides. */
 void Sim::SerVars(
   gpg::ReadArchive* const archive
 )
@@ -530,8 +451,7 @@ void Sim::SerVars(
     archive->ReadString(&varValue);
 
     // `simcons` map value is a CSimConVarBase (only convar entries are saved by
-    // SerVars(WriteArchive*)); the binary's virtual Identity() adjustment is a
-    // no-op for this single-inheritance chain, so a static_cast is 1:1.
+    // SerVars(WriteArchive*)), so a static_cast is 1:1.
     CSimConVarBase* const conVar = static_cast<CSimConVarBase*>(FindRegisteredSimConCommand(varName.c_str()));
     if (!conVar) {
       Logf("Reference to unknown console variable: %s", varName.c_str());
@@ -558,9 +478,6 @@ void Sim::SerVars(
 }
 
 /**
- * Address: 0x007551C0 (FUN_007551C0, ?Dump@CMauiControl@Moho@@UAEXXZ_0)
- *
- * What it does:
  * Core Sim save-serialization routine used by Sim serializer callback.
  */
 void Sim::SerializeSaveBody(
@@ -606,7 +523,8 @@ void Sim::SerializeSaveBody(
   LuaPlus::LuaObject globals = mLuaState->GetGlobals();
   (void)func_ArchiveWriteLuaObj(archive, &globals);
 
-  // Engine addition (replay keyframes): see SerializeLoadBody.
+  // Added in our engine implementation (replay keyframes): see
+  // SerializeLoadBody.
   if (gSimExactArchive.load(std::memory_order_relaxed)) {
     LuaPlus::LuaObject tableSizes = mLuaState->GetTableSizes();
     (void)func_ArchiveWriteLuaObj(archive, &tableSizes);
@@ -620,17 +538,8 @@ void Sim::SerializeSaveBody(
 }
 
 /**
- * Address: 0x007449A0 (FUN_007449A0, ?Load@Sim@Moho@@AAEXPAVLaunchInfoLoad@2@@Z)
- * Mangled: ?Load@Sim@Moho@@AAEXPAVLaunchInfoLoad@2@@Z
- *
- * IDA signature:
- * void __stdcall Moho::Sim::Load(Moho::Sim *this, Moho::LaunchInfoLoad *loadInfo);
- *
- * What it does:
- * Load-game initialization pass. Deserializes this Sim from the saved archive,
- * refreshes heightfield bounds, re-arms every loaded unit's intel handles and
- * re-binds each loaded prop into the entity DB bounded-prop queue, then re-syncs
- * the playable rectangle and fires the `OnPostLoad` Lua callback.
+ * Load-game initialization pass. Deserializes this Sim from the saved archive, refreshes heightfield bounds, re-arms
+ * every loaded unit's intel handles and re-binds each loaded prop into the entity DB bounded-prop queue.
  */
 void Sim::Load(
   LaunchInfoLoad* const loadInfo
@@ -638,10 +547,10 @@ void Sim::Load(
 {
   gpg::ReadArchive* const archive = loadInfo->mReadArchive;
 
-  // Engine addition (.plans/water-levels/PLAN.md): the water bodies, as Setup builds them for a new
-  // game, from the map's own terrain before a keyframe's flattened rects or the save change it, so
-  // a client loading a game fills them exactly as the others did at its start. Only a session with
-  // them on, for a scenario that names them, parses it here.
+  // Added in our engine implementation (.plans/water-levels/PLAN.md): the water bodies, as Setup
+  // builds them for a new game, from the map's own terrain before a keyframe's flattened rects or
+  // the save change it, so a client loading a game fills them exactly as the others did at its
+  // start. Only a session with them on, for a scenario that names them, parses it here.
   if (
     SCFA_IsSimFixActive(EScfaSimFix::WaterBodies) &&
     std::string_view(loadInfo->mScenarioInfo.c_str(), loadInfo->mScenarioInfo.size()).contains("WaterBodies")
@@ -651,9 +560,10 @@ void Sim::Load(
     mMapData->InstallWaterBodies(scenarioInfo);
   }
 
-  // Engine addition (replay keyframes): the archive keeps only the rects of flattened terrain, and
-  // the beat count goes on from the recorded game's. The driver's opening sync publishes the beat
-  // before the keyframe's again, and SIM_FinishKeyframeRestore puts back what that sync changes.
+  // Added in our engine implementation (replay keyframes): the archive keeps only the rects of
+  // flattened terrain, and the beat count goes on from the recorded game's. The driver's opening
+  // sync publishes the beat before the keyframe's again, and SIM_FinishKeyframeRestore puts back
+  // what that sync changes.
   const SSimKeyframeHeader* const keyframe = SIM_KeyframeRestore();
   if (keyframe != nullptr) {
     CHeightField* const stamped = mMapData->mHeightField.get();
@@ -669,7 +579,7 @@ void Sim::Load(
 
   // Deserialize this Sim instance from the saved archive. A failure is logged,
   // the archive section is closed as aborted, and the error rethrown
-  // (std::exception, FuncInfo 0x00F0C2D4 try state 0, handler 0x00744C54).
+  // (std::exception, FuncInfo 0x00F0C2D4 try state 0).
   gpg::RRef ownerRef{};
   try {
     if (!Sim::sType) {
@@ -683,8 +593,9 @@ void Sim::Load(
   }
   loadInfo->mReadArchive->EndSection(false);
 
-  // Engine addition: new Lua objects take their class's metatable from the loaded `__factory_objects`, numbered in
-  // the order the writing exe built its factories, which isn't this engine's (see RebindLoadedFactoryObjects).
+  // Added in our engine implementation: new Lua objects take their class's metatable from the loaded
+  // `__factory_objects`, numbered in the order the writing exe built its factories, which isn't this engine's (see
+  // RebindLoadedFactoryObjects).
   if (const std::size_t rebound = CScrLuaObjectFactory::RebindLoadedFactoryObjects(mLuaState); rebound != 0) {
     gpg::Logf("Saved game: %zu Lua class tables numbered by another build, matched by name", rebound);
   }
@@ -697,8 +608,7 @@ void Sim::Load(
   }
 
   // Walk every loaded entity: re-arm its intel handles (AddViz) and re-bind any
-  // prop entity into the entity DB bounded-prop priority queue. 0x00744A48..0x00744A55
-  // start at the first node of `mAllUnits` and end at its header, the whole map.
+  // prop entity into the entity DB bounded-prop priority queue.
   for (const auto& [entityId, entity] : mEntityDB->mAllUnits) {
     (void)entityId;
     if (!entity) {
@@ -718,10 +628,11 @@ void Sim::Load(
     }
   }
 
-  // Engine addition (replay keyframes): the rest tells a new session about the loaded game, and
-  // OnPostLoad changes the sim while doing so (lua/SimPingGroup.lua forks a thread). A keyframe
-  // has to continue the game as it was. What the session's start built is garbage now; it goes
-  // here, or the first real collection would take it off the keyframe's counters.
+  // Added in our engine implementation (replay keyframes): the rest tells a new session about
+  // the loaded game, and OnPostLoad changes the sim while doing so (lua/SimPingGroup.lua forks
+  // a thread). A keyframe has to continue the game as it was. What the session's start built is
+  // garbage now; it goes here, or the first real collection would take it off the keyframe's
+  // counters.
   if (keyframe != nullptr) {
     SIM_ResolveKeyframeFormationPointers();
     lua_collectkeepingweaktables(mLuaState->m_state);
@@ -730,7 +641,7 @@ void Sim::Load(
   }
 
   // Re-sync the playable rectangle through /lua/SimSync.lua::SyncPlayableRect.
-  // Only the call is guarded (runtime_error, try state 8, handler 0x00744C11).
+  // Only the call is guarded (runtime_error, try state 8).
   {
     const LuaPlus::LuaObject simSyncModule = SCR_Import(mLuaState, "/lua/SimSync.lua");
     const LuaPlus::LuaFunction<> syncPlayableRect(simSyncModule["SyncPlayableRect"]);
@@ -744,7 +655,7 @@ void Sim::Load(
   }
 
   // Fire the OnPostLoad Lua callback; lookup and call are guarded
-  // (std::exception, try states 10..14, handler 0x00744C36).
+  // (std::exception, try states 10..14).
   try {
     const LuaPlus::LuaFunction<> onPostLoad(mLuaState->GetGlobal("OnPostLoad"));
     onPostLoad.Call();
@@ -754,9 +665,6 @@ void Sim::Load(
 }
 
 /**
- * Address: 0x0074AFB0 (FUN_0074AFB0, ?SaveState@Sim@Moho@@QAEXAAVWriteArchive@gpg@@@Z)
- *
- * What it does:
  * Checks NIS-state save gate through `/lua/cinematics.lua::IsOpEnded`,
  * then writes this `Sim` object to the supplied archive.
  */

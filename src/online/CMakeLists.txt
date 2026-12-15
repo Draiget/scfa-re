@@ -1,8 +1,8 @@
 # scfa_online: talking to FAF and to our servers, shared by the map editor and the game's launcher
 # (.plans/ingame-launcher, WP1-WP2): JSON, URL encoding, FAF's sign-in and lobby, and the platform:: parts they stand
-# on (HTTP and WebSocket requests, the sealed token store, running a helper program), and the Discord status (a
-# local pipe or socket to the Discord app, issue #561), and the game known to the player's Steam client (the installed
-# client's own steamclient and overlay libraries, issue #560). Engine addition, not recovered code.
+# on (HTTP and WebSocket requests, the sealed token store, running a helper program), and the Discord status (a local
+# pipe or socket to the Discord app, issue #561), and the game known to the player's Steam client (the installed
+# client's own steamclient and overlay libraries, issue #560). Added in our engine implementation.
 
 add_library(scfa_online STATIC
   ControlService.cpp

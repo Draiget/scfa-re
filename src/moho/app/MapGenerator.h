@@ -2,10 +2,11 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// Engine addition (issue #650): maps made by FAF's map generator (Neroxis) aren't in FAF's map vault; FAF's client
-// makes them again from their name, which holds the generator's version and everything it needs. These are the
-// decisions the launcher takes for that (moho/app/LauncherLibrary.cpp, FafLibrary_GenerateMap) as functions of their
-// inputs alone, so tests/online/MapGeneratorTests.cpp covers them without a network, Java or a game.
+// Added in our engine implementation (issue #650): maps made by FAF's map generator (Neroxis) aren't in FAF's map
+// vault; FAF's client makes them again from their name, which holds the generator's version and everything it needs.
+// These are the decisions the launcher takes for that (moho/app/LauncherLibrary.cpp, FafLibrary_GenerateMap) as
+// functions of their inputs alone, so tests/online/MapGeneratorTests.cpp covers them without a network, Java or a
+// game.
 
 #include <filesystem>
 #include <optional>

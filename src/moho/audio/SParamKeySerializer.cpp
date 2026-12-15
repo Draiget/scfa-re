@@ -13,7 +13,7 @@
 namespace moho
 {
   /**
-   * Inlined into `gpg::SerSaveLoadHelper<SParamKey>::Deserialize` 0x004DEFD0.
+   * Inlined into `gpg::SerSaveLoadHelper<SParamKey>::Deserialize`.
    */
   void SParamKey::MemberDeserialize(
     gpg::ReadArchive* const archive
@@ -30,7 +30,7 @@ namespace moho
   }
 
   /**
-   * Inlined into `gpg::SerSaveLoadHelper<SParamKey>::Serialize` 0x004DF010.
+   * Inlined into `gpg::SerSaveLoadHelper<SParamKey>::Serialize`.
    */
   void SParamKey::MemberSerialize(
     gpg::WriteArchive* const archive
@@ -49,21 +49,11 @@ namespace moho
 
 namespace moho
 {
-  /**
-   * `gpg::SerSaveLoadHelper<SParamKey>`, vtable 0x00E0B9E0.
-   *
-   * Address: 0x00BC6860 (FUN_00BC6860 -- constructs the global and registers its destructor.)
-   * Address: 0x00BF0E50 (FUN_00BF0E50 -- the global's destructor.)
-   * Address: 0x004E1600 (FUN_004E1600 -- `Init`.)
-   * Address: 0x004DEFD0 (FUN_004DEFD0 -- `Deserialize`, `MemberDeserialize` inlined.)
-   * Address: 0x004DF010 (FUN_004DF010 -- `Serialize`, `MemberSerialize` inlined.)
-   */
   struct SParamKeySerializer : gpg::SerSaveLoadHelper<SParamKey>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010A9364 -- process-global `SParamKeySerializer` singleton.
   moho::SParamKeySerializer gSParamKeySerializer;
 } // namespace

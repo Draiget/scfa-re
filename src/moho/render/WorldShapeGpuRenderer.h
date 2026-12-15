@@ -2,8 +2,8 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// Engine addition, not in the shipped binary: the drawing side of FAF's world
-// shapes, UI_DrawLine / UI_DrawRect / UI_DrawCircle (FAF FA-Binary-Patches,
+// Added in our engine implementation: the drawing side of FAF's world shapes,
+// UI_DrawLine / UI_DrawRect / UI_DrawCircle (FAF FA-Binary-Patches,
 // section/DrawFunc.cpp; the Lua side is moho/ui/UiWorldShapes.cpp).
 //
 // Every shape is first reduced to one `WorldShapeRecord` (WorldShapeShader.h):
@@ -35,9 +35,8 @@ namespace moho
   extern int ren_GpuShapes;
 
   /**
-   * FAF FA-Binary-Patches (section/DrawFunc.cpp): draws one shape through the
-   * prim batcher as the patch does - a line as one `DrawQuad`, a rectangle as
-   * `DRAW_Rect`'s four quads (no height field), a circle as `DRAW_Oval`.
+   * FAF FA-Binary-Patches (section/DrawFunc.cpp): draws one shape through the prim batcher as the patch does - a line
+   * as one `DrawQuad`, a rectangle as `DRAW_Rect`'s four quads (no height field), a circle as `DRAW_Oval`.
    */
   void DrawWorldShape(CD3DPrimBatcher& batcher, const WorldShapeRecord& record);
 
@@ -50,10 +49,8 @@ namespace moho
     [[nodiscard]] bool IsActive();
 
     /**
-     * Main thread: draws `records` in order through `batcher`'s atlas (the
-     * solid white texture), matrices and alpha multiplier, for the view
-     * `viewKey`. Returns false, having drawn nothing, when the texture or the
-     * buffer is not available; the caller then draws through the batcher.
+     * Main thread: draws `records` in order through `batcher`'s atlas (the solid white texture), matrices and alpha
+     * multiplier, for the view `viewKey`.
      */
     [[nodiscard]] bool Draw(CD3DPrimBatcher& batcher, const void* viewKey, std::span<const WorldShapeRecord> records);
 

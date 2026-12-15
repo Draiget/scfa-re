@@ -26,9 +26,6 @@ namespace
   class CAiBuilderRebuildMapTypeInfo final : public gpg::RType
   {
   public:
-    /**
-     * Address: 0x005A1FD0 (FUN_005A1FD0, gpg::RMapType_uint_RUnitBlueprintP::dtr)
-     */
     ~CAiBuilderRebuildMapTypeInfo() override = default;
 
     [[nodiscard]] const char* GetName() const override;
@@ -38,18 +35,12 @@ namespace
 
   SCFA_LAYOUT_ASSERT(sizeof(CAiBuilderRebuildMapTypeInfo) == 0x64, "CAiBuilderRebuildMapTypeInfo size must be 0x64");
 
-  /**
-   * Address: 0x00BF6A60 (FUN_00BF6A60, atexit destructor of the CAiBuilderImplTypeInfo object)
-   */
   [[nodiscard]] CAiBuilderImplTypeInfo* AcquireCAiBuilderImplTypeInfo()
   {
     static CAiBuilderImplTypeInfo sInstance;
     return &sInstance;
   }
 
-  /**
-   * Address: 0x00BF6BE0 (FUN_00BF6BE0, atexit destructor of the CAiBuilderRebuildMapTypeInfo object)
-   */
   [[nodiscard]] CAiBuilderRebuildMapTypeInfo* AcquireCAiBuilderRebuildMapTypeInfo()
   {
     static CAiBuilderRebuildMapTypeInfo sInstance;
@@ -57,9 +48,6 @@ namespace
   }
 
   /**
-   * Address: 0x005A1C20 (FUN_005A1C20)
-   *
-   * What it does:
    * Registers `IAiBuilder` as one reflected base lane for `CAiBuilderImpl` at
    * offset `+0x00`.
    */
@@ -131,9 +119,6 @@ namespace
   }
 
   /**
-   * Address: 0x005A0C60 (FUN_005A0C60)
-   *
-   * What it does:
    * Deserializes one rebuild-map lane by clearing existing entries, then
    * reading `(key, blueprint pointer)` pairs into tree storage.
    */
@@ -164,9 +149,6 @@ namespace
   }
 
   /**
-   * Address: 0x005A0D10 (FUN_005A0D10)
-   *
-   * What it does:
    * Serializes one rebuild-map lane as map size followed by
    * `(key, blueprint pointer)` pairs in key order.
    */
@@ -199,9 +181,6 @@ namespace
 } // namespace
 
 /**
- * Address: 0x0059FBB0 (FUN_0059FBB0, ctor)
- *
- * What it does:
  * Preregisters `CAiBuilderImpl` RTTI so lookup resolves to this type helper.
  */
 CAiBuilderImplTypeInfo::CAiBuilderImplTypeInfo()
@@ -209,22 +188,13 @@ CAiBuilderImplTypeInfo::CAiBuilderImplTypeInfo()
   gpg::PreRegisterRType(typeid(CAiBuilderImpl), this);
 }
 
-/**
- * Address: 0x0059FC40 (FUN_0059FC40, scalar deleting thunk)
- */
 CAiBuilderImplTypeInfo::~CAiBuilderImplTypeInfo() = default;
 
-/**
- * Address: 0x0059FC30 (FUN_0059FC30, ?GetName@CAiBuilderImplTypeInfo@Moho@@UBEPBDXZ)
- */
 const char* CAiBuilderImplTypeInfo::GetName() const
 {
   return "CAiBuilderImpl";
 }
 
-/**
- * Address: 0x0059FC10 (FUN_0059FC10, ?Init@CAiBuilderImplTypeInfo@Moho@@UAEXXZ)
- */
 void CAiBuilderImplTypeInfo::Init()
 {
   size_ = sizeof(CAiBuilderImpl);
@@ -234,13 +204,8 @@ void CAiBuilderImplTypeInfo::Init()
 }
 
 /**
- * Address: 0x005A04C0 (FUN_005A04C0, gpg::RMapType_uint_RUnitBlueprintP::GetName)
- * Address: 0x00BF6B20 (FUN_00BF6B20, atexit destructor of GetName's cached name)
- *
- * What it does:
- * Builds `map<unsigned int,RUnitBlueprint const *>` once from the key and
- * value descriptors' own names and returns it. The value descriptor comes
- * from `RUnitBlueprint::GetPointerType()`, evaluated before the key lookup.
+ * Builds `map<unsigned int,RUnitBlueprint const *>` once from the key and value descriptors' own names and returns it.
+ * The value descriptor comes from `RUnitBlueprint::GetPointerType()`, evaluated before the key lookup.
  */
 const char* CAiBuilderRebuildMapTypeInfo::GetName() const
 {
@@ -249,9 +214,6 @@ const char* CAiBuilderRebuildMapTypeInfo::GetName() const
   return sName.c_str();
 }
 
-/**
- * Address: 0x005A0590 (FUN_005A0590, gpg::RMapType_uint_RUnitBlueprintP::GetLexical)
- */
 fa::string CAiBuilderRebuildMapTypeInfo::GetLexical(
   const gpg::RRef& ref
 ) const
@@ -262,9 +224,6 @@ fa::string CAiBuilderRebuildMapTypeInfo::GetLexical(
   return gpg::STR_Printf("%s, size=%d", lexical.c_str(), static_cast<int>(count));
 }
 
-/**
- * Address: 0x005A0570 (FUN_005A0570, gpg::RMapType_uint_RUnitBlueprintP::Init)
- */
 void CAiBuilderRebuildMapTypeInfo::Init()
 {
   size_ = sizeof(SBuilderRebuildMap);
@@ -274,9 +233,6 @@ void CAiBuilderRebuildMapTypeInfo::Init()
 }
 
 /**
- * Address: 0x00BCC2C0 (FUN_00BCC2C0, register_CAiBuilderImplTypeInfo)
- *
- * What it does:
  * Constructs startup-owned `CAiBuilderImplTypeInfo` storage and installs
  * process-exit cleanup.
  */
@@ -286,11 +242,8 @@ void moho::register_CAiBuilderImplTypeInfo()
 }
 
 /**
- * Address: 0x005A1F50 (FUN_005A1F50)
- *
- * What it does:
  * Constructs/preregisters reflection metadata for
- * `std::map<unsigned int,Moho::RUnitBlueprint const *>`.
+ * `std::map<unsigned int,moho::RUnitBlueprint const *>`.
  */
 gpg::RType* moho::preregister_CAiBuilderRebuildMapTypeInfo()
 {
@@ -300,9 +253,6 @@ gpg::RType* moho::preregister_CAiBuilderRebuildMapTypeInfo()
 }
 
 /**
- * Address: 0x00BCC360 (FUN_00BCC360)
- *
- * What it does:
  * Preregisters builder rebuild-map RTTI and installs process-exit cleanup.
  */
 void moho::register_CAiBuilderRebuildMapTypeInfo()

@@ -245,9 +245,8 @@ namespace scfa::headless
     /** Whether this beat's Lua `Sync` bytes contain `text` (read whole and rewound). */
 
     /**
-     * Decodes this beat's Lua `Sync` table as the UI's `DoBeat` does, and reports whether it
-     * says the game ended. With `keys` set, every top-level key is counted. A table that cannot
-     * name the key is not decoded: the garbage of a whole game's decoding is tens of megabytes.
+     * Decodes this beat's Lua `Sync` table as the UI's `DoBeat` does, and reports whether it says the game ended. With
+     * `keys` set, every top-level key is counted.
      */
     [[nodiscard]] bool InspectSync(
       moho::SSyncData& packet,

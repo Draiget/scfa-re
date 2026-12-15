@@ -74,9 +74,6 @@ namespace
   SCFA_LAYOUT_ASSERT(sizeof(SParticleInstance) == 0x5C, "SParticleInstance size must be 0x5C");
 
   /**
-   * Address: 0x00496710 (FUN_00496710, sub_496710)
-   *
-   * What it does:
    * Returns the max trail-segment capacity lane from one pooled trail-segment
    * render buffer.
    */
@@ -88,9 +85,6 @@ namespace
   }
 
   /**
-   * Address: 0x00496750 (FUN_00496750, sub_496750)
-   *
-   * What it does:
    * Locks one trail-segment vertex-stream range from start vertex `0` and
    * stores the mapped pointer on the pooled segment buffer lane.
    */
@@ -106,9 +100,6 @@ namespace
   }
 
   /**
-   * Address: 0x00496780 (FUN_00496780, sub_496780)
-   *
-   * What it does:
    * Locks one trail-segment vertex-stream subrange and stores the mapped
    * pointer on the pooled segment buffer lane.
    */
@@ -125,9 +116,6 @@ namespace
   }
 
   /**
-   * Address: 0x004967E0 (FUN_004967E0, sub_4967E0)
-   *
-   * What it does:
    * Draws one trail segment batch from a pooled trail-segment vertex sheet by
    * binding shared quad indices and issuing one triangle-list draw call.
    */
@@ -149,7 +137,6 @@ namespace
 
     moho::SD3DVertexRange vertexSheetView{};
     vertexSheetView.sheet = segmentBuffer.vertexSheet;
-    // Binary (0x004967E0): +0x04 (BaseVertexIndex) = 4 * startSegment, +0x08 (MinIndex) = 0.
     vertexSheetView.startVertex = 0;
     vertexSheetView.baseVertex = kTrailVerticesPerSegment * startSegmentIndex;
     vertexSheetView.endVertex = (kTrailVerticesPerSegment * segmentCount) - 1;
@@ -169,14 +156,13 @@ namespace
     const float lifeFrames
   )
   {
-    // `fa::vector<SParticleRenderInterval>::push_back` (0x00496950, cited on Vector.h).
+    // `fa::vector<SParticleRenderInterval>::push_back`.
     const moho::SParticleRenderInterval intervalValue{beginFrame, lifeFrames};
     workItem.mIntervals.push_back(intervalValue);
     return true;
   }
 
   /**
-   * What it does:
    * One vertex of a trail ribbon quad, 13 floats wide. Four of these are
    * emitted per `SWorldTrail`: the two ribbon ends, each duplicated for the two
    * sides of the ribbon, which the two sides distinguish by the sign of
@@ -201,18 +187,8 @@ namespace
   inline constexpr std::size_t kTrailSegmentVertexCount = 4U;
 
   /**
-   * What it does:
-   * Expands one trail segment into its four ribbon vertices. The binary writes
-   * the 52 floats one by one out of the record read as `float[20]`; every index
-   * it uses is a named field, and the pattern is two ends x two sides:
-   *
-   *   vertex 0 : start end, negated tangent, texV 1
-   *   vertex 1 : end end,   negated tangent, texV 1
-   *   vertex 2 : end end,   plain tangent,   texV 0
-   *   vertex 3 : start end, plain tangent,   texV 0
-   *
-   * so the shader offsets each vertex along `tangent x view` by `size` and
-   * interpolates `texU` between the ends.
+   * Expands one trail segment into its four ribbon vertices. vertex 0 : start end, negated tangent, texV 1 vertex 1 :
+   * end end,   negated tangent, texV 1 vertex 2 : end end,   plain tangent,   texV 0 vertex 3 : start end.
    */
   void PackTrailSegmentQuadVertices(
     STrailVertex* const outVertices,
@@ -255,9 +231,6 @@ namespace
 namespace moho
 {
   /**
-   * Address: 0x00493480 (FUN_00493480, sub_493480)
-   *
-   * What it does:
    * Initializes one particle render bucket key/runtime lane from one world
    * particle payload and stores owner context.
    */
@@ -297,9 +270,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00494140 (FUN_00494140, sub_494140)
-   *
-   * What it does:
    * Initializes one trail render bucket key/runtime lane from one trail payload
    * and stores owner context.
    */
@@ -338,11 +308,11 @@ namespace moho
   namespace
   {
     /**
-     * Engine addition (the low-resolution particle path): what the CPU needs of each uploaded particle to say, per
-     * frame, which quads are large and where they are on the screen - the vertex shader's inputs (position, velocity,
-     * acceleration, drag, start, size), kept beside the pooled buffer by instance index. The vertex shader is still the
-     * one that decides each quad (ParticleEffectPatch.h); this is only the estimate that decides whether the extra
-     * passes are worth their cost.
+     * Added in our engine implementation (the low-resolution particle path): what the CPU needs of each uploaded
+     * particle to say, per frame, which quads are large and where they are on the screen - the vertex shader's inputs
+     * (position, velocity, acceleration, drag, start, size), kept beside the pooled buffer by instance index. The
+     * vertex shader is still the one that decides each quad (ParticleEffectPatch.h); this is only the estimate that
+     * decides whether the extra passes are worth their cost.
      */
     struct ShadowParticle
     {
@@ -416,9 +386,10 @@ namespace moho
 
   namespace
   {
-    // Engine addition: consume a bucket linearly instead of moving its whole
-    // remaining vector after every 200-particle upload. The public one-batch
-    // entry point uses the same guard and keeps its consumed-prefix contract.
+    // Added in our engine implementation: consume a bucket linearly instead of
+    // moving its whole remaining vector after every 200-particle upload. The
+    // public one-batch entry point uses the same guard and keeps its
+    // consumed-prefix contract.
     struct ParticlePendingCursor
     {
       fa::vector<SWorldParticle>& particles;
@@ -428,8 +399,6 @@ namespace moho
 
       // Vector3<float> is trivially copyable (moho/math/Vector3.h), so only the
       // owning members can make a particle move throw: they are checked here.
-      // Unlike the retail-layout static_assert macro (x86 only), this also
-      // checks the owning members in normal x64 builds.
       static_assert(
         std::is_nothrow_move_assignable_v<decltype(SWorldParticle::mTexture)> &&
           std::is_nothrow_move_assignable_v<decltype(SWorldParticle::mRampTexture)> &&
@@ -569,9 +538,9 @@ namespace moho
         instance->rampSelection = particle.mRampSelection;
         instance->value3 = particle.mValue3;
         instance->resistance = particle.mResistance;
-        // Engine change: retail divides with no guard (0x004933FE). A drag emitter with resistance 0
-        // (seraphim_airmoveexhaust_01_emit) then hands the shader an infinity, and Direct3D 12 and Vulkan
-        // turn its particles' positions into NaN and draw nothing; with 0 they stay where they were born.
+        // A drag emitter with resistance 0 (seraphim_airmoveexhaust_01_emit) then hands the shader an
+        // infinity, and Direct3D 12 and Vulkan turn its particles' positions into NaN and draw nothing;
+        // with 0 they stay where they were born.
         instance->inverseResistance = particle.mResistance != 0.0f ? 1.0f / particle.mResistance : 0.0f;
         instance->inverseResistanceSq = instance->inverseResistance * instance->inverseResistance;
       }
@@ -580,15 +549,13 @@ namespace moho
       workItem.mRenderStartIndex += static_cast<std::uint32_t>(maxUploadCount);
       pending.Consume(maxUploadCount);
       particleBuffer->UnlockInstanceBuffer();
-      // Engine addition (`ren_ParticleBatch`): keep a GPU-resident copy of what was just uploaded.
+      // Added in our engine implementation (`ren_ParticleBatch`): keep a GPU-resident copy of what
+      // was just uploaded.
       MirrorUploadedParticles(*particleBuffer, uploadFirst, static_cast<std::uint32_t>(maxUploadCount));
     }
   } // namespace
 
   /**
-   * Address: 0x00493720 (FUN_00493720, sub_493720)
-   *
-   * What it does:
    * Returns active particle work-item buffers to the owner pool and destroys
    * the work-item objects.
    */
@@ -600,7 +567,9 @@ namespace moho
       if (workItem == nullptr) {
         continue;
       }
-      ForgetMirroredParticles(*static_cast<const ParticleBuffer*>(workItem->mParticleBuffer)); // engine addition
+      ForgetMirroredParticles(
+        *static_cast<const ParticleBuffer*>(workItem->mParticleBuffer)
+      ); // Added in our engine implementation
       bucket.owner->ReleaseParticleBuffer(static_cast<ParticleBuffer*>(workItem->mParticleBuffer));
       (void)DestroyParticleRenderWorkItem(workItem);
     }
@@ -608,9 +577,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00493620 (FUN_00493620, sub_493620)
-   *
-   * What it does:
    * Releases one particle render bucket runtime lane including key state,
    * pending payload lanes, and active work-item lanes.
    */
@@ -619,7 +585,7 @@ namespace moho
   )
   {
     RecycleAndDestroyParticleBucketWorkItems(bucket);
-    // The two vectors' `_Tidy` (0x004972E0 for the particles, cited on Vector.h).
+    // The two vectors' `_Tidy`.
     bucket.activeWorkItems.tidy();
     bucket.pendingParticles.tidy();
 
@@ -629,9 +595,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x004943E0 (FUN_004943E0, sub_4943E0)
-   *
-   * What it does:
    * Returns active trail work-item segment buffers to the owner pool and
    * destroys the work-item objects.
    */
@@ -655,9 +618,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x004942E0 (FUN_004942E0, sub_4942E0)
-   *
-   * What it does:
    * Releases one trail render bucket runtime lane including key state,
    * pending trail payload lanes, and active work-item lanes.
    */
@@ -666,8 +626,7 @@ namespace moho
   )
   {
     RecycleAndDestroyTrailBucketWorkItems(bucket);
-    // The two vectors' `_Tidy` (0x00497490 for the trails: each trail's
-    // destructor releases its textures; cited on Vector.h).
+    // The two vectors' `_Tidy`.
     bucket.activeWorkItems.tidy();
     bucket.pendingTrails.tidy();
 
@@ -677,9 +636,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x004937E0 (FUN_004937E0, sub_4937E0)
-   *
-   * What it does:
    * Advances active particle work items to the target frame and compacts the
    * active lane while recycling expired entries.
    */
@@ -700,7 +656,9 @@ namespace moho
       }
 
       if (AdvanceParticleRenderWorkItemCursorToFrame(*workItem, frameValue)) {
-        ForgetMirroredParticles(*static_cast<const ParticleBuffer*>(workItem->mParticleBuffer)); // engine addition
+        ForgetMirroredParticles(
+          *static_cast<const ParticleBuffer*>(workItem->mParticleBuffer)
+        ); // Added in our engine implementation
         bucket.owner->ReleaseParticleBuffer(static_cast<ParticleBuffer*>(workItem->mParticleBuffer));
         (void)DestroyParticleRenderWorkItem(workItem);
         continue;
@@ -715,9 +673,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00493940 (FUN_00493940, sub_493940)
-   *
-   * What it does:
    * Ensures active work items exist for pending particle payload and uploads
    * data batches until payload is consumed or pool capacity is exhausted.
    */
@@ -739,7 +694,7 @@ namespace moho
       ParticleBuffer* const pooledBuffer = bucket.owner->AcquireParticleBuffer();
       if (pooledBuffer == nullptr) {
         // FAF hot-patch (FA-Binary-Patches CameraPerf): the "Particle cap exceeded" log call
-        // at 0x00493A9B is NOPed out; the excess is still discarded.
+        // is NOPed out; the excess is still discarded.
         pending.Discard();
         return false;
       }
@@ -776,11 +731,11 @@ namespace moho
   namespace
   {
     /**
-     * Engine addition (`ren_ParticleBatch`): the instance buffer a bucket's pooled
-     * buffers are gathered into before its one draw. A ring: each bucket takes
-     * the next free range, starting over at the front when the rest is too small
-     * (the GPU executes the copies and draws in order, so an older range is no
-     * longer read by the time it is overwritten).
+     * Added in our engine implementation (`ren_ParticleBatch`): the instance
+     * buffer a bucket's pooled buffers are gathered into before its one draw. A
+     * ring: each bucket takes the next free range, starting over at the front when
+     * the rest is too small (the GPU executes the copies and draws in order, so an
+     * older range is no longer read by the time it is overwritten).
      */
     struct ParticleGatherBuffer
     {
@@ -825,12 +780,13 @@ namespace moho
     ParticleGatherBuffer sParticleGather;
 
     /**
-     * Engine addition (`ren_ParticleBatch`): a GPU-resident (default-usage) copy of
-     * every pooled particle buffer, one fixed slot each. Uploads go to the
-     * pooled dynamic buffers exactly as before and are copied into the slot once,
-     * right after their unlock; the per-frame gather then copies from video
-     * memory instead of reading the dynamic buffers again. A buffer counts as
-     * mirrored from its first upload that starts at instance 0 (a fresh fill).
+     * Added in our engine implementation (`ren_ParticleBatch`): a GPU-resident
+     * (default-usage) copy of every pooled particle buffer, one fixed slot each.
+     * Uploads go to the pooled dynamic buffers exactly as before and are copied
+     * into the slot once, right after their unlock; the per-frame gather then
+     * copies from video memory instead of reading the dynamic buffers again. A
+     * buffer counts as mirrored from its first upload that starts at instance 0 (a
+     * fresh fill).
      *
      * A buffer holds its slot while it is in use and gives it back when it
      * returns to the pool (`ForgetMirroredParticles`), so the store covers the
@@ -910,9 +866,8 @@ namespace moho
     ParticleMirrorStore sParticleMirror;
 
     /**
-     * Engine diagnostics (`ren_ParticleBatch`): SCFA_PARTICLE_BATCH_DIAG=1 draws every gathered
-     * work item on its own (same data, the per-buffer draw split), to tell a data difference from a
-     * draw difference. 0 when unset.
+     * Engine diagnostics (`ren_ParticleBatch`): SCFA_PARTICLE_BATCH_DIAG=1 draws every gathered work item on its own
+     * (same data, the per-buffer draw split), to tell a data difference from a draw difference. 0 when unset.
      */
     [[nodiscard]] int ParticleBatchDiagnosticMode()
     {
@@ -939,11 +894,8 @@ namespace moho
     }
 
     /**
-     * Engine addition (`ren_ParticleBatch`): `RenderParticleBucket`'s per-buffer
-     * draws as one. Every work item's drawn range is copied, in the order the
-     * loop there draws them (newest buffer first, each in its own order), into
-     * the gather buffer, and the bucket is drawn once from it. Returns false,
-     * having drawn nothing, when the backend cannot copy buffers.
+     * Added in our engine implementation (`ren_ParticleBatch`): `RenderParticleBucket`'s per-buffer draws as one. Every
+     * work item's drawn range is copied.
      */
     bool RenderParticleBucketBatched(
       SParticleRenderBucket& bucket
@@ -1042,7 +994,10 @@ namespace moho
     }
   } // namespace
 
-  /** Engine addition: drops the per-particle copies of the large-quad estimate (it is no longer made). */
+  /**
+   * Added in our engine implementation: drops the per-particle copies of the large-quad estimate (it
+   * is no longer made).
+   */
   void ReleaseParticleEstimates()
   {
     sParticleShadows.clear();
@@ -1050,8 +1005,8 @@ namespace moho
   }
 
   /**
-   * Engine addition (`ren_ParticleBatch`): `particleBuffer` is about to go back to the pool, so its
-   * mirror slot can serve the next buffer in use (see `ParticleMirrorStore`).
+   * Added in our engine implementation (`ren_ParticleBatch`): `particleBuffer` is about to go back
+   * to the pool, so its mirror slot can serve the next buffer in use (see `ParticleMirrorStore`).
    */
   void ForgetMirroredParticles(
     const ParticleBuffer& particleBuffer
@@ -1107,9 +1062,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00493C30 (FUN_00493C30, func_RenderParticle2)
-   *
-   * What it does:
    * Selects the particle technique, then renders active particle work items in
    * reverse order when the current bucket is allowed to draw.
    */
@@ -1267,9 +1219,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00493DA0 (FUN_00493DA0, sub_493DA0)
-   *
-   * What it does:
    * Uploads a bounded batch of pending trail payloads into one trail work-item
    * instance stream for the current frame.
    */
@@ -1328,10 +1277,8 @@ namespace moho
     SWorldTrail* const trailEnd = pendingTrails.begin() + maxUploadCount;
 
     for (SWorldTrail* trail = pendingTrails.begin(); trail != trailEnd; ++trail) {
-      // The work-item interval opens at the older of the two ends and runs
-      // one frame past the segment's lifetime. The binary's constant at
-      // 0x00DFEB0C is 2.0f: the interval is `mLifetime + 2`, not `+ 1`
-      // (0x00493EA2: `movss xmm0, [trail+0x38]; addss xmm0, [0xDFEB0C]`).
+      // The work-item interval opens at the older of the two ends and runs one
+      // frame past the segment's lifetime.
       const float beginFrame = std::max(trail->mStartAge, trail->mEndAge) + frameDelta;
       const float lifeFrames = trail->mLifetime + 2.0f;
       (void)AppendInterval(workItem, beginFrame, lifeFrames);
@@ -1348,7 +1295,7 @@ namespace moho
     }
 
     workItem.mRenderStartIndex += static_cast<std::uint32_t>(maxUploadCount);
-    // `erase(first, last)` (0x00495850, cited on Vector.h): the uploaded prefix goes.
+    // `erase(first, last)`: the uploaded prefix goes.
     (void)pendingTrails.erase(pendingTrails.begin(), pendingTrails.begin() + maxUploadCount);
 
     if (segmentBuffer->mappedVertexData != nullptr) {
@@ -1365,9 +1312,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00494480 (FUN_00494480, sub_494480)
-   *
-   * What it does:
    * Advances active trail work items to the target frame and compacts the
    * active lane while recycling expired entries.
    */
@@ -1405,9 +1349,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x004945C0 (FUN_004945C0, sub_4945C0)
-   *
-   * What it does:
    * Ensures active trail work items exist for pending trail payloads and uploads
    * data batches until payload is consumed or pool capacity is exhausted.
    */
@@ -1428,7 +1369,7 @@ namespace moho
       STrailSegmentBuffer* const pooledBuffer = bucket.owner->AcquireTrailSegmentBuffer();
       if (pooledBuffer == nullptr) {
         // FAF hot-patch (FA-Binary-Patches CameraPerf): the "Ran out of segment buffers" log
-        // call at 0x004946F7 is NOPed out; the segments are still discarded.
+        // call is NOPed out; the segments are still discarded.
         bucket.pendingTrails.clear();
         return false;
       }
@@ -1446,9 +1387,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00494850 (FUN_00494850, func_RenderParticle)
-   *
-   * What it does:
    * Selects the trail technique, then renders active trail work items in order
    * when the current bucket is allowed to draw.
    */

@@ -2,8 +2,9 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// FAF addition, not in the shipped binary: ImageCodec's decoder and encoder without d3dx11_43.dll
-// (issue #318), on DirectXTex (dependencies/DirectXTex, MIT). See ImageCodec.h.
+// Added in our engine implementation: ImageCodec's decoder and encoder without
+// d3dx11_43.dll (issue #318), on DirectXTex (dependencies/DirectXTex, MIT). See
+// ImageCodec.h.
 
 #include <cstddef>
 #include <cstdint>
@@ -23,11 +24,7 @@ namespace gpg::gal::imaging
   /** The image's first array slice as a file: DDS through ImageCodec::WriteDds, BMP, JPG and PNG through WIC. */
   HRESULT EncodeWithDirectXTex(const Image& image, FileFormat format, std::vector<std::uint8_t>& outBytes);
 
-  /**
-   * Encodes `rgba` (R8G8B8A8, `width` * 4 bytes per row) in BC1, BC2 or BC3 (`format`, any of its forms; the
-   * bytes go as they are) as whole 4x4 blocks with `rowPitch` bytes per row of blocks: the Vulkan backend's
-   * readback of a texture it decoded on the CPU (gpg/gal/backends/common/BlockCompression.h).
-   */
+  /** Encodes `rgba` (R8G8B8A8, `width` * 4 bytes per row) in BC1. */
   HRESULT EncodeBc123WithDirectXTex(
     DXGI_FORMAT format,
     const std::uint8_t* rgba,

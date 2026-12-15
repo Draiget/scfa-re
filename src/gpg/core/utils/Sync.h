@@ -153,8 +153,8 @@ namespace gpg::core
     }
 #else
     /**
-     * Engine addition (plan WPL.5): the Windows build's critical section is a
-     * recursive lock; here it is the portable recursive pthread mutex.
+     * Added in our engine implementation (plan WPL.5): the Windows build's critical section is a recursive lock; here
+     * it is the portable recursive pthread mutex.
      */
     void init_critical_section() noexcept
     {

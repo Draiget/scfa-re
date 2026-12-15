@@ -32,9 +32,6 @@ namespace
 {
 
   /**
-   * Address: 0x005F45D0 (FUN_005F45D0)
-   *
-   * What it does:
    * Resolves and caches the reflected runtime type for `ECommandEvent`.
    */
   [[nodiscard]] gpg::RType* ResolveECommandEventTypeCachePrimary()
@@ -48,30 +45,18 @@ namespace
     ~RBroadcasterRType_ECommandEvent() override;
 
     /**
-     * Address: 0x006EA7A0 (FUN_006EA7A0, Moho::RBroadcasterRType_ECommandEvent::SerLoad)
-     *
-     * What it does:
-     * Deserializes one intrusive `Broadcaster<ECommandEvent>` lane by reading
-     * listener pointers until a null sentinel and relinking each listener node
-     * into the broadcaster ring.
+     * Deserializes one intrusive `Broadcaster<ECommandEvent>` lane by reading listener pointers until a null sentinel
+     * and relinking each listener node into the broadcaster ring.
      */
     static void SerLoad(gpg::ReadArchive* archive, void* objectPtr, int version, gpg::RRef* ownerRef);
 
     /**
-     * Address: 0x006EA810 (FUN_006EA810, Moho::RBroadcasterRType_ECommandEvent::SerSave)
-     *
-     * What it does:
-     * Serializes one intrusive `Broadcaster<ECommandEvent>` lane by writing
-     * each linked listener pointer as `UNOWNED` and terminating with one null
-     * pointer record.
+     * Serializes one intrusive `Broadcaster<ECommandEvent>` lane by writing each linked listener pointer as `UNOWNED`
+     * and terminating with one null pointer record.
      */
     static void SerSave(gpg::WriteArchive* archive, void* objectPtr, int version, gpg::RRef* ownerRef);
 
     /**
-     * Address: 0x006E97D0 (FUN_006E97D0, Moho::RBroadcasterRType_ECommandEvent::GetName)
-     * Address: 0x00BFECD0 (FUN_00BFECD0, atexit destructor of GetName's cached name)
-     *
-     * What it does:
      * Builds `Broadcaster<ECommandEvent>` once from the reflected
      * `ECommandEvent` descriptor's name and returns it.
      */
@@ -96,29 +81,18 @@ namespace
   {
   public:
     /**
-     * Address: 0x006F85E0 (FUN_006F85E0, Moho::RBroadcasterRType_EUnitCommandQueueStatus::SerLoad)
-     *
-     * What it does:
-     * Deserializes one intrusive `Broadcaster<EUnitCommandQueueStatus>` lane by
-     * reading listener pointers until a null sentinel and relinking each
-     * listener node into the broadcaster ring.
+     * Deserializes one intrusive `Broadcaster<EUnitCommandQueueStatus>` lane by reading listener pointers until a null
+     * sentinel and relinking each listener node into the broadcaster ring.
      */
     static void SerLoad(gpg::ReadArchive* archive, void* objectPtr, int version, gpg::RRef* ownerRef);
 
     /**
-     * Address: 0x006F92F0 (FUN_006F92F0, Moho::RBroadcasterRType_EUnitCommandQueueStatus::dtr)
-     *
-     * What it does:
      * Tears down one broadcaster-status type-info descriptor and releases
      * inherited `gpg::RType` reflection storage lanes.
      */
     ~RBroadcasterRType_EUnitCommandQueueStatus() override;
 
     /**
-     * Address: 0x006F8170 (FUN_006F8170, Moho::RBroadcasterRType_EUnitCommandQueueStatus::GetName)
-     * Address: 0x00BFEFD0 (FUN_00BFEFD0, atexit destructor of GetName's cached name)
-     *
-     * What it does:
      * Builds `Broadcaster<EUnitCommandQueueStatus>` once from the reflected
      * `EUnitCommandQueueStatus` descriptor's name and returns it.
      */
@@ -130,9 +104,6 @@ namespace
     }
 
     /**
-     * Address: 0x006F8210 (FUN_006F8210)
-     *
-     * What it does:
      * Binds serializer load/save callback lanes and version metadata for
      * `Broadcaster<EUnitCommandQueueStatus>` reflection.
      */
@@ -149,10 +120,6 @@ namespace
   {
   public:
     /**
-     * Address: 0x005F43B0 (FUN_005F43B0, Moho::RListenerRType_ECommandEvent::GetName)
-     * Address: 0x00BF90D0 (FUN_00BF90D0, atexit destructor of GetName's cached name)
-     *
-     * What it does:
      * Builds `Listener<ECommandEvent>` once from the reflected
      * `ECommandEvent` descriptor's name and returns it.
      */
@@ -169,19 +136,12 @@ namespace
   {
   public:
     /**
-     * Address: 0x006F9350 (FUN_006F9350, Moho::RListenerRType_EUnitCommandQueueStatus::dtr)
-     *
-     * What it does:
      * Tears down one listener-status type-info descriptor and releases
      * inherited `gpg::RType` reflection storage lanes.
      */
     ~RListenerRType_EUnitCommandQueueStatus() override;
 
     /**
-     * Address: 0x006F8230 (FUN_006F8230, Moho::RListenerRType_EUnitCommandQueueStatus::GetName)
-     * Address: 0x00BFEFA0 (FUN_00BFEFA0, atexit destructor of GetName's cached name)
-     *
-     * What it does:
      * Builds `Listener<EUnitCommandQueueStatus>` once from the reflected
      * `EUnitCommandQueueStatus` descriptor's name and returns it.
      */
@@ -200,12 +160,8 @@ namespace
   };
 
   /**
-   * Address: 0x006EBCC0 (FUN_006EBCC0, RBroadcasterRType_ECommandEvent non-deleting cleanup body)
-   *
-   * What it does:
-   * Clears reflected base/field vector lanes for one
-   * `RBroadcasterRType_ECommandEvent` instance while preserving outer storage
-   * ownership.
+   * Clears reflected base/field vector lanes for one `RBroadcasterRType_ECommandEvent` instance while preserving outer
+   * storage ownership.
    */
   void DestroyBroadcasterCommandEventRTypeBody(
     RBroadcasterRType_ECommandEvent* const typeInfo
@@ -220,53 +176,35 @@ namespace
   }
 
   /**
-   * Address: 0x006F92F0 (FUN_006F92F0, Moho::RBroadcasterRType_EUnitCommandQueueStatus::dtr)
-   *
-   * What it does:
    * Tears down one broadcaster-status type-info descriptor and releases
    * inherited `gpg::RType` reflection storage lanes.
    */
   RBroadcasterRType_EUnitCommandQueueStatus::~RBroadcasterRType_EUnitCommandQueueStatus() = default;
 
   /**
-   * Address: 0x006F9350 (FUN_006F9350, Moho::RListenerRType_EUnitCommandQueueStatus::dtr)
-   *
-   * What it does:
    * Tears down one listener-status type-info descriptor and releases
    * inherited `gpg::RType` reflection storage lanes.
    */
   RListenerRType_EUnitCommandQueueStatus::~RListenerRType_EUnitCommandQueueStatus() = default;
 
-  /**
-   * Address: 0x00BFF060 (FUN_00BFF060, atexit destructor of the Broadcaster<EUnitCommandQueueStatus> type object)
-   */
   [[nodiscard]] RBroadcasterRType_EUnitCommandQueueStatus& BroadcasterStatusRType()
   {
     static RBroadcasterRType_EUnitCommandQueueStatus sType;
     return sType;
   }
 
-  /**
-   * Address: 0x00BFEE20 (FUN_00BFEE20, atexit destructor of the Broadcaster<ECommandEvent> type object)
-   */
   [[nodiscard]] RBroadcasterRType_ECommandEvent& BroadcasterCommandEventRType()
   {
     static RBroadcasterRType_ECommandEvent sType;
     return sType;
   }
 
-  /**
-   * Address: 0x00BFF000 (FUN_00BFF000, atexit destructor of the Listener<EUnitCommandQueueStatus> type object)
-   */
   [[nodiscard]] RListenerRType_EUnitCommandQueueStatus& ListenerStatusRType()
   {
     static RListenerRType_EUnitCommandQueueStatus sType;
     return sType;
   }
 
-  /**
-   * Address: 0x00BF9100 (FUN_00BF9100, atexit destructor of the Listener<ECommandEvent> type object)
-   */
   [[nodiscard]] RListenerRType_ECommandEvent& ListenerCommandEventRType()
   {
     static RListenerRType_ECommandEvent sType;
@@ -274,9 +212,6 @@ namespace
   }
 
   /**
-   * Address: 0x006EA7A0 (FUN_006EA7A0, Moho::RBroadcasterRType_ECommandEvent::SerLoad)
-   *
-   * What it does:
    * Reads listener pointers until a null sentinel and relinks each listener's
    * intrusive broadcaster node before the destination broadcaster sentinel.
    */
@@ -303,9 +238,6 @@ namespace
   }
 
   /**
-   * Address: 0x006EA810 (FUN_006EA810, Moho::RBroadcasterRType_ECommandEvent::SerSave)
-   *
-   * What it does:
    * Serializes one intrusive broadcaster lane by writing each linked command
    * listener pointer as `UNOWNED` and appending a null sentinel pointer.
    */
@@ -335,12 +267,8 @@ namespace
   }
 
   /**
-   * Address: 0x006F85E0 (FUN_006F85E0, Moho::RBroadcasterRType_EUnitCommandQueueStatus::SerLoad)
-   *
-   * What it does:
-   * Reads listener pointers until a null sentinel and relinks each
-   * `Listener<EUnitCommandQueueStatus>` node before the destination
-   * broadcaster sentinel.
+   * Reads listener pointers until a null sentinel and relinks each `Listener<EUnitCommandQueueStatus>` node before the
+   * destination broadcaster sentinel.
    */
   void RBroadcasterRType_EUnitCommandQueueStatus::SerLoad(
     gpg::ReadArchive* const archive,
@@ -365,10 +293,6 @@ namespace
   }
 
   /**
-   * Address: 0x005F43B0 (FUN_005F43B0, Moho::RListenerRType_ECommandEvent::GetName)
-   * Address: 0x00BF90D0 (FUN_00BF90D0, atexit destructor of GetName's cached name)
-   *
-   * What it does:
    * Builds `Listener<ECommandEvent>` once from the reflected
    * `ECommandEvent` descriptor's name and returns it.
    */
@@ -382,9 +306,6 @@ namespace
 namespace moho
 {
   /**
-   * Address: 0x006EBDF0 (FUN_006EBDF0, sub_6EBDF0)
-   *
-   * What it does:
    * Initializes/preregisters reflection type metadata for the
    * `Broadcaster< ECommandEvent >` event-link family.
    */
@@ -396,9 +317,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x005F4A70 (FUN_005F4A70, register_Listener_ECommandEvent_RType)
-   *
-   * What it does:
    * Initializes/preregisters reflection type metadata for the
    * `Listener< ECommandEvent >` event-link family.
    */
@@ -410,9 +328,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00BD8FD0 (FUN_00BD8FD0, sub_BD8FD0)
-   *
-   * What it does:
    * Runs broadcaster command-event type registration.
    */
   void register_Broadcaster_ECommandEvent_RTypeStartup()
@@ -421,9 +336,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006F9210 (FUN_006F9210, sub_6F9210)
-   *
-   * What it does:
    * Initializes/preregisters reflection type metadata for the
    * `Broadcaster< EUnitCommandQueueStatus >` event-link family.
    */
@@ -435,9 +347,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006F9270 (FUN_006F9270, sub_6F9270)
-   *
-   * What it does:
    * Initializes/preregisters reflection type metadata for the
    * `Listener< EUnitCommandQueueStatus >` event-link family.
    */
@@ -453,19 +362,8 @@ namespace moho
 namespace gpg
 {
   /**
-   * Address: 0x006F8650 (FUN_006F8650, Moho::RBroadcasterRType_EUnitCommandQueueStatus::SerSave)
-   *
-   * IDA signature:
-   * void __cdecl sub_6F8650(BinaryWriteArchive *archive, int objectPtr);
-   *
-   * What it does:
-   * Serializes one intrusive `Broadcaster<EUnitCommandQueueStatus>` lane by
-   * writing each linked listener pointer as `UNOWNED` and terminating the run
-   * with one null pointer record — the exact twin of
-   * `RBroadcasterRType_ECommandEvent::SerSave` (0x006EA810) for the other
-   * broadcaster instantiation. Bound as the type's `serSaveFunc_`, which is
-   * why it takes two arguments rather than the full four-argument save
-   * signature.
+   * Serializes one intrusive `Broadcaster<EUnitCommandQueueStatus>` lane by writing each linked listener pointer as
+   * `UNOWNED` and terminating the run with one null pointer record.
    */
   void SaveBroadcasterListenerChainEUnitCommandQueueStatus(
     WriteArchive* const archive,

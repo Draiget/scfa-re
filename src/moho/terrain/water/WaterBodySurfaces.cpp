@@ -1,6 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// Engine addition, not in the binary: see WaterBodySurfaces.h.
+// Added in our engine implementation: see WaterBodySurfaces.h.
 #include "moho/terrain/water/WaterBodySurfaces.h"
 
 #include <utility>
@@ -131,8 +131,7 @@ namespace moho
     };
 
     /// A river's own level field where it has one (the sim's, quantised), else the level of the nearest point of the
-    /// centreline (the way the field is made, carried on past its support), as long as the vertex is within the half
-    /// width there plus the reach.
+    /// centreline (the way the field is made, carried on past its support).
     bool BankLevel(
       const void* const context,
       const std::uint8_t body,
@@ -279,8 +278,7 @@ namespace moho
     }
 
     /// The grown vertices of `map`'s bodies, null when there are none (the switch off, nothing to grow). The first
-    /// reader of a map makes them; after that a read is one atomic load, as every block of the map asks, also from
-    /// worker threads. The banks of the map before stay until the next change, for a reader that still has them.
+    /// reader of a map makes them; after that a read is one atomic load, as every block of the map asks.
     const SBanks* GrownBanks(
       const STIMap& map
     )

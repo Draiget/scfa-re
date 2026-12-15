@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// FAF addition, not in the shipped binary.
+// Added in our engine implementation.
 //
 // The shader half of the universal effect layer: turns one effect (D3D10
 // dialect, as d3d11::TranslateEffectSource leaves it) into plain HLSL that
@@ -38,9 +38,10 @@ namespace gpg::gal::effects
   {
     Vertex,
     Pixel,
-    // Engine addition (tessellation, Direct3D 12 and Vulkan): a pass that names a
-    // hull and a domain function draws its triangles as 3-point patches. Both are
-    // plain functions; GenerateModernHlsl writes the attributed entry points.
+    // Added in our engine implementation (tessellation, Direct3D 12 and Vulkan):
+    // a pass that names a hull and a domain function draws its triangles as
+    // 3-point patches. Both are plain functions; GenerateModernHlsl writes the
+    // attributed entry points.
     Hull,
     Domain,
   };

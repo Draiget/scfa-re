@@ -32,9 +32,6 @@ namespace
 } // namespace
 
 /**
- * Address: 0x005D85B0 (FUN_005D85B0, Moho::CAiAttackerImpl::DeserializePointerVectors)
- *
- * What it does:
  * Loads owned `UnitWeapon*` and `CAcquireTargetTask*` pointer vectors from the
  * archive and rewrites vector lanes to match serialized counts.
  */
@@ -67,9 +64,6 @@ void CAiAttackerImpl::DeserializePointerVectors(
 }
 
 /**
- * Address: 0x005D84E0 (FUN_005D84E0, Moho::CAiAttackerImpl::SerializePointerVectors)
- *
- * What it does:
  * Saves owned `UnitWeapon*` and `CAcquireTargetTask*` pointer vectors using
  * tracked-pointer ownership mode.
  */
@@ -102,9 +96,6 @@ void CAiAttackerImpl::SerializePointerVectors(
 }
 
 /**
- * Address: 0x005E13B0 (FUN_005E13B0, Moho::CAiAttackerImpl::MemberDeserialize)
- *
- * What it does:
  * Restores attacker base/interface payload plus serialized member lanes in the
  * original read order.
  */
@@ -156,9 +147,6 @@ void CAiAttackerImpl::MemberDeserialize(
 }
 
 /**
- * Address: 0x005E1520 (FUN_005E1520, Moho::CAiAttackerImpl::MemberSerialize)
- *
- * What it does:
  * Serializes attacker base/interface payload plus serialized member lanes in
  * the original write order.
  */
@@ -209,32 +197,16 @@ void CAiAttackerImpl::MemberSerialize(
   archive->Write(reportingType, &mReportingState, ownerRef);
 }
 
-// Addresses 0x005DEBB0/0x005E04B0 (deserialize "ThunkA"/"ThunkB" pair) and
-// 0x005DEBC0 (serialize "ThunkA") formerly modeled here are dead: zero
-// data_refs and zero call_edges in the callgraph index for all three, and no
-// source-level caller anywhere in src/**. `CAiAttackerImplSerializer::
-// Deserialize`/`Serialize` below already call `CAiAttackerImpl::
-// MemberDeserialize`/`MemberSerialize` directly.
+// `CAiAttackerImplSerializer:: Deserialize`/`Serialize` below already call
+// `CAiAttackerImpl:: MemberDeserialize`/`MemberSerialize` directly.
 
 namespace moho
 {
-  /**
-   * `gpg::SerSaveLoadHelper<CAiAttackerImpl>`, vtable 0x00E1EAE4.
-   *
-   * Address: 0x00BCE8D0 (FUN_00BCE8D0 -- constructs the global and registers its destructor.)
-   * Address: 0x00BF8430 (FUN_00BF8430 -- the global's destructor.)
-   * Address: 0x005D8480 (FUN_005D8480 -- an unreferenced copy of the global's destructor.)
-   * Address: 0x005D84B0 (FUN_005D84B0 -- an unreferenced copy of the global's destructor.)
-   * Address: 0x005DC0D0 (FUN_005DC0D0 -- `Init`.)
-   * Address: 0x005D8430 (FUN_005D8430 -- `Deserialize`, a forward to `MemberDeserialize`.)
-   * Address: 0x005D8440 (FUN_005D8440 -- `Serialize`, a forward to `MemberSerialize`.)
-   */
   struct CAiAttackerImplSerializer : gpg::SerSaveLoadHelper<CAiAttackerImpl>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010B01E4 -- process-global `CAiAttackerImplSerializer` singleton.
   moho::CAiAttackerImplSerializer gCAiAttackerImplSerializer;
 } // namespace

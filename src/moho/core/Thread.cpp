@@ -14,9 +14,6 @@ namespace
 }
 
 /**
- * Address: 0x00413AA0 (FUN_00413AA0)
- *
- * What it does:
  * Captures the current thread id as the process main-thread lane.
  */
 void moho::THREAD_InitInvoke()
@@ -25,9 +22,6 @@ void moho::THREAD_InitInvoke()
 }
 
 /**
- * Address: 0x00413AD0 (FUN_00413AD0)
- *
- * What it does:
  * Returns the cached main-thread id lane.
  */
 uint32_t moho::THREAD_GetMainThreadId()
@@ -36,11 +30,8 @@ uint32_t moho::THREAD_GetMainThreadId()
 }
 
 /**
- * Address: 0x00413B70 (FUN_00413B70)
- *
  * boost::function<void(),std::allocator<void>>,uint32_t
  *
- * What it does:
  * Queues one callback as APC on the resolved target thread.
  */
 void moho::THREAD_InvokeAsync(
@@ -62,9 +53,6 @@ void moho::THREAD_InvokeAsync(
 }
 
 /**
- * Address: 0x004141A0 (FUN_004141A0)
- *
- * What it does:
  * Selects one cpu from the process affinity mask and pins the current thread.
  */
 void moho::THREAD_SetAffinity(
@@ -113,9 +101,6 @@ void moho::THREAD_SetAffinity(
 }
 
 /**
- * Address: 0x00413AE0 (FUN_00413AE0)
- *
- * What it does:
  * Runs one APC callback payload and frees transport storage.
  */
 void __stdcall moho::pfnAPC(

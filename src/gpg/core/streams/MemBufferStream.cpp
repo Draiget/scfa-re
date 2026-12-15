@@ -18,9 +18,6 @@ namespace
   {
   public:
     /**
-     * Address: 0x0094E700 (FUN_0094E700, MemBufferCharTypeInfo::MemBufferCharTypeInfo)
-     *
-     * What it does:
      * Constructs the `gpg::MemBuffer<char>` runtime type descriptor and
      * preregisters it with reflection registry.
      */
@@ -29,9 +26,6 @@ namespace
     [[nodiscard]] const char* GetName() const override;
 
     /**
-     * Address: 0x0094E760 (FUN_0094E760, MemBufferCharTypeInfo::Init)
-     *
-     * What it does:
      * Seeds reflection lane size for `gpg::MemBuffer<char>`, then runs
      * base `RType` init/finalize registration.
      */
@@ -42,9 +36,6 @@ namespace
   {
   public:
     /**
-     * Address: 0x0094E7D0 (FUN_0094E7D0, MemBufferCharConstTypeInfo::MemBufferCharConstTypeInfo)
-     *
-     * What it does:
      * Constructs the `gpg::MemBuffer<const char>` runtime type descriptor and
      * preregisters it with reflection registry.
      */
@@ -53,9 +44,6 @@ namespace
     [[nodiscard]] const char* GetName() const override;
 
     /**
-     * Address: 0x0094E830 (FUN_0094E830, MemBufferCharConstTypeInfo::Init)
-     *
-     * What it does:
      * Seeds reflection lane size for `gpg::MemBuffer<const char>`, then
      * runs base `RType` init/finalize registration.
      */
@@ -81,9 +69,6 @@ namespace
   constexpr std::uint64_t kMaxStreamPosition = 0x7FFFFFFFULL;
 
   /*
-   * Address: 0x0094E2F0 (FUN_0094E2F0, boost::shared_ptr_char_P_void_P::shared_ptr_char_P_void_P)
-   *
-   * What it does:
    * Constructs one `boost::shared_ptr<char>` from raw pointer + deleter,
    * preserving `sp_enable_shared_from_this` setup done by Boost internals.
    *
@@ -92,9 +77,6 @@ namespace
 } // namespace
 
 /**
- * Address: 0x0094E700 (FUN_0094E700, MemBufferCharTypeInfo::MemBufferCharTypeInfo)
- *
- * What it does:
  * Constructs the `gpg::MemBuffer<char>` runtime type descriptor and
  * preregisters it with reflection registry.
  */
@@ -109,9 +91,6 @@ const char* MemBufferCharTypeInfo::GetName() const
 }
 
 /**
- * Address: 0x0094E760 (FUN_0094E760, MemBufferCharTypeInfo::Init)
- *
- * What it does:
  * Seeds reflection lane size for `gpg::MemBuffer<char>`, then runs
  * base `RType` init/finalize registration.
  */
@@ -124,9 +103,6 @@ void MemBufferCharTypeInfo::Init()
 }
 
 /**
- * Address: 0x0094E7D0 (FUN_0094E7D0, MemBufferCharConstTypeInfo::MemBufferCharConstTypeInfo)
- *
- * What it does:
  * Constructs the `gpg::MemBuffer<const char>` runtime type descriptor and
  * preregisters it with reflection registry.
  */
@@ -135,21 +111,12 @@ MemBufferCharConstTypeInfo::MemBufferCharConstTypeInfo()
   gpg::PreRegisterRType(typeid(MemBuffer<const char>), this);
 }
 
-/**
- * Address: 0x0094E820 (`mov eax, 0xD48A88 ; "gpg::MemBuffer<char const>"`)
- *
- * Retail's spelling, so its saves load; saves from builds that said `gpg::MemBuffer<const char>` are read through
- * `REF_CurrentTypeName`.
- */
 const char* MemBufferCharConstTypeInfo::GetName() const
 {
   return "gpg::MemBuffer<char const>";
 }
 
 /**
- * Address: 0x0094E830 (FUN_0094E830, MemBufferCharConstTypeInfo::Init)
- *
- * What it does:
  * Seeds reflection lane size for `gpg::MemBuffer<const char>`, then
  * runs base `RType` init/finalize registration.
  */
@@ -163,18 +130,12 @@ void MemBufferCharConstTypeInfo::Init()
 
 namespace
 {
-  /**
-   * Address: 0x00C0A150 (FUN_00C0A150, atexit destructor of the MemBufferCharTypeInfo object)
-   */
   [[nodiscard]] MemBufferCharTypeInfo& AcquireMemBufferCharTypeInfo()
   {
     static MemBufferCharTypeInfo sInstance;
     return sInstance;
   }
 
-  /**
-   * Address: 0x00C0A1B0 (FUN_00C0A1B0, atexit destructor of the MemBufferCharConstTypeInfo object)
-   */
   [[nodiscard]] MemBufferCharConstTypeInfo& AcquireMemBufferCharConstTypeInfo()
   {
     static MemBufferCharConstTypeInfo sInstance;
@@ -182,15 +143,10 @@ namespace
   }
 
   /**
-   * Address: 0x00BEA9F0 (register_MemBufferCharTypeInfo)
-   * Address: 0x00BEAA50 (register_MemBufferCharConstTypeInfo)
-   *
-   * What it does:
    * Constructs both MemBuffer descriptors so their constructors can
    * pre-register `typeid(MemBuffer<char>)` and `typeid(MemBuffer<const char>)`.
    * Each registers from its ctor, so without an instance neither typeid ever
-   * reaches the reflection map. The binary drives both from its CRT
-   * initializer table.
+   * reaches the reflection map.
    */
   struct MemBufferTypeInfoBootstrap
   {
@@ -205,9 +161,6 @@ namespace
 } // namespace
 
 /**
- * Address: 0x0094E320 (FUN_0094E320)
- *
- * What it does:
  * Allocates a shared byte buffer of `size` bytes, zero-fills it, and returns begin/end view pointers.
  */
 MemBuffer<char> gpg::AllocMemBuffer(
@@ -225,8 +178,6 @@ MemBuffer<char> gpg::AllocMemBuffer(
 }
 
 /**
- * Address: 0x0094E460 (FUN_0094E460, gpg::CopyMemBuffer)
- * What it does:
  * Creates one owned immutable byte view by copying `size` bytes from `source`.
  */
 MemBuffer<const char> gpg::CopyMemBuffer(
@@ -248,9 +199,6 @@ MemBuffer<const char> gpg::CopyMemBuffer(
 }
 
 /**
- * Address: 0x0094E5D0 (FUN_0094E5D0, ?CopyMemBuffer@gpg@@YA?AU?$MemBuffer@D@1@ABU?$MemBuffer@$$CBD@1@@Z)
- *
- * What it does:
  * Copies one immutable mem-buffer view into a new owned immutable byte view.
  */
 MemBuffer<char> gpg::CopyMemBuffer(
@@ -272,7 +220,6 @@ MemBuffer<char> gpg::CopyMemBuffer(
 }
 
 /**
- * What it does:
  * Loads one file into an owned immutable byte view; returns empty view on failure.
  */
 MemBuffer<const char> gpg::LoadFileToMemBuffer(
@@ -322,19 +269,11 @@ MemBuffer<const char> gpg::LoadFileToMemBuffer(
 }
 
 /**
- * Address: 0x004D3060 (FUN_004D3060)
- * Deleting owner: 0x008E5B80 (FUN_008E5B80)
- * Demangled: gpg::MemBufferStream::dtr
- *
- * What it does:
  * Tears down output/input shared-buffer views, then runs Stream base destructor.
  */
 MemBufferStream::~MemBufferStream() = default;
 
 /**
- * Address: 0x008E5AE0 (FUN_008E5AE0)
- *
- * What it does:
  * Initializes a writable in-memory stream with a newly allocated backing buffer.
  */
 MemBufferStream::MemBufferStream(
@@ -357,9 +296,6 @@ MemBufferStream::MemBufferStream(
 }
 
 /**
- * Address: 0x008E5BA0 (FUN_008E5BA0)
- *
- * What it does:
  * Initializes a writable in-memory stream from caller-owned mutable storage and an initial logical length.
  */
 MemBufferStream::MemBufferStream(
@@ -388,10 +324,6 @@ MemBufferStream::MemBufferStream(
 }
 
 /**
- * Address: 0x008E5CC0 (FUN_008E5CC0)
- * Mangled: ??0MemBufferStream@gpg@@QAE@ABU?$MemBuffer@$$CBD@1@I@Z
- *
- * What it does:
  * Initializes a read-only in-memory stream from caller-owned const storage and an initial logical length.
  */
 MemBufferStream::MemBufferStream(
@@ -419,9 +351,6 @@ MemBufferStream::MemBufferStream(
 }
 
 /**
- * Address: 0x008E5A50 (FUN_008E5A50)
- *
- * What it does:
  * Reads up to `len` bytes from current read cursor and advances the read cursor.
  */
 size_t MemBufferStream::VirtRead(
@@ -444,9 +373,6 @@ size_t MemBufferStream::VirtRead(
 }
 
 /**
- * Address: 0x008E5AB0 (FUN_008E5AB0)
- *
- * What it does:
  * Returns true when read cursor reaches the logical end.
  */
 bool MemBufferStream::VirtAtEnd()
@@ -456,16 +382,6 @@ bool MemBufferStream::VirtAtEnd()
 }
 
 /**
- * Address: 0x008E5AD0 (FUN_008E5AD0)
- * Address: 0x008E5A10 (FUN_008E5A10, ICF twin -- `.c`-identical body,
- *          differing only in that this address's caller reads the
- *          trailing `mWriteHead` value back out of EAX as a
- *          `std::uint32_t` return instead of ignoring it. Formerly
- *          duplicated in moho/containers/LegacyContainerFillLanes.cpp as
- *          `UpdateMaxLane0CFromLane14BatchTau`; that duplicate has been
- *          deleted.)
- *
- * What it does:
  * Promotes logical read-end to include pending writes.
  */
 void MemBufferStream::VirtFlush()
@@ -474,9 +390,6 @@ void MemBufferStream::VirtFlush()
 }
 
 /**
- * Address: 0x008E59F0 (FUN_008E59F0, gpg::MemBufferStream::GetLength)
- *
- * What it does:
  * Returns the current logical length from the write window when the stream
  * has a live writable end, otherwise from the read window.
  */
@@ -491,9 +404,6 @@ unsigned int MemBufferStream::GetLength() const
 }
 
 /**
- * Address: 0x004CCCD0 (FUN_004CCCD0, gpg::MemBufferStream::GetBuffer)
- *
- * What it does:
  * Returns one mutable buffer view for writable streams and throws on
  * immutable stream instances.
  */
@@ -507,9 +417,6 @@ MemBuffer<char> MemBufferStream::GetBuffer() const
 }
 
 /**
- * Address: 0x0088B7E0 (FUN_0088B7E0, gpg::MemBufferStream::GetConstBuffer)
- *
- * What it does:
  * Returns one immutable shared output view, retaining the underlying control
  * block when present.
  */
@@ -519,9 +426,6 @@ MemBuffer<const char> MemBufferStream::GetConstBuffer() const
 }
 
 /**
- * Address: 0x008E5DC0 (FUN_008E5DC0)
- *
- * What it does:
  * Returns current read/write offset based on mode (`ModeReceive` or `ModeSend`).
  */
 std::uint64_t MemBufferStream::VirtTell(
@@ -546,9 +450,6 @@ std::uint64_t MemBufferStream::VirtTell(
 }
 
 /**
- * Address: 0x008E5E70 (FUN_008E5E70)
- *
- * What it does:
  * Throws when asked to unget beyond the start of the in-memory stream.
  */
 void MemBufferStream::VirtUnGetByte(
@@ -560,9 +461,6 @@ void MemBufferStream::VirtUnGetByte(
 }
 
 /**
- * Address: 0x008E5EE0 (FUN_008E5EE0)
- *
- * What it does:
  * Grows writable storage to satisfy `size`, preserving read/write cursor offsets.
  */
 void MemBufferStream::Resize(
@@ -611,9 +509,6 @@ void MemBufferStream::Resize(
 }
 
 /**
- * Address: 0x008E6140 (FUN_008E6140)
- *
- * What it does:
  * Seeks read/write cursors by mode and origin, growing writable storage and zero-filling gaps when needed.
  */
 std::uint64_t MemBufferStream::VirtSeek(
@@ -701,9 +596,6 @@ std::uint64_t MemBufferStream::VirtSeek(
 }
 
 /**
- * Address: 0x008E6470 (FUN_008E6470)
- *
- * What it does:
  * Writes bytes to current write cursor, growing writable storage on demand.
  */
 void MemBufferStream::VirtWrite(

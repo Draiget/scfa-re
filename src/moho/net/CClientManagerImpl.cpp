@@ -60,9 +60,6 @@ namespace
   }
 
   /**
-   * Address: 0x0053EE40 (FUN_0053EE40, func_ClientNeedsPartiallyQueuedBeatsUntil)
-   *
-   * What it does:
    * Returns whether at least one non-ejection-pending client is already
    * ejected/eject-pending or has queued through `beat`.
    */
@@ -89,17 +86,8 @@ namespace
   }
 
   /**
-   * Engine addition, not in the binary: where the binary's
-   * `do { ++beat; } while (ClientNeedsPartiallyQueuedBeatsUntil(beat + 1))`
-   * stops, computed in one pass. It is the furthest beat any non-ejecting
-   * client has queued (at least `beat + 1`, as the loop always steps once).
-   *
-   * The loop stepped one beat per iteration, and `mQueuedBeat` is whatever a
-   * peer's `CMDST_Advance` deltas add up to: one advance of 0x7FFFFFFF beats
-   * kept the issue thread spinning under the manager lock for minutes, and a
-   * peer exactly 2^31 beats ahead of everyone made the wrapping comparison true
-   * for every beat, so it never stopped. For any real beat counts (peers fewer
-   * than 2^31 beats apart) the result is the beat the loop reached.
+   * It is the furthest beat any non-ejecting client has queued (at least `beat + 1`, as the loop always steps once).
+   * The loop stepped one beat per iteration.
    */
   [[nodiscard]] int FurthestPartiallyQueuedBeat(
     CClientManagerImpl& manager,
@@ -124,9 +112,6 @@ namespace
 } // namespace
 
 /**
- * Address: 0x006E5A60 (FUN_006E5A60)
- *
- * What it does:
  * Initializes marshaller vtable and binds owner client-manager pointer.
  */
 CMarshaller::CMarshaller(
@@ -136,17 +121,11 @@ CMarshaller::CMarshaller(
 {}
 
 /**
- * Address: 0x0053B680 (FUN_0053B680)
- *
- * What it does:
  * Runs interface-base teardown for `IClientManager`.
  */
 IClientManager::~IClientManager() = default;
 
 /**
- * Address: 0x0053DF20 (FUN_0053DF20)
- *
- * What it does:
  * Initializes client-manager runtime state, client vector storage, and
  * timing/connectivity lanes.
  */
@@ -194,7 +173,8 @@ CClientManagerImpl::CClientManagerImpl(
 }
 
 /**
- * Engine addition (wld_PreciseSharedStart): see the declaration.
+ * Added in our engine implementation (wld_PreciseSharedStart): see the
+ * declaration.
  */
 void CClientManagerImpl::NoteClientReady(
   const int clientIndex
@@ -205,7 +185,8 @@ void CClientManagerImpl::NoteClientReady(
 }
 
 /**
- * Engine addition (wld_PreciseSharedStart): see the declaration.
+ * Added in our engine implementation (wld_PreciseSharedStart): see the
+ * declaration.
  */
 std::int64_t CClientManagerImpl::EstimateSharedStartUs(
   const bool logDetails
@@ -282,7 +263,7 @@ std::int64_t CClientManagerImpl::EstimateSharedStartUs(
 }
 
 /**
- * Engine addition, not in the binary: see the declaration.
+ * Added in our engine implementation: see the declaration.
  */
 void CClientManagerImpl::NoteDivergentOrders()
 {
@@ -329,7 +310,7 @@ void CClientManagerImpl::NoteDivergentOrders()
 }
 
 /**
- * Engine addition, not in the binary: see the declaration.
+ * Added in our engine implementation: see the declaration.
  */
 bool CClientManagerImpl::OrdersAlteredFrom(
   const CommandSourceId source
@@ -352,9 +333,6 @@ bool CClientManagerImpl::OrdersAlteredFrom(
 }
 
 /**
- * Address: 0x0053FAF0 (FUN_0053FAF0)
- *
- * What it does:
  * Allocates and constructs one `CClientManagerImpl`.
  */
 CClientManagerImpl* moho::CLIENT_CreateClientManager(
@@ -367,10 +345,6 @@ CClientManagerImpl* moho::CLIENT_CreateClientManager(
   return new CClientManagerImpl(clientCount, connector, gameSpeed, adjustableGameSpeed);
 }
 
-/**
- * Address: 0x006E5A90 (FUN_006E5A90)
- * Address: 0x102C0F90
- */
 void CMarshaller::SetCommandSource(
   const CommandSourceId sourceId
 )
@@ -382,20 +356,12 @@ void CMarshaller::SetCommandSource(
   mClientManager->ProcessClients(message);
 }
 
-/**
- * Address: 0x006E5B90 (FUN_006E5B90)
- * Address: 0x102C1090
- */
 void CMarshaller::OnCommandSourceTerminated()
 {
   CMessage message{ECmdStreamOp::CMDST_CommandSourceTerminated};
   mClientManager->ProcessClients(message);
 }
 
-/**
- * Address: 0x006E5C70 (FUN_006E5C70)
- * Address: 0x102C1170
- */
 void CMarshaller::VerifyChecksum(
   const gpg::MD5Digest& digest,
   const CSeqNo seqNo
@@ -408,40 +374,24 @@ void CMarshaller::VerifyChecksum(
   mClientManager->ProcessClients(message);
 }
 
-/**
- * Address: 0x006E5DB0 (FUN_006E5DB0)
- * Address: 0x102C1270
- */
 void CMarshaller::RequestPause()
 {
   CMessage message{ECmdStreamOp::CMDST_RequestPause};
   mClientManager->ProcessClients(message);
 }
 
-/**
- * Address: 0x006E5E90 (FUN_006E5E90)
- * Address: 0x102C1350
- */
 void CMarshaller::Resume()
 {
   CMessage message{ECmdStreamOp::CMDST_Resume};
   mClientManager->ProcessClients(message);
 }
 
-/**
- * Address: 0x006E5F70 (FUN_006E5F70)
- * Address: 0x102C1430
- */
 void CMarshaller::SingleStep()
 {
   CMessage message{ECmdStreamOp::CMDST_SingleStep};
   mClientManager->ProcessClients(message);
 }
 
-/**
- * Address: 0x006E6050 (FUN_006E6050)
- * Address: 0x102C1510
- */
 void CMarshaller::CreateUnit(
   const std::uint32_t armyIndex,
   const RResId& blueprintId,
@@ -459,10 +409,6 @@ void CMarshaller::CreateUnit(
   mClientManager->ProcessClients(message);
 }
 
-/**
- * Address: 0x006E61E0 (FUN_006E61E0)
- * Address: 0x102C1660
- */
 void CMarshaller::CreateProp(
   const char* blueprintPath,
   const moho::math::Vector3f& pos
@@ -475,16 +421,12 @@ void CMarshaller::CreateProp(
   mClientManager->ProcessClients(message);
 }
 
-/**
- * Address: 0x006E6320 (FUN_006E6320)
- * Address: 0x102C1780
- */
 void CMarshaller::DestroyEntity(
   const EntId entityId
 )
 {
   if (IsClientOnlyUnitId(static_cast<std::uint32_t>(entityId))) {
-    return; // engine addition: see ClientOnlyIds.h
+    return; // Added in our engine implementation: see ClientOnlyIds.h
   }
   CMessage message{ECmdStreamOp::CMDST_DestroyEntity};
   CMessageStream stream{message};
@@ -492,17 +434,13 @@ void CMarshaller::DestroyEntity(
   mClientManager->ProcessClients(message);
 }
 
-/**
- * Address: 0x006E6420 (FUN_006E6420)
- * Address: 0x102C1880
- */
 void CMarshaller::WarpEntity(
   const EntId entityId,
   const VTransform& transform
 )
 {
   if (IsClientOnlyUnitId(static_cast<std::uint32_t>(entityId))) {
-    return; // engine addition: see ClientOnlyIds.h
+    return; // Added in our engine implementation: see ClientOnlyIds.h
   }
   CMessage message{ECmdStreamOp::CMDST_WarpEntity};
   CMessageStream stream{message};
@@ -511,10 +449,6 @@ void CMarshaller::WarpEntity(
   mClientManager->ProcessClients(message);
 }
 
-/**
- * Address: 0x006E6560 (FUN_006E6560)
- * Address: 0x102C1990
- */
 void CMarshaller::ProcessInfoPair(
   const EntId entityId,
   const gpg::StrArg key,
@@ -522,7 +456,7 @@ void CMarshaller::ProcessInfoPair(
 )
 {
   if (IsClientOnlyUnitId(static_cast<std::uint32_t>(entityId))) {
-    return; // engine addition: see ClientOnlyIds.h
+    return; // Added in our engine implementation: see ClientOnlyIds.h
   }
   CMessage message{ECmdStreamOp::CMDST_ProcessInfoPair};
   CMessageStream stream{message};
@@ -532,18 +466,14 @@ void CMarshaller::ProcessInfoPair(
   mClientManager->ProcessClients(message);
 }
 
-/**
- * Address: 0x006E6690 (FUN_006E6690)
- * Address: 0x102C1AD0
- */
 void CMarshaller::IssueCommand(
   const BVSet<EntId, EntIdUniverse>& entities,
   const SSTICommandIssueData& commandData,
   const bool clear
 )
 {
-  // Engine addition (ClientOnlyIds.h): no client-only unit or target reaches the stream, and an order
-  // that had only client-only units is not sent at all.
+  // Added in our engine implementation (ClientOnlyIds.h): no client-only unit or target reaches the
+  // stream, and an order that had only client-only units is not sent at all.
   if (IsClientOnlyTarget(commandData.mTarget) || IsClientOnlyTarget(commandData.mTarget2)) {
     return;
   }
@@ -561,18 +491,14 @@ void CMarshaller::IssueCommand(
   mClientManager->ProcessClients(message);
 }
 
-/**
- * Address: 0x006E67D0 (FUN_006E67D0)
- * Address: 0x102C1BF0
- */
 void CMarshaller::IssueFactoryCommand(
   const BVSet<EntId, EntIdUniverse>& entities,
   const SSTICommandIssueData& commandData,
   const bool clear
 )
 {
-  // Engine addition (ClientOnlyIds.h): no client-only unit or target reaches the stream, and an order
-  // that had only client-only units is not sent at all.
+  // Added in our engine implementation (ClientOnlyIds.h): no client-only unit or target reaches the
+  // stream, and an order that had only client-only units is not sent at all.
   if (IsClientOnlyTarget(commandData.mTarget) || IsClientOnlyTarget(commandData.mTarget2)) {
     return;
   }
@@ -590,17 +516,13 @@ void CMarshaller::IssueFactoryCommand(
   mClientManager->ProcessClients(message);
 }
 
-/**
- * Address: 0x006E6910 (FUN_006E6910)
- * Address: 0x102C1D10
- */
 void CMarshaller::IncreaseCommandCount(
   const CmdId cmdId,
   const int count
 )
 {
   if (IsClientOnlyCommand(static_cast<std::int32_t>(cmdId))) {
-    return; // engine addition: see ClientOnlyIds.h
+    return; // Added in our engine implementation: see ClientOnlyIds.h
   }
   CMessage message{ECmdStreamOp::CMDST_IncreaseCommandCount};
   CMessageStream stream{message};
@@ -609,17 +531,13 @@ void CMarshaller::IncreaseCommandCount(
   mClientManager->ProcessClients(message);
 }
 
-/**
- * Address: 0x006E6A40 (FUN_006E6A40)
- * Address: 0x102C1E20
- */
 void CMarshaller::DecreaseCommandCount(
   const CmdId cmdId,
   const int count
 )
 {
   if (IsClientOnlyCommand(static_cast<std::int32_t>(cmdId))) {
-    return; // engine addition: see ClientOnlyIds.h
+    return; // Added in our engine implementation: see ClientOnlyIds.h
   }
   CMessage message{ECmdStreamOp::CMDST_DecreaseCommandCount};
   CMessageStream stream{message};
@@ -628,17 +546,13 @@ void CMarshaller::DecreaseCommandCount(
   mClientManager->ProcessClients(message);
 }
 
-/**
- * Address: 0x006E6B70 (FUN_006E6B70)
- * Address: 0x102C1F30
- */
 void CMarshaller::SetCommandTarget(
   const CmdId cmdId,
   const SSTITarget& target
 )
 {
   if (IsClientOnlyCommand(static_cast<std::int32_t>(cmdId)) || IsClientOnlyTarget(target)) {
-    return; // engine addition: see ClientOnlyIds.h
+    return; // Added in our engine implementation: see ClientOnlyIds.h
   }
   CMessage message{ECmdStreamOp::CMDST_SetCommandTarget};
   CMessageStream stream{message};
@@ -647,17 +561,13 @@ void CMarshaller::SetCommandTarget(
   mClientManager->ProcessClients(message);
 }
 
-/**
- * Address: 0x006E6C90 (FUN_006E6C90)
- * Address: 0x102C2040
- */
 void CMarshaller::SetCommandType(
   const CmdId cmdId,
   const EUnitCommandType type
 )
 {
   if (IsClientOnlyCommand(static_cast<std::int32_t>(cmdId))) {
-    return; // engine addition: see ClientOnlyIds.h
+    return; // Added in our engine implementation: see ClientOnlyIds.h
   }
   CMessage message{ECmdStreamOp::CMDST_SetCommandType};
   CMessageStream stream{message};
@@ -667,10 +577,6 @@ void CMarshaller::SetCommandType(
   mClientManager->ProcessClients(message);
 }
 
-/**
- * Address: 0x006E6DD0 (FUN_006E6DD0)
- * Address: 0x102C2150
- */
 void CMarshaller::SetCommandCells(
   const CmdId cmdId,
   const gpg::core::FastVector<SOCellPos>& cells,
@@ -678,7 +584,7 @@ void CMarshaller::SetCommandCells(
 )
 {
   if (IsClientOnlyCommand(static_cast<std::int32_t>(cmdId))) {
-    return; // engine addition: see ClientOnlyIds.h
+    return; // Added in our engine implementation: see ClientOnlyIds.h
   }
   CMessage message{ECmdStreamOp::CMDST_SetCommandCells};
   CMessageStream stream{message};
@@ -688,10 +594,6 @@ void CMarshaller::SetCommandCells(
   mClientManager->ProcessClients(message);
 }
 
-/**
- * Address: 0x006E6F30 (FUN_006E6F30)
- * Address: 0x102C22A0
- */
 void CMarshaller::RemoveCommandFromUnitQueue(
   const CmdId cmdId,
   const EntId entityId
@@ -700,7 +602,7 @@ void CMarshaller::RemoveCommandFromUnitQueue(
   if (
     IsClientOnlyCommand(static_cast<std::int32_t>(cmdId)) || IsClientOnlyUnitId(static_cast<std::uint32_t>(entityId))
   ) {
-    return; // engine addition: see ClientOnlyIds.h
+    return; // Added in our engine implementation: see ClientOnlyIds.h
   }
   CMessage message{ECmdStreamOp::CMDST_RemoveCommandFromQueue};
   CMessageStream stream{message};
@@ -709,10 +611,6 @@ void CMarshaller::RemoveCommandFromUnitQueue(
   mClientManager->ProcessClients(message);
 }
 
-/**
- * Address: 0x006E7070 (FUN_006E7070)
- * Address: 0x102C23B0
- */
 void CMarshaller::ExecuteDebugCommand(
   const char* commandText,
   const moho::math::Vector3<float>& worldPos,
@@ -720,7 +618,7 @@ void CMarshaller::ExecuteDebugCommand(
   const BVSet<EntId, EntIdUniverse>& entities
 )
 {
-  BVSet<EntId, EntIdUniverse> filteredStorage{}; // engine addition: see ClientOnlyIds.h
+  BVSet<EntId, EntIdUniverse> filteredStorage{}; // Added in our engine implementation: see ClientOnlyIds.h
   const BVSet<EntId, EntIdUniverse>& sent = WithoutClientOnlyUnits(entities, filteredStorage);
   CMessage message{ECmdStreamOp::CMDST_DebugCommand};
   CMessageStream stream{message};
@@ -732,10 +630,6 @@ void CMarshaller::ExecuteDebugCommand(
   mClientManager->ProcessClients(message);
 }
 
-/**
- * Address: 0x006E71F0 (FUN_006E71F0)
- * Address: 0x102C24F0
- */
 void CMarshaller::ExecuteLuaInSim(
   const char* functionName,
   const LuaPlus::LuaObject& args
@@ -750,18 +644,11 @@ void CMarshaller::ExecuteLuaInSim(
   mClientManager->ProcessClients(message);
 }
 
-/**
- * Address: 0x006E7300 (FUN_006E7300)
- * Address: 0x102C2620
- */
 namespace
 {
   /**
-   * Engine addition (ClientOnlyIds.h): whether a sim callback's arguments name a client-only unit alive now.
-   * FAF's UI passes a unit as the string `unit:GetEntityId()` returns (CopyOrders, DistributeOrders, the
-   * capping hotkeys take the hovered unit), so a string of digits that is such a unit's id counts, as a value
-   * or as a key; nested tables are looked into a few levels deep. Only live ones match, so another number
-   * that happens to fall in the range keeps its callback.
+   * Added in our engine implementation (ClientOnlyIds.h): whether a sim callback's arguments name a client-only unit
+   * alive now. Only live ones match, so another number that happens to fall in the range keeps its callback.
    */
   [[nodiscard]] bool LuaArgsNameClientOnlyUnit(
     const LuaPlus::LuaObject& value,
@@ -799,11 +686,12 @@ void CMarshaller::LuaSimCallback(
   const BVSet<EntId, EntIdUniverse>& entities
 )
 {
-  // Engine addition (ClientOnlyIds.h): a callback about a client-only unit has nothing to act on in any sim.
+  // Added in our engine implementation (ClientOnlyIds.h): a callback about a client-only unit has nothing to
+  // act on in any sim.
   if (LuaArgsNameClientOnlyUnit(args, 0)) {
     return;
   }
-  BVSet<EntId, EntIdUniverse> filteredStorage{}; // engine addition: see ClientOnlyIds.h
+  BVSet<EntId, EntIdUniverse> filteredStorage{}; // Added in our engine implementation: see ClientOnlyIds.h
   const BVSet<EntId, EntIdUniverse>& sent = WithoutClientOnlyUnits(entities, filteredStorage);
   CMessage message{ECmdStreamOp::CMDST_LuaSimCallback};
   CMessageStream stream{message};
@@ -815,10 +703,6 @@ void CMarshaller::LuaSimCallback(
   mClientManager->ProcessClients(message);
 }
 
-/**
- * Address: 0x006E7420 (FUN_006E7420)
- * Address: 0x102C2760
- */
 void CMarshaller::AdvanceBeat(
   const int beatDelta
 )
@@ -827,8 +711,8 @@ void CMarshaller::AdvanceBeat(
   CMessageStream stream{message};
   stream.Write(beatDelta);
   mClientManager->ProcessClients(message);
-  // Engine addition (net_FlushBeats): the beat is complete, so it leaves now rather than net_SendDelay (25 ms) later.
-  // Only when it is sent changes; the bytes and their order are the same.
+  // Added in our engine implementation (net_FlushBeats): the beat is complete, so it leaves now rather than
+  // net_SendDelay (25 ms) later. Only when it is sent changes; the bytes and their order are the same.
   if (net_FlushBeats != 0) {
     mClientManager->FlushConnections();
   }
@@ -845,20 +729,12 @@ void CClientManagerImpl::FlushConnections()
   }
 }
 
-/**
- * Address: 0x006E7520 (FUN_006E7520)
- * Address: 0x102C2860
- */
 void CMarshaller::EndGame()
 {
   CMessage message{ECmdStreamOp::CMDST_EndGame};
   mClientManager->ProcessClients(message);
 }
 
-/**
- * Address: 0x006E7600 (FUN_006E7600)
- * Address: 0x102C2940
- */
 void CMarshaller::WriteEntIdSet(
   CMessageStream& stream,
   const BVSet<EntId, EntIdUniverse>& entities
@@ -875,10 +751,6 @@ void CMarshaller::WriteEntIdSet(
   });
 }
 
-/**
- * Address: 0x006E76C0 (FUN_006E76C0)
- * Address: 0x102C29D0
- */
 void CMarshaller::WriteCommandData(
   CMessageStream& stream,
   const SSTICommandIssueData& commandData
@@ -912,10 +784,6 @@ void CMarshaller::WriteCommandData(
   (void)const_cast<LuaPlus::LuaObject&>(commandData.mObject).ToByteStream(stream);
 }
 
-/**
- * Address: 0x006E7890 (FUN_006E7890)
- * Address: 0x102C2B20
- */
 void CMarshaller::WriteTarget(
   CMessageStream& stream,
   const SSTITarget& target
@@ -932,10 +800,6 @@ void CMarshaller::WriteTarget(
   }
 }
 
-/**
- * Address: 0x006E7940 (FUN_006E7940)
- * Address: <inlined in MohoEngine WriteCommandData/SetCommandCells>
- */
 void CMarshaller::WriteCells(
   CMessageStream& stream,
   const gpg::core::FastVector<SOCellPos>& cells
@@ -950,10 +814,6 @@ void CMarshaller::WriteCells(
 }
 
 /**
- * Address: 0x0053E050 (FUN_0053E050, scalar deleting dtor thunk)
- * Address: 0x0053E090 (FUN_0053E090, non-deleting destructor core)
- *
- * What it does:
  * Destroys owned clients, tears down connector ownership, and leaves
  * remaining member/base teardown to C++ destruction order.
  */
@@ -961,9 +821,11 @@ CClientManagerImpl::~CClientManagerImpl()
 {
   // It holds client pointers, and deleting a client can still route a message.
   mRejoinFeed.reset();
-  // Engine addition (issue #275): rejoin candidates hold this manager, its seats and links of its connector.
+  // Added in our engine implementation (issue #275): rejoin candidates hold this manager, its seats and
+  // links of its connector.
   REJOIN_ForgetManager(*this);
-  // Engine addition (issue #575): a save vote belongs to this game.
+  // Added in our engine implementation (issue #575): a save vote belongs to
+  // this game.
   SESSIONSAVE_Reset();
 
   for (CClientBase*& client : mClients) {
@@ -980,9 +842,6 @@ CClientManagerImpl::~CClientManagerImpl()
   mClients.clear();
 }
 
-/**
- * Address: 0x0053E180 (FUN_0053E180)
- */
 IClient* CClientManagerImpl::CreateLocalClient(
   const char* name,
   const int32_t index,
@@ -999,9 +858,6 @@ IClient* CClientManagerImpl::CreateLocalClient(
   return client;
 }
 
-/**
- * Address: 0x0053E260 (FUN_0053E260)
- */
 IClient* CClientManagerImpl::CreateNetClient(
   const char* name,
   const int32_t index,
@@ -1018,9 +874,6 @@ IClient* CClientManagerImpl::CreateNetClient(
   return client;
 }
 
-/**
- * Address: 0x0053E330 (FUN_0053E330)
- */
 IClient* CClientManagerImpl::CreateNullClient(
   const char* name,
   const int32_t index,
@@ -1036,9 +889,6 @@ IClient* CClientManagerImpl::CreateNullClient(
   return client;
 }
 
-/**
- * Address: 0x0053E400 (FUN_0053E400)
- */
 IClient* CClientManagerImpl::CreateReplayClient(
   gpg::Stream** replayStreamStorage,
   BVIntSet* set
@@ -1052,27 +902,18 @@ IClient* CClientManagerImpl::CreateReplayClient(
   return client;
 }
 
-/**
- * Address: 0x0053BCB0 (FUN_0053BCB0)
- */
 INetConnector* CClientManagerImpl::GetConnector()
 {
   std::scoped_lock lock(mLock);
   return mConnector;
 }
 
-/**
- * Address: 0x0053BCC0 (FUN_0053BCC0)
- */
 size_t CClientManagerImpl::NumberOfClients()
 {
   std::scoped_lock lock(mLock);
   return mClients.size();
 }
 
-/**
- * Address: 0x0053BCE0 (FUN_0053BCE0)
- */
 IClient* CClientManagerImpl::GetClient(
   const int idx
 )
@@ -1084,9 +925,6 @@ IClient* CClientManagerImpl::GetClient(
   return mClients[static_cast<size_t>(idx)];
 }
 
-/**
- * Address: 0x0053E470 (FUN_0053E470)
- */
 IClient* CClientManagerImpl::GetClientWithData(
   const int32_t ownerId
 )
@@ -1100,18 +938,12 @@ IClient* CClientManagerImpl::GetClientWithData(
   return nullptr;
 }
 
-/**
- * Address: 0x0053BD10 (FUN_0053BD10)
- */
 IClient* CClientManagerImpl::GetLocalClient()
 {
   std::scoped_lock lock(mLock);
   return mLocalClient;
 }
 
-/**
- * Address: 0x0053BD20 (FUN_0053BD20)
- */
 void CClientManagerImpl::SetUIInterface(
   IClientMgrUIInterface* clientMgrInterface
 )
@@ -1120,9 +952,6 @@ void CClientManagerImpl::SetUIInterface(
   mInterface = clientMgrInterface;
 }
 
-/**
- * Address: 0x0053E4B0 (FUN_0053E4B0)
- */
 void CClientManagerImpl::Cleanup()
 {
   {
@@ -1131,26 +960,20 @@ void CClientManagerImpl::Cleanup()
     mDispatchedTimer.Reset();
   }
 
-  // Engine addition (issue #285): before this client's ready, so a peer knows
-  // what it supports before the game runs.
+  // Added in our engine implementation (issue #285): before this client's
+  // ready, so a peer knows what it supports before the game runs.
   mPeerFeatures->Announce(*this);
 
   CMessage message{EClientMsg::CLIMSG_Ready};
   ProcessClients(message);
 }
 
-/**
- * Address: 0x0053E560 (FUN_0053E560)
- */
 bool CClientManagerImpl::IsEveryoneReady()
 {
   std::scoped_lock lock(mLock);
   return mEveryoneIsReady;
 }
 
-/**
- * Address: 0x0053E590 (FUN_0053E590)
- */
 void CClientManagerImpl::SetSimRate(
   const int rate
 )
@@ -1168,9 +991,6 @@ void CClientManagerImpl::SetSimRate(
   ProcessClients(message);
 }
 
-/**
- * Address: 0x0053E720 (FUN_0053E720)
- */
 int CClientManagerImpl::GetSimRate()
 {
   std::scoped_lock lock(mLock);
@@ -1186,7 +1006,7 @@ int CClientManagerImpl::GetSimRate()
     }
   }
 
-  // Engine addition, not in the binary: the result is kept to the range the
+  // Added in our engine implementation: the result is kept to the range the
   // game-speed controls request (`WLD_DecreaseSimRate` stops at -10,
   // `WLD_IncreaseSimRate` at 50). Every input here comes off the wire as sent
   // (`CLIMSG_IntParam`, `CLIMSG_AdjustSimSpeed`), and the issue thread paces
@@ -1199,9 +1019,6 @@ int CClientManagerImpl::GetSimRate()
   return std::clamp(simRate, kMinSimRate, kMaxSimRate);
 }
 
-/**
- * Address: 0x0053E7E0 (FUN_0053E7E0)
- */
 int CClientManagerImpl::GetSimRateRequested()
 {
   std::scoped_lock lock(mLock);
@@ -1209,9 +1026,6 @@ int CClientManagerImpl::GetSimRateRequested()
 }
 
 /**
- * Address: 0x0053E850 (FUN_0053E850)
- *
- * What it does:
  * Broadcasts `CLIMSG_IntParam` with a 32-bit payload to all managed clients.
  */
 void CClientManagerImpl::BroadcastIntParam(
@@ -1225,16 +1039,13 @@ void CClientManagerImpl::BroadcastIntParam(
   ProcessClients(message);
 }
 
-/**
- * Address: 0x0053E990 (FUN_0053E990)
- */
 void CClientManagerImpl::ProcessClients(
   CMessage& msg
 )
 {
   std::scoped_lock lock(mLock);
 
-  // Engine addition (issue #275): null outside a rejoin.
+  // Added in our engine implementation (issue #275): null outside a rejoin.
   if (mRejoinFeed != nullptr && mRejoinFeed->Route(msg)) {
     return;
   }
@@ -1247,12 +1058,8 @@ void CClientManagerImpl::ProcessClients(
 }
 
 /**
- * Address: 0x0053EEC0 (FUN_0053EEC0)
- *
- * What it does:
- * Returns whether all non-ejected clients have queued data through `beat`.
- * Clients in eject-pending state are probed for oldest-eject bookkeeping but
- * do not block advancement.
+ * Returns whether all non-ejected clients have queued data through `beat`. Clients in eject-pending state are probed
+ * for oldest-eject bookkeeping but do not block advancement.
  */
 bool CClientManagerImpl::ClientNeedsFullyQueuedBeatsUntil(
   const int beat
@@ -1284,18 +1091,15 @@ bool CClientManagerImpl::ClientNeedsFullyQueuedBeatsUntil(
 }
 
 /**
- * Address: 0x0053EF30 (FUN_0053EF30, Moho::CClientManagerImpl::EveryoneResponsiveSince)
- *
- * What it does:
  * Returns whether every managed client is responsive for the requested beat.
  */
 bool CClientManagerImpl::EveryoneResponsiveSince(
   const int beat
 )
 {
-  // Engine addition: with net_CheckOrderStreams 2, once a stream reached
-  // players differently no further beat runs here (CommandStreamCheck finds
-  // it before any affected beat).
+  // Added in our engine implementation: with net_CheckOrderStreams 2, once a
+  // stream reached players differently no further beat runs here
+  // (CommandStreamCheck finds it before any affected beat).
   if (mStreamCheck != nullptr && mStreamCheck->StopsGame()) {
     return false;
   }
@@ -1316,8 +1120,8 @@ bool CClientManagerImpl::EveryoneResponsiveSince(
 
 namespace
 {
-  // Engine additions (issue #236), both off by default; not members, so the
-  // manager keeps the binary's layout.
+  // Additions made in our engine implementation (issue #236), both off by
+  // default; not members.
   std::chrono::steady_clock::time_point sLastAvailableAt{};
   int sLastAvailableBeat = -1;
   bool sTestBurstSent = false;
@@ -1406,9 +1210,6 @@ namespace
   }
 } // namespace
 
-/**
- * Address: 0x0053EA30 (FUN_0053EA30)
- */
 void CClientManagerImpl::DoBeat()
 {
   std::scoped_lock lock(mLock);
@@ -1419,7 +1220,7 @@ void CClientManagerImpl::DoBeat()
     mConnector->Pull();
   }
 
-  // Engine addition (issue #275): null outside a rejoin.
+  // Added in our engine implementation (issue #275): null outside a rejoin.
   if (mRejoinFeed != nullptr) {
     mRejoinFeed->Pump();
   }
@@ -1447,7 +1248,6 @@ void CClientManagerImpl::DoBeat()
     if (mPartiallyQueuedBeat == mDispatchedBeat) {
       mDispatchedTimer.Reset();
     }
-    // The binary steps here one beat at a time; see FurthestPartiallyQueuedBeat.
     mPartiallyQueuedBeat = FurthestPartiallyQueuedBeat(*this, mPartiallyQueuedBeat);
   }
 
@@ -1471,8 +1271,8 @@ void CClientManagerImpl::DoBeat()
     stream.Write(mAvailableBeat);
     ProcessClients(message);
   }
-  // Engine addition (net_LagAuto): the slowest round trip to a peer, once per new beat, for the order delay
-  // (LagControl.h).
+  // Added in our engine implementation (net_LagAuto): the slowest round trip to a peer, once per new beat,
+  // for the order delay (LagControl.h).
   if (mAvailableBeat > availableBefore) {
     float maxPingMs = 0.0f;
     for (CClientBase* const client : mClients) {
@@ -1482,7 +1282,7 @@ void CClientManagerImpl::DoBeat()
     }
     NET_LagNotePing(maxPingMs);
   }
-  // Engine additions (issue #236), off by default.
+  // Additions made in our engine implementation (issue #236), off by default.
   NoteAvailableBeat(availableBefore, mAvailableBeat);
   MaybeSendTestBurst(mClients, mAvailableBeat);
 
@@ -1519,7 +1319,7 @@ void CClientManagerImpl::DoBeat()
 }
 
 /**
- * Engine addition, not in the binary: see the declaration.
+ * Added in our engine implementation: see the declaration.
  */
 bool CClientManagerImpl::RejoinHoldsIssue(
   int& nextIssueBeat
@@ -1533,7 +1333,7 @@ bool CClientManagerImpl::RejoinHoldsIssue(
 }
 
 /**
- * Engine addition, not in the binary: see the declaration.
+ * Added in our engine implementation: see the declaration.
  */
 bool CClientManagerImpl::RejoinCatchingUp()
 {
@@ -1545,7 +1345,7 @@ bool CClientManagerImpl::RejoinCatchingUp()
 }
 
 /**
- * Engine addition, not in the binary: see the declaration.
+ * Added in our engine implementation: see the declaration.
  */
 int CClientManagerImpl::RejoinSkippedBeats()
 {
@@ -1556,9 +1356,6 @@ int CClientManagerImpl::RejoinSkippedBeats()
   return mRejoinFeed->SkippedBeats();
 }
 
-/**
- * Address: 0x0053EDA0 (FUN_0053EDA0)
- */
 void CClientManagerImpl::SelectEvent(
   HANDLE ev
 )
@@ -1570,9 +1367,6 @@ void CClientManagerImpl::SelectEvent(
   mCurrentEvent = ev;
 }
 
-/**
- * Address: 0x0053EF90 (FUN_0053EF90)
- */
 void CClientManagerImpl::GetPartiallyQueuedBeat(
   int& out
 )
@@ -1581,9 +1375,6 @@ void CClientManagerImpl::GetPartiallyQueuedBeat(
   out = mPartiallyQueuedBeat;
 }
 
-/**
- * Address: 0x0053EFD0 (FUN_0053EFD0)
- */
 void CClientManagerImpl::GetAvailableBeat(
   int& out
 )
@@ -1592,9 +1383,6 @@ void CClientManagerImpl::GetAvailableBeat(
   out = mAvailableBeat;
 }
 
-/**
- * Address: 0x0053F010 (FUN_0053F010)
- */
 void CClientManagerImpl::UpdateStates(
   const int beat
 )
@@ -1636,9 +1424,6 @@ void CClientManagerImpl::UpdateStates(
   Dispatch(&beatMessage);
 }
 
-/**
- * Address: 0x0053F4C0 (FUN_0053F4C0)
- */
 SSendStampWindow CClientManagerImpl::GetBetween(
   const int since
 )
@@ -1649,9 +1434,6 @@ SSendStampWindow CClientManagerImpl::GetBetween(
   return mStampBuffer.GetBetween(nowUs, sinceUs);
 }
 
-/**
- * Address: 0x0053F5A0 (FUN_0053F5A0)
- */
 SClientBottleneckInfo CClientManagerImpl::GetBottleneckInfo()
 {
   std::scoped_lock lock(mLock);
@@ -1711,9 +1493,6 @@ SClientBottleneckInfo CClientManagerImpl::GetBottleneckInfo()
   return out;
 }
 
-/**
- * Address: 0x0053F920 (FUN_0053F920)
- */
 void CClientManagerImpl::Debug()
 {
   std::scoped_lock lock(mLock);
@@ -1744,9 +1523,6 @@ void CClientManagerImpl::Debug()
   }
 }
 
-/**
- * Address: 0x0053F830 (FUN_0053F830)
- */
 void CClientManagerImpl::Disconnect()
 {
   std::scoped_lock lock(mLock);

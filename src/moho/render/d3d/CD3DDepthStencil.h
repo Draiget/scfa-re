@@ -19,77 +19,48 @@ namespace moho
     using SurfaceHandle = ID3DDepthStencil::SurfaceHandle;
 
     /**
-     * Address: 0x0043F000 (FUN_0043F000)
-     *
-     * What it does:
      * Initializes intrusive-list links, clears owner lane, and seeds empty
      * depth-stencil context/surface ownership state.
      */
     CD3DDepthStencil();
 
     /**
-     * Address: 0x0043F0A0 (FUN_0043F0A0)
-     *
-     * CD3DDevice *,boost::shared_ptr<gpg::gal::DepthStencilTarget>
-     *
-     * What it does:
-     * Initializes intrusive-list links, stores owner lane, and captures one
-     * incoming depth-stencil surface ownership handle.
+     * CD3DDevice *,boost::shared_ptr<gpg::gal::DepthStencilTarget> Initializes intrusive-list links, stores owner lane,
+     * and captures one incoming depth-stencil surface ownership handle.
      */
     CD3DDepthStencil(CD3DDevice* ownerDevice, SurfaceHandle surface);
 
     /**
-     * Address: 0x0043F070 (FUN_0043F070, deleting thunk)
-     * Address: 0x0043F150 (FUN_0043F150, non-deleting body)
-     *
-     * What it does:
      * Releases owned depth-stencil surface state, destroys embedded context
      * lanes, and unlinks this node from its intrusive ring.
      */
     ~CD3DDepthStencil() override;
 
     /**
-     * Address: 0x0043F3D0 (FUN_0043F3D0)
-     *
-     * What it does:
      * Deletes this wrapper instance through the virtual destructor path.
      */
     void Destroy() override;
 
     /**
-     * Address: 0x0043F3E0 (FUN_0043F3E0)
-     *
      * boost::shared_ptr<gpg::gal::DepthStencilTarget> &
      *
-     * What it does:
      * Copies retained depth-stencil surface ownership into caller storage.
      */
     SurfaceHandle& GetSurface(SurfaceHandle& outSurface) override;
 
   private:
     /**
-     * Address: 0x0043F320 (FUN_0043F320, sub_43F320)
-     *
-     * What it does:
      * Releases retained depth-stencil surface ownership and clears handle lanes.
      */
     void ReleaseSurfaceHandle();
 
   public:
     /**
-     * Address: 0x0043F230 (FUN_0043F230, sub_43F230)
-     *
-     * What it does:
      * Rebuilds depth-stencil surface ownership from retained context lanes.
      */
     bool RecreateFromContext();
 
     /**
-     * Address: 0x0043F360 (FUN_0043F360, sub_43F360)
-     *
-     * CD3DDevice *,int,int,int
-     *
-     * What it does:
      * Clears current surface ownership, updates owner/context dimensions, and
      * rebuilds one depth-stencil surface.
      */

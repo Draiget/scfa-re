@@ -27,48 +27,33 @@ namespace moho
   public:
     SCFA_TYPE_POOLED(
       CUnitCaptureTask
-    ) // engine addition (sim_TypePools): its own dense pool
+    ) // Added in our engine implementation (sim_TypePools): its own dense pool
 
     /**
-     * Address: 0x00603F40 (FUN_00603F40, Moho::CUnitCaptureTask::CUnitCaptureTask)
-     *
-     * What it does:
      * Initializes capture-task command/listener slices and zeroes capture
      * bookkeeping/economy lanes.
      */
     CUnitCaptureTask();
 
     /**
-     * Address: 0x00603F90 (FUN_00603F90, ??0CUnitCaptureTask@Moho@@QAE@@Z)
-     *
-     * What it does:
      * Initializes one capture-task lane from parent dispatch context, binds
      * target/listener ownership links, and seeds owner focus/target blip state.
      */
     CUnitCaptureTask(CCommandTask* parentTask, Entity* targetEntity);
 
     /**
-     * Address: 0x006050F0 (FUN_006050F0, ??1CUnitCaptureTask@Moho@@QAE@@Z)
-     *
-     * What it does:
      * Unlinks command/listener lanes, clears capture state from owner/target,
      * flushes economy request ownership, and tears down weak-target links.
      */
     ~CUnitCaptureTask() override;
 
     /**
-     * Address: 0x00604360 (FUN_00604360, ??2CUnitCaptureTask@Moho@@QAE@@Z)
-     *
-     * What it does:
      * Resolves one capture target from command payload, writes dispatch failure
      * result when absent, and allocates/constructs one capture-task object.
      */
     [[nodiscard]] static CUnitCaptureTask* Create(CCommandTask* parentTask, CAiTarget* commandTarget);
 
     /**
-     * Address: 0x006043E0 (FUN_006043E0, Moho::CUnitCaptureTask::TaskTick)
-     *
-     * What it does:
      * Runs capture-task state transitions from range/setup through capture-cost
      * budgeting, economy-consumption progress, and final capture callbacks.
      */
@@ -77,28 +62,18 @@ namespace moho
     int Execute() override;
 
     /**
-     * Address: 0x00605BA0 (FUN_00605BA0, Moho::CUnitCaptureTask::MemberSerialize)
-     *
-     * What it does:
      * Saves base command-task state plus capture-task command/target/economy
      * ownership lanes and capture progress/rate values.
      */
     void MemberSerialize(gpg::WriteArchive* archive) const;
 
     /**
-     * Address: 0x00605A60 (FUN_00605A60, Moho::CUnitCaptureTask::MemberDeserialize)
-     *
-     * What it does:
-     * Loads base command-task state plus capture-task command/target/economy
-     * ownership lanes and capture progress/rate values, replacing the owned
-     * economy request and unlinking the prior one from its intrusive lane.
+     * Loads base command-task state plus capture-task command/target/economy ownership lanes and capture progress/rate
+     * values, replacing the owned economy request and unlinking the prior one from its intrusive lane.
      */
     void MemberDeserialize(gpg::ReadArchive* archive);
 
     /**
-     * Address: 0x00604FC0 (FUN_00604FC0, Moho::CUnitCaptureTask::Receive)
-     *
-     * What it does:
      * Refreshes target/focus links from current command payload, resets capture
      * progress/economy lanes, and wakes owner task thread for immediate retick.
      */
@@ -106,9 +81,6 @@ namespace moho
 
   private:
     /**
-     * Address: 0x00604E10 (FUN_00604E10, Moho::CUnitCaptureTask::DoCallback)
-     *
-     * What it does:
      * Toggles target capture-state/captor-count bookkeeping and dispatches
      * start/failed capture script callbacks on owner and target lanes.
      */

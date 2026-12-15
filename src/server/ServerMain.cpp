@@ -1,7 +1,8 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// Engine addition, dedicated server (plan WP1.1, WP0.7, WP1.5): the `server` program. The sim and
-// what a game needs of the engine, with no CScApp, window-library, D3D, XACT or Win32.
+// Added in our engine implementation, dedicated server (plan WP1.1, WP0.7, WP1.5): the `server`
+// program. The sim and what a game needs of the engine, with no CScApp, window-library, D3D, XACT or
+// Win32.
 //
 // This is the first slice of it: a match with no players connected, the server being the one client,
 // an observer with no army. It plays the match in `--match` to its end and leaves the replay, a result
@@ -430,8 +431,7 @@ namespace
 
   /**
    * Plan WPR.45: `MatchAddresses`, by `OwnerID`, each an IPv4 or IPv6 address or a list of them, outside `MatchConfig`
-   * as the tokens are. The addresses FAF knows its players by; an IPv6 one lists its /64 (`AddressPrefix`). The error
-   * for one that doesn't parse.
+   * as the tokens are. The addresses FAF knows its players by; an IPv6 one lists its /64 (`AddressPrefix`).
    */
   [[nodiscard]] std::expected<void, std::string> ReadAddresses(
     LuaPlus::LuaState* const state,
@@ -624,8 +624,7 @@ namespace
 
   /**
    * Plan WPR.49: the game options no participant's lobby may change, with the match's values. The match file's
-   * `MatchPinnedOptions`, a list of `GameOptions` keys, outside `MatchConfig` as the tokens are; without one, every
-   * option `MatchConfig.GameOptions` sets (the game is launched with those whatever the host's lobby shows).
+   * `MatchPinnedOptions`, a list of `GameOptions` keys, outside `MatchConfig` as the tokens are; without one.
    */
   [[nodiscard]] scfa::server::SPinnedOptions ReadPinnedOptions(
     LuaPlus::LuaState* const state,
@@ -895,9 +894,7 @@ namespace
 
   /**
    * Plan WP17.1: a player-hosted lobby's launch, already checked against the match (`CheckLaunch`: map, human seats, no
-   * sim mods): the host's game options go over the match's `GameOptions`, but for those the server set up before the
-   * lobby: `ScenarioFile` (the map), `GameSpeed` (the client manager's speed) and `TeamLock` (team views). Returns each
-   * option changed, with its value before, so it can be put back.
+   * sim mods): the host's game options go over the match's `GameOptions`.
    */
   [[nodiscard]] std::vector<STakenOption> TakeHostOptions(
     LuaPlus::LuaObject& config,
@@ -1084,9 +1081,8 @@ namespace
   };
 
   /**
-   * Plan WP15.2: a Lua value as JSON, as FAF's UserSync.lua encodes `Sync.StatsToSend` for `JsonStats` (dkson): a
-   * table whose keys are 1..n is an array, any other an object with its keys as strings; a number that isn't finite,
-   * a function or anything else is null. At most 32 tables deep.
+   * Plan WP15.2: a Lua value as JSON, as FAF's UserSync.lua encodes `Sync.StatsToSend` for `JsonStats` (dkson): a table
+   * whose keys are 1..n is an array, any other an object with its keys as strings; a number that isn't finite.
    */
   void LuaToJson(
     const LuaPlus::LuaObject& value,
@@ -1166,10 +1162,7 @@ namespace
 
   /**
    * Plan WP17.20: the settings a lobby can set, as FAF's own Lua defines them (they are computed: loops, functions),
-   * run through the engine's import on the game's mounted data, as JSON: `lobby` the tables of
-   * `/lua/ui/lobby/lobbyOptions.lua` (`globalOpts`, `teamOptions`, `AIOpts`), `ai` what
-   * `/lua/ui/lobby/aitypes.lua`'s `GetAItypes()` answers (mod AIs included), and `map` the `options` of the map's
-   * `<map>_options.lua` when `mapScenario` names a map that has one (adaptive maps). Exit 0 when written.
+   * run through the engine's import on the game's mounted data.
    */
   [[nodiscard]] int DescribeSettings(
     const std::string& outPath,
@@ -1178,9 +1171,7 @@ namespace
   )
   {
     // A Lua state with the engine's "Core" bindings (doscript, the disk access `import` uses) and FAF's `import`
-    // (/lua/system/import.lua) with the string and table helpers (/lua/system/utils.lua), as /lua/RuleInit.lua sets up
-    // the rules state. Not /lua/globalInit.lua: its localization and audio setup reach for user-side bindings
-    // (AudioSetLanguage) a server doesn't have, and the option files need none of it.
+    // (/lua/system/import.lua) with the string and table helpers (/lua/system/utils.lua).
     static LuaPlus::LuaState sState(LuaPlus::LuaState::LIB_BASE);
     LuaPlus::LuaState* const state = &sState;
     if (moho::CScrLuaInitFormSet* const core = moho::SCR_FindLuaInitFormSet("Core"); core != nullptr) {
@@ -2579,7 +2570,8 @@ namespace
       }
       std::map<std::size_t, std::int32_t> viewPlayers;
       const auto& armies = sessionInfo->mLaunchInfo->mArmyLaunchInfo;
-      // As each army decides it (CArmyImpl, 0x006FECF6): fog unless the game option FogOfWar is "none".
+      // As each army decides it (CArmyImpl): fog unless the game option
+      // FogOfWar is "none".
       const LuaPlus::LuaObject fogOption = config["GameOptions"]["FogOfWar"];
       const bool fogOfWar = !(fogOption.IsString() && std::strcmp(fogOption.GetString(), "none") == 0);
       for (const moho::SLaunchClient& client : roster.Remotes()) {
@@ -2679,8 +2671,6 @@ namespace
     const bool restoring = ReadOption("--restore", restoreGiven) ||
       (ReadOption("--restore-folder", restoreFolder) && config["GameOptions"].IsTable() &&
        config["GameOptions"]["ScfaRestoreSave"].IsString());
-    // Issue #196: the game being recovered, read before this game's replay is opened (the same file when --out is the
-    // same folder): its replay as it was when its server stopped, and its newest autosave that opens.
     std::string recoverSave;
     moho::SSimKeyframeHeader recoverKeyframe{};
     if (recovering) {
@@ -2794,9 +2784,9 @@ namespace
     // Issue #196: outlives the driver, whose seats' beat hooks call it.
     std::unique_ptr<scfa::server::CRecoveryFeed> recoveryFeed;
     if (replay && recovering) {
-      // The recovered game's replay goes on in this one: its header has to be the one this match writes (the same
-      // match and build), and it keeps the old replay up to the save's beat; the beats after are played again below
-      // and recorded as they go.
+      // The game's replay goes on in this one: its header has to be the one this match writes (the same match and
+      // build), and it keeps the old replay up to the save's beat; the beats after are played again below and
+      // recorded as they go.
       gpg::MemBufferStream header{4096u};
       moho::VCR_WriteReplayHeader(header, *sessionInfo);
       const std::size_t headerBytes = header.GetLength();
@@ -2894,7 +2884,7 @@ namespace
     }
 
     // Issue #608: the replay header, or a restored game's saved replay so far; the recording keeps a copy that this
-    // server's vote saves take. A recovered game (issue #196) has written its own above.
+    // server's vote saves take. A game (issue #196) has written its own above.
     if (replay && !recovering) {
       replay = moho::SESSIONSAVE_BeginRecording(std::move(replay), *sessionInfo, true);
       if (replay == nullptr) {
@@ -3612,8 +3602,9 @@ namespace
         Say("Every player left: the game ends");
         break;
       }
-      // Issue #196: while a recovered game catches up, the recording's pauses are the ones that count; an operator's
-      // request waits, and nobody is paused for being away.
+      // Issue #196: while a game catches up, the recording's pauses are the
+      // ones that count; an operator's request waits, and nobody is paused for
+      // being away.
       const bool catchingUp = recoveryFeed && !recoveryDone;
       if (const int requests = gPauseRequests; started && !catchingUp && requests != pauseRequestsDone) {
         pauseRequestsDone = requests;

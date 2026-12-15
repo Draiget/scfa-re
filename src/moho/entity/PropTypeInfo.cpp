@@ -10,31 +10,19 @@
 
 namespace moho
 {
-  /**
-   * Address: 0x006F9AA0 (FUN_006F9AA0, sub_6F9AA0)
-   */
   SPropPriorityInfoTypeInfo::SPropPriorityInfoTypeInfo()
     : gpg::RType()
   {
     gpg::PreRegisterRType(typeid(SPropPriorityInfo), this);
   }
 
-  /**
-   * Address: 0x006F9B30 (FUN_006F9B30, Moho::SPropPriorityInfoTypeInfo::dtr)
-   */
   SPropPriorityInfoTypeInfo::~SPropPriorityInfoTypeInfo() = default;
 
-  /**
-   * Address: 0x006F9B20 (FUN_006F9B20, Moho::SPropPriorityInfoTypeInfo::GetName)
-   */
   const char* SPropPriorityInfoTypeInfo::GetName() const
   {
     return "SPropPriorityInfo";
   }
 
-  /**
-   * Address: 0x006F9B00 (FUN_006F9B00, Moho::SPropPriorityInfoTypeInfo::Init)
-   */
   void SPropPriorityInfoTypeInfo::Init()
   {
     size_ = sizeof(SPropPriorityInfo);
@@ -42,31 +30,19 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x006FA380 (FUN_006FA380, Moho::PropTypeInfo::PropTypeInfo)
-   */
   PropTypeInfo::PropTypeInfo()
     : gpg::RType()
   {
     gpg::PreRegisterRType(typeid(Prop), this);
   }
 
-  /**
-   * Address: 0x006FA420 (FUN_006FA420, Moho::PropTypeInfo::dtr)
-   */
   PropTypeInfo::~PropTypeInfo() = default;
 
-  /**
-   * Address: 0x006FA410 (FUN_006FA410, Moho::PropTypeInfo::GetName)
-   */
   const char* PropTypeInfo::GetName() const
   {
     return "Prop";
   }
 
-  /**
-   * Address: 0x006FA3E0 (FUN_006FA3E0, Moho::PropTypeInfo::Init)
-   */
   void PropTypeInfo::Init()
   {
     size_ = sizeof(Prop);
@@ -76,9 +52,6 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x006FAD70 (FUN_006FAD70, Moho::PropTypeInfo::AddBase_Entity)
-   */
   void PropTypeInfo::AddBase_Entity(
     gpg::RType* const typeInfo
   )
@@ -86,20 +59,12 @@ namespace moho
     gpg::AddReflectedBase<Entity>(typeInfo);
   }
 
-  /**
-   * Address: 0x00BD9820 (FUN_00BD9820, sub_BD9820)
-   * Address: 0x00BFF0E0 (FUN_00BFF0E0, atexit destructor of the SPropPriorityInfoTypeInfo object)
-   */
   void register_SPropPriorityInfoTypeInfo()
   {
     static SPropPriorityInfoTypeInfo sInstance;
     (void)sInstance;
   }
 
-  /**
-   * Address: 0x00BD9880 (FUN_00BD9880, register_PropTypeInfo)
-   * Address: 0x00BFF170 (FUN_00BFF170, atexit destructor of the PropTypeInfo object)
-   */
   void register_PropTypeInfo()
   {
     static PropTypeInfo sInstance;

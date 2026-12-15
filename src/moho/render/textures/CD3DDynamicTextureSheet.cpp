@@ -26,13 +26,8 @@ namespace moho
   } // namespace
 
   /**
-   * Address: 0x0043CE40 (FUN_0043CE40, Moho::CD3DDynamicTextureSheet::CD3DDynamicTextureSheet)
-   *
-   * CD3DDevice *,bool,std::uint32_t,std::uint32_t,std::uint32_t,bool
-   *
-   * What it does:
-   * Initializes list links, binds optional owner-device lane, and seeds texture
-   * context fields used by the archive/device texture creation path.
+   * CD3DDevice *,bool,std::uint32_t,std::uint32_t,std::uint32_t,bool Initializes list links, binds optional
+   * owner-device lane, and seeds texture context fields used by the archive/device texture creation path.
    */
   CD3DDynamicTextureSheet::CD3DDynamicTextureSheet(
     CD3DDevice* const device,
@@ -58,10 +53,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0043CF90 (FUN_0043CF90, deleting thunk)
-   * Address: 0x0043CED0 (FUN_0043CED0, non-deleting body)
-   *
-   * What it does:
    * Releases retained texture/context ownership and unlinks this sheet from
    * its intrusive list.
    */
@@ -71,11 +62,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0043E630 (FUN_0043E630)
-   *
-   * Wm3::Vector3f *
-   *
-   * What it does:
    * Copies retained texture width/height into caller output.
    */
   moho::math::Vector3f* CD3DDynamicTextureSheet::GetDimensions(
@@ -98,11 +84,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0043CF70 (FUN_0043CF70)
-   *
-   * Wm3::Vector2i *
-   *
-   * What it does:
    * Writes zeroed original-dimensions payload into caller output lane.
    */
   moho::math::Vector2i* CD3DDynamicTextureSheet::GetOriginalDimensions(
@@ -119,9 +100,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0043E680 (FUN_0043E680)
-   *
-   * What it does:
    * Returns retained texture byte-size metadata from wrapped texture context.
    */
   int CD3DDynamicTextureSheet::GetTextureSizeInBytes()
@@ -133,11 +111,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x0043E690 (FUN_0043E690)
-   *
    * boost::shared_ptr<gpg::gal::TextureD3D9> &
    *
-   * What it does:
    * Copies retained texture ownership into caller storage.
    */
   CD3DDynamicTextureSheet::TextureHandle& CD3DDynamicTextureSheet::GetTexture(
@@ -149,11 +124,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0043E6C0 (FUN_0043E6C0)
-   *
-   * std::uint32_t *,void **
-   *
-   * What it does:
    * Locks the full texture level and returns mapped pitch + byte pointer.
    */
   bool CD3DDynamicTextureSheet::Lock(
@@ -180,11 +150,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0043E7A0 (FUN_0043E7A0)
-   *
-   * RECT const *,std::uint32_t *,void **
-   *
-   * What it does:
    * Locks one caller-provided texture rectangle and returns pitch + byte pointer.
    */
   bool CD3DDynamicTextureSheet::LockRect(
@@ -204,12 +169,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x0043E870 (FUN_0043E870)
-   *
-   * What it does:
-   * Unlocks retained texture level 0. A gal error is fatal: the handler at
-   * 0x0043E8B7 (FuncInfo 0x00EC2CF8, try over state 0) hands the error's
-   * file, line and text to `gpg::Die`.
+   * Unlocks retained texture level 0. A gal error is fatal: the handler (try
+   * over state 0) hands the error's file, line and text to `gpg::Die`.
    */
   bool CD3DDynamicTextureSheet::Unlock()
   {
@@ -225,15 +186,7 @@ namespace moho
   }
 
   /**
-   * Address: 0x0043E8E0 (FUN_0043E8E0)
-   *
-   * gpg::BinaryReader *
-   *
-   * What it does:
    * Reads raw texture bytes from archive and recreates the wrapped texture.
-   * The recreate is `CreateTexture` inlined: FuncInfo 0x00F03604's try over
-   * states 2..3 and its `gpg::Die` handler at 0x0043EA72 match 0x00442940
-   * instruction for instruction.
    */
   bool CD3DDynamicTextureSheet::ReadFromArchive(
     gpg::BinaryReader* const reader
@@ -257,15 +210,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x0043EAA0 (FUN_0043EAA0)
-   *
-   * gpg::Stream *,bool
-   *
-   * What it does:
-   * Saves retained texture bytes to stream, with optional byte-count prefix.
-   * A gal error while reading the texture back is fatal: the handler at
-   * 0x0043EB96 (FuncInfo 0x00EDD9F8, try over state 1) hands the error's
-   * file, line and text to `gpg::Die`.
+   * Saves retained texture bytes to stream, with optional byte-count prefix. A gal error while reading the texture back
+   * is fatal: the handler (try over state 1) hands the error's file, line and text to `gpg::Die`.
    */
   bool CD3DDynamicTextureSheet::SaveToArchive(
     gpg::Stream* const stream,
@@ -296,14 +242,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00442940 (FUN_00442940)
-   *
-   * What it does:
-   * Recreates retained texture ownership from the current texture context
-   * through `gpg::gal::Texture::Create` (0x008E7C50). A gal error is fatal:
-   * the handler at 0x004429EF (FuncInfo 0x00EDD594, try over states 0..1)
-   * hands the error's file, line and text to `gpg::Die`. There is no device
-   * check and the result is always true.
+   * Recreates retained texture ownership from the current texture context through `gpg::gal::Texture::Create`. A gal
+   * error is fatal: the handler (try over states 0..1) hands the error's file, line and text to `gpg::Die`.
    */
   bool CD3DDynamicTextureSheet::CreateTexture()
   {

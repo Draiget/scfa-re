@@ -1,6 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// FAF addition, not in the shipped binary: see ResourcesVulkan.h.
+// Added in our engine implementation: see ResourcesVulkan.h.
 
 #include "ResourcesVulkan.h"
 
@@ -400,7 +400,8 @@ namespace gpg::gal
     if (mLockedRangeOnly && gLockedRangeOnly) {
       std::memcpy(chunk.cpu + mLockOffset, mShadow.data() + mLockOffset, mLockSize);
     } else {
-      // Engine change (ren_CopyWrittenOnly): a marked buffer's draws read only what was written since its last discard.
+      // Changed in our engine implementation (ren_CopyWrittenOnly): a marked buffer's draws read only what was written
+      // since its last discard.
       std::memcpy(chunk.cpu, mShadow.data(), WrittenCopyBytes());
     }
     mChunkBuffer = chunk.buffer;

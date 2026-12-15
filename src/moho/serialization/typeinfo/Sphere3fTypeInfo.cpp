@@ -18,35 +18,23 @@ namespace
 
 namespace moho
 {
-  /**
-   * Address: 0x00472EB0 (FUN_00472EB0, Moho::Sphere3fTypeInfo::Sphere3fTypeInfo)
-   */
   Sphere3fTypeInfo::Sphere3fTypeInfo()
     : gpg::RType()
   {
     gpg::PreRegisterRType(typeid(moho::math::Sphere3<float>), this);
   }
 
-  /**
-   * Address: 0x00472F40 (FUN_00472F40, Moho::Sphere3fTypeInfo::~Sphere3fTypeInfo)
-   */
   Sphere3fTypeInfo::~Sphere3fTypeInfo()
   {
     fields_ = {};
     bases_ = {};
   }
 
-  /**
-   * Address: 0x00472F30 (FUN_00472F30, Moho::Sphere3fTypeInfo::GetName)
-   */
   const char* Sphere3fTypeInfo::GetName() const
   {
     return "Sphere3f";
   }
 
-  /**
-   * Address: 0x00472F10 (FUN_00472F10, Moho::Sphere3fTypeInfo::Init)
-   */
   void Sphere3fTypeInfo::Init()
   {
     size_ = sizeof(moho::math::Sphere3<float>);
@@ -54,9 +42,6 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x00BC4950 (FUN_00BC4950, register_Sphere3fTypeInfo)
-   */
   void register_Sphere3fTypeInfo()
   {
     (void)AcquireSphere3fTypeInfo();

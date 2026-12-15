@@ -70,9 +70,6 @@ namespace
   std::shared_ptr<CLauncherLink> sLauncherLink;
 
   /**
-   * Address: 0x007BDB70 (FUN_007BDB70, register_WeakPtr_INetNATTraversalProvider_Type_00)
-   *
-   * What it does:
    * Forces the `boost::weak_ptr<INetNATTraversalProvider>` reflection lane to
    * materialize during startup.
    */
@@ -121,12 +118,8 @@ namespace
   }
 
   /**
-   * Address: 0x007B9040 (FUN_007B9040, func_UnknownCommand)
-   *
-   * What it does:
    * Emits a `gpg::Warnf` warning naming the unrecognized GPGNET command and
-   * returns; the original engine quietly drops unknown commands rather than
-   * propagating an exception.
+   * returns.
    */
   void LogUnknownCommand(
     const fa::string& commandName
@@ -136,10 +129,8 @@ namespace
   }
 
   /**
-   * What it does:
-   * Says whether the next "received nat packet" line may be logged. Anyone
-   * who can reach the game port can send NAT-traversal datagrams, one log
-   * line each, so the lines share a budget that refills every few seconds.
+   * Says whether the next "received nat packet" line may be logged. Anyone who can reach the game port can send
+   * NAT-traversal datagrams, one log line each, so the lines share a budget that refills every few seconds.
    */
   [[nodiscard]] bool ConsumeNatPacketLogBudget() noexcept
   {
@@ -159,9 +150,6 @@ namespace
   }
 
   /**
-   * Address: 0x007BB0E0 (FUN_007BB0E0)
-   *
-   * What it does:
    * Returns the live element count for one legacy vector lane.
    */
   [[nodiscard]] std::size_t GetCommandArgCount(
@@ -172,9 +160,6 @@ namespace
   }
 
   /**
-   * Address: 0x007BB0A0 (FUN_007BB0A0)
-   *
-   * What it does:
    * Clears one command-argument vector lane before the owning command object
    * finishes destruction.
    */
@@ -186,10 +171,6 @@ namespace
   }
 
   /**
-   * Address: 0x007BBA90 (FUN_007BBA90, fa::deque<Moho::SNetCommand>::
-   * clear_and_release -- see the citation on that method in Deque.h)
-   *
-   * What it does:
    * Clears the queued command deque, releasing its element payload lanes
    * AND every allocated node/map block -- not just a logical clear.
    */
@@ -201,9 +182,6 @@ namespace
   }
 
   /**
-   * Address: 0x007BB440 (FUN_007BB440, deque push-back lane)
-   *
-   * What it does:
    * Appends one `SNetCommand` to the back of the legacy deque command queue.
    */
   void PushBackQueuedCommand(
@@ -217,9 +195,6 @@ namespace
 } // namespace
 
 /**
- * Address: 0x007B9470 (FUN_007B9470, Moho::GPGNET_SetPtr)
- *
- * What it does:
  * Replaces the process-global launcher link shared-pointer lane (`sLauncherLink`).
  */
 void moho::LAUNCHLINK_SetPtr(
@@ -235,9 +210,6 @@ std::shared_ptr<moho::CLauncherLink> moho::LAUNCHLINK_GetPtr()
 }
 
 /**
- * Address: 0x007B94C0 (FUN_007B94C0, ?GPGNET_ReportBottleneck@Moho@@YAXABUSClientBottleneckInfo@1@@Z)
- *
- * What it does:
  * Formats one bottleneck report payload and sends `"Bottleneck"` through the
  * active process-global launcher link interface.
  */
@@ -300,9 +272,6 @@ void moho::LAUNCHLINK_ReportBottleneck(
 }
 
 /**
- * Address: 0x007B9A20 (FUN_007B9A20, Moho::GPGNET_ReportBottleneckCleared)
- *
- * What it does:
  * Sends one `BottleneckCleared` command through the active process-global
  * launcher link interface pointer (when available).
  */
@@ -317,9 +286,6 @@ void moho::LAUNCHLINK_ReportBottleneckCleared()
 }
 
 /**
- * Address: 0x007B9AC0 (FUN_007B9AC0, Moho::GPGNET_ReportDesync)
- *
- * What it does:
  * Sends one launcher link `"Desync"` command carrying beat/army ids and both hash
  * strings from one desync record.
  */
@@ -343,9 +309,6 @@ void moho::LAUNCHLINK_ReportDesync(
 }
 
 /**
- * Address: 0x007B9CD0 (FUN_007B9CD0, Moho::GPGNET_SubmitArmyStats)
- *
- * What it does:
  * Sends one launcher link `"Stats"` command carrying one serialized army-stats
  * payload string.
  */
@@ -363,7 +326,7 @@ void moho::LAUNCHLINK_SubmitArmyStats(
 }
 
 /**
- * Engine addition (issue #275), not in the binary.
+ * Added in our engine implementation (issue #275).
  */
 void moho::LAUNCHLINK_ReportRejoinOffer(
   const fa::string& localSource,
@@ -381,11 +344,7 @@ void moho::LAUNCHLINK_ReportRejoinOffer(
 }
 
 /**
- * Address: 0x007B9360 (FUN_007B9360, ?GPGNET_Attach@Moho@@YAXIG@Z)
- *
- * What it does:
- * Creates the process-global launcher link interface. Engine change: retail connected it to the FAF client over
- * TCP (GPGNet, `/gpgnet <host:port>`); ours has no socket. The in-game launcher, which holds the player's FAF lobby
+ * Creates the process-global launcher link interface. The in-game launcher, which holds the player's FAF lobby
  * connection, takes what the game sends (`toLauncher`) and hands it the lobby's messages (LAUNCHLINK_FromLauncher).
  */
 void moho::LAUNCHLINK_AttachInProcess(
@@ -402,8 +361,8 @@ void moho::LAUNCHLINK_AttachInProcess(
 }
 
 /**
- * Engine addition: one message of the player's FAF lobby connection for the game ("target": "game"), queued for the
- * link's pull task as retail queued each one it read from the socket. Nothing without a link.
+ * Added in our engine implementation: one message of the player's FAF lobby connection for the game ("target":
+ * "game"). Nothing without a link.
  */
 void moho::LAUNCHLINK_FromLauncher(
   const char* const name,
@@ -416,25 +375,15 @@ void moho::LAUNCHLINK_FromLauncher(
 }
 
 /**
- * Address: 0x007B9DD0 (FUN_007B9DD0, ?GPGNET_Shutdown@Moho@@YAXXZ thunk)
- * Address: 0x007BB590 (FUN_007BB590, ?GPGNET_Shutdown@Moho@@YAXXZ body)
- * Address: 0x007B8190 (FUN_007B8190, boost::shared_ptr<CGpgNetInterface>::
- *   reset() -- the real boost method instantiation invoked below, distinct
- *   from this function's own body at 0x007BB590)
- *
- * What it does:
  * Clears the process-global launcher link interface shared-pointer lane.
  */
 void moho::LAUNCHLINK_Shutdown()
 {
-  NETLINK_Shutdown(); // engine addition (issue #274): native links go with the launcher link
+  NETLINK_Shutdown(); // Added in our engine implementation (issue #274): native links go with the launcher link
   sLauncherLink.reset();
 }
 
 /**
- * Address: 0x007B9DE0 (FUN_007B9DE0, cfunc_GpgNetActive)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to `cfunc_LauncherLinkActiveL`.
  */
 int moho::cfunc_LauncherLinkActive(
@@ -445,9 +394,6 @@ int moho::cfunc_LauncherLinkActive(
 }
 
 /**
- * Address: 0x007B9E00 (FUN_007B9E00, func_GpgNetActive_LuaFuncDef)
- *
- * What it does:
  * Publishes global `GpgNetActive()` Lua binder in the user init set.
  */
 moho::CScrLuaInitForm* moho::func_LauncherLinkActive_LuaFuncDef()
@@ -459,9 +405,6 @@ moho::CScrLuaInitForm* moho::func_LauncherLinkActive_LuaFuncDef()
 }
 
 /**
- * Address: 0x007B9E60 (FUN_007B9E60, cfunc_GpgNetActiveL)
- *
- * What it does:
  * Validates no Lua args and pushes whether a process-global launcher link
  * interface pointer is active.
  */
@@ -481,9 +424,6 @@ int moho::cfunc_LauncherLinkActiveL(
 }
 
 /**
- * Address: 0x007B9EB0 (FUN_007B9EB0, cfunc_GpgNetSend)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to `cfunc_LauncherLinkSendL`.
  */
 int moho::cfunc_LauncherLinkSend(
@@ -494,9 +434,6 @@ int moho::cfunc_LauncherLinkSend(
 }
 
 /**
- * Address: 0x007B9ED0 (FUN_007B9ED0, func_GpgNetSend_LuaFuncDef)
- *
- * What it does:
  * Publishes global `GpgNetSend(command, args...)` Lua binder in the user init
  * set.
  */
@@ -509,9 +446,6 @@ moho::CScrLuaInitForm* moho::func_LauncherLinkSend_LuaFuncDef()
 }
 
 /**
- * Address: 0x007B9F30 (FUN_007B9F30, cfunc_GpgNetSendL)
- *
- * What it does:
  * Validates and marshals Lua args into `SNetCommandArg` lanes, then sends one
  * command through active process-global launcher link interface (if present).
  */
@@ -582,9 +516,6 @@ int moho::cfunc_LauncherLinkSendL(
 }
 
 /**
- * Address: 0x007B6720 (FUN_007B6720, ??0SNetCommand@Moho@@QAE@@Z)
- *
- * What it does:
  * Initializes one queued command entry with copied name, argument vector, and
  * value lanes.
  */
@@ -599,13 +530,7 @@ moho::SNetCommand::SNetCommand(
 {}
 
 /**
- * Address: 0x007BCE70 (FUN_007BCE70)
- *
- * What it does:
- * Copy-constructs one queued command entry. `mArgs`' own copy constructor is
- * the emission at 0x007BAFE0 (0x24 element, `_Ucopy` under an EH scope that
- * tidies the partial destination and rethrows); only the name and the value
- * are written by hand.
+ * Copy-constructs one queued command entry.
  */
 moho::SNetCommand::SNetCommand(
   const SNetCommand& source
@@ -619,9 +544,6 @@ moho::SNetCommand::SNetCommand(
 }
 
 /**
- * Address: 0x007BAEF0 (FUN_007BAEF0, ??1SNetCommand@Moho@@QAE@@Z)
- *
- * What it does:
  * Runs member destructors for queued-command name/argument storage.
  */
 moho::SNetCommand::~SNetCommand()
@@ -630,9 +552,6 @@ moho::SNetCommand::~SNetCommand()
 }
 
 /**
- * Address: 0x007BCA70 (FUN_007BCA70, Moho::CGpgNetInterface::CreatePtr)
- *
- * What it does:
  * Creates one owning `boost::shared_ptr<CLauncherLink>` from a raw instance
  * pointer and binds `enable_shared_from_this` ownership lanes.
  */
@@ -644,9 +563,6 @@ std::shared_ptr<moho::CLauncherLink> moho::CLauncherLink::CreatePtr(
 }
 
 /**
- * Address: 0x007B6800 (FUN_007B6800)
- *
- * What it does:
  * Initializes launcher link task/provider state, creates queue event, and registers
  * the event with the global wait-handle set.
  */
@@ -667,10 +583,6 @@ CLauncherLink::CLauncherLink()
 }
 
 /**
- * Address: 0x007B6900 (FUN_007B6900 non-deleting body)
- * Address: 0x007B68C0 (FUN_007B68C0 deleting wrapper)
- *
- * What it does:
  * Shuts down transport resources, unregisters the queue event, and releases
  * NAT-traversal callback ownership.
  */
@@ -690,9 +602,6 @@ CLauncherLink::~CLauncherLink()
 }
 
 /**
- * Address: 0x007B7680 (FUN_007B7680)
- *
- * What it does:
  * Closes active TCP endpoints, stops the connect worker thread, clears the
  * pending command queue, resets connection state, and resets queue event.
  */
@@ -710,14 +619,7 @@ bool CLauncherLink::Shutdown()
 }
 
 /**
- * Address: 0x007B9070 (FUN_007B9070)
- * Address: 0x10381F80 (sub_10381F80)
- *
- * What it does:
  * Updates weak NAT handler pointer used by SendNatPacket command path.
- * The binary's `weak_ptr<INetNATTraversalHandler>` from `shared_ptr`
- * construction (FUN_007BB4E0, cited in gpg/core/utils/SharedPtrUtils.h)
- * is the plain weak_ptr assignment here.
  */
 void CLauncherLink::SetTraversalHandler(
   const int port,
@@ -731,10 +633,6 @@ void CLauncherLink::SetTraversalHandler(
 }
 
 /**
- * Address: 0x007B9160 (FUN_007B9160)
- * Address: 0x10382070 (sub_10382070)
- *
- * What it does:
  * Wraps NAT payload into `ProcessNatPacket` command (`"ip:port"`, binary blob)
  * and forwards it to the launcher link command stream.
  */
@@ -759,9 +657,6 @@ void CLauncherLink::ReceivePacket(
 }
 
 /**
- * Address: 0x007B65C0 (FUN_007B65C0)
- *
- * What it does:
  * Throws argument-type error for expected integer argument.
  */
 void CLauncherLink::ExpectedInt() noexcept(
@@ -772,9 +667,6 @@ void CLauncherLink::ExpectedInt() noexcept(
 }
 
 /**
- * Address: 0x007B6630 (FUN_007B6630)
- *
- * What it does:
  * Returns string payload reference or throws type-error if arg is not string.
  */
 const fa::string& CLauncherLink::ExpectedString(const SNetCommandArg* arg) noexcept(false)
@@ -786,9 +678,6 @@ const fa::string& CLauncherLink::ExpectedString(const SNetCommandArg* arg) noexc
 }
 
 /**
- * Address: 0x007B66B0 (FUN_007B66B0)
- *
- * What it does:
  * Throws argument-type error for expected binary-data argument.
  */
 void CLauncherLink::ExpectedData() noexcept(
@@ -799,9 +688,6 @@ void CLauncherLink::ExpectedData() noexcept(
 }
 
 /**
- * Address: 0x007B67A0 (FUN_007B67A0)
- *
- * What it does:
  * Enqueues a named command with zero arguments and explicit state value.
  */
 void CLauncherLink::EnqueueCommand0(
@@ -814,8 +700,8 @@ void CLauncherLink::EnqueueCommand0(
 }
 
 /**
- * Engine addition: the link's other end is the in-game launcher in this process (LAUNCHLINK_AttachInProcess), not a
- * socket. "Connected" is queued as retail's read loop queued it once its socket was up.
+ * Added in our engine implementation: the link's other end is the in-game launcher in this process
+ * (LAUNCHLINK_AttachInProcess), not a socket.
  */
 void CLauncherLink::AttachInProcess(
   InProcessSink toLauncher
@@ -832,7 +718,10 @@ void CLauncherLink::AttachInProcess(
   EnqueueCommand0("Connected", kNetStateEstablishing);
 }
 
-/** Engine addition: one command to the in-game launcher, outside the link's lock (its answer may queue a command). */
+/**
+ * Added in our engine implementation: one command to the in-game launcher, outside the link's lock (its answer
+ * may queue a command).
+ */
 void CLauncherLink::Deliver(
   const InProcessSink& sink,
   const char* const name,
@@ -860,9 +749,6 @@ void CLauncherLink::Deliver(
 }
 
 /**
- * Address: 0x007B6DB0 (FUN_007B6DB0)
- *
- * What it does:
  * Writes a command name plus argument vector to active launcher link socket stream.
  */
 void CLauncherLink::WriteCommand(
@@ -878,16 +764,13 @@ void CLauncherLink::WriteCommand(
   const InProcessSink sink = mToLauncher;
   lock.unlock();
 
-  // Engine addition (issue #274): GameEnded from the lobby script stops the
-  // native links' restarts.
+  // Added in our engine implementation (issue #274): GameEnded from the lobby
+  // script stops the native links' restarts.
   NATIVENET_OnGameMessage(name);
   Deliver(sink, name, args);
 }
 
 /**
- * Address: 0x007B6F00 (FUN_007B6F00)
- *
- * What it does:
  * Emits `BottleneckCleared` notification over active launcher link command stream.
  */
 void CLauncherLink::SendBottleneckCleared()
@@ -903,9 +786,6 @@ void CLauncherLink::SendBottleneckCleared()
 }
 
 /**
- * Address: 0x007B6FF0 (FUN_007B6FF0)
- *
- * What it does:
  * Writes command name with one serialized argument and flushes stream.
  */
 void CLauncherLink::WriteCommandWith1Arg(
@@ -924,9 +804,6 @@ void CLauncherLink::WriteCommandWith1Arg(
 }
 
 /**
- * Address: 0x007B70F0 (FUN_007B70F0)
- *
- * What it does:
  * Writes command name with two serialized arguments and flushes stream.
  */
 void CLauncherLink::WriteCommandWith2Args(
@@ -946,9 +823,6 @@ void CLauncherLink::WriteCommandWith2Args(
 }
 
 /**
- * Address: 0x007B7200 (FUN_007B7200)
- *
- * What it does:
  * Writes command name with three serialized arguments and flushes stream.
  */
 void CLauncherLink::WriteCommandWith3Args(
@@ -969,9 +843,6 @@ void CLauncherLink::WriteCommandWith3Args(
 }
 
 /**
- * Address: 0x007B7310 (FUN_007B7310)
- *
- * What it does:
  * Writes command name with four serialized arguments and flushes stream.
  */
 void CLauncherLink::WriteCommandWith4Args(
@@ -993,9 +864,6 @@ void CLauncherLink::WriteCommandWith4Args(
 }
 
 /**
- * Address: 0x007B7710 (FUN_007B7710 / func_GPGNETProcess)
- *
- * What it does:
  * Drains queued inbound commands, updates state from each command envelope,
  * and dispatches to command-specific handlers.
  */
@@ -1018,16 +886,17 @@ void CLauncherLink::PullTask()
     try {
       const auto commandName = command.mName.view();
 #if SCFA_SERVER_MODE
-      // Engine addition (plan WP12.2): the launcher's `JoinServer`, and in a server session its lobby and link
-      // commands, which that session ignores.
+      // Added in our engine implementation (plan WP12.2): the launcher's `JoinServer`, and in a server session
+      // its lobby and link commands, which that session ignores.
       if (SERVERROOM_HandleLauncherCommand(*this, command.mName, command.mArgs)) {
         pending.pop_front();
         continue;
       }
 #endif
       if (NATIVENET_HandleCommand(command.mName, command.mArgs)) {
-        // Engine addition (issue #274): native mode's own messages. The lobby
-        // server's JoinGame / ConnectToPeer go on below, rewritten.
+        // Added in our engine implementation (issue #274): native mode's own
+        // messages. The lobby server's JoinGame / ConnectToPeer go on below,
+        // rewritten.
       } else if (commandName == "Test") {
         Test(command.mArgs);
       } else if (commandName == "Connected") {
@@ -1062,9 +931,6 @@ void CLauncherLink::PullTask()
 }
 
 /**
- * Address: 0x007B7A30 (FUN_007B7A30)
- *
- * What it does:
  * Logs diagnostic dump for Test command arguments.
  */
 void CLauncherLink::Test(
@@ -1103,9 +969,6 @@ void CLauncherLink::Test(
 }
 
 /**
- * Address: 0x007B7C50 (FUN_007B7C50)
- *
- * What it does:
  * Verifies empty argument list and sends `GameState = "Idle"` to launcher link.
  */
 void CLauncherLink::Connected(
@@ -1116,9 +979,10 @@ void CLauncherLink::Connected(
     throw std::runtime_error("Wrong number of arguments to Connected command, expected 0");
   }
 
-  // Engine addition (issue #285, plan WP12.2): a launcher that asks with /gpgnetfeatures gets this build's peer
-  // announcement (docs/PEER_FEATURES.md) before the game's first state, so it knows at `Idle` whether it may send
-  // `JoinServer` in place of `CreateLobby`. The mask goes as decimal text: launcher link's numbers are 32-bit.
+  // Added in our engine implementation (issue #285, plan WP12.2): a launcher that asks with /gpgnetfeatures gets
+  // this build's peer announcement (docs/PEER_FEATURES.md) before the game's first state, so it knows at `Idle`
+  // whether it may send `JoinServer` in place of `CreateLobby`. The mask goes as decimal text: launcher link's
+  // numbers are 32-bit.
   if (moho::CFG_GetArgOption(gpg::StrArg{"/gpgnetfeatures"}, 0u, nullptr)) {
     const SNetCommandArg maskArg(gpg::STR_Printf("%llu", static_cast<unsigned long long>(PeerBuildMask())));
     const SNetCommandArg buildArg{fa::string{gpg::diag::BuildCommitShort()}};
@@ -1127,8 +991,9 @@ void CLauncherLink::Connected(
   }
 
 #if SCFA_SERVER_MODE
-  // Engine addition (plan WP12.2): started with /connectserver too, the game is on a game server already: the
-  // launcher hears the usual first state and nothing starts peer links (the server is the only link).
+  // Added in our engine implementation (plan WP12.2): started with /connectserver too, the game is on a game
+  // server already: the launcher hears the usual first state and nothing starts peer links (the server is the
+  // only link).
   if (scfa::remote::ServerSessionStarted()) {
     gpg::Logf("GPGNET: entering idle state; this game plays on a game server, so no lobby or peer links from here.");
     SNetCommandArg idleArg(fa::string("Idle"));
@@ -1137,8 +1002,9 @@ void CLauncherLink::Connected(
   }
 #endif
 
-  // Engine addition (issue #275): the lobby server takes Idle from a host as "this game is a lobby
-  // again" (FAF server, gameconnection.py), and the game is running. Results still go as usual.
+  // Added in our engine implementation (issue #275): the lobby server takes Idle from a host as
+  // "this game is a lobby again" (FAF server, gameconnection.py), and the game is running. Results
+  // still go as usual.
   if (moho::CFG_GetArgOption(gpg::StrArg{"/rejoin"}, 0u, nullptr)) {
     gpg::Logf("GPGNET: coming back to a running game, so no lobby states.");
     // In native mode its links died with it. The launcher sends what it needs for new ones.
@@ -1149,26 +1015,14 @@ void CLauncherLink::Connected(
   gpg::Logf("GPGNET: entering idle state.");
   SNetCommandArg stateArg(fa::string("Idle"));
   WriteCommandWith1Arg("GameState", &stateArg);
-  // Engine addition (issue #274): with net_NativeNet 1 there is no adapter;
-  // the game links every peer itself.
+  // Added in our engine implementation (issue #274): with net_NativeNet 1 there
+  // is no adapter; the game links every peer itself.
   NATIVENET_Start();
 }
 
 /**
- * Address: 0x007BC5F0 (FUN_007BC5F0, Moho::NET_MakeNATTraversal)
- *
- * What it does:
- * Wraps a `boost::weak_ptr<INetNATTraversalProvider>` into a typed LuaPlus
- * userdata. Mirrors the binary's call sequence exactly:
- *   1. Resolve the per-T metatable via
- *      `CScrLuaMetatableFactory<INetNATTraversalProvider>::Instance().Get(state)`.
- *   2. Default-construct `*out` (LuaObject ctor — empty payload).
- *   3. Build the reflected weak-pointer RRef via
- *      `gpg::RRef_weak_ptr_INetNATTraversalProvider(&ref, provider)`.
- *   4. Bind the userdata payload via `out->AssignNewUserData(state, ref)`.
- *   5. Attach the resolved metatable via `out->SetMetaTable(metatable)`.
- *
- * Returns `out`.
+ * Wraps a `boost::weak_ptr<INetNATTraversalProvider>` into a typed LuaPlus userdata. 1. Resolve the per-T metatable via
+ * 2. Default-construct `*out` (LuaObject ctor — empty payload). 3. Build the reflected weak-pointer RRef via 4.
  */
 LuaPlus::LuaObject* moho::NET_MakeNATTraversal(
   LuaPlus::LuaState* const state,
@@ -1187,15 +1041,7 @@ LuaPlus::LuaObject* moho::NET_MakeNATTraversal(
   return out;
 }
 
-/**
- * Address: 0x007B7DE0 (FUN_007B7DE0)
- *
- * What it does:
- * Calls Lua-side `CreateLobby` factory and stores returned lobby object.
- * Builds the NAT traversal userdata from the live `CLauncherLink` (which
- * implements `INetNATTraversalProvider`) via `NET_MakeNATTraversal` and
- * passes it as the 5th `CreateLobby(...)` argument.
- */
+/** Calls Lua-side `CreateLobby` factory and stores returned lobby object. */
 void CLauncherLink::CreateLobby(
   fa::vector<SNetCommandArg>& args
 )
@@ -1204,18 +1050,16 @@ void CLauncherLink::CreateLobby(
     throw std::runtime_error("Wrong number of arguments to CreateLobby command, expected 5");
   }
 
-  // 0x007B7E72: `cmp [this+0x5C], 0`, the lobby object's state word. A lobby
-  // exists once the object is bound to a Lua state; the never-assigned member
-  // has none. (IsNil() is false for an unbound object, so testing it here
-  // refused every CreateLobby.)
+  // A lobby exists once the object is bound to a Lua state; the never-assigned
+  // member has none. (IsNil() is false for an unbound object, so testing it
+  // here refused every CreateLobby.)
   if (mLobbyObject.m_state != nullptr) {
     throw std::runtime_error("Lobby already exists.");
   }
 
-  // 0x007B7EAD..0x007B7F3B: the user Lua state is handed to the UI manager as
-  // its new state, the UI moves to the lobby state, and the online provider
-  // module is imported into it. (An earlier revision read the state through a
-  // fabricated accessor over the original image's address 0x010A6478.)
+  // The user Lua state is handed to the UI manager as its new state, the UI
+  // moves to the lobby state, and the online provider module is imported into
+  // it.
   LuaPlus::LuaState* const state = USER_GetLuaState();
   sUIState = UIS_lobby;
   if (!UI_GetManager()->SetNewLuaState(state)) {
@@ -1228,7 +1072,7 @@ void CLauncherLink::CreateLobby(
     throw std::runtime_error(gpg::STR_Printf("Failed to load \"%s\".", kOnlineProviderModule).c_str());
   }
 
-  // 0x007B7F7B..0x007B7F8E: the entry point is looked up on the module.
+  // The entry point is looked up on the module.
   LuaPlus::LuaObject createLobby = providerModule["CreateLobby"];
 
   const bool useUdp = ExpectIntArg(*this, &args[0]) != 0;
@@ -1238,10 +1082,9 @@ void CLauncherLink::CreateLobby(
   const int natPort = ExpectIntArg(*this, &args[4]);
   const fa::string playerUidText = gpg::STR_Printf("%d", playerUid);
 
-  // Build the NAT-traversal userdata bound to this launcher link interface (the
-  // engine binary's CreateLobby call shape — NET_MakeNATTraversal is the
-  // public binder; the `sLauncherLink` shared_ptr is the natural source for the
-  // weak_ptr backing the provider).
+  // Build the NAT-traversal userdata bound to this launcher link interface
+  // (NET_MakeNATTraversal is the public binder; the `sLauncherLink` shared_ptr
+  // is the natural source for the weak_ptr backing the provider).
   LuaPlus::LuaObject natTraversal;
   std::weak_ptr<INetNATTraversalProvider> natProvider;
   natProvider = LAUNCHLINK_GetPtr();
@@ -1256,9 +1099,6 @@ void CLauncherLink::CreateLobby(
 }
 
 /**
- * Address: 0x007B81D0 (FUN_007B81D0)
- *
- * What it does:
  * Invokes lobby `HostGame` script callback with optional scenario path.
  */
 void CLauncherLink::HostGame(
@@ -1279,15 +1119,12 @@ void CLauncherLink::HostGame(
     scenarioPath = gpg::STR_Printf("/maps/%s/%s_scenario.lua", mapName.c_str(), mapName.c_str());
   }
 
-  // 0x007BC856: the call passes a fixed game name first, then the scenario;
-  // the Lua side is `HostGame(gameName, scenarioFileName, singlePlayer)`.
+  // The call passes a fixed game name first, then the scenario; the Lua side is
+  // `HostGame(gameName, scenarioFileName, singlePlayer)`.
   hostGame("GPGNetGame", scenarioPath.c_str());
 }
 
 /**
- * Address: 0x007B83C0 (FUN_007B83C0)
- *
- * What it does:
  * Invokes lobby `JoinGame` script callback with host/player/uid parameters.
  */
 void CLauncherLink::JoinGame(
@@ -1311,9 +1148,6 @@ void CLauncherLink::JoinGame(
 }
 
 /**
- * Address: 0x007B85A0 (FUN_007B85A0)
- *
- * What it does:
  * Invokes lobby `ConnectToPeer` script callback.
  */
 void CLauncherLink::ConnectToPeer(
@@ -1338,9 +1172,6 @@ void CLauncherLink::ConnectToPeer(
 }
 
 /**
- * Address: 0x007B8780 (FUN_007B8780)
- *
- * What it does:
  * Invokes lobby `DisconnectFromPeer` script callback for one uid.
  */
 void CLauncherLink::DisconnectFromPeer(
@@ -1362,9 +1193,6 @@ void CLauncherLink::DisconnectFromPeer(
 }
 
 /**
- * Address: 0x007B8920 (FUN_007B8920)
- *
- * What it does:
  * Invokes lobby `SetHasSupcom` script callback.
  */
 void CLauncherLink::HasSupCom(
@@ -1382,9 +1210,6 @@ void CLauncherLink::HasSupCom(
 }
 
 /**
- * Address: 0x007B8A70 (FUN_007B8A70)
- *
- * What it does:
  * Invokes lobby `SetHasForgedAlliance` script callback.
  */
 void CLauncherLink::HasForgedAlliance(
@@ -1403,9 +1228,6 @@ void CLauncherLink::HasForgedAlliance(
 }
 
 /**
- * Address: 0x007B8BC0 (FUN_007B8BC0)
- *
- * What it does:
  * Validates NAT command args (`"ip:port"`, binary payload), resolves remote
  * endpoint, and forwards payload through registered NAT traversal handler.
  */
@@ -1442,9 +1264,6 @@ void CLauncherLink::SendNatPacket(
 }
 
 /**
- * Address: 0x007B8E20 (FUN_007B8E20)
- *
- * What it does:
  * Validates eject request, resolves the target client from the active sim
  * driver, then disconnects/ejects it and prints the localized console notice.
  */
@@ -1485,9 +1304,6 @@ void CLauncherLink::EjectPlayer(
 }
 
 /**
- * Address: 0x007BAE50 (FUN_007BAE50)
- *
- * What it does:
  * Queues one decoded command and signals queue event if queue transitions
  * from empty to non-empty.
  */
@@ -1542,15 +1358,8 @@ namespace
 } // namespace
 
 /**
- * Address: 0x007BA340 (FUN_007BA340, cfunc_LaunchGPGNetL)
- *
- * What it does:
- * Resolves the launcher link client executable path (developer override via
- * `/gpgnetdev`, then `HKCU\Software\GPG\launcher link\LegacyClientPath`, then
- * `HKLM\Software\GPG\launcher link\LegacyClientPath`, then a hardcoded default) and
+ * Resolves the launcher link client executable path (developer override via `/gpgnetdev`, then a hardcoded default) and
  * launches it via `ShellExecuteExW` with the main window as owner.
- * Restores the x87 control word afterward and pushes the boolean launch
- * result back to Lua.
  */
 int moho::cfunc_LaunchLegacyClientL(
   LuaPlus::LuaState* const state
@@ -1564,7 +1373,6 @@ int moho::cfunc_LaunchLegacyClientL(
   moho::SCR_ExpectExactArgs(state, 0, kLaunchLegacyClientHelpText);
 
 #if !SCFA_PLATFORM_WINDOWS
-  // GPG's launcher link client is a Windows program; the Linux client (issue #255) has none to start.
   gpg::Warnf("LaunchGPGNet: GPGNet is not available in the Linux client");
   lua_pushboolean(rawState, 0);
   (void)lua_gettop(rawState);
@@ -1608,12 +1416,6 @@ int moho::cfunc_LaunchLegacyClientL(
   // precision contract before returning to Lua: every float result in this
   // process has to round the same way it does on every other machine in the
   // game, or the simulation diverges and the session desyncs.
-  //
-  // `.asm`-confirmed at 0x007BA56C: `push 30000h; push 20000h; call
-  // __imp__controlfp` -- i.e. `_controlfp(_PC_24, _MCW_PC)`, the same pair all
-  // six call sites in the binary use (0x004F2241, 0x0070C587, 0x0073D456,
-  // 0x007BA56C, 0x007F57A3, 0x00885E0D). The binary never selects _PC_64
-  // anywhere; a previous recovery pass read this one as _PC_64.
   platform::SetX87PrecisionControl(_PC_24);
 
   lua_pushboolean(rawState, launched ? 1 : 0);
@@ -1623,9 +1425,6 @@ int moho::cfunc_LaunchLegacyClientL(
 }
 
 /**
- * Address: 0x007BA2C0 (FUN_007BA2C0, cfunc_LaunchGPGNet)
- *
- * What it does:
  * Unwraps the raw `lua_State` callback context and forwards to
  * `cfunc_LaunchLegacyClientL`.
  */
@@ -1637,9 +1436,6 @@ int moho::cfunc_LaunchLegacyClient(
 }
 
 /**
- * Address: 0x007BA2E0 (FUN_007BA2E0, func_LaunchGPGNet_LuaFuncDef)
- *
- * What it does:
  * Publishes the `Launchlauncher link()` binder into the user Lua init set.
  */
 moho::CScrLuaInitForm* moho::func_LaunchLegacyClient_LuaFuncDef()
@@ -1660,14 +1456,8 @@ namespace
   /**
    * Drives this file's Lua binder definitions.
    *
-   * Each `func_*_LuaFuncDef` builds a function-local `CScrLuaBinder` and
-   * links it into its init-form set. In the shipped binary they are reached
-   * through compiler-generated dynamic initializers that the CRT's static-init
-   * array runs before `main`; nothing here reproduces that array, so a
-   * definition no source line names is never run - the binder is never
-   * constructed, the form never joins its set, and the Lua global or method it
-   * publishes is simply absent, with no diagnostic beyond FAF's own "access to
-   * nonexistent global variable".
+   * Each `func_*_LuaFuncDef` builds a function-local `CScrLuaBinder` and links
+   * it into its init-form set.
    *
    * This object is that call, and the source-level invocation that keeps these
    * definitions off the linker's dead-strip list.

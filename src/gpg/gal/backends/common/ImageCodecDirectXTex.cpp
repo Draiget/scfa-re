@@ -1,7 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// FAF addition, not in the shipped binary: ImageCodec's decoder when d3dx11_43.dll is missing
-// (issue #318). See ImageCodec.h.
+// Added in our engine implementation: ImageCodec's decoder when d3dx11_43.dll
+// is missing (issue #318). See ImageCodec.h.
 
 #include "ImageCodecDirectXTex.h"
 
@@ -240,10 +240,8 @@ namespace gpg::gal::imaging
     }
 
     /**
-     * The file's levels in the shape D3DX11 gives them. D3DX11 keeps the size, keeps a full mip
-     * chain and builds one for a file with fewer levels: the file's levels come over (byte for
-     * byte when the format stays), and the rest is built from the smallest of them, here
-     * filtered and encoded with DirectXTex: within about 32-45 dB of D3DX11's (issue #318).
+     * The file's levels in the shape D3DX11 gives them. D3DX11 keeps the size, keeps a full mip chain and builds one
+     * for a file with fewer levels: the file's levels come over (byte for byte when the format stays).
      */
     HRESULT Shape(
       DirectX::ScratchImage& file,

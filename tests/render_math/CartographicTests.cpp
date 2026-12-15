@@ -1,7 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 // The map's cartographic decal batches (moho/render/Cartographic.h) read and written without a device: the
-// stream format of CartographicDecalBatch::Read (0x007D5400) and Write (0x007D5650).
+// stream format of CartographicDecalBatch::Read and Write.
 
 #include "moho/render/Cartographic.h"
 
@@ -90,8 +90,8 @@ TEST(
   }
 }
 
-// Before version 0x3C a batch has no technique name in the stream; it reads as "Decal" (0x007D5400), and writes
-// it out, so a legacy batch saves in the current form.
+// Before version 0x3C a batch has no technique name in the stream; it reads as
+// "Decal", and writes it out, so a legacy batch saves in the current form.
 TEST(
   RenderCartographic,
   LegacyBatchDefaultsToTheDecalTechnique

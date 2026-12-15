@@ -1,6 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// Engine addition (issue #480): a finger's stroke from Griff's handle (Stroke.h).
+// Added in our engine implementation (issue #480): a finger's stroke from Griff's
+// handle (Stroke.h).
 
 #include "platform/touch/Stroke.h"
 

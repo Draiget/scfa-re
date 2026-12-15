@@ -2,11 +2,12 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// Engine addition (issue #480): where the touch scheme Griff's handle goes (docs/TOUCH_CONTROLS.md, "The handle and
-// routes"): beside the selection so that it covers none of its units, or, where the group is out of view or under a
-// panel, on the free map towards the view's middle with room for its arrow at the group, and where that way is covered
-// up to the middle, at the free place nearest the middle. The free map is what the caller makes of the UI
-// (src/moho/ui/Griff.cpp); the choice alone, for its tests (tests/touch/GriffPlaceTests.cpp). In the picture's pixels.
+// Added in our engine implementation (issue #480): where the touch scheme Griff's handle goes (docs/TOUCH_CONTROLS.md,
+// "The handle and routes"): beside the selection so that it covers none of its units, or, where the group is out of
+// view or under a panel, on the free map towards the view's middle with room for its arrow at the group, and where
+// that way is covered up to the middle, at the free place nearest the middle. The free map is what the caller makes of
+// the UI (src/moho/ui/Griff.cpp); the choice alone, for its tests (tests/touch/GriffPlaceTests.cpp). In the picture's
+// pixels.
 
 #include <algorithm>
 #include <cmath>
@@ -84,10 +85,7 @@ namespace moho::griff::place
     }
 
     /// The middle nearest (`x`, `y`) of a disc of `radius` that DiscFree takes, with its middle within `bounds`, in
-    /// `foundX` and `foundY`; false where there is none, or where (`x`, `y`) lies outside the bounds. Row by row
-    /// outward from `y`, and on each row exactly where a middle keeps the disc off every cover, a pixel clear of what
-    /// it would touch: a place is found however little room the map has for it across. Of places as near, the one below
-    /// comes first, and on a row the one to the left.
+    /// `foundX` and `foundY`; false where there is none, or where (`x`, `y`) lies outside the bounds.
     [[nodiscard]] bool NearestDiscFree(
       const float x,
       const float y,
@@ -228,10 +226,7 @@ namespace moho::griff::place
   }
 
   /// For a group in view, above its units (`units`, their middle at `middleX`, `middleY`), and where the map has no
-  /// room there below, right, left. For one out of view, or where none of these is free, as for a group under a panel:
-  /// from the group's place on the screen towards the view's middle, a finger's reach at a time, as far from the view's
-  /// edges as the arrow reaches, which then stays on the screen whichever way it points; where all of that way is
-  /// covered, the free place nearest the middle, as far from the edges. None where the map has no room at all.
+  /// room there below, right, left.
   [[nodiscard]] inline Spot Place(
     const FreeMap& free,
     const Sizes& sizes,

@@ -13,9 +13,6 @@ using namespace moho;
 
 namespace
 {
-  /**
-   * Address: 0x00BF6D50 (FUN_00BF6D50, atexit destructor of the CAiNavigatorImplTypeInfo object)
-   */
   [[nodiscard]] CAiNavigatorImplTypeInfo* AcquireCAiNavigatorImplTypeInfo()
   {
     static CAiNavigatorImplTypeInfo sInstance;
@@ -23,9 +20,6 @@ namespace
   }
 
   /**
-   * Address: 0x005A7C20 (FUN_005A7C20)
-   *
-   * What it does:
    * Adds the reflected `IAiNavigator` base entry to the navigator impl RTTI
    * node.
    */
@@ -37,9 +31,6 @@ namespace
   }
 
   /**
-   * Address: 0x005A7C80 (FUN_005A7C80)
-   *
-   * What it does:
    * Adds the reflected `CTask` base entry to the navigator impl RTTI node.
    */
   void AddCTaskBase(
@@ -50,9 +41,6 @@ namespace
   }
 
   /**
-   * Address: 0x005A7CE0 (FUN_005A7CE0)
-   *
-   * What it does:
    * Adds the reflected `CScriptObject` base entry to the navigator impl RTTI
    * node.
    */
@@ -66,9 +54,6 @@ namespace
 } // namespace
 
 /**
- * Address: 0x005A3880 (FUN_005A3880, ctor)
- *
- * What it does:
  * Preregisters `CAiNavigatorImpl` RTTI so lookup resolves to this type helper.
  */
 CAiNavigatorImplTypeInfo::CAiNavigatorImplTypeInfo()
@@ -76,22 +61,13 @@ CAiNavigatorImplTypeInfo::CAiNavigatorImplTypeInfo()
   gpg::PreRegisterRType(typeid(CAiNavigatorImpl), this);
 }
 
-/**
- * Address: 0x005A3930 (FUN_005A3930, scalar deleting thunk)
- */
 CAiNavigatorImplTypeInfo::~CAiNavigatorImplTypeInfo() = default;
 
-/**
- * Address: 0x005A3920 (FUN_005A3920, ?GetName@CAiNavigatorImplTypeInfo@Moho@@UBEPBDXZ)
- */
 const char* CAiNavigatorImplTypeInfo::GetName() const
 {
   return "CAiNavigatorImpl";
 }
 
-/**
- * Address: 0x005A38E0 (FUN_005A38E0, ?Init@CAiNavigatorImplTypeInfo@Moho@@UAEXXZ)
- */
 void CAiNavigatorImplTypeInfo::Init()
 {
   size_ = sizeof(CAiNavigatorImpl);
@@ -106,9 +82,6 @@ void CAiNavigatorImplTypeInfo::Init()
 }
 
 /**
- * Address: 0x00BCC700 (FUN_00BCC700, register_CAiNavigatorImplTypeInfo)
- *
- * What it does:
  * Constructs startup-owned `CAiNavigatorImplTypeInfo` storage and installs
  * process-exit cleanup.
  */

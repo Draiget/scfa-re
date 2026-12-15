@@ -23,7 +23,7 @@
 #include "moho/sim/SimDriver.h"
 #include "moho/unit/core/Unit.h"
 
-// Engine addition, server mode: see ReplayBoneStats.h.
+// Added in our engine implementation, server mode: see ReplayBoneStats.h.
 
 namespace scfa::headless
 {

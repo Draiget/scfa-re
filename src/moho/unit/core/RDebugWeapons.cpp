@@ -28,7 +28,6 @@ namespace moho
 namespace
 {
   constexpr std::uint32_t kWeaponCirclePrecision = 0x20u;
-  // 0x00652F7A loads this from the shared 1.0f pool at 0x00DFEC20.
   constexpr float kDefaultWeaponRadius = 1.0f;
   constexpr float kWeaponLabelAngleStep = 0.39269909f;
   constexpr float kWeaponLabelPitch = -0.7853981852531433f;
@@ -40,16 +39,12 @@ namespace
     const moho::Unit& unit
   ) noexcept
   {
-    // 0x00652E56..0x00652E62: Unit+0x154 owns the army; army+0x150 is player color.
+    // Unit+0x154 owns the army; army+0x150 is player color.
     const std::uint32_t raw = unit.ArmyRef->mVarDat.mPlayerColorBgra;
     return (raw & kWeaponDepthMask) | kWeaponDepthAlpha;
   }
 
-  // Ground truth (FUN_00652E00.c, Moho::RDebugWeapons::OnTick) fills memory
-  // lanes 0..3 with `cos, sin, 0, 0` - IDA names lane 0 `x` for this type, so
-  // that is the scalar-first `{w = cos, x = sin, y = 0, z = 0}` the rest of
-  // the engine uses: a rotation about X, which is what a label pitch is. It
-  // then rotates via `Moho::MultQuadVec(&v47, &v41, &v36)`, not
+  // It then rotates via `moho::MultQuadVec(&v47, &v41, &v36)`, not
   // `moho::math::MultiplyQuaternionVector`.
   [[nodiscard]] moho::math::Vector3f BuildWeaponLabelOffset(
     const float angle,
@@ -72,14 +67,6 @@ namespace
     return out;
   }
 
-  // FUN_00653790 (`fa::vector<moho::SDebugWorldText>::uninit_copy_n`'s
-  // per-element step) and its null-guarded wrapper FUN_00653E00 are cited on
-  // `uninit_copy_n` in src/legacy/containers/Vector.h (RULE ONE) - both
-  // are zero-caller, zero-xref, linker-retained emissions of that template
-  // member, not free-standing engine functions. The per-type free function
-  // that used to be transcribed here (`CopyConstructDebugWorldTextCore`) was
-  // removed 2026-09-14.
-
 } // namespace
 
 namespace moho
@@ -87,39 +74,23 @@ namespace moho
   gpg::RType* RDebugWeapons::sType = nullptr;
 
   /**
-   * Address: 0x006537D0 (FUN_006537D0)
-   *
-   * What it does:
    * Initializes the weapons-overlay vtable lane and inherited intrusive
    * debug-overlay links.
    */
   RDebugWeapons::RDebugWeapons() = default;
 
-  /**
-   * Address: 0x00652C90 (FUN_00652C90, ?GetClass@RDebugWeapons@Moho@@UBEPAVRType@gpg@@XZ)
-   */
   gpg::RType* RDebugWeapons::GetClass() const
   {
     return gpg::CachedLookup<moho::RDebugWeapons>(moho::RDebugWeapons::sType);
   }
 
-  /**
-   * Address: 0x00652CB0 (FUN_00652CB0, ?GetDerivedObjectRef@RDebugWeapons@Moho@@UAE?AVRRef@gpg@@XZ)
-   */
   gpg::RRef RDebugWeapons::GetDerivedObjectRef()
   {
     return debug_reflection::MakeRef(this, GetClass());
   }
 
-  /**
-   * Address: 0x006537E0 (FUN_006537E0, Moho::RDebugWeapons::dtr)
-   * Address: 0x00653820 (FUN_00653820, non-deleting body; formerly `DestroyRDebugWeaponsNonDeletingBody`)
-   */
   RDebugWeapons::~RDebugWeapons() = default;
 
-  /**
-   * Address: 0x00652E00 (FUN_00652E00, Moho::RDebugWeapons::OnTick)
-   */
   void RDebugWeapons::Tick(
     Sim* const sim
   )
@@ -152,9 +123,6 @@ namespace moho
         const std::size_t weaponBlueprintCount = blueprint ? blueprint->Weapons.WeaponBlueprints.size() : 0u;
 
         for (int weaponIndex = 0; weaponIndex < weaponCount; ++weaponIndex) {
-          // 0x00652F4B branches on the weapon pointer only; the radius read at
-          // 0x00652F63 is the unguarded `GetMaxRadius` expansion, so the
-          // fallback constant belongs here rather than inside the getter.
           const UnitWeapon* const weapon = attacker->GetWeapon(weaponIndex);
           const float radius = (weapon != nullptr) ? weapon->mAttributes.GetMaxRadius() : kDefaultWeaponRadius;
           const moho::math::Vector3f unitPosition = unit->GetPosition();

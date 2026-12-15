@@ -2,9 +2,9 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// Engine addition (issue #480): the menus' fingers on the main thread (docs/TOUCH_CONTROLS.md "Fingers as a mouse"):
-// what FAF's Lua declares for the fingers, which the touch layer reads (TouchLayer.cpp), and a list's share of a
-// finger's drag.
+// Added in our engine implementation (issue #480): the menus' fingers on the main thread (docs/TOUCH_CONTROLS.md
+// "Fingers as a mouse"): what FAF's Lua declares for the fingers, which the touch layer reads (TouchLayer.cpp), and
+// a list's share of a finger's drag.
 
 namespace moho::touch::menus
 {
@@ -19,8 +19,7 @@ namespace moho::touch::menus
   [[nodiscard]] float HudFactor();
 
   // What list a finger that came down here would scroll: ListAnswer says, for the last finger that asked. kList: one
-  // that says where it is, as FAF's do (ScrollList); kWheel: no such list, but what is there may take a wheel, as the
-  // launcher's lists do, which scroll by it alone; kNoList: nothing is there.
+  // that says where it is, as FAF's do (ScrollList); kWheel: no such list, but what is there may take a wheel.
   void LookForList(int x, int y);
   constexpr int kNotKnownYet = 0;
   constexpr int kNoList = 1;

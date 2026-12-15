@@ -6,11 +6,6 @@ namespace gpg::gal
 {
 
   /**
-   * Address: 0x0094C070 (FUN_0094C070)
-   *
-   * EffectContext const &,void *
-   *
-   * What it does:
    * Starts from an empty context and a null effect, then adopts the caller's
    * through `SetEffect`.
    */
@@ -23,9 +18,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x0094BF10 (FUN_0094BF10)
-   *
-   * What it does:
    * Releases the native effect and assigns a fresh context over `context_`.
    */
   void EffectD3D10::Reset()
@@ -35,12 +27,8 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x0094BFE0 (FUN_0094BFE0)
-   *
-   * What it does:
-   * Resets, copies `context` into `context_`, adopts `dxEffect`, then empties
-   * the copied source buffer (the four words at this+0x48..+0x54, releasing
-   * the shared owner at +0x4C first).
+   * Resets, copies `context` into `context_`, adopts `dxEffect`, then empties the copied source buffer (the four words
+   * at this+0x48..+0x54, releasing the shared owner at +0x4C first).
    */
   void EffectD3D10::SetEffect(
     const EffectContext& context,
@@ -54,11 +42,7 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x0094BF80 (FUN_0094BF80)
-   * Address: 0x0094C050 (FUN_0094C050, the scalar deleting destructor)
-   *
-   * What it does:
-   * `Reset()`; `context_` is then destroyed once, as a member (0x0093F950).
+   * `Reset()`; `context_` is then destroyed once, as a member.
    */
   EffectD3D10::~EffectD3D10()
   {
@@ -66,9 +50,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x0094B5D0 (FUN_0094B5D0)
-   *
-   * What it does:
    * Returns the embedded effect-context lane at `this+0x04`.
    */
   EffectContext* EffectD3D10::GetContext()
@@ -77,15 +58,7 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x0094BC60 (FUN_0094BC60)
-   *
    * fa::vector<boost::shared_ptr<gpg::gal::EffectTechnique>> &
-   *
-   * What it does:
-   * Walks the techniques by index and appends a wrapper for every valid one:
-   * the same `push_back` emission as the D3D9 backend (0x00942860, called at
-   * 0x0094BE69), on a temporary whose constructor the binary inlines around
-   * `shared_count(EffectTechniqueD3D10*)` 0x0094B6C0.
    */
   void EffectD3D10::GetTechniques(
     fa::vector<std::shared_ptr<EffectTechnique>>& outTechniques
@@ -120,11 +93,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x0094B8A0 (FUN_0094B8A0)
-   *
-   * char const *
-   *
-   * What it does:
    * Wraps the effect variable called `variableName`; throws when the effect
    * or the variable is missing.
    */
@@ -149,11 +117,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x0094BA80 (FUN_0094BA80)
-   *
-   * char const *
-   *
-   * What it does:
    * Wraps the technique called `techniqueName`; throws when the effect or
    * the technique is missing.
    */
@@ -181,17 +144,11 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x0094B5E0 (FUN_0094B5E0)
-   *
-   * What it does:
    * No-op D3D10 effect reset slot.
    */
   void EffectD3D10::OnReset() {}
 
   /**
-   * Address: 0x0094B5F0 (FUN_0094B5F0)
-   *
-   * What it does:
    * No-op D3D10 effect lost-device slot.
    */
   void EffectD3D10::OnLost() {}

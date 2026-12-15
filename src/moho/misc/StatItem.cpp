@@ -56,51 +56,27 @@ namespace
   moho::EPulseModeTypeInfo gEPulseModeTypeInfo;
 
   /**
-   * Address: 0x00BC3600 (FUN_00BC3600, dynamic initializer for the global
-   * `PrimitiveSerHelper<EStatType,int>` singleton)
-   *
-   * What it does:
    * Default-constructs the `gpg::SerHelperBase` base (which self-links this
-   * helper onto the process-global pending-helper list) and binds the
-   * load/save callback fields; `Init()` is dispatched later, from
-   * `gpg::SerHelperBase::InitNewHelpers`. Prior to this recovery, this
-   * global was a hand-rolled POD that never actually inherited
-   * `SerHelperBase` and was only ever wired up by a manual
-   * `register_PrimitiveSerHelper_EStatType()` call with a wrong 2-arg
-   * callback signature (`reinterpret_cast` from a 2-arg shape into the real
-   * 4-arg `RType::load_func_t`/`save_func_t`).
+   * helper onto the process-global pending-helper list) and binds the load/save
+   * callback fields; `Init()` is dispatched later, from
+   * `gpg::SerHelperBase::InitNewHelpers`.
    *
-   * Demangled: gpg::PrimitiveSerHelper<enum Moho::EStatType,int>
-   *
-   * Real ctor confirmed via the callgraph index's `vtable_writers` table
-   * (`class_name='?$PrimitiveSerHelper@W4EStatType@Moho@@H@gpg'`):
-   * `FUN_00BC3600` (real, `__xc_a`-reachable; no dead low-address duplicate
-   * found for this instantiation). Previously modeled in this file as a
-   * hand-rolled `{ void* mVtable; SerHelperBase* mHelperNext, mHelperPrev;
-   * ... }` POD that was never actually constructed anywhere in `src`
-   * (a plain global of this wrong type, with no real `SerHelperBase` base,
-   * never self-registers onto the pending-helper list) -- `EStatType`'s
-   * serialize/deserialize callbacks were never installed under any code
-   * path. `SerHelperBase`'s own ctor now performs the real
-   * self-registration.
+   * Previously modeled in this file as a hand-rolled
+   * `{ void* mVtable; SerHelperBase* mHelperNext, mHelperPrev; ... }` POD that
+   * was never actually constructed anywhere in `src` (a plain global of this
+   * wrong type, with no real `SerHelperBase` base, never self-registers onto
+   * the pending-helper list) -- `EStatType`'s serialize/deserialize callbacks
+   * were never installed under any code path. `SerHelperBase`'s own ctor now
+   * performs the real self-registration.
    */
   gpg::PrimitiveSerHelper<moho::EStatType, int> gEStatTypePrimitiveSerializer;
 
   /**
-   * Address: 0x00BC3660 (FUN_00BC3660, dynamic initializer for the global
-   * `PrimitiveSerHelper<EPulseMode,int>` singleton)
-   *
-   * What it does:
    * Same shape/defect as `gEStatTypePrimitiveSerializer` above, for
    * `EPulseMode`.
    *
-   * Demangled: gpg::PrimitiveSerHelper<enum Moho::EPulseMode,int>
-   *
-   * Real ctor confirmed via the callgraph index's `vtable_writers` table
-   * (`class_name='?$PrimitiveSerHelper@W4EPulseMode@Moho@@H@gpg'`):
-   * `FUN_00BC3660` (real, `__xc_a`-reachable; no dead low-address duplicate
-   * found for this instantiation). Same "never actually constructed" defect
-   * as `EStatTypePrimitiveSerializer` above.
+   * Same "never actually constructed" defect as `EStatTypePrimitiveSerializer`
+   * above.
    */
   gpg::PrimitiveSerHelper<moho::EPulseMode, int> gEPulseModePrimitiveSerializer;
   moho::StatItemTypeInfo gStatItemTypeInfo;
@@ -116,9 +92,6 @@ namespace
   }
 
   /**
-   * Address: 0x0041A8B0 (FUN_0041A8B0, gpg::RRef_StatItem)
-   *
-   * What it does:
    * Builds a typed reflected reference for `StatItem*`.
    */
   [[nodiscard]] gpg::RRef MakeStatItemRef(
@@ -129,9 +102,6 @@ namespace
   }
 
   /**
-   * Address: 0x0041AB50 (FUN_0041AB50, gpg::RRef_Stats_StatItem)
-   *
-   * What it does:
    * Builds a typed reflected reference for `Stats<StatItem>*`.
    */
   [[nodiscard]] gpg::RRef MakeStatsStatItemRef(
@@ -142,9 +112,6 @@ namespace
   }
 
   /**
-   * Address: 0x0041AA60 (FUN_0041AA60, gpg::RRef::Upcast_StatItem)
-   *
-   * What it does:
    * Upcasts one reflected reference lane to `StatItem*`.
    */
   [[nodiscard]] moho::StatItem* CastStatItemFromRef(
@@ -156,9 +123,6 @@ namespace
   }
 
   /**
-   * Alias of FUN_0041A3D0 (non-canonical helper lane).
-   *
-   * What it does:
    * Reads one tracked pointer lane, enforces `Unowned -> Owned` transition, and
    * upcasts to `StatItem`.
    */
@@ -197,9 +161,6 @@ namespace
     return item;
   }
 
-  /**
-   * Address: 0x00419DE0 (FUN_00419DE0, func_ReadArchive_Stats_StatItem)
-   */
   void DeserializeStatsStatItem(
     gpg::ReadArchive* archive,
     void* objectPtr,
@@ -218,9 +179,6 @@ namespace
     stats->mItem.reset(loadedRoot);
   }
 
-  /**
-   * Address: 0x00419E70 (FUN_00419E70, func_WriteArchive_Stats_StatItem)
-   */
   void SerializeStatsStatItem(
     gpg::WriteArchive* archive,
     void* objectPtr,
@@ -238,17 +196,8 @@ namespace
   }
 
   /**
-   * Address: 0x00419F00 (FUN_00419F00, func_NewStats_StatItem)
-   *
-   * IDA signature:
-   * void __cdecl sub_419F00(int a1, int _2C, int a3, gpg::SerConstructResult *a4);
-   *
-   * What it does:
-   * The `Stats<StatItem>` load-construct hook: heap-allocates the container,
-   * runs its constructor, and publishes it to the archive as an unowned
-   * construct result, leaving the member payload to the loader. The body reads
-   * its result out of `arg_C` (0x00419F69, `mov ecx, [ebp+arg_C]`), which is the
-   * fourth of the four arguments `ReadRawPointer` dispatches with.
+   * The `Stats<StatItem>` load-construct hook: heap-allocates the container, runs its constructor, and publishes it to
+   * the archive as an unowned construct result, leaving the member payload to the loader.
    */
   void ConstructStatsStatItem(
     gpg::ReadArchive* const,
@@ -265,9 +214,6 @@ namespace
     result->SetUnowned(MakeStatsStatItemRef(stats), 0u);
   }
 
-  /**
-   * Address: 0x0041A4E0 (FUN_0041A4E0, func_Delete_Stats_StatItem)
-   */
   void DeleteStatsStatItem(
     void* object
   )
@@ -275,18 +221,12 @@ namespace
     GPG_NONVIRTUAL_DESTROY(delete static_cast<moho::Stats<moho::StatItem>*>(object));
   }
 
-  /**
-   * Address: 0x0041A0F0 (FUN_0041A0F0, sub_41A0F0)
-   */
   [[nodiscard]] gpg::RRef CreateStatItemRefOwned()
   {
     auto* const item = new moho::StatItem(kRootStatName);
     return MakeStatItemRef(item);
   }
 
-  /**
-   * Address: 0x0041A170 (FUN_0041A170, sub_41A170)
-   */
   void DeleteStatItemOwned(
     void* object
   )
@@ -294,9 +234,6 @@ namespace
     delete static_cast<moho::StatItem*>(object);
   }
 
-  /**
-   * Address: 0x0041A190 (FUN_0041A190, sub_41A190)
-   */
   [[nodiscard]] gpg::RRef ConstructStatItemRefInPlace(
     void* objectStorage
   )
@@ -308,9 +245,6 @@ namespace
     return MakeStatItemRef(item);
   }
 
-  /**
-   * Address: 0x0041A210 (FUN_0041A210, sub_41A210)
-   */
   void DestroyStatItemInPlace(
     void* object
   )
@@ -322,9 +256,6 @@ namespace
   }
 
   /**
-   * Address: 0x00419B30 (FUN_00419B30)
-   *
-   * What it does:
    * Assigns `newRef` + `ctorRef` callback lanes for `StatItem` reflected type.
    */
   void AssignStatItemTypeCreateCallbacks(
@@ -340,9 +271,6 @@ namespace
   }
 
   /**
-   * Address: 0x00419B40 (FUN_00419B40)
-   *
-   * What it does:
    * Assigns `delete` + `dtr` callback lanes for `StatItem` reflected type.
    */
   void AssignStatItemTypeDestroyCallbacks(
@@ -358,9 +286,6 @@ namespace
   }
 
   /**
-   * Address: 0x004193C0 (FUN_004193C0)
-   *
-   * What it does:
    * Patches all `StatItem` lifecycle callback lanes in one reflected type view.
    */
   void AssignStatItemTypeLifecycleCallbacks(
@@ -390,9 +315,6 @@ namespace
   }
 
   /**
-   * Address: 0x0040D0C0 (FUN_0040D0C0, sub_40D0C0)
-   *
-   * What it does:
    * Walks one stat-path token vector through direct-child chains and optionally
    * creates missing child nodes segment-by-segment.
    */
@@ -470,9 +392,6 @@ namespace
     return platform::AtomicExchange(slot, wanted ? *wanted : 0);
   }
 
-  /**
-   * Address: 0x00417990 (FUN_00417990, sub_417990)
-   */
   [[nodiscard]] std::int32_t StorePrimaryValueBits_IntPath(
     moho::StatItem* const item,
     const std::int32_t* wanted
@@ -481,9 +400,6 @@ namespace
     return AtomicStoreSlotFromPtr(&item->mPrimaryValueBits, wanted);
   }
 
-  /**
-   * Address: 0x004179C0 (FUN_004179C0, sub_4179C0)
-   */
   [[nodiscard]] std::int32_t StorePrimaryValueBits_FloatPath(
     moho::StatItem* const item,
     const std::int32_t* wanted
@@ -492,9 +408,6 @@ namespace
     return AtomicStoreSlotFromPtr(&item->mPrimaryValueBits, wanted);
   }
 
-  /**
-   * Address: 0x00418060 (FUN_00418060, sub_418060)
-   */
   [[nodiscard]] std::int32_t SyncRealtimeValueBitsFromPrimary(
     moho::StatItem* const item
   )
@@ -559,9 +472,6 @@ namespace
   }
 
   /**
-   * Address: 0x004169A0 (FUN_004169A0, stats sample append helper)
-   *
-   * What it does:
    * Appends one `(frameIndex, value)` sample into the stat item's logging
    * sample history range, growing capacity when needed.
    */
@@ -587,9 +497,6 @@ namespace
   }
 
   /**
-   * Address: 0x00415290 (FUN_00415290, recursive stat-tree sample capture)
-   *
-   * What it does:
    * Recursively traverses the stat tree and appends one sample for each
    * non-string, non-zero numeric stat item.
    */
@@ -622,9 +529,6 @@ namespace
   }
 
   /**
-   * Address: 0x00415310 (FUN_00415310, recursive stat sample commit helper)
-   *
-   * What it does:
    * Commits one logging batch by rebasing every item's sample-end lane to the
    * sample-begin lane across the full stat tree.
    */
@@ -648,9 +552,6 @@ namespace
   }
 
   /**
-   * Address: 0x00418D00 (FUN_00418D00, stat sample aggregate helper)
-   *
-   * What it does:
    * Computes `(avg, max, min, count)` over one stat item's captured sample
    * history lane.
    */
@@ -696,9 +597,6 @@ namespace
   }
 
   /**
-   * Address: 0x00418D90 (FUN_00418D90, recursive stat log formatter)
-   *
-   * What it does:
    * Emits one depth-tagged stat report line per node with captured samples and
    * tracks maximum name width per depth for later formatting passes.
    */
@@ -777,9 +675,6 @@ namespace
   }
 
   /**
-   * Address: 0x00415A50..0x00415B98 (FUN_00415660 local formatting pass)
-   *
-   * What it does:
    * Replaces `*COLDEPTHN*` tags with depth indentation and aligns `$$` marker
    * lanes using dot fill to produce fixed-width stat report columns.
    */
@@ -839,10 +734,6 @@ namespace moho
   static StatItem* sPrintStatsDouble = nullptr;
 
   /**
-   * Address: 0x004E9C50 (FUN_004E9C50, ??0CTimeStamp@Moho@@QAE@XZ)
-   * Mangled: ??0CTimeStamp@Moho@@QAE@XZ
-   *
-   * What it does:
    * Captures one wall-clock timestamp via CRT `time64`/`ftime64` lanes and
    * stores second + millisecond components.
    */
@@ -857,10 +748,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x004E9C90 (FUN_004E9C90, ?GetInfo@CTimeStamp@Moho@@QBE_NAAUSInfo@12@_N@Z)
-   * Mangled: ?GetInfo@CTimeStamp@Moho@@QBE_NAAUSInfo@12@_N@Z
-   *
-   * What it does:
    * Converts this timestamp into one local-calendar field bundle for
    * YYYY-MM-DD.HH-MM style formatting and weekday/yearday metadata.
    */
@@ -872,19 +759,8 @@ namespace moho
     const __time64_t* const selectedTime =
       useFineTime ? static_cast<const __time64_t*>(&ftime) : static_cast<const __time64_t*>(&time);
     /**
-     * Address: 0x00A86D49 (FUN_00A86D49, `_localtime64`, already
-     * external_dependency)
-     * Address: 0x00A9D752 (FUN_00A9D752, the CRT's lazy per-thread
-     * `_tiddata::_gmtimebuf` allocator `_localtime64`/`gmtime64`/`_gmtime64`
-     * share)
-     *
      * `_localtime64(selectedTime)` below compiles to these two out-of-line
-     * MSVC8 CRT bodies. Confirmed against 0x00A9D752's own `.c`:
-     * `getptd_noexit()` fetches the per-thread data block, and if its
-     * `_gmtimebuf` field is unset, lazily `malloc(0x24)`s the `struct tm`
-     * scratch buffer the `*time64` family fills and returns a pointer into
-     * -- textbook CRT internals (`_tiddata`, `_gmtimebuf`, `_errno`), not
-     * engine code.
+     * MSVC8 CRT bodies.
      */
     const std::tm* const localTime = _localtime64(selectedTime);
     if (localTime == nullptr) {
@@ -903,10 +779,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x004E9CF0 (FUN_004E9CF0, ?GetString@CTimeStamp@Moho@@QBEPBDXZ)
-   * Mangled: ?GetString@CTimeStamp@Moho@@QBEPBDXZ
-   *
-   * What it does:
    * Formats this timestamp with CRT `ctime64`, copies into one process-global
    * text buffer, strips trailing newline, and returns buffer pointer.
    */
@@ -1028,21 +900,12 @@ namespace moho
     }
   }
 
-  /**
-   * Address: 0x0040A0A0 (FUN_0040A0A0, Moho::Stats_StatItem::Stats_StatItem)
-   */
   Stats<StatItem>::Stats()
     : mItem(new StatItem(kRootStatName))
   {}
 
-  /**
-   * Address: 0x00406600 (FUN_00406600, Moho::Stats_StatItem::~Stats_StatItem)
-   */
   Stats<StatItem>::~Stats() = default;
 
-  /**
-   * Address: 0x0040B2E0 (FUN_0040B2E0, Moho::Stats_StatItem::Delete)
-   */
   void Stats<StatItem>::Delete(
     const char* statPath
   )
@@ -1057,9 +920,6 @@ namespace moho
     }
   }
 
-  /**
-   * Address: 0x0040C200 (FUN_0040C200, Moho::Stats_StatItem::GetItem)
-   */
   StatItem* Stats<StatItem>::GetItem(
     const gpg::StrArg statPath,
     const bool allowCreate
@@ -1078,9 +938,6 @@ namespace moho
     return item;
   }
 
-  /**
-   * Address: 0x00417B60 (FUN_00417B60, Moho::EngineStats::GetItem3)
-   */
   StatItem* Stats<StatItem>::GetFloatItem(
     const gpg::StrArg statPath
   )
@@ -1098,9 +955,6 @@ namespace moho
     return item;
   }
 
-  /**
-   * Address: 0x00417C50 (FUN_00417C50, Moho::EngineStats::GetItem_0)
-   */
   StatItem* Stats<StatItem>::GetStringItem(
     const gpg::StrArg statPath
   )
@@ -1119,9 +973,6 @@ namespace moho
     return item;
   }
 
-  /**
-   * Address: 0x00436290 (FUN_00436290, Moho::EngineStats::GetItem2)
-   */
   StatItem* Stats<StatItem>::GetIntItem(
     const gpg::StrArg statPath
   )
@@ -1129,9 +980,6 @@ namespace moho
     return GetItem(statPath, true);
   }
 
-  /**
-   * Address: 0x004088C0 (FUN_004088C0, Moho::EngineStats::EngineStats)
-   */
   EngineStats::EngineStats()
     : Stats<StatItem>()
     , mLogFileName("stats.log")
@@ -1141,14 +989,8 @@ namespace moho
     , mPad4D{0, 0, 0}
   {}
 
-  /**
-   * Address: 0x00407DC0 (FUN_00407DC0, Moho::EngineStats::~EngineStats)
-   */
   EngineStats::~EngineStats() = default;
 
-  /**
-   * Alias of FUN_00417B60 (non-canonical helper lane).
-   */
   StatItem* EngineStats::GetItem3(
     const gpg::StrArg statPath
   )
@@ -1156,9 +998,6 @@ namespace moho
     return GetFloatItem(statPath);
   }
 
-  /**
-   * Alias of FUN_00417C50 (non-canonical helper lane).
-   */
   StatItem* EngineStats::GetItem_0(
     const gpg::StrArg statPath
   )
@@ -1166,9 +1005,6 @@ namespace moho
     return GetStringItem(statPath);
   }
 
-  /**
-   * Address: 0x00417D60 (FUN_00417D60, Moho::EngineStats::FindItem)
-   */
   StatItem* EngineStats::FindItem(
     const char* const statPath
   )
@@ -1176,9 +1012,6 @@ namespace moho
     return GetFloatItem(statPath ? statPath : "");
   }
 
-  /**
-   * Alias of FUN_00436290 (non-canonical helper lane).
-   */
   StatItem* EngineStats::GetItem2(
     const gpg::StrArg statPath
   )
@@ -1186,9 +1019,6 @@ namespace moho
     return GetIntItem(statPath);
   }
 
-  /**
-   * Address: 0x00408940 (FUN_00408940, Moho::GetEngineStats)
-   */
   EngineStats* GetEngineStats()
   {
     if (!sEngineStats) {
@@ -1198,9 +1028,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0047A5E0 (FUN_0047A5E0, Moho::LOG_GenerateFilenamePrefix)
-   *
-   * What it does:
    * Builds a local-time filename prefix as `YYYY-MM-DD.HH-MM`.
    */
   fa::string LOG_GenerateFilenamePrefix()
@@ -1221,9 +1048,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00415660 (FUN_00415660, Moho::EngineStats::EndLogging)
-   *
-   * What it does:
    * Resolves the final log file path, writes SupComMark summary + per-stat
    * report, clears captured sample history, and returns composite score.
    */
@@ -1294,9 +1118,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0041B390 (FUN_0041B390, Moho::STAT_GetLuaTable)
-   *
-   * What it does:
    * Builds one Lua table node for the requested stat item and recursively
    * emits children into `Children`.
    */
@@ -1334,8 +1155,8 @@ namespace moho
 
       LuaPlus::LuaObject childObject(state);
       STAT_GetLuaTable(state, child, childObject);
-      // 0x0041B453: `children.Insert(childObject)` -- the Lua `table.insert(t, v)`
-      // append, which also records the length via `luaL_setn`.
+      // `children.Insert(childObject)` -- the Lua `table.insert(t, v)` append,
+      // which also records the length via `luaL_setn`.
       children.Insert(childObject);
 
       node = next;
@@ -1344,9 +1165,6 @@ namespace moho
     outObject.SetObject("Children", children);
   }
 
-  /**
-   * Address: 0x004162C0 (FUN_004162C0, Moho::CON_ClearStats)
-   */
   void CON_ClearStats(
     const fa::vector<fa::string>& args
   )
@@ -1361,9 +1179,6 @@ namespace moho
     GetEngineStats()->Delete(statPath);
   }
 
-  /**
-   * Address: 0x004163A0 (FUN_004163A0, Moho::CON_BeginLoggingStats)
-   */
   void CON_BeginLoggingStats(
     const fa::vector<fa::string>& args
   )
@@ -1386,9 +1201,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00415C70 (FUN_00415C70, recursive stats print helper)
-   *
-   * What it does:
    * Walks one stats subtree and logs `name: value` lines with depth-based
    * indentation.
    */
@@ -1422,9 +1234,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00417A00 (FUN_00417A00, atomic stat-slot set helper)
-   *
-   * What it does:
    * Atomically stores one 32-bit payload into the cached `Double` stat item
    * primary numeric slot and returns the previous lane value.
    */
@@ -1439,9 +1248,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00415EC0 (FUN_00415EC0, Moho::CON_PrintStats)
-   *
-   * What it does:
    * Populates one debug stats subtree with representative values and emits a
    * recursive text dump to the log sink.
    */
@@ -1551,9 +1357,6 @@ namespace moho
     DumpStatsTreeRecursive(engineStats ? engineStats->mItem.get() : nullptr, 0);
   }
 
-  /**
-   * Address: 0x00416480 (FUN_00416480, Moho::CON_EndLoggingStats)
-   */
   void CON_EndLoggingStats(
     const fa::vector<fa::string>& /*args*/
   )
@@ -1562,9 +1365,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00415640 (FUN_00415640, frame-side logging traversal helper)
-   *
-   * What it does:
    * Captures one logging frame worth of non-zero stat samples and advances the
    * running log-frame index.
    */
@@ -1584,9 +1384,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00415E60 (FUN_00415E60, Moho::STAT_Frame)
-   *
-   * What it does:
    * Applies frame-pulse clears across the stat tree and captures one logging
    * sample frame when logging is active.
    */
@@ -1603,9 +1400,6 @@ namespace moho
     }
   }
 
-  /**
-   * Address: 0x00416510 (FUN_00416510, cfunc_BeginLoggingStatsL)
-   */
   int cfunc_BeginLoggingStatsL(
     LuaPlus::LuaState* const state
   )
@@ -1638,9 +1432,6 @@ namespace moho
     return 0;
   }
 
-  /**
-   * Address: 0x00416490 (FUN_00416490, cfunc_BeginLoggingStats)
-   */
   int cfunc_BeginLoggingStats(
     lua_State* const luaContext
   )
@@ -1648,9 +1439,6 @@ namespace moho
     return cfunc_BeginLoggingStatsL(luaContext ? luaContext->stateUserData : nullptr);
   }
 
-  /**
-   * Address: 0x004164B0 (FUN_004164B0, func_BeginLoggingStats_LuaFuncDef)
-   */
   CScrLuaInitForm* func_BeginLoggingStats_LuaFuncDef()
   {
     static CScrLuaBinder binder(
@@ -1664,9 +1452,6 @@ namespace moho
     return &binder;
   }
 
-  /**
-   * Address: 0x004166C0 (FUN_004166C0, cfunc_EndLoggingStatsL)
-   */
   int cfunc_EndLoggingStatsL(
     LuaPlus::LuaState* const state
   )
@@ -1706,8 +1491,9 @@ namespace moho
       );
       WIN_OkBox("Complete!", message.c_str());
 
-      // Engine addition (plan WPL.4): `TheApp->ExitMainLoop()` when there is
-      // an application object, through the client's hook (WinApp.h).
+      // Added in our engine implementation (plan WPL.4):
+      // `TheApp->ExitMainLoop()` when there is an application object, through
+      // the client's hook (WinApp.h).
       if (sAppExitMainLoop != nullptr) {
         sAppExitMainLoop();
       }
@@ -1716,9 +1502,6 @@ namespace moho
     return 0;
   }
 
-  /**
-   * Address: 0x00416640 (FUN_00416640, cfunc_EndLoggingStats)
-   */
   int cfunc_EndLoggingStats(
     lua_State* const luaContext
   )
@@ -1726,9 +1509,6 @@ namespace moho
     return cfunc_EndLoggingStatsL(luaContext ? luaContext->stateUserData : nullptr);
   }
 
-  /**
-   * Address: 0x00416660 (FUN_00416660, func_EndLoggingStats_LuaFuncDef)
-   */
   CScrLuaInitForm* func_EndLoggingStats_LuaFuncDef()
   {
     static CScrLuaBinder binder(
@@ -1742,9 +1522,6 @@ namespace moho
     return &binder;
   }
 
-  /**
-   * Address: 0x00408730 (FUN_00408730, Moho::StatItem::StatItem)
-   */
   StatItem::StatItem(
     const char* name
   )
@@ -1762,10 +1539,6 @@ namespace moho
     ResetTreeLinks();
   }
 
-  /**
-   * Address: 0x00408840 (FUN_00408840, deleting dtor thunk)
-   * Address: 0x00418610 (FUN_00418610, destructor core)
-   */
   StatItem::~StatItem()
   {
     for (StatTreeLink* node = AsChildHead(this)->mNext; node != nullptr && node != AsChildHead(this);) {
@@ -1783,9 +1556,6 @@ namespace moho
     ResetTreeLinks();
   }
 
-  /**
-   * Address: 0x00417FE0 (FUN_00417FE0, Moho::StatItem::SetValue_0)
-   */
   void StatItem::SetValueCopy(
     fa::string* outValue
   )
@@ -1794,9 +1564,6 @@ namespace moho
     outValue->assign(mValue, 0, fa::string::npos);
   }
 
-  /**
-   * Address: 0x00415220 (FUN_00415220, Moho::StatItem::SetValue)
-   */
   void StatItem::SetValue(
     const fa::string& value
   )
@@ -1805,9 +1572,6 @@ namespace moho
     mValue.assign(value, 0, fa::string::npos);
   }
 
-  /**
-   * Address: 0x004151E0 (FUN_004151E0, Moho::StatItem::Release)
-   */
   std::int32_t StatItem::Release(
     const std::int32_t value
   )
@@ -1815,9 +1579,6 @@ namespace moho
     return AtomicExchangeI32(&mUseRealtimeSlot, value);
   }
 
-  /**
-   * Address: 0x00418B00 (FUN_00418B00, Moho::StatItem::Clear)
-   */
   void StatItem::Clear(
     const bool recursive
   )
@@ -1853,9 +1614,6 @@ namespace moho
     }
   }
 
-  /**
-   * Address: 0x00418A90 (FUN_00418A90, Moho::StatItem::ClearChildren)
-   */
   void StatItem::ClearChildren(
     const std::int32_t pulseMode
   )
@@ -1877,9 +1635,6 @@ namespace moho
     }
   }
 
-  /**
-   * Address: 0x00419090 (FUN_00419090, Moho::StatItem::SerializeList)
-   */
   void StatItem::SerializeList(
     gpg::WriteArchive* const archive
   ) const
@@ -1905,9 +1660,6 @@ namespace moho
     gpg::WriteRawPointer(archive, nullChild, gpg::TrackedPointerState::Owned, nullOwner);
   }
 
-  /**
-   * Address: 0x00419110 (FUN_00419110, Moho::StatItem::DeserializeList)
-   */
   void StatItem::DeserializeList(
     gpg::ReadArchive* const archive
   )
@@ -1927,9 +1679,6 @@ namespace moho
     }
   }
 
-  /**
-   * Address: 0x0041AD70 (FUN_0041AD70, Moho::StatItem::MemberDeserialize)
-   */
   void StatItem::MemberDeserialize(
     gpg::ReadArchive* const archive
   )
@@ -1988,9 +1737,6 @@ namespace moho
     DeserializeList(archive);
   }
 
-  /**
-   * Address: 0x0041AEE0 (FUN_0041AEE0, Moho::StatItem::MemberSerialize)
-   */
   void StatItem::MemberSerialize(
     gpg::WriteArchive* const archive
   ) const
@@ -2039,9 +1785,6 @@ namespace moho
     SerializeList(archive);
   }
 
-  /**
-   * Address: 0x00418750 (FUN_00418750, Moho::StatItem::GetString)
-   */
   fa::string* StatItem::GetString(
     const bool useRealtimeValue,
     fa::string* outValue
@@ -2061,9 +1804,6 @@ namespace moho
     return outValue;
   }
 
-  /**
-   * Address: 0x00418890 (FUN_00418890, Moho::StatItem::GetInt)
-   */
   int StatItem::GetInt(
     const bool useRealtimeValue
   )
@@ -2081,9 +1821,6 @@ namespace moho
     return std::atoi(value.c_str());
   }
 
-  /**
-   * Address: 0x00418990 (FUN_00418990, Moho::StatItem::GetFloat)
-   */
   float StatItem::GetFloat(
     const bool useRealtimeValue
   )
@@ -2102,9 +1839,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00751370 (FUN_00751370, Moho::StatItem::SetInt)
-   *
-   * What it does:
    * Atomically replaces the primary numeric lane with `*value` (or `0` when
    * `value == nullptr`) and returns the previous integer bits.
    */
@@ -2116,9 +1850,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00585870 (FUN_00585870, Moho::StatItem::AddFloat)
-   *
-   * What it does:
    * Atomically adds one float delta to the primary numeric lane by repeatedly
    * CAS-ing the stored float bit pattern until the exchange succeeds.
    */
@@ -2130,38 +1861,24 @@ namespace moho
   }
 
   /**
-   * Address: 0x00436650 (FUN_00436650, Moho::StatItem::Synchronize)
-   *
-   * What it does:
-   * Atomically replaces this stat-item's `mType` field with `EStatType::kInt`
-   * (value 2) using a load + compare-and-swap retry loop. Functionally
-   * identical to `SynchronizeAsInt`, but emitted as a separate function in
-   * the binary, so we keep it as a distinct method.
+   * Atomically replaces this stat-item's `mType` field with `EStatType::kInt` (value 2) using a load + compare-and-swap
+   * retry loop. Functionally identical to `SynchronizeAsInt`, so we keep it as a distinct method.
    */
   void StatItem::Synchronize()
   {
     std::atomic_ref<EStatType>(mType).store(EStatType::kInt);
   }
 
-  /**
-   * Address: 0x0040D2D0 (FUN_0040D2D0, Moho::StatItem::Synchronize2)
-   */
   void StatItem::SynchronizeAsInt()
   {
     std::atomic_ref<EStatType>(mType).store(EStatType::kInt);
   }
 
-  /**
-   * Address: 0x00415370 (FUN_00415370, Moho::StatItem::Synchronize3)
-   */
   void StatItem::SynchronizeAsFloat()
   {
     std::atomic_ref<EStatType>(mType).store(EStatType::kFloat);
   }
 
-  /**
-   * Address: 0x00418BD0 (FUN_00418BD0, Moho::StatItem::ToLua)
-   */
   void StatItem::ToLua(
     LuaPlus::LuaState* /*state*/,
     LuaPlus::LuaObject* outObject
@@ -2196,31 +1913,19 @@ namespace moho
     }
   }
 
-  /**
-   * Address: 0x004184B0 (FUN_004184B0, Moho::StatItemTypeInfo::StatItemTypeInfo)
-   */
   StatItemTypeInfo::StatItemTypeInfo()
     : gpg::RType()
   {
     gpg::PreRegisterRType(typeid(StatItem), this);
   }
 
-  /**
-   * Address: 0x00418560 (FUN_00418560, sub_418560)
-   */
   StatItemTypeInfo::~StatItemTypeInfo() = default;
 
-  /**
-   * Address: 0x00418550 (FUN_00418550, sub_418550)
-   */
   const char* StatItemTypeInfo::GetName() const
   {
     return "StatItem";
   }
 
-  /**
-   * Address: 0x00418510 (FUN_00418510, sub_418510)
-   */
   void StatItemTypeInfo::Init()
   {
     size_ = sizeof(StatItem);
@@ -2229,31 +1934,19 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x004181C0 (FUN_004181C0, Moho::EStatTypeTypeInfo::EStatTypeTypeInfo)
-   */
   EStatTypeTypeInfo::EStatTypeTypeInfo()
     : gpg::REnumType()
   {
     gpg::PreRegisterRType(typeid(EStatType), this);
   }
 
-  /**
-   * Address: 0x00418250 (FUN_00418250, Moho::EStatTypeTypeInfo::dtr)
-   */
   EStatTypeTypeInfo::~EStatTypeTypeInfo() = default;
 
-  /**
-   * Address: 0x00418240 (FUN_00418240, Moho::EStatTypeTypeInfo::GetName)
-   */
   const char* EStatTypeTypeInfo::GetName() const
   {
     return "EStatType";
   }
 
-  /**
-   * Address: 0x00418280 (FUN_00418280, Moho::EStatTypeTypeInfo::AddEnums)
-   */
   void EStatTypeTypeInfo::AddEnums()
   {
     mPrefix = "STAT_TYPE_";
@@ -2263,9 +1956,6 @@ namespace moho
     AddEnum(StripPrefix("STAT_TYPE_STRING"), static_cast<std::int32_t>(EStatType::kString));
   }
 
-  /**
-   * Address: 0x00418220 (FUN_00418220, Moho::EStatTypeTypeInfo::Init)
-   */
   void EStatTypeTypeInfo::Init()
   {
     size_ = sizeof(EStatType);
@@ -2274,31 +1964,19 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x00418340 (FUN_00418340, Moho::EPulseModeTypeInfo::EPulseModeTypeInfo)
-   */
   EPulseModeTypeInfo::EPulseModeTypeInfo()
     : gpg::REnumType()
   {
     gpg::PreRegisterRType(typeid(EPulseMode), this);
   }
 
-  /**
-   * Address: 0x004183D0 (FUN_004183D0, Moho::EPulseModeTypeInfo::dtr)
-   */
   EPulseModeTypeInfo::~EPulseModeTypeInfo() = default;
 
-  /**
-   * Address: 0x004183C0 (FUN_004183C0, Moho::EPulseModeTypeInfo::GetName)
-   */
   const char* EPulseModeTypeInfo::GetName() const
   {
     return "EPulseMode";
   }
 
-  /**
-   * Address: 0x00418400 (FUN_00418400, Moho::EPulseModeTypeInfo::AddEnums)
-   */
   void EPulseModeTypeInfo::AddEnums()
   {
     mPrefix = "STAT_PULSE_";
@@ -2307,9 +1985,6 @@ namespace moho
     AddEnum(StripPrefix("STAT_PULSE_FRAME"), std::to_underlying(EPulseMode::kFrame));
   }
 
-  /**
-   * Address: 0x004183A0 (FUN_004183A0, Moho::EPulseModeTypeInfo::Init)
-   */
   void EPulseModeTypeInfo::Init()
   {
     size_ = sizeof(EPulseMode);
@@ -2318,33 +1993,20 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x0041A750 (FUN_0041A750, Moho::StatsRType_StatItem::StatsRType_StatItem)
-   */
   StatsRType<StatItem>::StatsRType()
     : gpg::RType()
   {
     gpg::PreRegisterRType(typeid(Stats<StatItem>), this);
   }
 
-  /**
-   * Address: 0x0041A800 (FUN_0041A800, sub_41A800)
-   */
   StatsRType<StatItem>::~StatsRType() = default;
 
-  /**
-   * Address: 0x00419550 (FUN_00419550, Moho::StatsRType_StatItem::GetName)
-   * Address: 0x00BEEA00 (FUN_00BEEA00, atexit destructor of GetName's cached name)
-   */
   const char* StatsRType<StatItem>::GetName() const
   {
     static const fa::string sName = gpg::STR_Printf("Stats<%s>", gpg::RTypeOf<moho::StatItem>()->GetName());
     return sName.c_str();
   }
 
-  /**
-   * Address: 0x004195F0 (FUN_004195F0, Moho::StatsRType_StatItem::Init)
-   */
   void StatsRType<StatItem>::Init()
   {
     size_ = sizeof(Stats<StatItem>);
@@ -2356,9 +2018,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00BC35E0 (FUN_00BC35E0, register_EStatTypeTypeInfo)
-   *
-   * What it does:
    * Materializes the global reflection descriptor for `EStatType`.
    */
   void RegisterEStatTypeTypeInfoBootstrap()
@@ -2367,9 +2026,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00BC3640 (FUN_00BC3640, register_EPulseModeTypeInfo)
-   *
-   * What it does:
    * Materializes the global reflection descriptor for `EPulseMode`.
    */
   void RegisterEPulseModeTypeInfoBootstrap()
@@ -2378,9 +2034,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00BC36A0 (FUN_00BC36A0, register_StatItemTypeInfo)
-   *
-   * What it does:
    * Materializes the global reflection descriptor for `StatItem`.
    */
   void RegisterStatItemTypeInfoBootstrap()
@@ -2389,15 +2042,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00BC36C0 (FUN_00BC36C0, register_StatItemSerializer)
-   *
-   * What it does:
-   * Forces this translation unit's global `StatItemSerializer` instance
-   * (`gStatItemSerializer`) to link into the reflection bootstrap sequence.
-   * See the Doxygen comment on the declaration (StatItem.h) for why this
-   * function's body has no field-setting logic of its own -- the real
-   * ctor/dtor/Init() are the compiler-generated
-   * `gpg::SerSaveLoadHelper<StatItem>` members.
+   * Forces this translation unit's global `StatItemSerializer` instance (`gStatItemSerializer`) to link into the
+   * reflection bootstrap sequence.
    */
   void RegisterStatItemSerializerBootstrap()
   {
@@ -2405,9 +2051,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00BC3700 (FUN_00BC3700, register_StatsRType_StatItem)
-   *
-   * What it does:
    * Materializes the global reflection descriptor for `Stats<StatItem>`.
    */
   void RegisterStatsRTypeStatItemBootstrap()
@@ -2416,13 +2059,8 @@ namespace moho
   }
 
   /**
-   * `gEStatTypePrimitiveSerializer`/`gEPulseModePrimitiveSerializer` used to
-   * be wired up here via a manual `register_PrimitiveSerHelper_EStatType()`/
-   * `register_PrimitiveSerHelper_EPulseModeTypeInfo()` call. Now that both
-   * globals are real `gpg::PrimitiveSerHelper<T,int>` instances, their own
-   * constructors (running at ordinary static/dynamic init, matching the
-   * real binary's FUN_00BC3600/FUN_00BC3660) do that self-registration; no
-   * explicit call is needed.
+   * `gEStatTypePrimitiveSerializer`/`gEPulseModePrimitiveSerializer` used to be wired up here via a manual
+   * `register_PrimitiveSerHelper_EStatType()`/ `register_PrimitiveSerHelper_EPulseModeTypeInfo()` call.
    */
   void RegisterStatItemReflectionBootstrapBatch()
   {
@@ -2433,9 +2071,6 @@ namespace moho
     RegisterStatsRTypeStatItemBootstrap();
   }
 
-  /**
-   * Alias of FUN_0040C200 (non-canonical helper lane).
-   */
   StatItem* ResolveStatByMode(
     void* statsRoot,
     const gpg::StrArg name,
@@ -2449,9 +2084,6 @@ namespace moho
     return stats->GetItem(name, mode != 0);
   }
 
-  /**
-   * Alias of FUN_00417B60 (non-canonical helper lane).
-   */
   StatItem* ResolveStatFloat(
     void* statsRoot,
     const gpg::StrArg name
@@ -2464,9 +2096,6 @@ namespace moho
     return stats->GetFloatItem(name);
   }
 
-  /**
-   * Alias of FUN_00417C50 (non-canonical helper lane).
-   */
   StatItem* ResolveStatString(
     void* statsRoot,
     const gpg::StrArg name
@@ -2479,7 +2108,7 @@ namespace moho
     return stats->GetStringItem(name);
   }
 #if SCFA_SERVER_MODE
-  // Engine addition, server mode: see the declaration.
+  // Added in our engine implementation, server mode: see the declaration.
   void STAT_VisitItems(
     Stats<StatItem>& stats,
     const std::function<void(const fa::string& path, StatItem& item)>& visit
@@ -2504,7 +2133,7 @@ namespace moho
     }
   }
 
-  // Engine addition, server mode: see the declaration.
+  // Added in our engine implementation, server mode: see the declaration.
   void STAT_CollectItems(
     Stats<StatItem>& stats,
     std::vector<StatItem*>& out

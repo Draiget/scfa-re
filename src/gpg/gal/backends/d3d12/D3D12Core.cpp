@@ -1,6 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// FAF addition, not in the shipped binary: see D3D12Core.h.
+// Added in our engine implementation: see D3D12Core.h.
 
 #include "D3D12Core.h"
 

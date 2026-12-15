@@ -304,11 +304,7 @@ namespace scfa::editor
 
   namespace
   {
-    /**
-     * A run of overlay cells (`scale` world units each) as quads on the ground, cut every 8 units: one long quad
-     * between the heights at its two ends cut through ridges and floated over valleys (the slope and terrain-type views
-     * showed streaks of ground through them).
-     */
+    /** A run of overlay cells (`scale` world units each) as quads on the ground. */
     template <class GroundVertex>
     void AddGroundRun(
       std::vector<moho::CD3DPrimBatcher::Vertex>& quads,
@@ -2761,8 +2757,8 @@ namespace scfa::editor
       if (bytes.empty()) {
         return;
       }
-      // A texture made from the bytes (copied), as the engine's own in-memory sheets are (CD3DDeviceResources
-      // 0x00441810); the path stays the map's, so saving writes what the map names.
+      // A texture made from the bytes (copied), as the engine's own in-memory sheets are; the path stays the
+      // map's, so saving writes what the map names.
       std::shared_ptr<moho::RD3DTextureResource> sheet(
         new moho::RD3DTextureResource("editor:material", const_cast<std::uint8_t*>(bytes.data()), bytes.size())
       );
@@ -3187,7 +3183,7 @@ namespace scfa::editor
     const std::uint8_t remapped = RemappedStrata(TerrainShader());
     // A stratum the map's shader reads through saturate(2m-1) with paint and none of it showing (every byte 1..127)
     // was painted for a shader that reads masks as they are (C1). Said in the log, so the Problems panel has it too.
-    // Hidden bytes next to ones that show are only soft edges (GPG's own maps have them) and aren't reported.
+    // Hidden bytes next to ones that show are only soft edges and aren't reported.
     if (
       const MaskRangeReport range = CheckMaskRange(masks.texels.data(), masks.texels.size(), remapped);
       range.Total() > 0
@@ -3609,7 +3605,8 @@ namespace scfa::editor
       );
     }
     strata.mShaderName.assign(shader.c_str());
-    // ResolveTerrainCompositeShaderUsage (0x0089F350) checks the new name once before it is drawn or saved.
+    // ResolveTerrainCompositeShaderUsage checks the new name once before it is
+    // drawn or saved.
     strata.byte0 = 0;
     strata.byte1 = 1;
     mDocument.SetModified(true);
@@ -4824,7 +4821,7 @@ namespace scfa::editor
       }
       Detach();
     }
-    // A play's session clears the renderer's map when it ends (0x00893BE6); attach once it has. In front of a play the
+    // A play's session clears the renderer's map when it ends; attach once it has. In front of a play the
     // renderer's map is the session's: kept to give back, the session's world views and interface left undrawn.
     if (mMap == nullptr && wanted != nullptr && (moho::sWldMap == nullptr || !playIdle)) {
       moho::CWldMap* const sessionMap = playIdle ? nullptr : moho::sWldMap;
@@ -13705,7 +13702,7 @@ namespace scfa::editor
         moho::math::Quaternionf(std::cos(heading * 0.5f), 0.0f, std::sin(heading * 0.5f), 0.0f);
       // The prop as the file will give it back (its record is what gets saved).
       PropRecord record = PropRecordFor(blueprint, entry.mTransform);
-      // The file's scale (the game's loader reads and drops it, CWldProps::Load 0x008918E0).
+      // The file's scale (the game's loader reads and drops it).
       record.values[12] = record.values[13] = record.values[14] = scale;
       entry.mTransform = record.loaded;
       mDocument.AddProp(entry, record);

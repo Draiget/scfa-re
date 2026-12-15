@@ -19,7 +19,7 @@ namespace moho
   struct CMessage;
 
   /**
-   * Engine addition, not in the binary (issue #285): what a player's engine can
+   * Added in our engine implementation (issue #285): what a player's engine can
    * do with other players. A feature that needs them to run our engine adds one
    * entry here and asks `CPeerFeatures`; see docs/PEER_FEATURES.md. Values travel
    * as bit positions, so they never change or get reused.
@@ -144,7 +144,7 @@ namespace moho
   [[nodiscard]] const char* RejoinStageName(ERejoinStage stage);
 
   /**
-   * Engine addition, not in the binary (issue #285): this client's announcement
+   * Added in our engine implementation (issue #285): this client's announcement
    * and what the other clients announced. Everything is under the manager's lock.
    * Nothing here reaches the command stream, so the sim and replays never see it.
    */
@@ -202,9 +202,8 @@ namespace moho
     [[nodiscard]] bool RejoinProven(int clientIndex) const;
 
     /**
-     * Where `clientIndex` has got taking its seat back. A client that has said
-     * nothing for `kRejoinSilenceSeconds` counts as lost again, which brings the
-     * Connectivity dialog and its eject timers back.
+     * Where `clientIndex` has got taking its seat back. A client that has said nothing for `kRejoinSilenceSeconds`
+     * counts as lost again, which brings the Connectivity dialog and its eject timers back.
      */
     [[nodiscard]] SRejoinStatus RejoinStatus(int clientIndex) const;
 

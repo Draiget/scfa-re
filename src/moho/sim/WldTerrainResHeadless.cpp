@@ -1,18 +1,19 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// Engine addition (dedicated-server plan WPL.4, WPR.11): the terrain resource a map
-// loads into when there is no client (no renderer): the game server, headless and
-// the Linux build. CWldTerrainRes (moho/terrain/CWldTerrainRes.cpp) is the client's.
+// Added in our engine implementation (dedicated-server plan WPL.4, WPR.11): the
+// terrain resource a map loads into when there is no client (no renderer): the game
+// server, headless and the Linux build. CWldTerrainRes
+// (moho/terrain/CWldTerrainRes.cpp) is the client's.
 //
-// Load reads the terrain payload of a `.scmap` exactly as CWldTerrainRes::Load
-// (0x008A1700) does, in the same order and with the same reads, so the stream ends
-// where the props start (CWldMap::MapLoad reads them next). It builds the map data
-// the simulation copies (STIMap: heightfield, terrain types, water) with the same
-// calls, and reads past everything that only the renderer uses: the stratum shader,
-// background, skycube and environment lookups, lighting and fog, water shading, wave
-// generators, topographic colours, strata texturing and terrain decals, the utility
-// and water-map sheets, the water masks, the sky dome and the cartographic decals.
-// Each skip below names the loader whose reads it mirrors.
+// Load reads the terrain payload of a `.scmap` exactly as CWldTerrainRes::Load does,
+// in the same order and with the same reads, so the stream ends where the props
+// start (CWldMap::MapLoad reads them next). It builds the map data the simulation
+// copies (STIMap: heightfield, terrain types, water) with the same calls, and reads
+// past everything that only the renderer uses: the stratum shader, background,
+// skycube and environment lookups, lighting and fog, water shading, wave generators,
+// topographic colours, strata texturing and terrain decals, the utility and
+// water-map sheets, the water masks, the sky dome and the cartographic decals. Each
+// skip below names the loader whose reads it mirrors.
 //
 // The rest of IWldTerrainRes is the renderer's and the editor's; nothing reaches it
 // without a client. The getters return the defaults CWldTerrainRes starts with, and
@@ -86,8 +87,8 @@ namespace
     SkipBytes(reader, payloadSize);
   }
 
-  /// CWaterShaderProperties::Load (0x008A03C0): 20 floats, the cubemap and ramp
-  /// paths, 4 floats, then 4 x { 2 floats, wave texture path }.
+  /// CWaterShaderProperties::Load: 20 floats, the cubemap and ramp paths, 4
+  /// floats, then 4 x { 2 floats, wave texture path }.
   void SkipWaterShaderProperties(
     gpg::BinaryReader& reader
   )
@@ -102,10 +103,8 @@ namespace
     }
   }
 
-  /// WaveSystem::Load (0x008899E0): a generator count, then per generator
-  /// WaveGenerator::LoadSerializedState: two texture paths, 13 floats (position,
-  /// angle, direction, lifetime, update interval and size ranges) and, after
-  /// format 51, 4 more (ramp scale, framerate range, texture selection).
+  /// WaveSystem::Load: a generator count, then per generator WaveGenerator::LoadSerializedState: two texture paths, 13
+  /// floats (position, angle, direction, lifetime, update interval and size ranges) and, after format 51.
   void SkipWaveSystem(
     gpg::BinaryReader& reader,
     const std::uint32_t version
@@ -123,7 +122,7 @@ namespace
     }
   }
 
-  /// CWldTerrainRes::LoadLayer (0x008A3FC0): a texture path and its size.
+  /// CWldTerrainRes::LoadLayer: a texture path and its size.
   void SkipStratumLayer(
     gpg::BinaryReader& reader
   )
@@ -132,8 +131,7 @@ namespace
     SkipValue<float>(reader);
   }
 
-  /// CDecalManager::Load (0x00877CD0): two counters, the decals
-  /// (CWldTerrainDecal::DecalLoad), then the decal groups
+  /// CDecalManager::Load: two counters, the decals (CWldTerrainDecal::DecalLoad), then the decal groups
   /// (CDecalGroup::ReadFromStream).
   void SkipTerrainDecals(
     gpg::BinaryReader& reader
@@ -174,8 +172,8 @@ namespace
     }
   }
 
-  /// CWldTerrainRes::LoadTexturing (0x008A4040): the strata layers (a flat layout
-  /// before version 54, 19 LoadLayer records since), then the terrain decals.
+  /// CWldTerrainRes::LoadTexturing: the strata layers (a flat layout before
+  /// version 54, 19 LoadLayer records since), then the terrain decals.
   void SkipTexturing(
     gpg::BinaryReader& reader,
     const std::uint32_t version
@@ -203,11 +201,8 @@ namespace
     SkipTerrainDecals(reader);
   }
 
-  /// SkyDome::Load (0x00815FA0, read from version 0x3A): dome origin and shape, size,
-  /// horizon and sky colours and blend (64 bytes), the two atmosphere paths, the
-  /// decal-upload records (0x28 bytes each), three cloud paths, the cirrus
-  /// multiplier and colour, the cirrus path, a discarded layer count and the four
-  /// 20-byte cirrus layer records.
+  /// SkyDome::Load (read from version 0x3A): dome origin and shape, size, horizon and sky colours and blend (64 bytes),
+  /// the two atmosphere paths, the decal-upload records (0x28 bytes each), three cloud paths.
   void SkipSkyDome(
     gpg::BinaryReader& reader
   )
@@ -229,9 +224,8 @@ namespace
     SkipBytes(reader, 4u * 20u);
   }
 
-  /// Cartographic::ReadDecals (0x007D1D30): a batch count, then per batch
-  /// (CartographicDecalBatch::Read, 0x007D5400) the technique name (from 0x3C),
-  /// the texture path, a decal count and 36 bytes per decal.
+  /// Cartographic::ReadDecals: a batch count, then per batch (CartographicDecalBatch::Read) the technique name (from
+  /// 0x3C), the texture path, a decal count and 36 bytes per decal.
   void SkipCartographicDecals(
     gpg::BinaryReader& reader,
     const std::uint32_t version
@@ -536,7 +530,7 @@ namespace
       mMap->mWaterElevationAbyss = elevation;
     }
 
-    /// CWldTerrainRes::SetPlayableMapRect (0x008A6DA0).
+    /// CWldTerrainRes::SetPlayableMapRect.
     bool SetPlayableMapRect(
       const gpg::Rect2i& rect
     ) override
@@ -561,7 +555,7 @@ namespace
       return &outRect;
     }
 
-    /// CWldTerrainRes::IsInPlayableRect (0x008A6DD0).
+    /// CWldTerrainRes::IsInPlayableRect.
     bool IsInPlayableRect(
       const moho::math::Vector3f& worldPos
     ) override
@@ -629,8 +623,8 @@ namespace
   };
 
   /**
-   * The reads of CWldTerrainRes::Load (0x008A1700), in its order; see the file
-   * comment. The map data is built with the same calls.
+   * The reads of CWldTerrainRes::Load, in its order; see the file comment. The
+   * map data is built with the same calls.
    */
   bool CWldTerrainResHeadless::Load(
     gpg::BinaryReader& reader,

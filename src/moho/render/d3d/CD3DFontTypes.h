@@ -11,9 +11,6 @@
 namespace moho
 {
   /**
-   * Address: 0x00425940 (FUN_00425940, Moho::CD3DFont::GetCharInfo)
-   *
-   * What it does:
    * Stores one baked glyph texture plus per-glyph axis extents and advance data
    * consumed by prim-batcher text draw paths.
    */

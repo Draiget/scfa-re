@@ -11,9 +11,6 @@ using namespace moho;
 
 namespace
 {
-  /**
-   * Address: 0x00C05E00 (FUN_00C05E00, atexit destructor of the EUIActionTypeTypeInfo object)
-   */
   [[nodiscard]] EUIActionTypeTypeInfo& Acquire()
   {
     static EUIActionTypeTypeInfo sInstance;
@@ -30,7 +27,6 @@ namespace
   Bootstrap gBootstrap;
 } // namespace
 
-/** Address: 0x008220A0 (FUN_008220A0, sub_8220A0) */
 EUIActionTypeTypeInfo::EUIActionTypeTypeInfo()
   : gpg::REnumType()
 {
@@ -39,16 +35,12 @@ EUIActionTypeTypeInfo::EUIActionTypeTypeInfo()
 
 EUIActionTypeTypeInfo::~EUIActionTypeTypeInfo() = default;
 
-/** Address: 0x00822120 */
 const char* EUIActionTypeTypeInfo::GetName() const
 {
   return "EUIActionType";
 }
 
 /**
- * Address: 0x00822100 (FUN_00822100, Init)
- *
- * What it does:
  * Sets size = sizeof(EUIActionType), populates enum values, finalizes.
  */
 void EUIActionTypeTypeInfo::Init()
@@ -59,9 +51,6 @@ void EUIActionTypeTypeInfo::Init()
   Finish();
 }
 
-/**
- * Address: 0x00822160 (FUN_00822160, AddEnums)
- */
 void EUIActionTypeTypeInfo::AddEnums(
   gpg::REnumType* const enumType
 )
@@ -77,9 +66,6 @@ void EUIActionTypeTypeInfo::AddEnums(
 }
 
 /**
- * Address: 0x00BE3A50 (FUN_00BE3A50, register_EUIActionTypeTypeInfoStartup)
- *
- * What it does:
  * Constructs the `EUIActionType` enum type-info object.
  */
 void moho::register_EUIActionTypeTypeInfoStartup()

@@ -1,6 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// FAF addition, not in the shipped binary: see BlockCompression.h.
+// Added in our engine implementation: see BlockCompression.h.
 
 #include "BlockCompression.h"
 
@@ -33,9 +33,8 @@ namespace gpg::gal::imaging
     }
 
     /**
-     * A colour block's 16 texels as R8G8B8A8, texel i at rgba[i * 4]. A BC1 block whose first endpoint is not
-     * greater than the second has three colours and transparent black; inside BC2 and BC3 the colour block
-     * always has four colours (`threeColours` false).
+     * A colour block's 16 texels as R8G8B8A8, texel i at rgba[i * 4]. A BC1 block whose first endpoint is not greater
+     * than the second has three colours and transparent black.
      */
     void DecodeColourBlock(
       const std::uint8_t* const block,

@@ -34,39 +34,11 @@ namespace moho
     inline static gpg::RType* sBlendModeType = nullptr;
 
     /**
-     * Address: 0x00655CC0 (FUN_00655CC0, Moho::SWorldBeam::SWorldBeam)
-     *
-     * What it does:
      * Initializes the four endpoint transforms to identity rotation and zero
      * translation, and constructs both counted texture-pointer lanes.
      */
     SWorldBeam();
 
-    /**
-     * Address: 0x0049BF10 (FUN_0049BF10 -- the compiler-generated copy of this
-     * 0xCC-byte beam record (transforms, endpoints, colours, both counted texture
-     * handles retained through `CountedPtr`'s copy, the UV lanes); emitted out
-     * of line for `fa::vector<SWorldBeam>`'s copy steps. Formerly transcribed
-     * as `CopyWorldBeamForVectorMove` in BeamRenderHelpers.cpp, removed 2026-09-10.)
-     * Address: 0x0049FCF0 (FUN_0049FCF0 -- the compiler-generated copy assignment of `SWorldBeam` as emitted for its
-     * `fa::vector` instantiation; callers 0x0049E5D0, 0x0049E600, 0x0049F6F0; formerly
-     * `CopyAssignWorldBeamAndReturnDestination` in moho/particles/CWorldParticles.cpp (RULE ONE), removed 2026-09-10.)
-     * Address: 0x0049FFD0 (FUN_0049FFD0 -- the compiler-generated copy assignment of `SWorldBeam` as emitted for its
-     * `fa::vector` instantiation; zero callers, unreachable; formerly `CopyAssignWorldBeamIfDestinationPresent` in
-     * moho/particles/CWorldParticles.cpp (RULE ONE), removed 2026-09-10.) Address: 0x004A0020 (FUN_004A0020 -- the
-     * implicit destructor of `SWorldBeam` as emitted for its `fa::vector` instantiation; callers 0x0049F270,
-     * 0x004A0150, 0x004A0CE0; formerly `DestroyWorldBeamTextureLanesInPlace` in moho/particles/CWorldParticles.cpp
-     * (RULE ONE), removed 2026-09-10.) Address: 0x004A0640 (FUN_004A0640 -- the compiler-generated copy constructor
-     * (placement copy into a raw slot) of `SWorldBeam` as emitted for its `fa::vector` instantiation; zero callers,
-     * unreachable; formerly `CopyConstructWorldBeamIfDestinationPresentDuplicateA` in
-     * moho/particles/CWorldParticles.cpp (RULE ONE), removed 2026-09-10.) Address: 0x004A0690 (FUN_004A0690 -- the
-     * implicit destructor of `SWorldBeam` as emitted for its `fa::vector` instantiation; zero callers, unreachable;
-     * formerly `DestroyWorldBeamTextureLanesInPlaceDuplicateA` in moho/particles/CWorldParticles.cpp (RULE ONE),
-     * removed 2026-09-10.) Address: 0x004A0730 (FUN_004A0730 -- the implicit destructor of `SWorldBeam` as emitted for
-     * its `fa::vector` instantiation; zero callers, unreachable; formerly
-     * `DestroyWorldBeamTextureLanesInPlaceAndReturnSelf` in moho/particles/CWorldParticles.cpp (RULE ONE), removed
-     * 2026-09-10.)
-     */
     SCFA_PACKED_PLACE(moho::math::Vector3<float> mStart);       // +0x78
     SCFA_PACKED_PLACE(moho::math::Vector3<float> mEnd);         // +0x84
     SCFA_PACKED_PLACE(BlendMode mBlendMode = BlendMode::Mode0); // +0xC8
@@ -90,17 +62,11 @@ namespace moho
     SCFA_RETAIL_PLACE(BlendMode mBlendMode = BlendMode::Mode0); // +0xC8
 
     /**
-     * Address: 0x00490000 (FUN_00490000, Moho::SWorldBeam::MemberDeserialize)
-     *
-     * What it does:
      * Loads one world-beam payload from archive in the original field order.
      */
     void MemberDeserialize(gpg::ReadArchive* archive);
 
     /**
-     * Address: 0x004902B0 (FUN_004902B0, Moho::SWorldBeam::MemberSerialize)
-     *
-     * What it does:
      * Saves one world-beam payload to archive in the original field order.
      */
     void MemberSerialize(gpg::WriteArchive* archive) const;

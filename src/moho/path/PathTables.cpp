@@ -88,12 +88,10 @@ namespace
   using PathQueueCellTraits = fa::hash_compare<moho::SOCellPos, PathQueueCellLess>;
 
   /**
-   * Address: 0x00E35E84 / 0x00E35E8C / 0x00E35E94 / 0x00E35E9C
-   *
-   * The 8-way step table, read out of the binary. Cardinals come first so the
-   * diagonals can gate on them: `kStepGate[i]` is a mask of the cardinal
-   * indices that must already have succeeded before diagonal `i` is allowed,
-   * which is what stops a unit cutting the corner between two blocked cells.
+   * The 8-way step table. Cardinals come first so the diagonals can gate on
+   * them: `kStepGate[i]` is a mask of the cardinal indices that must already
+   * have succeeded before diagonal `i` is allowed, which is what stops a unit
+   * cutting the corner between two blocked cells.
    */
   constexpr std::int8_t kStepOffsetX[8] = {0, -1, 0, 1, -1, -1, 1, 1};
   constexpr std::int8_t kStepOffsetZ[8] = {-1, 0, 1, 0, -1, 1, 1, -1};
@@ -101,12 +99,13 @@ namespace
   constexpr float kStepCost[8] = {1.0f, 1.0f, 1.0f, 1.0f, 1.414f, 1.414f, 1.414f, 1.414f};
 
   /**
-   * Engine addition (`sim_PathTraverseCache`): the traveler's `CanTraverseCell`
-   * answers within one A* pass (`WorkOnce`). A cell is a neighbour of up to
-   * eight expanded cells, and each expansion asked the traveler about it again,
-   * which for a unit is an occupation-grid gather (`COGrid::UnitIsBlocked`)
-   * every time. Nothing moves during a pass and the traveler is the same one
-   * throughout, so a remembered answer is the answer it would give again.
+   * Added in our engine implementation (`sim_PathTraverseCache`): the
+   * traveler's `CanTraverseCell` answers within one A* pass (`WorkOnce`). A
+   * cell is a neighbour of up to eight expanded cells, and each expansion asked
+   * the traveler about it again, which for a unit is an occupation-grid gather
+   * (`COGrid::UnitIsBlocked`) every time. Nothing moves during a pass and the
+   * traveler is the same one throughout, so a remembered answer is the answer
+   * it would give again.
    *
    * The cache is emptied when a pass starts and when it ends (a generation
    * bump), so no answer outlives the pass it was given in, and it is only
@@ -121,9 +120,9 @@ namespace
     int mPassDepth = 0; // > 0 while a WorkOnce pass runs
 
     /**
-     * Engine addition: the pass's traveler when it is a unit's `CAiPathFinder`, else null. The search then calls its
-     * edge tests directly (CAiPathFinderSearch.h) instead of through the vtable: the same functions, so the same
-     * answers. The traveler can't change within a pass, as above.
+     * Added in our engine implementation: the pass's traveler when it is a unit's `CAiPathFinder`, else null. The
+     * search then calls its edge tests directly (CAiPathFinderSearch.h) instead of through the vtable: the same
+     * functions, so the same answers. The traveler can't change within a pass, as above.
      */
     const moho::CAiPathFinder* mFinder = nullptr;
   };
@@ -161,8 +160,7 @@ namespace
 
   /**
    * The cell `(x, z)` with each coordinate cut to 16 bits, as `SOCellPos{int16(x), int16(z)}` gives it, but built from
-   * one 32-bit word (`PackCellKey`'s packing: x low, z high). The search hands each candidate cell on by reference, so
-   * it lives in memory; written as two 16-bit halves and then read whole, the read waits for both writes.
+   * one 32-bit word (`PackCellKey`'s packing: x low, z high).
    */
   [[nodiscard]] moho::SOCellPos MakeCell(
     const int x,
@@ -176,8 +174,9 @@ namespace
   }
 
 #if SCFA_ARCH_64BIT
-  // Engine addition (sim_PathReplay, PathQueueReplay below): while a recorded search's pass runs, where its
-  // traversability answers and cluster reads are noted; and where FinishQuery copies the cells it hands over.
+  // Added in our engine implementation (sim_PathReplay, PathQueueReplay below): while a recorded search's
+  // pass runs, where its traversability answers and cluster reads are noted; and where FinishQuery copies the
+  // cells it hands over.
   thread_local std::vector<std::uint64_t>* tReplayProbes = nullptr;
   thread_local std::vector<std::uint32_t>* tReplayClusters = nullptr;
   thread_local std::vector<moho::SOCellPos>* tReplayCellsOut = nullptr;
@@ -189,8 +188,9 @@ namespace
     return tTraverseCache.mFinder;
   }
 
-  // Engine addition (sim_ParallelPath, PathAhead.h): on a sim worker running a search ahead, the traveler it serves
-  // (the queue's in-flight list is not touched) and where every traversability answer the search asks for is kept.
+  // Added in our engine implementation (sim_ParallelPath, PathAhead.h): on a sim worker running a search ahead, the
+  // traveler it serves (the queue's in-flight list is not touched) and where every traversability answer the search
+  // asks for is kept.
   thread_local moho::IPathTraveler* tAheadTraveler = nullptr;
   thread_local std::vector<std::pair<std::uint32_t, bool>>* tAheadProbes = nullptr;
   // sim_ParallelPathCancel: on a sim worker, the running job's cancel flag (its result will never be taken).
@@ -215,26 +215,13 @@ namespace moho
   );
 
   /**
-   * `Moho::PathQueue::ImplBase` - one in-flight path query.
+   * `moho::PathQueue::ImplBase` - one in-flight path query.
    *
    * The first 0x4C bytes are the generic A* search state (node table + open
    * heap); everything from +0x4C onward is this class's own per-query state.
-   * The derivation is what makes the binary pass the same pointer as both the
-   * search and the traits argument (`push edi; push edi` at 0x00765F36).
    *
-   * Layout:
-   *   +0x00 : gpg::AStarSearch base   (node hash_map 0x28 + open heap 0x24)
-   *   +0x4C : mTraveler       in-flight traveler (a list; at most one entry).
-   *                           `PathQueue::Work` tests it with `cmp [ecx+4], ecx`
-   *                           (0x00765EE5) and reads the traveler through the
-   *                           +0x04 slot (0x00766141)
-   *   +0x54 : mClosestCell    best cell seen so far, by heuristic
-   *   +0x58 : mClosestDistance
-   *   +0x5C : mClusterMap     cluster map selected for this traveler's footprint
-   *   +0x60 : mBudget         remaining CPU budget, decremented per expansion
-   *   +0x64 : mResultCells    the path handed back to the traveler
-   *   +0x74 : mExpandCount    expansions performed for this traveler
-   *   +0x78 : mPathCap        traveler-supplied expansion cap
+   * Layout: +0x00: gpg::AStarSearch base   (node hash_map 0x28 + open heap 0x24)
+   * +0x4C: mTraveler       in-flight traveler (a list; at most one entry).
    */
   struct PathQueue::ImplBase : gpg::AStarSearch<SOCellPos, PathQueue::ImplBase, PathQueueCellTraits, true>
   {
@@ -248,11 +235,6 @@ namespace moho
     };
 
     /**
-     * Address: 0x00765B90 (FUN_00765B90, ??0ImplBase@PathQueue@Moho@@QAE@@Z)
-     *          0x00766CE0 (FUN_00766CE0) - open-heap freelist arming
-     *          0x00767600 (FUN_00767600) - node-table arming
-     *
-     * What it does:
      * Empty traveler list, zero closest cell, empty result path; the search
      * structures arm themselves in the base constructor.
      */
@@ -266,16 +248,8 @@ namespace moho
     {}
 
     /**
-     * Address: 0x00765BE0 (FUN_00765BE0, ~ImplBase, `this` in ESI)
-     * Address: 0x00765C30 (FUN_00765C30, the `AStarSearch` base's part)
-     *          0x007672E0 (FUN_007672E0) - open-heap release
-     *          0x007676A0 (FUN_007676A0) - node-table element release
-     *          0x00767C70 (FUN_00767C70) - bucket-window release
-     *
-     * What it does:
-     * Nothing of its own: `mResultCells` is freed, then the traveler list
-     * unlinks, then the search base releases its tables -- reverse member
-     * order, as 0x00765BE0 runs it.
+     * Nothing of its own: `mResultCells` is freed, then the traveler list unlinks, then the search base releases its
+     * tables -- reverse member order.
      */
     ~ImplBase() = default;
 
@@ -295,14 +269,14 @@ namespace moho
     void BeginQuery(IPathTraveler& traveler, PathTables& owner);
 
     /**
-     * Engine addition (sim_ParallelPath): `BeginQuery` for a search running ahead on a sim worker, which leaves the
-     * traveler where it is linked (`CurrentTraveler` answers `tAheadTraveler`).
+     * Added in our engine implementation (sim_ParallelPath): `BeginQuery` for a search running ahead on a sim
+     * worker, which leaves the traveler where it is linked (`CurrentTraveler` answers `tAheadTraveler`).
      */
     void BeginQueryAhead(IPathTraveler& traveler, PathTables& owner);
 
     /**
-     * Engine addition (sim_ParallelPath, sim_PathReplay): the end of `FinishQuery` with the path a search running ahead
-     * built or a recorded search holds: the same cells handed to the traveler through the same call.
+     * Added in our engine implementation (sim_ParallelPath, sim_PathReplay): the end of `FinishQuery` with the path a
+     * search running ahead built or a recorded search holds: the same cells handed to the traveler through the same.
      */
     void FinishQueryWithCells(bool reachedGoal, const std::vector<SOCellPos>& cells);
 
@@ -313,8 +287,8 @@ namespace moho
     void FinishQuery(bool reachedGoal, const CFlowField* joinedField = nullptr);
 
     /**
-     * Engine addition (replay keyframes): the search as it stands. A saved game restarts the
-     * in-flight query (0x00768AA8), which changes when its path arrives; a keyframe continues it.
+     * Added in our engine implementation (replay keyframes): the search as it stands. A saved game restarts the
+     * in-flight query, which changes when its path arrives; a keyframe continues it.
      */
     void SaveExact(gpg::WriteArchive* archive, const PathTables& owner);
     void LoadExact(gpg::ReadArchive* archive, const PathTables& owner);
@@ -367,16 +341,13 @@ namespace moho
   );
 
   /**
-   * Address: 0x00766141 / 0x007684E3 / 0x0076614B (the recurring
-   *          `mov eax, [reg+50h]` + `lea .., [eax-4]` pair)
-   *
-   * What it does:
-   * The traveler being served: the list's front, recovered from its node at
-   * `IPathTraveler`+0x04 (the `-4` the binary applies); null when empty.
+   * The traveler being served: the list's front, from its node at
+   * `IPathTraveler`+0x04; null when empty.
    */
   IPathTraveler* PathQueue::ImplBase::CurrentTraveler() const noexcept
   {
-    // Engine addition (sim_ParallelPath): a search running ahead serves its traveler without linking it.
+    // Added in our engine implementation (sim_ParallelPath): a search running ahead serves its traveler
+    // without linking it.
     if (IPathTraveler* const ahead = tAheadTraveler; ahead != nullptr) [[unlikely]] {
       return ahead;
     }
@@ -385,9 +356,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x007684ED (vtable slot 3, `moho::IPathTraveler::GetHeuristicCost`)
-   *
-   * What it does:
    * A* traits hook - defers the distance estimate to the traveler being served.
    */
   float PathQueue::ImplBase::GetHeuristicCost(
@@ -401,7 +369,8 @@ namespace moho
     if (traveler == nullptr) {
       return 0.0f;
     }
-    // Engine addition (flow-field pathing): a cell the goal's field has settled knows its exact distance.
+    // Added in our engine implementation (flow-field pathing): a cell the goal's field has settled knows
+    // its exact distance.
     const float ownCost = traveler->GetHeuristicCost(cell);
     if (tFlowPassField != nullptr) {
       if (float fieldCost = 0.0f; tFlowPassField->SettledCost(cell, fieldCost)) {
@@ -412,12 +381,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x007684F9 (FUN_007684C0) and 0x00768502 (FUN_007685A0)
-   *
-   * What it does:
-   * A* traits hook - remembers the cell with the smallest heuristic seen during
-   * this query, so a search that runs out of budget can still hand back the
-   * closest approach instead of failing outright.
+   * A* traits hook - remembers the cell with the smallest heuristic seen during this query, so a search that runs out
+   * of budget can still hand back the closest approach instead of failing outright.
    */
   void PathQueue::ImplBase::NoteCandidateCell(
     const SOCellPos& cell,
@@ -476,16 +441,8 @@ namespace moho
   }
 
   /**
-   * What it does:
-   * The level-0 arm of `AddNeighbours` (0x00766350): the walkable subset of
-   * the eight cells adjacent to `cell`.
-   *
-   * Each candidate must clear three gates in order: the traveler must want to
-   * search the cluster the candidate falls in, the candidate cell must be
-   * traversable, and the traveler must accept the edge (which may also revise
-   * its cost). Only a candidate that clears all three sets its bit in
-   * `acceptedMask`, so a diagonal is offered only once both of its adjacent
-   * cardinals have been accepted.
+   * The level-0 arm of `AddNeighbours`: the walkable subset of the eight cells adjacent to `cell`. Each candidate must
+   * clear three gates in order: the traveler must want to search the cluster the candidate falls in.
    */
   bool PathQueue::ImplBase::AddAdjacentCells(
     const SOCellPos& cell,
@@ -532,18 +489,8 @@ namespace moho
   }
 
   /**
-   * What it does:
-   * The level>0 arm of `AddNeighbours` (0x00766350): the cluster-graph edges
-   * leaving `cell` at `level`.
-   *
-   * At a coarse level the map is precomputed into clusters, each holding a
-   * handful of boundary nodes and a triangular matrix of costs between them.
-   * If `cell` is one of those nodes, every other node in the same cluster that
-   * has a recorded edge becomes a candidate - which is how the search covers
-   * open ground in a few steps instead of one cell at a time.
-   *
-   * Returns false only when the cluster build ran out of budget, which aborts
-   * the whole query rather than yielding a partial neighbour set.
+   * The level>0 arm of `AddNeighbours`: the cluster-graph edges leaving `cell` at `level`. At a coarse level the map is
+   * precomputed into clusters, each holding a handful of boundary nodes and a triangular matrix of costs between them.
    */
   bool PathQueue::ImplBase::AddClusterEdges(
     const SOCellPos& cell,
@@ -594,11 +541,9 @@ namespace moho
         }
 #endif
 
-        // The binary holds the payload across the walk with a counted handle, as WorkOnCluster on a neighbouring
-        // cluster can evict it. That call only comes on the next turn of this loop, and nothing in the walk below
-        // builds, fetches or releases a cluster, so the slot's own reference keeps it alive until then; the handle's
-        // add and release leave the count as it was before every WorkOnCluster either way. `sim_PathFastSearch 0`
-        // takes the handle as the binary does.
+        // That call only comes on the next turn of this loop, and nothing in the walk below builds, fetches or
+        // releases a cluster, so the slot's own reference keeps it alive until then; the handle's add and release
+        // leave the count as it was before every WorkOnCluster either way.
         const gpg::HaStar::Cluster& slot = subcluster.mArray[clusterX + clusterZ * subcluster.mWidth];
         const std::optional<gpg::HaStar::Cluster> heldHandle =
           gpg::gAStarFastSearch ? std::nullopt : std::optional<gpg::HaStar::Cluster>(slot);
@@ -672,12 +617,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00766350 (FUN_00766350)
-   *
-   * What it does:
-   * Offers the edges leaving `cell` at one level of the hierarchy: the
-   * walkable neighbour cells at level 0, the cluster-graph edges above it.
-   * False when a cluster build ran out of budget.
+   * Offers the edges leaving `cell` at one level of the hierarchy: the walkable neighbour cells at level 0, the
+   * cluster-graph edges above it. False when a cluster build ran out of budget.
    */
   bool PathQueue::ImplBase::AddNeighbours(
     const SOCellPos& cell,
@@ -689,20 +630,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00766280 (FUN_00766280)
-   *
-   * IDA signature:
-   * bool __userpurge sub_766280@<al>(Moho::PathQueue::ImplBase *a1@<ebx>, Moho::SOCellPos *a2@<esi>, int a3);
-   *
-   * What it does:
-   * Produces the candidate steps out of `cell`, coarse levels first.
-   *
-   * The traveler decides how coarse to start: if it still wants to search the
-   * immediate neighbourhood the walk begins at level 0, otherwise it begins at
-   * the top of the hierarchy. Descending stops early once the traveler loses
-   * interest in the cluster around `cell`. A level only contributes when `cell`
-   * sits on that level's cluster grid, since only grid-aligned cells carry
-   * cluster nodes.
+   * Produces the candidate steps out of `cell`, coarse levels first. The traveler decides how coarse to start: if it
+   * still wants to search the immediate neighbourhood the walk begins at level 0.
    */
   bool PathQueue::ImplBase::CollectNeighbours(
     const SOCellPos& cell,
@@ -742,25 +671,17 @@ namespace moho
   }
 
   /**
-   * Address: 0x007661C0 (FUN_007661C0)
-   *
-   * IDA signature:
-   * int __userpurge sub_7661C0@<eax>(Moho::SOCellPos *a1@<eax>, Moho::PathQueue::ImplBase *a2@<ecx>, int a3);
-   *
-   * What it does:
-   * Charges one expansion against the query's budgets and decides whether the
-   * search should continue, stop at the goal, or give up.
-   *
-   * Note the budget is spent before the goal test, so reaching the goal on the
-   * final unit of budget still costs it.
+   * Charges one expansion against the query's budgets and decides whether the search should continue, stop at the goal,
+   * or give up.
    */
   PathQueue::ImplBase::Step PathQueue::ImplBase::ExpandNode(
     const SOCellPos& cell,
     neighbour_list& outNeighbours
   )
   {
-    // Engine addition (sim_ParallelPathCancel): a search run ahead whose result will never be taken stops here,
-    // before anything is charged (only on a sim worker; the sim thread's searches never see a flag).
+    // Added in our engine implementation (sim_ParallelPathCancel): a search run ahead whose result will never
+    // be taken stops here, before anything is charged (only on a sim worker; the sim thread's searches never
+    // see a flag).
     if (const std::atomic<bool>* const cancel = tAheadCancel; cancel != nullptr) [[unlikely]] {
       if (cancel->load(std::memory_order_relaxed)) {
         return Step::BudgetExhausted;
@@ -785,8 +706,8 @@ namespace moho
       return Step::GoalReached;
     }
 
-    // Engine addition (flow-field pathing): the cheapest open cell is one the goal's field has settled, so the rest
-    // of the way is the field's; `FinishQuery` appends it.
+    // Added in our engine implementation (flow-field pathing): the cheapest open cell is one the goal's field has
+    // settled, so the rest of the way is the field's; `FinishQuery` appends it.
     if (float fieldCost = 0.0f; tFlowPassField != nullptr && tFlowPassField->SettledCost(cell, fieldCost)) {
       mClosestCell = cell;
       tFlowPassJoined = true;
@@ -803,28 +724,18 @@ namespace moho
   struct PathQueue::Impl
   {
     /**
-     * Address: 0x00765B20 (FUN_00765B20, ??0Impl@PathQueue@Moho@@QAE@@Z_0)
-     * Mangled: ??0Impl@PathQueue@Moho@@QAE@@Z_0
-     *
-     * What it does:
      * Null owner, empty pending list (self-linked at +0x04), then the
      * `ImplBase` at +0x0C.
      */
     Impl();
 
     /**
-     * Address: 0x00768A10 (FUN_00768A10)
-     *
-     * What it does:
      * Loads the owner, the pending travelers and the in-flight one, then puts
      * the in-flight traveler back at the front of the pending list.
      */
     void MemberDeserialize(gpg::ReadArchive* archive);
 
     /**
-     * Address: 0x00768AD0 (FUN_00768AD0)
-     *
-     * What it does:
      * Saves the owner as an unowned pointer, then both traveler lists.
      */
     void MemberSerialize(gpg::WriteArchive* archive) const;
@@ -843,11 +754,7 @@ namespace moho
   namespace
   {
     /**
-     * Address: 0x00766970 (FUN_00766970, Moho::PathQueueSerializer::Deserialize)
-     *
-     * What it does:
-     * Reflection load callback: `PathQueue::MemberDeserialize` (0x0076AD40),
-     * the archive handed over in EBX.
+     * Reflection load callback: `PathQueue::MemberDeserialize`.
      */
     void PathQueueSerializerDeserialize(
       gpg::ReadArchive* const archive,
@@ -860,9 +767,6 @@ namespace moho
     }
 
     /**
-     * Address: 0x00766980 (FUN_00766980, Moho::PathQueueSerializer::Serialize)
-     *
-     * What it does:
      * Reflection save callback: `PathQueue::MemberSerialize`, inlined.
      */
     void PathQueueSerializerSerialize(
@@ -876,11 +780,6 @@ namespace moho
     }
 
     /**
-     * VFTABLE: 0x00E35FC0 (`??_7PathQueueSerializer@Moho@@6B@`)
-     * Also installed as: 0x00E35FC8 (`??_7?$SerSaveLoadHelper@VPathQueue@Moho@@@gpg@@6B@`)
-     *
-     * Demangled: gpg::SerSaveLoadHelper<class Moho::PathQueue>
-     *
      * Binary layout: vtable@0x00 (`gpg::SerHelperBase`), intrusive link pair
      * @0x04-0x0B (`moho::TDatListItem`, inherited via `SerHelperBase`),
      * load/save callback lanes@0x0C-0x13. Total 0x14 bytes, matching every
@@ -890,45 +789,26 @@ namespace moho
      * Investigation note (2026-08-25): this class replaces a prior hand-rolled
      * `PathQueueSerializerHelper` POD whose `register_PathQueueSerializer`
      * manually self-linked an intrusive node instead of deriving
-     * `gpg::SerHelperBase` (so it never spliced into the real
-     * `sNewHelpers` pending list), and which bound `serLoadFunc_`/
-     * `serSaveFunc_` at *construction* time. The raw disassembly proves
-     * 0x00BDC920 (construction) and 0x00767080 (the vtable-slot-0 `Init()`
-     * body, dispatched later by `gpg::SerHelperBase::InitNewHelpers`) are two
-     * distinct functions -- see
-     * decomp/recovery/reports/by-source/src/gpg/core/containers/ArchiveSerialization.cpp.reconstruction.md.
+     * `gpg::SerHelperBase` (so it never spliced into the real `sNewHelpers`
+     * pending list), and which bound `serLoadFunc_`/ `serSaveFunc_` at
+     * *construction* time.
      */
     class PathQueueSerializerHelper : public gpg::SerHelperBase
     {
     public:
       /**
-       * Address: 0x00BDC920 (FUN_00BDC920, register_PathQueueSerializer,
-       * dynamic initializer for the global `PathQueueSerializer` singleton)
-       *
-       * What it does:
-       * Default-constructs the `gpg::SerHelperBase` base (self-links `this`
-       * and splices it into the process-global `sNewHelpers` pending list),
-       * then binds the deserialize/serialize callback fields and installs
-       * process-exit cleanup.
+       * Default-constructs the `gpg::SerHelperBase` base (self-links `this` and splices it into the process-global
+       * `sNewHelpers` pending list).
        */
       PathQueueSerializerHelper();
 
       /**
-       * Address: 0x00C01AB0 (FUN_00C01AB0, dynamic atexit destructor for `gPathQueueSerializerHelper`)
-       *
-       * What it does:
-       * Unlinks this helper node from the serializer-helper list (the
-       * `TDatListItem` base destructor). The compiler registers it with
-       * `atexit` from the global's dynamic initializer (0x00BDC920).
-       * `FUN_007669F0` and `FUN_00766A20` are
-       * unreferenced out-of-line copies of the same body.
+       * Unlinks this helper node from the serializer-helper list (the `TDatListItem` base destructor). The compiler
+       * registers it with `atexit` from the global's dynamic initializer.
        */
       ~PathQueueSerializerHelper() = default;
 
       /**
-       * Address: 0x00767080 (FUN_00767080, gpg::SerSaveLoadHelper<Moho::PathQueue>::Init)
-       *
-       * What it does:
        * Resolves `PathQueue` RTTI and installs this helper's load/save
        * callbacks into the reflected type descriptor.
        */
@@ -956,14 +836,8 @@ namespace moho
     {}
 
     /**
-     * Address: 0x00767080 (FUN_00767080, gpg::SerSaveLoadHelper<Moho::PathQueue>::Init)
-     *
-     * What it does:
-     * Resolves `PathQueue` RTTI (via the cached `PathQueue::sType`, falling
-     * back to `gpg::LookupRType(typeid(PathQueue))` on a cache miss) and
-     * binds this helper's load/save callbacks into the reflected type
-     * descriptor. Dispatched by `gpg::SerHelperBase::InitNewHelpers` when
-     * this helper is drained from the pending list (vtable slot 0).
+     * Resolves `PathQueue` RTTI (via the cached `PathQueue::sType`, falling back to
+     * `gpg::LookupRType(typeid(PathQueue))` on a cache miss) and binds this helper's load/save callbacks into the.
      */
     void PathQueueSerializerHelper::Init()
     {
@@ -980,9 +854,6 @@ namespace moho
     }
 
     /**
-     * Address: 0x00767900 (FUN_00767900, Moho::PathQueueTypeInfo::Delete)
-     *
-     * What it does:
      * `delete` of a reflected `PathQueue`, its destructor inlined.
      */
     void DeletePathQueueRefCallback(
@@ -993,9 +864,6 @@ namespace moho
     }
 
     /**
-     * Address: 0x00767990 (FUN_00767990, Moho::PathQueueTypeInfo::Destruct)
-     *
-     * What it does:
      * Destroys a `PathQueue` in place: its `Impl` is deleted and the pointer
      * left as it was.
      */
@@ -1007,9 +875,6 @@ namespace moho
     }
 
     /**
-     * Address: 0x007678C0 (FUN_007678C0, Moho::PathQueueTypeInfo::NewRef)
-     *
-     * What it does:
      * `new PathQueue` - empty, no `Impl` - as a reflected reference.
      */
     [[nodiscard]] gpg::RRef NewPathQueueRefCallback()
@@ -1020,9 +885,6 @@ namespace moho
     }
 
     /**
-     * Address: 0x00767950 (FUN_00767950, Moho::PathQueueTypeInfo::CtrRef)
-     *
-     * What it does:
      * Constructs an empty `PathQueue` in caller storage, as a reflected
      * reference.
      */
@@ -1036,9 +898,6 @@ namespace moho
     }
 
     /**
-     * Address: 0x00767A50 (FUN_00767A50, Moho::PathQueueImplTypeInfo::Delete)
-     *
-     * What it does:
      * `delete` of a reflected `PathQueue::Impl`.
      */
     void DeletePathQueueImplRefCallback(
@@ -1049,9 +908,6 @@ namespace moho
     }
 
     /**
-     * Address: 0x00767B00 (FUN_00767B00, Moho::PathQueueImplTypeInfo::Destruct)
-     *
-     * What it does:
      * Destroys a `PathQueue::Impl` in place, leaving its storage.
      */
     void DestructPathQueueImplRefCallback(
@@ -1062,9 +918,6 @@ namespace moho
     }
 
     /**
-     * Address: 0x007679D0 (FUN_007679D0, Moho::PathQueueImplTypeInfo::NewRef)
-     *
-     * What it does:
      * `new PathQueue::Impl` as a reflected reference.
      */
     [[nodiscard]] gpg::RRef NewPathQueueImplRefCallback()
@@ -1073,9 +926,6 @@ namespace moho
     }
 
     /**
-     * Address: 0x00767A90 (FUN_00767A90, Moho::PathQueueImplTypeInfo::CtrRef)
-     *
-     * What it does:
      * Constructs a `PathQueue::Impl` in caller storage, as a reflected
      * reference.
      */
@@ -1087,9 +937,6 @@ namespace moho
     }
 
     /**
-     * Address: 0x00767030 (FUN_00767030)
-     *
-     * What it does:
      * Binds `PathQueue` reflection lifecycle callbacks (`new/ctor/delete/dtr`)
      * into one destination `gpg::RType` lane.
      */
@@ -1107,9 +954,6 @@ namespace moho
     }
 
     /**
-     * Address: 0x007670F0 (FUN_007670F0)
-     *
-     * What it does:
      * Binds `PathQueue::Impl` reflection lifecycle callbacks
      * (`new/ctor/delete/dtr`) into one destination `gpg::RType` lane.
      */
@@ -1127,11 +971,7 @@ namespace moho
     }
 
     /**
-     * Address: 0x00766BB0 (FUN_00766BB0, Moho::PathQueueImplSerializer::Deserialize)
-     *
-     * What it does:
-     * Reflection load callback: `PathQueue::Impl::MemberDeserialize`
-     * (0x00768A10), the object in EAX and the archive in ECX.
+     * Reflection load callback: `PathQueue::Impl::MemberDeserialize`.
      */
     void PathQueueImplSerializerDeserialize(
       gpg::ReadArchive* const archive,
@@ -1144,11 +984,7 @@ namespace moho
     }
 
     /**
-     * Address: 0x00766BC0 (FUN_00766BC0, Moho::PathQueueImplSerializer::Serialize)
-     *
-     * What it does:
-     * Reflection save callback: `PathQueue::Impl::MemberSerialize`
-     * (0x00768AD0), the object in EAX and the archive in EBX.
+     * Reflection save callback: `PathQueue::Impl::MemberSerialize`.
      */
     void PathQueueImplSerializerSerialize(
       gpg::WriteArchive* const archive,
@@ -1161,69 +997,40 @@ namespace moho
     }
 
     /**
-     * VFTABLE: 0x00E36000 (`??_7PathQueueImplSerializer@Moho@@6B@`)
-     *
-     * Demangled: gpg::SerSaveLoadHelper<struct Moho::PathQueue::Impl>
-     * (IDA symbol: `gpg::SerSaveLoadHelper_PathQueue_Impl::Init`)
-     *
      * Binary layout: vtable@0x00 (`gpg::SerHelperBase`), intrusive link pair
      * @0x04-0x0B (`moho::TDatListItem`, inherited via `SerHelperBase`),
      * load/save callback lanes@0x0C-0x13. Total 0x14 bytes, matching every
      * sibling `SerHelperBase`-derived serializer in this codebase.
      *
-     * The binary stores the address of the save callback (via the 0x00766BC0
-     * calling-convention thunk over 0x00768AD0) and the load callback (via
-     * the 0x00766BB0 trampoline over 0x00768A10) into this helper's
-     * save/load lanes; `Init()` (0x00767140) then copies them into the
-     * reflected `Moho::PathQueue::Impl` type's `serSaveFunc_` /
-     * `serLoadFunc_` slots. Taking the address of both callbacks in the
-     * constructor below is the source-level invocation (evidence class 2,
-     * function-pointer table) that keeps them linked into the engine binary.
+     * Taking the address of both callbacks in the constructor below is the
+     * source-level invocation (evidence class 2, function-pointer table) that
+     * keeps them linked into the engine binary.
      *
      * Investigation note (2026-08-25): this class replaces a prior
      * `InstallPathQueueImplSerializerCallbacks` free function operating on a
-     * raw a deleted overlay POD (never a real
-     * `gpg::SerHelperBase`, so never spliced into `sNewHelpers`, so never
-     * actually dispatched -- the free function that would have invoked it
-     * directly, `InstallPathQueueImplSerializerLifecycleCallbacks`, was
-     * itself `[[maybe_unused]]` and uncalled). The `Init()` body below is
-     * unchanged from that free function's logic, which already matched the
-     * raw disassembly at 0x00767140 (typeid-cached `gpg::LookupRType`
-     * lookup, not `REF_FindTypeNamed`) -- only the wiring mechanism was
-     * wrong. See
-     * decomp/recovery/reports/by-source/src/gpg/core/containers/ArchiveSerialization.cpp.reconstruction.md.
+     * raw a deleted overlay POD (never a real `gpg::SerHelperBase`, so never
+     * spliced into `sNewHelpers`, so never actually dispatched -- the free
+     * function that would have invoked it directly,
+     * `InstallPathQueueImplSerializerLifecycleCallbacks`, was itself
+     * `[[maybe_unused]]` and uncalled). The `Init()` body below is unchanged
+     * from that free function's logic -- only the wiring mechanism was wrong.
      */
     class PathQueueImplSerializerHelper : public gpg::SerHelperBase
     {
     public:
       /**
-       * Address: 0x00BDC980 (FUN_00BDC980, register_PathQueueImplSerializer,
-       * dynamic initializer for the global `PathQueueImplSerializer` singleton)
-       *
-       * What it does:
-       * Default-constructs the `gpg::SerHelperBase` base (self-links `this`
-       * and splices it into the process-global `sNewHelpers` pending list),
-       * then binds the deserialize/serialize callback fields and installs
-       * process-exit cleanup.
+       * Default-constructs the `gpg::SerHelperBase` base (self-links `this` and splices it into the process-global
+       * `sNewHelpers` pending list).
        */
       PathQueueImplSerializerHelper();
 
       /**
-       * Address: 0x00C01B40 (FUN_00C01B40, dynamic atexit destructor for `gPathQueueImplSerializerHelper`)
-       *
-       * What it does:
-       * Unlinks this helper node from the serializer-helper list (the
-       * `TDatListItem` base destructor). The compiler registers it with
-       * `atexit` from the global's dynamic initializer (0x00BDC980).
-       * `FUN_00766C00` and `FUN_00766C30` are
-       * unreferenced out-of-line copies of the same body.
+       * Unlinks this helper node from the serializer-helper list (the `TDatListItem` base destructor). The compiler
+       * registers it with `atexit` from the global's dynamic initializer.
        */
       ~PathQueueImplSerializerHelper() = default;
 
       /**
-       * Address: 0x00767140 (FUN_00767140, gpg::SerSaveLoadHelper<Moho::PathQueue::Impl>::Init)
-       *
-       * What it does:
        * Resolves `PathQueue::Impl` RTTI and installs this helper's load/save
        * callbacks into the reflected type descriptor.
        */
@@ -1254,14 +1061,8 @@ namespace moho
     {}
 
     /**
-     * Address: 0x00767140 (FUN_00767140, gpg::SerSaveLoadHelper<Moho::PathQueue::Impl>::Init)
-     *
-     * What it does:
-     * Resolves reflected type metadata for `PathQueue::Impl` (via a cached
-     * `sType` singleton, lazy `gpg::LookupRType(typeid(PathQueue::Impl))`)
-     * and installs this helper's load/save callbacks into it. Dispatched by
-     * `gpg::SerHelperBase::InitNewHelpers` when this helper is drained from
-     * the pending list (vtable slot 0).
+     * Resolves reflected type metadata for `PathQueue::Impl` (via a cached `sType` singleton, lazy
+     * `gpg::LookupRType(typeid(PathQueue::Impl))`) and installs this helper's load/save callbacks into it.
      */
     void PathQueueImplSerializerHelper::Init()
     {
@@ -1287,17 +1088,11 @@ namespace moho
     class PathQueueTypeInfo final : public gpg::RType
     {
     public:
-      /**
-       * Address: 0x007668B0 (FUN_007668B0, Moho::PathQueueTypeInfo::GetName)
-       */
       [[nodiscard]] const char* GetName() const override
       {
         return "PathQueue";
       }
 
-      /**
-       * Address: 0x00766870 (FUN_00766870, Moho::PathQueueTypeInfo::Init)
-       */
       void Init() override
       {
         size_ = sizeof(PathQueue);
@@ -1310,17 +1105,11 @@ namespace moho
     class PathQueueImplTypeInfo final : public gpg::RType
     {
     public:
-      /**
-       * Address: 0x00766AF0 (FUN_00766AF0, Moho::PathQueueImplTypeInfo::GetName)
-       */
       [[nodiscard]] const char* GetName() const override
       {
         return "PathQueueImpl";
       }
 
-      /**
-       * Address: 0x00766AB0 (FUN_00766AB0, Moho::PathQueueImplTypeInfo::Init)
-       */
       void Init() override
       {
         size_ = sizeof(PathQueue::Impl);
@@ -1332,23 +1121,8 @@ namespace moho
   } // namespace
 
   /**
-   * Address: 0x00768A10 (FUN_00768A10)
-   *
-   * IDA signature:
-   * int *__usercall sub_768A10@<eax>(gpg::ReadArchive *this@<ecx>, int a2@<eax>);
-   *
-   * What it does:
-   * The inverse of `MemberSerialize`:
-   *   1) the tracked `PathTables*` owner (+0x00);
-   *   2) the pending travelers (`mPendingTravelers`, +0x04) as a
-   *      `gpg::DList<Moho::IPathTraveler,void>`;
-   *   3) the in-flight traveler (`mBase.mTraveler`, +0x58), the same type;
-   *   4) the in-flight traveler back to the front of the pending list, so the
-   *      interrupted query restarts first.
-   *
-   * The list type is resolved once into a function-local cache, and every read
-   * gets a fresh zeroed owner reference, as in the binary. The spliced ring's
-   * first node that the binary leaves in EAX is discarded by its caller.
+   * The inverse of `MemberSerialize`: 1) the tracked `PathTables*` owner (+0x00); 2) the pending travelers
+   * (`mPendingTravelers`, +0x04) as a `gpg::DList<moho::IPathTraveler,void>`.
    */
   void PathQueue::Impl::MemberDeserialize(
     gpg::ReadArchive* const archive
@@ -1377,23 +1151,14 @@ namespace moho
       return;
     }
 
-    // The in-flight traveler goes back to the front of the pending list
-    // (0x00768AA8), so the query restarts first.
+    // The in-flight traveler goes back to the front of the pending list, so the
+    // query restarts first.
     mPendingTravelers.splice_front(mBase.mTraveler);
   }
 
   /**
-   * Address: 0x00768AD0 (FUN_00768AD0)
-   *
-   * IDA signature:
-   * void __usercall sub_768AD0(Moho::PathQueue::Impl *a1@<eax>, BinaryWriteArchive *a2@<ebx>);
-   *
-   * What it does:
-   * Saves the owning `PathTables*` as an unowned tracked pointer, then the
-   * pending travelers (+0x04) and the in-flight traveler (`mBase.mTraveler`,
-   * +0x58) as `gpg::DList<Moho::IPathTraveler,void>` values. The list type is
-   * resolved once into a function-local cache and every write gets a fresh
-   * zeroed owner reference, as in the binary.
+   * Saves the owning `PathTables*` as an unowned tracked pointer, then the pending travelers (+0x04) and the in-flight
+   * traveler (`mBase.mTraveler`, +0x58) as `gpg::DList<moho::IPathTraveler,void>` values.
    */
   void PathQueue::Impl::MemberSerialize(
     gpg::WriteArchive* const archive
@@ -1560,9 +1325,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00766810 (FUN_00766810)
-   *
-   * What it does:
    * Constructs and preregisters the reflected type-info object for
    * `moho::PathQueue`.
    */
@@ -1574,9 +1336,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00766A50 (FUN_00766A50)
-   *
-   * What it does:
    * Constructs and preregisters the reflected type-info object for
    * `moho::PathQueue::Impl`.
    */
@@ -1607,36 +1366,24 @@ namespace moho
     SNamedFootprint* mFootprint; // +0x08
 
     /**
-     * Address: 0x0076B750 (FUN_0076B750, ??0OccupySourceBinding@Moho@@QAE@@Z_0)
-     *
-     * What it does:
      * Initializes one path occupation-source binding with null grid and
      * null footprint owners.
      */
     OccupySourceBinding();
 
     /**
-     * Address: 0x0076B760 (FUN_0076B760, ??0OccupySourceBinding@Moho@@QAE@@Z_1)
-     *
-     * What it does:
      * Initializes one path occupation-source binding with explicit grid and
      * footprint owners.
      */
     OccupySourceBinding(COGrid* grid, SNamedFootprint* footprint);
 
     /**
-     * Address: 0x0076CB50 (FUN_0076CB50, ??0OccupySourceBinding@Moho@@QAE@@Z)
-     *
-     * What it does:
      * Copy-constructs one path occupation-source binding owner pair.
      */
     OccupySourceBinding(const OccupySourceBinding& other);
     OccupySourceBinding& operator=(const OccupySourceBinding&) = default;
 
     /**
-     * Address: 0x0076B770 (FUN_0076B770, Moho::OccupySourceBinding::GetOccupyData)
-     *
-     * What it does:
      * Builds one 9-lane HaStar occupation mask neighborhood for the supplied
      * world cell using footprint occupancy filtering.
      */
@@ -1651,23 +1398,17 @@ namespace moho
   );
 
   /**
-   * `Moho::PathTables::Impl`: one occupancy source and one cluster map per
+   * `moho::PathTables::Impl`: one occupancy source and one cluster map per
    * footprint, every map sharing one cluster cache.
    */
   struct PathTables::Impl
   {
     /**
-     * Address: 0x0076BA40 (FUN_0076BA40, ??0Impl@PathTables@Moho@@QAE@@Z)
-     *
-     * What it does:
      * Empty source and map vectors, then a fresh cluster cache.
      */
     Impl();
 
     /**
-     * Address: 0x0076CF30 (FUN_0076CF30, ??1Impl@PathTables@Moho@@QAE@@Z)
-     *
-     * What it does:
      * Releases the cluster cache, then the map and source vectors' storage.
      */
     ~Impl();
@@ -1706,10 +1447,6 @@ namespace
 namespace moho
 {
   /**
-   * Address: 0x00765B20 (FUN_00765B20, ??0Impl@PathQueue@Moho@@QAE@@Z_0)
-   * Mangled: ??0Impl@PathQueue@Moho@@QAE@@Z_0
-   *
-   * What it does:
    * Null owner, empty pending list (self-linked at +0x04), then the
    * `ImplBase` at +0x0C.
    */
@@ -1718,14 +1455,12 @@ namespace moho
   {}
 
 #if SCFA_ARCH_64BIT
-  /// Engine addition (sim_PathReplay): a queue's search state goes away; what was recorded of its search in flight too.
+  /// Added in our engine implementation (sim_PathReplay): a queue's search state goes away; what was recorded of its
+  /// search in flight too.
   void PATH_ReplayForgetQueue(const void* impl);
 #endif
 
   /**
-   * Address: 0x00765D30 (FUN_00765D30, ??0PathQueue@Moho@@QA@Z)
-   *
-   * What it does:
    * Allocates the `Impl`, then records the `PathTables` it searches.
    */
   PathQueue::PathQueue(
@@ -1739,7 +1474,7 @@ namespace moho
   PathQueue::~PathQueue()
   {
 #if SCFA_ARCH_64BIT
-    PATH_ReplayForgetQueue(mImpl.get()); // engine addition (sim_PathReplay)
+    PATH_ReplayForgetQueue(mImpl.get()); // Added in our engine implementation (sim_PathReplay)
 #endif
     FLOW_ReleaseCache(this);
     // The first queue to go (its army's, as the session ends) reports every queue's totals; the rest have none.
@@ -1747,12 +1482,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0076AD40 (FUN_0076AD40)
-   *
-   * IDA signature:
-   * void __usercall sub_76AD40(int* slot@<eax>, gpg::ReadArchive* archive@<ebx>);
-   *
-   * What it does:
    * Reads the owned `Impl` and installs it; the `Impl` it replaces is deleted
    * after the store, which is `scoped_ptr::reset`.
    */
@@ -1764,18 +1493,17 @@ namespace moho
     const gpg::RRef owner{};
     (void)archive->ReadPointerOwned(&loaded, &owner);
 #if SCFA_ARCH_64BIT
-    PATH_ReplayForgetQueue(mImpl.get()); // engine addition (sim_PathReplay)
+    PATH_ReplayForgetQueue(mImpl.get()); // Added in our engine implementation (sim_PathReplay)
 #endif
     mImpl.reset(loaded);
-    // Engine addition (flow-field pathing): the fields belonged to the queue as it was.
+    // Added in our engine implementation (flow-field pathing): the fields belonged to
+    // the queue as it was.
     FLOW_ReleaseCache(this);
   }
 
   /**
-   * What it does:
-   * Writes the `Impl` as an owned tracked pointer. Inlined into
-   * `PathQueueSerializer::Serialize` (0x00766980), which builds the
-   * reference through `gpg::MakeRRef<Impl>` (0x0076A5F0).
+   * Writes the `Impl` as an owned tracked pointer. Inlined into `PathQueueSerializer::Serialize`, which builds the
+   * reference through `gpg::MakeRRef<Impl>`.
    */
   void PathQueue::MemberSerialize(
     gpg::WriteArchive* const archive
@@ -1786,12 +1514,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00765FE0 (FUN_00765FE0)
-   *
-   * IDA signature:
-   * void __userpurge sub_765FE0(Moho::PathQueue::ImplBase *a1@<eax>, Moho::CAiPathFinder *a2@<edi>, int a3);
-   *
-   * What it does:
    * Starts a query for `traveler`: clears the previous search, picks the
    * cluster map matching the traveler's footprint, moves the traveler out of
    * the pending ring into the active slot, and seeds the search at its anchor
@@ -1799,7 +1521,8 @@ namespace moho
    */
   namespace
   {
-    // Engine addition, flow-field pathing: the near-goal search cap, 200 + 32 * distance^2 expansions.
+    // Added in our engine implementation, flow-field pathing: the near-goal search cap, 200 + 32 *
+    // distance^2 expansions.
     constexpr std::int32_t kNearGoalCapBase = 200;
     constexpr std::int32_t kNearGoalCapPerCellSq = 32;
   } // namespace
@@ -1839,10 +1562,10 @@ namespace moho
     mClosestCell.x = static_cast<std::int16_t>(anchor.x);
     mClosestCell.z = static_cast<std::int16_t>(anchor.z);
 
-    // Engine addition, flow-field pathing: a search for a goal a few cells away whose every cell another unit stands
-    // on gets a cap that grows with the distance. In a crowd the goal cell next to a unit is often taken, and the
-    // search then floods the army's whole cap (2000 expansions) to learn it. A free goal keeps the full cap: it may be
-    // near in a straight line and far by path (across a cliff or a wall).
+    // Added in our engine implementation, flow-field pathing: a search for a goal a few cells away whose every cell
+    // another unit stands on gets a cap that grows with the distance. In a crowd the goal cell next to a unit is often
+    // taken, and the search then floods the army's whole cap (2000 expansions) to learn it. A free goal keeps the full
+    // cap: it may be near in a straight line and far by path (across a cliff or a wall).
     if (SCFA_IsSimFixActive(EScfaSimFix::FlowFieldPathing) && !tShadowSearch) {
       const auto* const finder = dynamic_cast<const CAiPathFinder*>(&traveler);
       const gpg::Rect2i goalRect = finder != nullptr
@@ -1878,9 +1601,9 @@ namespace moho
     }
     mClosestDistance = std::numeric_limits<float>::max();
 
-    // The traveller hands back its named footprint; the binary reads the index
-    // at +0x2C, which only exists on SNamedFootprint. The declared return type
-    // is the base, so the concrete type has to be recovered here.
+    // The traveller hands back its named footprint, which only exists on
+    // SNamedFootprint. The declared return type is the base, so the concrete
+    // type has to be here.
     const auto* const namedFootprint = static_cast<const SNamedFootprint*>(footprint);
     mClusterMap = owner.ClusterMapForFootprint(namedFootprint->mIndex);
 
@@ -1896,17 +1619,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00766140 (FUN_00766140)
-   *
-   * IDA signature:
-   * int __userpurge sub_766140@<eax>(Moho::PathQueue::ImplBase *a1@<edi>, char a2);
-   *
-   * What it does:
-   * Ends the current query: materialises the path to the best cell reached,
-   * detaches the traveler, and notifies it of the outcome.
-   *
-   * The path is built even on failure - the traveler still gets the closest
-   * approach through `OnPathRejected` and can decide what to do with it.
+   * Ends the current query: materialises the path to the best cell reached, detaches the traveler, and notifies it of
+   * the outcome.
    */
   void PathQueue::ImplBase::FinishQuery(
     const bool reachedGoal,
@@ -1926,7 +1640,7 @@ namespace moho
     }
 #endif
 
-    // 0x00766186: the traveler's own node leaves the in-flight list.
+    // The traveler's own node leaves the in-flight list.
     if (traveler == nullptr) {
       return;
     }
@@ -1974,9 +1688,6 @@ namespace moho
     }
   }
 
-  /**
-   * Address: 0x00766047 (inlined into the query-setup lane at 0x00765FE0)
-   */
   gpg::HaStar::ClusterMap* PathTables::ClusterMapForFootprint(
     const std::int32_t footprintIndex
   ) const
@@ -2020,12 +1731,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00765ED0 (FUN_00765ED0, Moho::PathQueue::Work)
-   *
-   * IDA signature:
-   * void __usercall Moho::PathQueue::Work(Moho::PathQueue *this@<ebx>, int *budget@<esi>);
-   *
-   * What it does:
    * Drains the traveller queue while budget remains.
    *
    * Each turn of the loop either continues the query already in flight or, if
@@ -2038,9 +1743,8 @@ namespace moho
   namespace
   {
     /**
-     * Engine addition (flow-field pathing): picks the field of the query that just began. A goal that already has
-     * one uses it; otherwise one is made only when at least `kMinGroup` queued travelers share the goal, since a
-     * field costs more than one search and pays only when several units read it.
+     * Added in our engine implementation (flow-field pathing): picks the field of the query that just began. A goal
+     * that already has one uses it.
      */
     void BeginFlowQuery(
       CFlowFieldCache& cache,
@@ -2121,9 +1825,8 @@ namespace moho
     }
 
     /**
-     * Engine addition, for measuring (`path_ShadowAStar`): answers the request `base` just finished once more with
-     * the original search, in a scratch search with an unlimited budget, and hands the traveler back. Nothing reads
-     * the answer. Returns the nanoseconds it took.
+     * Added in our engine implementation, for measuring (`path_ShadowAStar`): answers the request `base` just finished
+     * once more with the original search, in a scratch search with an unlimited budget, and hands the traveler back.
      */
     std::uint64_t RunShadowSearch(
       PathQueue::ImplBase& base,
@@ -2211,7 +1914,7 @@ namespace moho
   );
 
   /**
-   * Engine addition (`sim_PathReplay`, 64-bit), not in the binary: path searches of the armies' queues that repeat an
+   * Added in our engine implementation (`sim_PathReplay`, 64-bit): path searches of the armies' queues that repeat an
    * earlier one hand over its recorded result.
    *
    * Units ask for the same path again and again (a navigator re-plans to a goal it can't reach, a unit stuck behind
@@ -3013,8 +2716,9 @@ namespace moho
   );
 
   /**
-   * Engine addition (sim_ParallelPath, PathAhead.h): the searches of the armies' path queues run ahead on the sim
-   * workers, kept beside the queues, and taken on each army's turn when nothing they read has changed.
+   * Added in our engine implementation (sim_ParallelPath, PathAhead.h): the searches of the armies' path queues
+   * run ahead on the sim workers, kept beside the queues, and taken on each army's turn when nothing they read
+   * has changed.
    */
   struct PathQueueAhead
   {
@@ -3670,8 +3374,9 @@ namespace moho
     int& budget
   )
   {
-    // Engine addition (flow-field pathing): what the queue did, for PATHSTATS (FlowField.h), kept only with the
-    // feature on or `path_PathStats` set, so a normal game pays nothing for it. Nothing in the sim reads it.
+    // Added in our engine implementation (flow-field pathing): what the queue did, for PATHSTATS (FlowField.h),
+    // kept only with the feature on or `path_PathStats` set, so a normal game pays nothing for it. Nothing in
+    // the sim reads it.
     const bool statsOn = SCFA_IsSimFixActive(EScfaSimFix::FlowFieldPathing) || FLOW_PathStatsWanted();
     tPathStatsOn = statsOn;
     const auto workStarted = statsOn ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
@@ -3679,7 +3384,8 @@ namespace moho
     SPathQueueStats& stats = FLOW_Stats();
     ++stats.workCalls;
 
-    // Engine addition (flow-field pathing): only a session that has it on ever makes a cache.
+    // Added in our engine implementation (flow-field pathing): only a session that has it on
+    // ever makes a cache.
     CFlowFieldCache* const flowCache =
       SCFA_IsSimFixActive(EScfaSimFix::FlowFieldPathing) ? &FLOW_CacheFor(this) : nullptr;
     if (flowCache != nullptr) {
@@ -3690,8 +3396,8 @@ namespace moho
     const bool replayUsable = ReplayUsable(flowCache);
 #endif
 #if SCFA_ARCH_64BIT
-    // Engine addition (sim_ParallelPath, PathAhead.h): the searches run ahead for this queue, while each is the one
-    // the loop below would run and would end within the budget.
+    // Added in our engine implementation (sim_ParallelPath, PathAhead.h): the searches run ahead for this queue,
+    // while each is the one the loop below would run and would end within the budget.
     PathQueueAhead::Take(*this, budget);
 #endif
 
@@ -3705,7 +3411,8 @@ namespace moho
         }
 
 #if SCFA_ARCH_64BIT
-        // Engine addition (sim_PathReplay): a repeat of a recorded search whose reads all hold is handed over.
+        // Added in our engine implementation (sim_PathReplay): a repeat of a recorded search whose reads all
+        // hold is handed over.
         const SReplayRecord* replayExpected = nullptr;
         if (replayUsable && PathQueueReplay::TryTake(impl, budget, replayExpected)) {
           continue;
@@ -3731,8 +3438,8 @@ namespace moho
       // "!mTraveler.empty()", PathQueue.cpp:169
       assert(!impl.mBase.mTraveler.empty());
 
-      // Engine addition (flow-field pathing): the field grows within its own allowance for the tick, and the unit's
-      // search runs at once, joining whatever the field has settled (settled cells are final).
+      // Added in our engine implementation (flow-field pathing): the field grows within its own allowance for the
+      // tick, and the unit's search runs at once, joining whatever the field has settled (settled cells are final).
       CFlowField* const field = (flowCache != nullptr) ? flowCache->mActive : nullptr;
       if (field != nullptr) {
         field->mLastUsedTick = flowCache->mTick;
@@ -3842,18 +3549,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00765DD0 (FUN_00765DD0)
-   *
-   * IDA signature:
-   * void __userpurge sub_765DD0(int *pBudget@<esi>, Moho::PathQueue *arg0, Moho::CAiPathFinder *a2);
-   *
-   * What it does:
-   * Answers one path query synchronously instead of queueing it.
-   *
-   * The search state is a local `ImplBase` rather than the queue's own, so a
-   * caller that needs an answer this instant cannot corrupt whatever query the
-   * queue already has in flight. Only a single `WorkOnce` pass runs: whatever
-   * the budget buys is what the traveller gets, and it is notified either way.
+   * Answers one path query synchronously instead of queueing it. The search state is a local `ImplBase` rather than the
+   * queue's own.
    */
   void PathQueue::WorkImmediate(
     int& budget,
@@ -3886,9 +3583,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00701AD0 (FUN_00701AD0, Moho::PathQueue::Move)
-   *
-   * What it does:
    * Stores the new queue in the owner's slot, then deletes the previous one
    * (`~PathQueue` deletes its `Impl`) -- `scoped_ptr::reset` inlined.
    */
@@ -3903,9 +3597,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0076B750 (FUN_0076B750, ??0OccupySourceBinding@Moho@@QAE@@Z_0)
-   *
-   * What it does:
    * Initializes one path occupation-source binding with null grid and
    * null footprint owners.
    */
@@ -3915,9 +3606,6 @@ namespace moho
   {}
 
   /**
-   * Address: 0x0076B760 (FUN_0076B760, ??0OccupySourceBinding@Moho@@QAE@@Z_1)
-   *
-   * What it does:
    * Initializes one path occupation-source binding with explicit grid and
    * footprint owners.
    */
@@ -3930,9 +3618,6 @@ namespace moho
   {}
 
   /**
-   * Address: 0x0076CB50 (FUN_0076CB50, ??0OccupySourceBinding@Moho@@QAE@@Z)
-   *
-   * What it does:
    * Copy-constructs one path occupation-source binding owner pair.
    */
   OccupySourceBinding::OccupySourceBinding(
@@ -3943,9 +3628,6 @@ namespace moho
   {}
 
   /**
-   * Address: 0x0076B770 (FUN_0076B770, Moho::OccupySourceBinding::GetOccupyData)
-   *
-   * What it does:
    * Builds one 9-lane HaStar occupation mask neighborhood for the supplied
    * world cell using footprint occupancy filtering.
    */
@@ -4001,11 +3683,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x0076BA40 (FUN_0076BA40, ??0Impl@PathTables@Moho@@QAE@@Z)
-   *
-   * What it does:
    * Empty source and map vectors, then a fresh cluster cache: one
-   * `ClusterCacheImpl` under a new shared count (`FUN_009356E0`).
+   * `ClusterCacheImpl` under a new shared count.
    */
   PathTables::Impl::Impl()
   {
@@ -4013,21 +3692,14 @@ namespace moho
   }
 
   /**
-   * Address: 0x0076CF30 (FUN_0076CF30, ??1Impl@PathTables@Moho@@QAE@@Z)
-   *
-   * What it does:
    * Member teardown in reverse order: the cluster cache's reference, then the
    * map and source vectors' storage. The maps themselves are `~PathTables`'.
    */
   PathTables::Impl::~Impl() = default;
 
   /**
-   * Address: 0x0076B8C0 (FUN_0076B8C0, ??0PathTables@Moho@@QAE@@Z)
-   *
-   * What it does:
-   * One occupancy source and one cluster map per footprint, in footprint index
-   * order. Each map spans the whole grid with two hierarchy levels and pads
-   * its cluster area by one cell around the footprint.
+   * One occupancy source and one cluster map per footprint, in footprint index order. Each map spans the whole grid
+   * with two hierarchy levels and pads its cluster area by one cell around the footprint.
    */
   PathTables::PathTables(
     const SRuleFootprintsBlueprint& footprints,
@@ -4068,9 +3740,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0076BAC0 (FUN_0076BAC0, ??1PathTables@Moho@@QAE@@Z)
-   *
-   * What it does:
    * Deletes every cluster map, then the `Impl`.
    */
   PathTables::~PathTables()
@@ -4081,9 +3750,6 @@ namespace moho
     delete mImpl;
   }
 
-  /**
-   * Address: 0x0076BC10 (FUN_0076BC10)
-   */
   void PathTables::UpdateBackground(
     int* budget
   )
@@ -4112,10 +3778,8 @@ namespace moho
 
   // ---------------------------------------------------------------------
 
-  /// True when `cluster` points at committed, writable private heap memory,
-  /// which every live `ClusterMap` does (`::operator new(sizeof(ClusterMap))`
-  /// in the `PathTables` constructor). A pointer into the image, a reserved
-  /// or free region, or a read-only page is corruption by definition.
+  /// True when `cluster` points at committed, writable private heap memory, which every live `ClusterMap` does
+  /// (`::operator new(sizeof(ClusterMap))` in the `PathTables` constructor).
   [[nodiscard]] bool ClusterMapPointerLooksLive(
     const ClusterMap* const cluster
   ) noexcept
@@ -4140,10 +3804,8 @@ namespace moho
     return (address + sizeof(ClusterMap)) <= regionEnd;
   }
 
-  /// Emits one line per corrupt lane entry, plus the whole array on the first
-  /// hit, so the shape of the damage is visible: a single bad slot means the
-  /// `ClusterMap` block was recycled, whereas several bad slots (or a wrecked
-  /// begin/end pair) mean the pointer array itself was overwritten.
+  /// Emits one line per corrupt lane entry, plus the whole array on the first hit, so the shape of the damage is
+  /// visible: a single bad slot means the `ClusterMap` block was recycled.
   void ReportCorruptClusterMapLane(
     const PathTables::Impl* const impl,
     ClusterMap** const slot,
@@ -4197,9 +3859,6 @@ namespace moho
     }
   }
 
-  /**
-   * Address: 0x0076BBD0 (FUN_0076BBD0, Moho::PathQueue::DirtyClusters)
-   */
   void PathTables::DirtyClusters(
     const gpg::Rect2i& dirtyRect
   )
@@ -4230,7 +3889,8 @@ namespace moho
       cluster->DirtyRect(dirtyRect);
     }
 
-    // Engine addition (flow-field pathing): a field over the changed cells read them as they were.
+    // Added in our engine implementation (flow-field pathing): a field over the changed cells read
+    // them as they were.
     FLOW_InvalidateRect(dirtyRect);
   }
 

@@ -13,9 +13,6 @@ namespace
 {
   bool gCDamageEMethodTypeInfoPreregistered = false;
 
-  /**
-   * Address: 0x00C00B70 (FUN_00C00B70, atexit destructor of the CDamageEMethodTypeInfo object)
-   */
   [[nodiscard]] moho::CDamageEMethodTypeInfo* AcquireCDamageEMethodTypeInfo()
   {
     static moho::CDamageEMethodTypeInfo sInstance;
@@ -25,22 +22,13 @@ namespace
 
 namespace moho
 {
-  /**
-   * Address: 0x00738440 (FUN_00738440, Moho::CDamageEMethodTypeInfo::dtr)
-   */
   CDamageEMethodTypeInfo::~CDamageEMethodTypeInfo() = default;
 
-  /**
-   * Address: 0x00738430 (FUN_00738430, Moho::CDamageEMethodTypeInfo::GetName)
-   */
   const char* CDamageEMethodTypeInfo::GetName() const
   {
     return "CDamage::EMethod";
   }
 
-  /**
-   * Address: 0x00738410 (FUN_00738410, Moho::CDamageEMethodTypeInfo::Init)
-   */
   void CDamageEMethodTypeInfo::Init()
   {
     size_ = sizeof(CDamageMethod);
@@ -49,9 +37,6 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x00738470 (FUN_00738470, Moho::CDamageEMethodTypeInfo::AddEnums)
-   */
   void CDamageEMethodTypeInfo::AddEnums(
     gpg::REnumType* const typeInfo
   )
@@ -62,9 +47,6 @@ namespace moho
     typeInfo->AddEnum(typeInfo->StripPrefix("CDamage::RING_EFFECT"), std::to_underlying(CDamage_RING_EFFECT));
   }
 
-  /**
-   * Address: 0x007383B0 (FUN_007383B0, preregister_CDamageEMethodTypeInfo)
-   */
   gpg::REnumType* preregister_CDamageEMethodTypeInfo()
   {
     auto* const typeInfo = AcquireCDamageEMethodTypeInfo();
@@ -75,9 +57,6 @@ namespace moho
     return typeInfo;
   }
 
-  /**
-   * Address: 0x00BDB710 (FUN_00BDB710, register_CDamageEMethodTypeInfo)
-   */
   void register_CDamageEMethodTypeInfo()
   {
     (void)preregister_CDamageEMethodTypeInfo();

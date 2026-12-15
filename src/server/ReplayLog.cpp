@@ -4,7 +4,7 @@
 
 #include <algorithm>
 
-// Engine addition, dedicated server: see ReplayLog.h.
+// Added in our engine implementation, dedicated server: see ReplayLog.h.
 
 namespace scfa::server
 {

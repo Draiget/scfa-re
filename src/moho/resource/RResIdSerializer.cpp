@@ -17,7 +17,7 @@ namespace
 namespace moho
 {
   /**
-   * Inlined into `gpg::SerSaveLoadHelper<RResId>::Deserialize` 0x004A9690.
+   * Inlined into `gpg::SerSaveLoadHelper<RResId>::Deserialize`.
    */
   void RResId::MemberDeserialize(
     gpg::ReadArchive* const archive
@@ -32,7 +32,7 @@ namespace moho
   }
 
   /**
-   * Inlined into `gpg::SerSaveLoadHelper<RResId>::Serialize` 0x004A96B0.
+   * Inlined into `gpg::SerSaveLoadHelper<RResId>::Serialize`.
    */
   void RResId::MemberSerialize(
     gpg::WriteArchive* const archive
@@ -49,21 +49,11 @@ namespace moho
 
 namespace moho
 {
-  /**
-   * `gpg::SerSaveLoadHelper<RResId>`, vtable 0x00E073BC.
-   *
-   * Address: 0x00BC5A80 (FUN_00BC5A80 -- constructs the global and registers its destructor.)
-   * Address: 0x00BF04C0 (FUN_00BF04C0 -- the global's destructor.)
-   * Address: 0x004A9790 (FUN_004A9790 -- `Init`.)
-   * Address: 0x004A9690 (FUN_004A9690 -- `Deserialize`, `MemberDeserialize` inlined.)
-   * Address: 0x004A96B0 (FUN_004A96B0 -- `Serialize`, `MemberSerialize` inlined.)
-   */
   struct RResIdSerializer : gpg::SerSaveLoadHelper<RResId>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010A8924 -- process-global `RResIdSerializer` singleton.
   moho::RResIdSerializer gRResIdSerializer;
 } // namespace

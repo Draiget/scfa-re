@@ -1,9 +1,9 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// FAF addition, not in the shipped binary (see GpuDrivenVulkan.h): DeviceVulkan's
+// Added in our engine implementation (see GpuDrivenVulkan.h): DeviceVulkan's
 // GPU-driven members - buffers shaders read and compute shaders write,
-// engine-owned programs that pull their vertices from them, compute
-// dispatches, indirect draws, and the render profiler's GPU timestamps.
+// engine-owned programs that pull their vertices from them, compute dispatches,
+// indirect draws, and the render profiler's GPU timestamps.
 
 #include "GpuDrivenVulkan.h"
 
@@ -144,7 +144,8 @@ namespace gpg::gal
         L"2018",
         L"-spirv",
         L"-fvk-use-dx-layout",
-        // Engine addition (ren_RayTracedShadows): ray queries need Vulkan 1.2's SPIR-V.
+        // Added in our engine implementation (ren_RayTracedShadows): ray queries need
+        // Vulkan 1.2's SPIR-V.
         (std::string_view(desc.source, desc.sourceBytes).contains("RayQuery<")) ? L"-fspv-target-env=vulkan1.2"
                                                                                 : L"-fspv-target-env=vulkan1.1",
         L"-fvk-b-shift",
@@ -300,8 +301,8 @@ namespace gpg::gal
     );
     VkPipelineLayoutCreateInfo pipelineLayout{};
     pipelineLayout.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
-    // Engine addition (ren_RayTracedShadows): the ray-traced scene as set 2, as for the effects; set 1 is unused
-    // and has an empty set layout, which holds nothing against the limits.
+    // Added in our engine implementation (ren_RayTracedShadows): the ray-traced scene as set 2, as for the
+    // effects; set 1 is unused and has an empty set layout, which holds nothing against the limits.
     const VkDescriptorSetLayout sets[3] = {mGpuSetLayout, mGpuEmptySetLayout, mRayLayout};
     pipelineLayout.setLayoutCount = (mRayLayout != VK_NULL_HANDLE) ? 3U : 1U;
     pipelineLayout.pSetLayouts = sets;

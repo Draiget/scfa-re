@@ -14,25 +14,13 @@ namespace
   using EntityCategorySetVector = fa::vector<moho::EntityCategorySet>;
   using EntityCategorySetVectorType = gpg::RVectorType<moho::EntityCategorySet>;
 
-  /**
-   * Address: 0x00BFE8C0 (FUN_00BFE8C0, atexit destructor of the vector<EntityCategorySet> type-info object)
-   */
   [[nodiscard]] EntityCategorySetVectorType* AcquireEntityCategorySetVectorType()
   {
     static EntityCategorySetVectorType sInstance;
     return &sInstance;
   }
 
-  /**
-   * Address: 0x006DBEB0 (FUN_006DBEB0)
-   *
-   * What it does:
-   * Loads a `vector<EntityCategorySet>` payload and replaces destination storage.
-   * Uses `fa::vector<EntityCategorySet>`'s uninitialized copy to materialize the destination
-   * slots from a single empty BVSet template before per-element archive reads,
-   * matching the binary's reserve-then-read pattern where each grown slot is
-   * copy-constructed from a default-initialized prototype.
-   */
+  /** Loads a `vector<EntityCategorySet>` payload and replaces destination storage. */
   void LoadEntityCategorySetVector(
     gpg::ReadArchive* archive,
     void* objectPtr,
@@ -56,8 +44,7 @@ namespace
       // Pre-grow the destination so each slot exists as a constructed
       // EntityCategorySet before archive deserialization writes into it.
       // reserve() has already sized capacity to exactly targetCount, so the
-      // resize takes _Insert_n's in-place branch and does not reallocate --
-      // the binary's reserve-and-uninit-copy growth path.
+      // resize takes _Insert_n's in-place branch and does not reallocate.
       loaded.reserve(targetCount);
       loaded.resize(targetCount, moho::EntityCategorySet{});
     }
@@ -77,9 +64,6 @@ namespace
   }
 
   /**
-   * Address: 0x006DBFF0 (FUN_006DBFF0)
-   *
-   * What it does:
    * Writes a `vector<EntityCategorySet>` payload element-by-element.
    */
   void SaveEntityCategorySetVector(
@@ -124,10 +108,6 @@ namespace
 gpg::RVectorType<moho::EntityCategorySet>::~RVectorType() = default;
 
 /**
- * Address: 0x006DB280 (FUN_006DB280, gpg::RVectorType_BVSet_PRBlueprint::GetName)
- * Address: 0x00BFE830 (FUN_00BFE830, atexit destructor of GetName's cached name)
- *
- * What it does:
  * Builds `vector<EntityCategorySet>` once and returns it.
  */
 const char* gpg::RVectorType<moho::EntityCategorySet>::GetName() const
@@ -136,9 +116,6 @@ const char* gpg::RVectorType<moho::EntityCategorySet>::GetName() const
   return sName.c_str();
 }
 
-/**
- * Address: 0x006DB340 (FUN_006DB340, gpg::RVectorType_BVSet_PRBlueprint::GetLexical)
- */
 fa::string gpg::RVectorType<moho::EntityCategorySet>::GetLexical(
   const gpg::RRef& ref
 ) const
@@ -147,17 +124,11 @@ fa::string gpg::RVectorType<moho::EntityCategorySet>::GetLexical(
   return gpg::STR_Printf("%s, size=%d", base.c_str(), static_cast<int>(GetCount(ref.mObj)));
 }
 
-/**
- * Address: 0x006DB3D0 (FUN_006DB3D0, gpg::RVectorType_BVSet_PRBlueprint::IsIndexed)
- */
 const gpg::RIndexed* gpg::RVectorType<moho::EntityCategorySet>::IsIndexed() const
 {
   return this;
 }
 
-/**
- * Address: 0x006DB320 (FUN_006DB320, gpg::RVectorType_BVSet_PRBlueprint::Init)
- */
 void gpg::RVectorType<moho::EntityCategorySet>::Init()
 {
   SCFA_LAYOUT_ASSERT(
@@ -169,9 +140,6 @@ void gpg::RVectorType<moho::EntityCategorySet>::Init()
   serSaveFunc_ = &SaveEntityCategorySetVector;
 }
 
-/**
- * Address: 0x006DB450 (FUN_006DB450, gpg::RVectorType_BVSet_PRBlueprint::SubscriptIndex)
- */
 gpg::RRef gpg::RVectorType<moho::EntityCategorySet>::SubscriptIndex(
   void* const obj,
   const int ind
@@ -192,9 +160,6 @@ gpg::RRef gpg::RVectorType<moho::EntityCategorySet>::SubscriptIndex(
   return out;
 }
 
-/**
- * Address: 0x006DB3E0 (FUN_006DB3E0, gpg::RVectorType_BVSet_PRBlueprint::GetCount)
- */
 size_t gpg::RVectorType<moho::EntityCategorySet>::GetCount(
   void* const obj
 ) const
@@ -206,9 +171,6 @@ size_t gpg::RVectorType<moho::EntityCategorySet>::GetCount(
   return static_cast<const EntityCategorySetVector*>(obj)->size();
 }
 
-/**
- * Address: 0x006DB410 (FUN_006DB410, gpg::RVectorType_BVSet_PRBlueprint::SetCount)
- */
 void gpg::RVectorType<moho::EntityCategorySet>::SetCount(
   void* const obj,
   const int count
@@ -222,15 +184,11 @@ void gpg::RVectorType<moho::EntityCategorySet>::SetCount(
   }
 
   const moho::EntityCategorySet zeroFill{};
-  // resize's growth path is `fa::vector<EntityCategorySet>::insert` (FUN_006DC600),
-  // reached through the binary's by-value resize at FUN_006DC4E0.
+  // resize's growth path is `fa::vector<EntityCategorySet>::insert`.
   storage->resize(static_cast<std::size_t>(count), zeroFill);
 }
 
 /**
- * Address: 0x006DDF00 (FUN_006DDF00, sub_6DDF00)
- *
- * What it does:
  * Constructs and preregisters RTTI for `vector<EntityCategorySet>`.
  */
 gpg::RType* moho::register_EntityCategorySetVectorType()
@@ -241,9 +199,6 @@ gpg::RType* moho::register_EntityCategorySetVectorType()
 }
 
 /**
- * Address: 0x00BD8B90 (FUN_00BD8B90, sub_BD8B90)
- *
- * What it does:
  * Registers `vector<EntityCategorySet>` reflection.
  */
 void moho::register_EntityCategorySetVectorTypeStartup()
@@ -256,26 +211,16 @@ namespace
 } // namespace
 
 /**
- * Address: 0x006DB010 (FUN_006DB010, fa::vector<EntityCategorySet>::push_back)
- *
- * What it does:
  * Per-T canonical-template-helper binding for the engine-instantiated
- * `fa::vector<EntityCategorySet>::push_back(const&)` fast/slow-path
- * body (40-byte element stride). Forwards to the templated push_back so
- * the compiler emits the per-T out-of-line body that the linker keeps
- * bound from explicit-name call sites.
- *
- * Callers (after wire-up):
- *  - `UnitWeapon::cfunc_UnitWeaponSetTargetingPrioritiesL` (FUN_006DA560)
- *  - `CPlatoon::cfunc_CPlatoonSetPrioritizedTargetListL` (FUN_0072E940)
+ * `fa::vector<EntityCategorySet>::push_back(const&)` fast/slow-path body (40-byte element stride).
  */
 void moho::PushBackEntityCategorySetVector(
   fa::vector<moho::EntityCategorySet>& destination,
   const moho::EntityCategorySet& value
 )
 {
-  // push_back's capacity-full path is the single-value insert lane (FUN_006DBAE0),
-  // which tail-calls `fa::vector<EntityCategorySet>::_Insert_n` (FUN_006DC600).
+  // push_back's capacity-full path is the single-value insert lane, which
+  // tail-calls `fa::vector<EntityCategorySet>::_Insert_n`.
   destination.push_back(value);
 }
 

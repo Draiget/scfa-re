@@ -15,10 +15,8 @@ namespace
   constexpr int kLineFeedByte = 10;
   constexpr int kEndOfFileByte = -1;
 
-  // The read-buffer fast path `TextReader`'s two read members both open with:
-  // take the next byte from the window when one is there, otherwise go through
-  // the virtual `VirtRead` slot for a single byte. The binary inlines it at
-  // each of its three use sites rather than calling it.
+  // The read-buffer fast path `TextReader`'s two read members both open with: take the next byte from the window when
+  // one is there, otherwise go through the virtual `VirtRead` slot for a single byte.
   [[nodiscard]] int ReadRawByte(
     Stream& stream
   )
@@ -40,9 +38,6 @@ namespace
 } // namespace
 
 /**
- * Address: 0x00907000 (FUN_00907000)
- *
- * What it does:
  * Binds the reader to one stream and records the CR normalization mode.
  */
 TextReader::TextReader(
@@ -54,9 +49,6 @@ TextReader::TextReader(
 {}
 
 /**
- * Address: 0x00907020 (FUN_00907020)
- *
- * What it does:
  * Reads one byte and, when normalizing, reports a CR as an LF: the LF of a
  * CR/LF pair is consumed, anything else is ungot so the next read sees it.
  */
@@ -76,9 +68,6 @@ int TextReader::ReadByte()
 }
 
 /**
- * Address: 0x009070B0 (FUN_009070B0)
- *
- * What it does:
  * Reads one line, terminator included. See the header for the CR/LF decode
  * table; end of input ends the line without appending anything.
  */
@@ -86,9 +75,6 @@ fa::string TextReader::ReadLine()
 {
   fa::string line;
 
-  // Gate order follows the binary: end of input at 0x00907121, CR at
-  // 0x0090712A, then LF at 0x0090712F sharing the append with the ordinary
-  // byte at 0x00907136.
   for (;;) {
     const int value = ReadRawByte(*mStream);
     if (value == kEndOfFileByte) {
@@ -123,9 +109,6 @@ fa::string TextReader::ReadLine()
 }
 
 /**
- * Address: 0x00956DB0 (FUN_00956DB0)
- *
- * What it does:
  * Initializes stream read/write window pointers to null.
  */
 Stream::Stream()
@@ -137,20 +120,9 @@ Stream::Stream()
   , mWriteEnd(nullptr)
 {}
 
-/**
- * Address: 0x00956DD0 (FUN_00956DD0, non-deleting dtor lane)
- * Address: 0x00956E20 (FUN_00956E20)
- *
- * What it does:
- * Resets Stream vftable in the base dtor lane and owns deleting-dtor dispatch
- * for scalar delete.
- */
 Stream::~Stream() = default;
 
 /**
- * Address: 0x00956E40 (FUN_00956E40)
- *
- * What it does:
  * Constructs the standard "Unsupported stream operation." logic_error payload.
  */
 Stream::UnsupportedOperation::UnsupportedOperation()
@@ -158,9 +130,6 @@ Stream::UnsupportedOperation::UnsupportedOperation()
 {}
 
 /**
- * Address: 0x00956F70 (FUN_00956F70)
- *
- * What it does:
  * Copy-constructs one unsupported-operation exception payload.
  */
 Stream::UnsupportedOperation::UnsupportedOperation(
@@ -170,19 +139,12 @@ Stream::UnsupportedOperation::UnsupportedOperation(
 {}
 
 /**
- * Address: 0x00956EC0 (FUN_00956EC0, non-deleting dtor lane)
- * Address: 0x00956F00 (FUN_00956F00, deleting dtor lane)
- *
- * What it does:
  * Tears down `UnsupportedOperation` logic-error payload storage and supports
  * scalar-delete dispatch.
  */
 Stream::UnsupportedOperation::~UnsupportedOperation() = default;
 
 /**
- * Address: 0x00956F50 (FUN_00956F50)
- *
- * What it does:
  * Default seek-position query lane throws UnsupportedOperation.
  */
 std::uint64_t Stream::VirtTell(
@@ -193,9 +155,6 @@ std::uint64_t Stream::VirtTell(
 }
 
 /**
- * Address: 0x00956F90 (FUN_00956F90)
- *
- * What it does:
  * Default seek lane throws UnsupportedOperation.
  */
 std::uint64_t Stream::VirtSeek(
@@ -208,9 +167,6 @@ std::uint64_t Stream::VirtSeek(
 }
 
 /**
- * Address: 0x00956FB0 (FUN_00956FB0)
- *
- * What it does:
  * Default read lane throws UnsupportedOperation.
  */
 size_t Stream::VirtRead(
@@ -222,9 +178,6 @@ size_t Stream::VirtRead(
 }
 
 /**
- * Address: 0x00956DE0 (FUN_00956DE0)
- *
- * What it does:
  * Default non-blocking read forwards to VirtRead.
  */
 size_t Stream::VirtReadNonBlocking(
@@ -236,9 +189,6 @@ size_t Stream::VirtReadNonBlocking(
 }
 
 /**
- * Address: 0x00956FD0 (FUN_00956FD0)
- *
- * What it does:
  * Default unget lane throws UnsupportedOperation.
  */
 void Stream::VirtUnGetByte(
@@ -249,9 +199,6 @@ void Stream::VirtUnGetByte(
 }
 
 /**
- * Address: 0x00956DF0 (FUN_00956DF0)
- *
- * What it does:
  * Default end-of-stream query returns false.
  */
 bool Stream::VirtAtEnd()
@@ -260,9 +207,6 @@ bool Stream::VirtAtEnd()
 }
 
 /**
- * Address: 0x00956FF0 (FUN_00956FF0)
- *
- * What it does:
  * Default write lane throws UnsupportedOperation.
  */
 void Stream::VirtWrite(
@@ -274,17 +218,11 @@ void Stream::VirtWrite(
 }
 
 /**
- * Address: 0x00956E00 (FUN_00956E00)
- *
- * What it does:
  * Default flush lane is a no-op.
  */
 void Stream::VirtFlush() {}
 
 /**
- * Address: 0x00956E10 (FUN_00956E10)
- *
- * What it does:
  * Default close lane is a no-op.
  */
 void Stream::VirtClose(
@@ -293,9 +231,6 @@ void Stream::VirtClose(
 {}
 
 /**
- * Address: 0x0046BED0 (FUN_0046BED0, __imp_?Seek@Stream@gpg@@QAE_KW4Mode@12@W4SeekOrigin@12@_J@Z)
- *
- * What it does:
  * Non-virtual receive-lane seek wrapper that forwards to `VirtSeek` with
  * `ModeReceive`.
  */
@@ -308,9 +243,6 @@ std::uint64_t Stream::Seek(
 }
 
 /**
- * Address: 0x006E5A10 (FUN_006E5A10)
- *
- * What it does:
  * Writes string bytes including trailing NUL via inline buffer or virtual write fallback.
  */
 void Stream::Write(
@@ -321,11 +253,6 @@ void Stream::Write(
 }
 
 /**
- * Address: 0x0043D130 (FUN_0043D130)
- * Address: 0x004D4E00 (FUN_004D4E00, __imp_?Write@Stream@gpg@@QAEXPBXI@Z)
- * Address: 0x004D4E30 (FUN_004D4E30, __imp_?Write@Stream@gpg@@QAEXPBXI@Z alias)
- *
- * What it does:
  * Writes one byte span via inline buffer fast path or virtual write fallback.
  */
 void Stream::Write(
@@ -345,9 +272,6 @@ void Stream::Write(
 }
 
 /**
- * Address: 0x004CCD80 (FUN_004CCD80)
- *
- * What it does:
  * Writes one NUL-terminated C-string including terminator.
  */
 void Stream::Write(
@@ -359,9 +283,6 @@ void Stream::Write(
 }
 
 /**
- * Address: 0x004455B0 (FUN_004455B0)
- *
- * What it does:
  * Writes one 32-bit integer through inline-buffer fast path or virtual write fallback.
  */
 void Stream::WriteInt32(
@@ -372,9 +293,6 @@ void Stream::WriteInt32(
 }
 
 /**
- * Address: 0x00955760 (FUN_00955760)
- *
- * What it does:
  * Calls `VirtClose(mode)` and converts any exception into a `false` return.
  */
 bool Stream::CloseNoThrow(
@@ -398,9 +316,6 @@ bool Stream::Close(
 }
 
 /**
- * Address: 0x0043D100 (FUN_0043D100)
- *
- * What it does:
  * Reads one byte span from inline read window or virtual read fallback.
  */
 size_t Stream::Read(
@@ -420,9 +335,6 @@ size_t Stream::Read(
 }
 
 /**
- * Address: 0x004CCC10 (FUN_004CCC10)
- *
- * What it does:
  * Rewinds one byte with value validation or delegates to virtual unget at read window boundary.
  */
 void Stream::UnGetByte(
@@ -444,9 +356,6 @@ void Stream::UnGetByte(
 }
 
 /**
- * Address: 0x004D29F0 (FUN_004D29F0, gpg::Stream::CheckByte)
- *
- * What it does:
  * Reads one byte (buffer-fast-path or virtual fallback), rewinds it with
  * `UnGetByte`, and returns that byte value; returns `255` on EOF.
  */
@@ -490,9 +399,6 @@ size_t Stream::ReadNonBlocking(
 }
 
 /**
- * Address: 0x004CCBD0 (FUN_004CCBD0)
- *
- * What it does:
  * Returns one byte from the stream read lane (inline buffer fast path or
  * virtual read fallback); returns `-1` when no byte is available.
  */
@@ -513,9 +419,6 @@ int Stream::GetByte()
 }
 
 /**
- * Address: 0x00957040 (FUN_00957040)
- *
- * What it does:
  * Initializes writer state around a target stream and configured line-ending mode.
  */
 TextWriter::TextWriter(
@@ -528,9 +431,6 @@ TextWriter::TextWriter(
 {}
 
 /**
- * Address: 0x00957010 (FUN_00957010)
- *
- * What it does:
  * Writes one byte to the stream write lane using inline-buffer fast path and
  * virtual write fallback when the inline window is full.
  */
@@ -550,9 +450,6 @@ char* TextWriter::WriteByte(
 }
 
 /**
- * Address: 0x00957060 (FUN_00957060)
- *
- * What it does:
  * Emits one logical newline according to configured line-ending mode.
  */
 void TextWriter::WriteNewline()
@@ -580,9 +477,6 @@ void TextWriter::WriteNewline()
 }
 
 /**
- * Address: 0x00957130 (FUN_00957130)
- *
- * What it does:
  * Writes one character with optional CR/LF normalization depending on writer mode.
  */
 void TextWriter::WriteChar(
@@ -614,9 +508,6 @@ void TextWriter::WriteChar(
 }
 
 /**
- * Address: 0x009571E0 (FUN_009571E0)
- *
- * What it does:
  * Writes `length` bytes from `value` by forwarding each byte through
  * `WriteChar` normalization semantics.
  */
@@ -631,9 +522,6 @@ void TextWriter::WriteChars(
 }
 
 /**
- * Address: 0x009571B0 (FUN_009571B0)
- *
- * What it does:
  * Writes one NUL-terminated C-string through WriteChar normalization.
  */
 void TextWriter::WriteCString(
@@ -650,9 +538,6 @@ void TextWriter::WriteCString(
 }
 
 /**
- * Address: 0x00957210 (FUN_00957210)
- *
- * What it does:
  * Writes one fa::string payload through WriteChar normalization.
  */
 void TextWriter::WriteString(
@@ -667,9 +552,6 @@ void TextWriter::WriteString(
 }
 
 /**
- * Address: 0x00957250 (FUN_00957250)
- *
- * What it does:
  * Formats one vararg message with STR_Va and writes it through this TextWriter.
  */
 void TextWriter::Printf(

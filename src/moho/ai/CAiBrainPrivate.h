@@ -92,18 +92,8 @@ namespace moho
   int cfunc_CAiBrainFindPlaceToBuild(lua_State* luaContext);
   int cfunc_CAiBrainFindPlaceToBuildL(LuaPlus::LuaState* state);
 
-  // Recovered in CUnitCallTeleport.cpp; forward-declared here so the build-order
-  // helper below can invoke it by name (matches the binary's cross-TU call).
-  //
-  // The top-level `const` on every pointer parameter is required, not
-  // cosmetic: MSVC encodes a by-value pointer parameter's top-level const
-  // into the mangled name (`Q` instead of `P`), and CUnitCallTeleport.cpp's
-  // real definition declares every pointer parameter `T* const`. Dropping the
-  // `const` here compiles fine (top-level const doesn't affect C++ overload
-  // resolution) but mangles to a different symbol the linker can never match
-  // against that definition -- confirmed by comparing this TU's requested
-  // symbol against `dumpbin /symbols` on CUnitCallTeleport.obj, which showed
-  // the `Q`-prefixed definition sitting right there, unmatched.
+  // in CUnitCallTeleport.cpp; forward-declared here so the build-order helper below can invoke it by name. The
+  // top-level `const` on every pointer parameter is required.
   [[nodiscard]] bool TryBuildStructureAt(
     SCoordsVec2* const tryPos,
     const RUnitBlueprint* const blueprint,
@@ -115,9 +105,6 @@ namespace moho
   );
 
   /**
-   * Address: 0x0057CA20 (FUN_0057CA20, func_ScheduleBuildStructure)
-   *
-   * What it does:
    * Records one `(builder, command)` weak reservation pair in
    * `brain->mBuildStructureMap` at `where`.
    */
@@ -135,24 +122,8 @@ namespace
   SCFA_LAYOUT_ASSERT(sizeof(SAttackVectorGridRow) == 0x14, "SAttackVectorGridRow size must be 0x14");
 
   /**
-   * Address: 0x0057CAF0 (FUN_0057CAF0, sub_57CAF0)
-   *
-   * What it does:
-   * Drops one reservation out of both owners' weak chains, command lane first
-   * and unit lane second, which is the order the binary uses.
-   *
-   * Each lane is `~WeakPtr<T>`'s own body: splice the node out of the chain its
-   * `ownerLinkSlot` names, and leave the node's two words alone because the
-   * storage is about to go. `UnlinkFromOwnerChain()` is that splice plus a
-   * clear of the node, which is what the callers here want -- the entry either
-   * dies with its map node or is a stack temporary the caller reuses.
-   *
-   * Four hand-written copies of `WeakPtr<T>`'s mechanics used to live here --
-   * `UnlinkBuildResourceInfoLinkNoReset`, `UnlinkBuildResourceInfoLink`,
-   * `UnlinkBuildResourceInfoLinksNoReset` and
-   * `RebindBuildResourceInfoLinkToOwnerSlot`/`RebindBuildResourceInfoLinks` --
-   * over an `SBuildResourceInfo` stand-in that every caller reinterpret_cast
-   * an `SBuildReserveInfo` into.
+   * Drops one reservation out of both owners' weak chains, command lane first and unit lane second. Each lane is
+   * `~WeakPtr<T>`'s own body: splice the node out of the chain its `ownerLinkSlot` names.
    */
   void UnlinkBuildReservation(
     SBuildReserveInfo& reservation
@@ -163,12 +134,8 @@ namespace
   }
 
   /**
-   * Address: 0x0057CB30 (FUN_0057CB30)
-   *
-   * What it does:
-   * Moves one reservation's two weak lanes onto the owners `source` names,
-   * unlinking each from whatever chain it is in first -- `WeakPtr<T>::operator=`
-   * on each lane, i.e. `ResetFromOwnerLinkSlot(source-lane's slot)`.
+   * Moves one reservation's two weak lanes onto the owners `source` names, unlinking each from whatever chain it is in
+   * first -- `WeakPtr<T>::operator=` on each lane, i.e. `ResetFromOwnerLinkSlot(source-lane's slot)`.
    */
   void RebindBuildReservation(
     SBuildReserveInfo& destination,
@@ -210,39 +177,14 @@ namespace
   {
   public:
     /**
-     * Address: 0x00582830 (FUN_00582830)
-     * Demangled: gpg::RMapType_IVector2i_SBuildReserveInfo::dtr (scalar-deleting)
-     *
-     * What it does:
-     * Frees the `RType` base's two `fa::vector<RField>` storage lanes
-     * (`bases_._Myfirst` @ +0x2C, `fields_._Myfirst` @ +0x3C), restores the
-     * `gpg::RObject` vftable, and conditionally deletes `this`. Defaulted in
-     * source: the compiler-generated `~RType()` reproduces this behavior,
-     * matching `RVectorType<moho::SimArmy*>::~RVectorType()`'s and
-     * `RVectorType<moho::SPointVector>::~RVectorType()`'s identical emission
-     * shape (Reflection.h / SPointVector.h) for the same base-layout reason
-     * (`sizeof(BuildReserveMapTypeInfo) == 0x64`, same as `gpg::RType` — this
-     * descriptor has no `RIndexed` sub-object and adds no data members).
-     * Vtable-confirmed: `??_7?$RMapType@V?$IVector2@H@Wm3@@USBuildReserveInfo@Moho@@@gpg@@6B@+0x8`
-     * writes this address; that vtable is constructed by `FUN_00582610`
-     * (`preregister_BuildReserveMapTypeInfo`, recovered, this file), which
-     * constructs the singleton `BuildReserveMapTypeInfo` and so writes its
-     * vptr on construction.
+     * Frees the `RType` base's two `fa::vector<RField>` storage lanes (`bases_._Myfirst` @ +0x2C, `fields_._Myfirst` @
+     * +0x3C), and conditionally deletes `this`.
      */
     ~BuildReserveMapTypeInfo() override = default;
 
     /**
-     * Address: 0x0057E240 (FUN_0057E240, gpg::RMapType_IVector2i_SBuildReserveInfo::GetName)
-     * Address: 0x00BF6320 (FUN_00BF6320, atexit destructor of GetName's cached name)
-     *
-     * IDA signature:
-     * std::string::_Bxty *gpg::RMapType_IVector2i_SBuildReserveInfo::GetName();
-     *
-     * What it does:
      * Builds `"map<key,value>"` once from the reflected key and value
-     * descriptors' own names and returns it. The binary resolves the value
-     * descriptor first and the key descriptor second (right-to-left argument
-     * evaluation), but formats key-then-value.
+     * descriptors' own names and returns it.
      */
     [[nodiscard]] const char* GetName() const override
     {
@@ -253,17 +195,7 @@ namespace
     }
 
     /**
-     * Address: 0x0057E320 (FUN_0057E320, gpg::RMapType_IVector2i_SBuildReserveInfo::GetLexical)
-     *
-     * IDA signature:
-     * std::string *__thiscall gpg::RMapType_IVector2i_SBuildReserveInfo::GetLexical(
-     *     gpg::RType *this, std::string *dest, _DWORD *a3);
-     *
-     * What it does:
-     * Renders the reflected map as `"<base RType lexical>, size=<count>"`. The
-     * binary reads the count straight out of the map object's node-count word
-     * rather than dispatching a virtual, because this descriptor has no
-     * `RIndexed` sub-object; the typed `size()` accessor is that same word.
+     * Renders the reflected map as `"<base RType lexical>, size=<count>"`.
      */
     [[nodiscard]] fa::string GetLexical(
       const gpg::RRef& ref
@@ -276,16 +208,8 @@ namespace
     }
 
     /**
-     * Address: 0x0057F480 (FUN_0057F480, gpg::RMapType_IVector2i_SBuildReserveInfo::SerLoad)
-     *
-     * What it does:
-     * Clears destination storage, then reads `count` serialized
-     * `moho::math::IVector2<int> -> Moho::SBuildReserveInfo` pairs from the archive
-     * and inserts them by key. The binary reads each pair's key/value into
-     * scratch nodes and then rewires the deserialized value's two intrusive
-     * link lanes (`mResourceLink`/`mPlacementLink`) into the map entry
-     * in-place rather than copying the raw link fields; `RebindBuildResourceInfoLinks`
-     * / `UnlinkBuildResourceInfoLink` reproduce that hand-off.
+     * Clears destination storage, then reads `count` serialized `moho::math::IVector2<int> -> moho::SBuildReserveInfo`
+     * pairs from the archive and inserts them by key.
      */
     static void SerLoad(
       gpg::ReadArchive* const archive,
@@ -328,11 +252,8 @@ namespace
     }
 
     /**
-     * Address: 0x0057F680 (FUN_0057F680, gpg::RMapType_IVector2i_SBuildReserveInfo::SerSave)
-     *
-     * What it does:
-     * Serializes one `std::map<moho::math::IVector2<int>,Moho::SBuildReserveInfo>` payload
-     * by writing each key/value pair through reflected type lanes.
+     * Serializes one `std::map<moho::math::IVector2<int>,moho::SBuildReserveInfo>` payload by writing each key/value
+     * pair through reflected type lanes.
      */
     static void SerSave(
       gpg::WriteArchive* const archive,
@@ -366,12 +287,8 @@ namespace
     }
 
     /**
-     * Address: 0x0057E300 (FUN_0057E300, gpg::RMapType_IVector2i_SBuildReserveInfo::Init)
-     *
-     * What it does:
-     * Sets reflected size/version metadata (`size_ = 0x0C`, matching every
-     * other `RMapType<K,V>` specialization's shared tree control-block size)
-     * and binds the key/value pair (de)serialize callbacks.
+     * Sets reflected size/version metadata (`size_ = 0x0C`, matching every other `RMapType<K,V>` specialization's
+     * shared tree control-block size) and binds the key/value pair (de)serialize callbacks.
      */
     void Init() override
     {
@@ -387,9 +304,6 @@ namespace
 
   SCFA_LAYOUT_ASSERT(sizeof(BuildReserveMapTypeInfo) == 0x64, "BuildReserveMapTypeInfo size must be 0x64");
 
-  /**
-   * Address: 0x00BF6380 (FUN_00BF6380, atexit destructor of the BuildReserveMapTypeInfo object)
-   */
   [[nodiscard]] BuildReserveMapTypeInfo& AcquireBuildReserveMapTypeInfo()
   {
     static BuildReserveMapTypeInfo sInstance;
@@ -397,11 +311,8 @@ namespace
   }
 
   /**
-   * Address: 0x00582610 (FUN_00582610, preregister_BuildReserveMapTypeInfo)
-   *
-   * What it does:
    * Constructs/preregisters reflection metadata for
-   * `std::map<moho::math::IVector2<int>,Moho::SBuildReserveInfo>`.
+   * `std::map<moho::math::IVector2<int>,moho::SBuildReserveInfo>`.
    */
   [[maybe_unused]] [[nodiscard]] gpg::RType* preregister_BuildReserveMapTypeInfo()
   {

@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// FAF addition, not in the shipped binary.
+// Added in our engine implementation.
 //
 // The engine-side description of an effect: what Direct3D 9's and 10's effect
 // frameworks (and Effects 11) did for the gal backends, for the APIs that have
@@ -231,12 +231,13 @@ namespace gpg::gal::effects
     std::optional<AlphaTestDesc> alphaTest; // set when the Direct3D 9 pass enables alpha testing
     ShaderReference vertexShader;
     ShaderReference pixelShader;
-    // Engine addition: `HullShader = compile hs_5_0 Factors()` names a plain function
-    // `float4 Factors(T a, T b, T c)` returning the tessellation factors of the edges
-    // opposite a, b and c and of the inside; `DomainShader = compile ds_5_0 Place(...)`
-    // names `R Place(float3 weights, T a, T b, T c, uniform ...)`, which places one
-    // generated point (`weights` are its barycentric weights of a, b and c). T is the
-    // vertex shader's output struct.
+    // Added in our engine implementation: `HullShader = compile hs_5_0 Factors()` names
+    // a plain function `float4 Factors(T a, T b, T c)` returning the tessellation
+    // factors of the edges opposite a, b and c and of the inside;
+    // `DomainShader = compile ds_5_0 Place(...)` names
+    // `R Place(float3 weights, T a, T b, T c, uniform ...)`, which places one generated
+    // point (`weights` are its barycentric weights of a, b and c). T is the vertex
+    // shader's output struct.
     ShaderReference hullShader;
     ShaderReference domainShader;
     // Set by GenerateModernHlsl when the pass named a hull or domain function it couldn't wrap: the pass has
@@ -263,7 +264,7 @@ namespace gpg::gal::effects
     std::vector<SamplerDesc> samplers;
     std::vector<Technique> techniques;
     std::vector<std::string> notes;   // what the parser could not represent
-    bool direct3D9PassStates = false; // ApplyDirect3D9PassStates read the original source
+    bool direct3D9PassStates = false;
 
     [[nodiscard]] const Parameter* FindParameter(std::string_view name) const noexcept;
     [[nodiscard]] const Technique* FindTechnique(std::string_view name) const noexcept;
@@ -271,18 +272,10 @@ namespace gpg::gal::effects
   };
 
   /**
-   * Parses effect source in the D3D10 dialect, preprocessed and rewritten by
-   * the D3D11 override layer (no `#` directives, pass states as state
-   * objects). Throws std::runtime_error on input it cannot structure.
+   * Parses effect source in the D3D10 dialect, preprocessed and rewritten by the D3D11 override layer (no `#`
+   * directives, pass states as state objects). Throws std::runtime_error on input it cannot structure.
    */
   [[nodiscard]] EffectDescription ParseEffect(std::string_view source);
 
-  /**
-   * Reads the Direct3D 9 pass states that the D3D10 dialect drops from the
-   * effect's original source (the `#ifndef DIRECT3D10` blocks the
-   * preprocessor removed) and records them on the matching passes: today the
-   * alpha test, which FAF's effects still rely on (water2's HighFidelityPS
-   * returns the land mask in alpha and lets AlphaFunc = NotEqual discard it).
-   */
   void ApplyDirect3D9PassStates(std::string_view originalSource, EffectDescription& description);
 } // namespace gpg::gal::effects

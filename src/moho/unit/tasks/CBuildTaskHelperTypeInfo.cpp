@@ -11,9 +11,6 @@ namespace
 {
   using TypeInfo = moho::CBuildTaskHelperTypeInfo;
 
-  /**
-   * Address: 0x00BF9240 (FUN_00BF9240, atexit destructor of the CBuildTaskHelperTypeInfo object)
-   */
   [[nodiscard]] TypeInfo& AcquireTypeInfo()
   {
     static TypeInfo sInstance;
@@ -24,9 +21,6 @@ namespace
 namespace moho
 {
   /**
-   * Address: 0x005F5820 (FUN_005F5820, ??0CBuildTaskHelperTypeInfo@Moho@@QAE@@Z)
-   *
-   * What it does:
    * Preregisters `CBuildTaskHelper` RTTI into the reflection lookup table.
    */
   CBuildTaskHelperTypeInfo::CBuildTaskHelperTypeInfo()
@@ -35,26 +29,16 @@ namespace moho
     gpg::PreRegisterRType(typeid(CBuildTaskHelper), this);
   }
 
-  /**
-   * Address: 0x005F58B0 (FUN_005F58B0, scalar deleting thunk)
-   */
   CBuildTaskHelperTypeInfo::~CBuildTaskHelperTypeInfo() = default;
 
-  /**
-   * Address: 0x005F58A0 (FUN_005F58A0)
-   */
   const char* CBuildTaskHelperTypeInfo::GetName() const
   {
     return "CBuildTaskHelper";
   }
 
   /**
-   * Address: 0x005F5880 (FUN_005F5880)
-   *
-   * What it does:
-   * Sets the reflected size (0x44) and finalizes metadata. No allocator
-   * callbacks — CBuildTaskHelper is not independently constructable via
-   * the reflection system.
+   * Sets the reflected size (0x44) and finalizes metadata. No allocator callbacks — CBuildTaskHelper is not
+   * independently constructable via the reflection system.
    */
   void CBuildTaskHelperTypeInfo::Init()
   {
@@ -64,9 +48,6 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x00BCF810 (FUN_00BCF810, register_CBuildTaskHelperTypeInfo)
-   */
   void register_CBuildTaskHelperTypeInfo()
   {
     (void)AcquireTypeInfo();

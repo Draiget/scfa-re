@@ -290,7 +290,7 @@ namespace gpg::gal::dxgi
         static_cast<unsigned long>(result)
       );
       if (ClassifyPresent(result) == PresentStatus::DeviceLost) {
-        return result; // the device recovery decides
+        return result;
       }
       // Usually a back buffer still referenced by work in flight: drain and try once more.
       if (flushGpu) {

@@ -3,9 +3,6 @@
 #include "moho/sim/SimPrivate.h"
 
 /**
- * Address: 0x00746790 (FUN_00746790, ??0CDebugCanvas@Moho@@QAE@XZ)
- *
- * What it does:
  * Initializes all debug-geometry/text/decal buffers to empty.
  */
 CDebugCanvas::CDebugCanvas()
@@ -15,9 +12,6 @@ CDebugCanvas::CDebugCanvas()
   , decals()
 {}
 
-/**
- * Address: 0x00452070 (FUN_00452070, Moho::CDebugCanvas::DebugDrawLine)
- */
 void CDebugCanvas::DebugDrawLine(
   const SDebugLine& line
 )
@@ -26,9 +20,6 @@ void CDebugCanvas::DebugDrawLine(
 }
 
 /**
- * Address: 0x00652C00 (FUN_00652C00, Moho::CDebugCanvas::AddText)
- *
- * What it does:
  * Builds one world-space text entry from position/text/style/depth lanes
  * and appends it to the debug world-text buffer.
  */
@@ -47,9 +38,6 @@ void CDebugCanvas::AddText(
   AddWorldText(entry);
 }
 
-/**
- * Address: 0x006531D0 (FUN_006531D0, helper used by Moho::RDebugWeapons::OnTick)
- */
 void CDebugCanvas::AddWorldText(
   const SDebugWorldText& text
 )
@@ -57,9 +45,6 @@ void CDebugCanvas::AddWorldText(
   worldText.push_back(text);
 }
 
-/**
- * Address: 0x00450030 (FUN_00450030, ?AddWireCircle@CDebugCanvas@Moho@@QAEXABV?$Vector3@M@Wm3@@0MII@Z)
- */
 void CDebugCanvas::AddWireCircle(
   const moho::math::Vector3f& normal,
   const moho::math::Vector3f& center,
@@ -69,8 +54,6 @@ void CDebugCanvas::AddWireCircle(
 )
 {
   moho::math::Quaternionf orientation{};
-  // 0x00450043..0x00450083: v1 = +Z (0,0,1), v2 = `normal`, fallback axis
-  // `edi` = +X (1,0,0).
   QuatCrossAdd(&orientation, {0.0f, 0.0f, 1.0f}, normal, {1.0f, 0.0f, 0.0f});
 
   moho::math::Vector3f axis2Input{0.0f, radius, 0.0f};
@@ -84,9 +67,6 @@ void CDebugCanvas::AddWireCircle(
   AddWireOval(center, axis1, axis2, depth, precision);
 }
 
-/**
- * Address: 0x0044FA70 (FUN_0044FA70, ?AddLine@CDebugCanvas@Moho@@QAEXABV?$Vector3@M@Wm3@@0I@Z)
- */
 void CDebugCanvas::AddLine(
   const moho::math::Vector3f& p0,
   const moho::math::Vector3f& p1,
@@ -101,10 +81,6 @@ void CDebugCanvas::AddLine(
   DebugDrawLine(line);
 }
 
-/**
- * Address: 0x0044FD50 (FUN_0044FD50,
- * ?AddContouredLine@CDebugCanvas@Moho@@QAEXABV?$Vector2@M@Wm3@@0IABVCHeightField@2@@Z)
- */
 void CDebugCanvas::AddContouredLine(
   const moho::math::Vector2f& p0,
   const moho::math::Vector2f& p1,
@@ -139,9 +115,6 @@ void CDebugCanvas::AddContouredLine(
   }
 }
 
-/**
- * Address: 0x0044FED0 (FUN_0044FED0, ?AddWireOval@CDebugCanvas@Moho@@QAEXABV?$Vector3@M@Wm3@@00II@Z)
- */
 void CDebugCanvas::AddWireOval(
   const moho::math::Vector3f& center,
   const moho::math::Vector3f& axis1,
@@ -173,9 +146,6 @@ void CDebugCanvas::AddWireOval(
   }
 }
 
-/**
- * Address: 0x00450110 (FUN_00450110, ?AddWireSphere@CDebugCanvas@Moho@@QAEXABV?$Vector3@M@Wm3@@0MIHHH@Z)
- */
 void CDebugCanvas::AddWireSphere(
   const moho::math::Vector3f& center,
   const moho::math::Vector3f& upAxis,
@@ -191,8 +161,6 @@ void CDebugCanvas::AddWireSphere(
   (void)unused2;
 
   moho::math::Quaternionf orientation{};
-  // 0x0045012C..0x0045016C: v1 = +Z (0,0,1), v2 = `upAxis`, fallback axis
-  // `edi` = +X (1,0,0).
   QuatCrossAdd(&orientation, {0.0f, 0.0f, 1.0f}, upAxis, {1.0f, 0.0f, 0.0f});
 
   moho::math::Vector3f basisX{};
@@ -232,9 +200,6 @@ void CDebugCanvas::AddWireSphere(
   }
 }
 
-/**
- * Address: 0x00450330 (FUN_00450330, ?AddWireCoords@CDebugCanvas@Moho@@QAEXABV?$Vector3@M@Wm3@@ABV?$Quaternion@M@4@M@Z)
- */
 void CDebugCanvas::AddWireCoords(
   const moho::math::Vector3f& origin,
   const moho::math::Quaternionf& orientation,
@@ -268,9 +233,6 @@ void CDebugCanvas::AddWireCoords(
   );
 }
 
-/**
- * Address: 0x00450500 (FUN_00450500, ?AddWireCoords@CDebugCanvas@Moho@@QAEXABVVTransform@2@M@Z)
- */
 void CDebugCanvas::AddWireCoords(
   const VTransform& transform,
   const float axisLength
@@ -280,9 +242,6 @@ void CDebugCanvas::AddWireCoords(
   AddWireCoords(transform.pos_, transform.orient_, 1.0f);
 }
 
-/**
- * Address: 0x00450520 (FUN_00450520, ?AddWireBox@CDebugCanvas@Moho@@QAEXABV?$Box3@M@Wm3@@I@Z)
- */
 void CDebugCanvas::AddWireBox(
   const moho::math::Box3f& box,
   const std::uint32_t depth
@@ -322,9 +281,6 @@ void CDebugCanvas::AddWireBox(
   AddLine(c010, c110, depth);
 }
 
-/**
- * Address: 0x00451320 (FUN_00451320, ?AddParabolaClosedForm@CDebugCanvas@Moho@@QAEXABV?$Vector3@M@Wm3@@0MMM@Z)
- */
 void CDebugCanvas::AddParabolaClosedForm(
   const moho::math::Vector3f& endPoint,
   const moho::math::Vector3f& startPoint,
@@ -373,9 +329,6 @@ void CDebugCanvas::AddParabolaClosedForm(
   }
 }
 
-/**
- * Address: 0x004514E0 (FUN_004514E0, ?AddParabolaStepped@CDebugCanvas@Moho@@QAEXABV?$Vector3@M@Wm3@@000@Z)
- */
 void CDebugCanvas::AddParabolaStepped(
   const moho::math::Vector3f& velocityStep,
   const moho::math::Vector3f& startPoint,
@@ -434,9 +387,6 @@ void CDebugCanvas::AddParabolaStepped(
   }
 }
 
-/**
- * Address: 0x00451FB0 (FUN_00451FB0, ?Clear@CDebugCanvas@Moho@@QAEXXZ)
- */
 void CDebugCanvas::Clear()
 {
   lines.clear();
@@ -446,9 +396,6 @@ void CDebugCanvas::Clear()
 }
 
 /**
- * Address: 0x00756C30 (FUN_00756C30, ??1CDebugCanvas@Moho@@QAE@XZ)
- *
- * What it does:
  * Releases all debug line/text/decal vector storage lanes.
  */
 CDebugCanvas::~CDebugCanvas() = default;

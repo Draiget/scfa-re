@@ -1,9 +1,8 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// The table library: the eight 5.0 functions (registration array 0x00D47418) and the four FAF
-// adds through its hot-patched opener (0x0128C1DE, rows at 0x0129366C): getsize, empty, unpack,
-// clone. Lengths follow 5.0's luaL_getn (0x0090E090): the `n` field, then the weak sizes table,
-// then a count from 1 up to the first nil.
+// The table library: the eight 5.0 functions and the four FAF adds through its hot-patched
+// opener (0x0128C1DE, rows at 0x0129366C): getsize, empty, unpack, clone. Lengths follow 5.0's
+// luaL_getn: the `n` field, then the weak sizes table, then a count from 1 up to the first nil.
 
 #include <string>
 #include <gtest/gtest.h>
@@ -125,8 +124,8 @@ namespace
   )
   {
     EXPECT_EQ(Str("return table.concat({'1', '2', '3'}, ', ')"), "1, 2, 3");
-    // Fork: numbers are refused - the check is lua_isstring, true for strings only in this build
-    // (0x0090C800, `cmp eax, 4`).
+    // Fork: numbers are refused - the check is lua_isstring, true for strings only in this
+    // build.
     EXPECT_TRUE(Contains(ErrorOf("return table.concat({1, 2, 3})"), "table contains non-strings"));
     EXPECT_EQ(Str("return table.concat({'a', 'b', 'c'})"), "abc");
     EXPECT_EQ(Str("return table.concat({'a', 'b', 'c', 'd'}, '-', 2, 3)"), "b-c");

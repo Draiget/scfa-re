@@ -254,9 +254,6 @@ namespace
 } // namespace
 
 /**
- * Address: 0x00579720 (FUN_00579720, sub_579720)
- *
- * What it does:
  * Base constructor lane that installs the abstract convar-instance vtable and
  * binds the command-name lane.
  */
@@ -267,39 +264,19 @@ CSimConVarInstanceBase::CSimConVarInstanceBase(
 {}
 
 /**
- * Address: 0x00579730 (FUN_00579730, sub_579730)
- * Address: 0x005D4260 (FUN_005D4260)
- *
- * What it does:
  * Base constructor lane that initializes the abstract convar-instance vtable;
  * the second constructor lane is an equivalent alias.
  */
 CSimConVarInstanceBase::CSimConVarInstanceBase() = default;
 
 /**
- * Address: 0x00579740 (FUN_00579740, sub_579740)
- *
- * What it does:
- * Base convar-instance destructor body; deleting behavior is provided by
- * compiler-generated scalar-deleting thunk in the original binary.
+ * Base convar-instance destructor body.
  */
 CSimConVarInstanceBase::~CSimConVarInstanceBase() = default;
 
 /**
- * Address: 0x00735A30 (FUN_00735A30, Moho::TSimConVarInstance_string::TSimConVarInstance_string)
- *
- * What it does:
- * Constructs one `TSimConVarInstance<fa::string>` in-place from
- * `(name, value)`, consuming the by-value default-value string (its heap
- * buffer, if any, is released once its content has been moved into
- * `mValue`). Unlike its `Bool`/`Int`/`UInt8` siblings above, this one is
- * wired from a real caller (`TSimConVar<fa::string>::CreateInstance()`,
- * CSimConVarBase.cpp) rather than left orphaned, since the binary splits
- * `TSimConVar<fa::string>::CreateInstance` (0x007354E0) into an outer
- * allocate-and-copy-default-value wrapper plus this inner placement
- * constructor -- the same two-symbol shape `TSimConVarInstance_uint8`
- * shows between 0x00735400 (its `CreateInstance`) and 0x00735980 (its own
- * constructor).
+ * Constructs one `TSimConVarInstance<fa::string>` in-place from `(name, value)`, consuming the by-value default-value
+ * string (its heap buffer, if any, is released once its content has been moved into `mValue`).
  */
 moho::TSimConVarInstance<fa::string>* moho::ConstructTSimConVarInstanceString(
   moho::TSimConVarInstance<fa::string>* const instance,
@@ -318,9 +295,6 @@ moho::TSimConVarInstance<fa::string>* moho::ConstructTSimConVarInstanceString(
 }
 
 /**
- * Address: 0x0057FCC0 (FUN_0057FCC0, Moho::TSimConVarInstance_int::OnCall)
- *
- * What it does:
  * Handles int sim-convar command arguments and prints current value when no
  * RHS token is provided.
  */
@@ -340,9 +314,6 @@ int moho::TSimConVarInstance<int>::HandleConsoleCommand(
 }
 
 /**
- * Address: 0x0057FC50 (FUN_0057FC50, Moho::TSimConVarInstance_bool::OnCall)
- *
- * What it does:
  * Handles bool sim-convar command arguments using legacy bool parser
  * semantics (`=`, on/off/true/false/show/tog, numeric fallback).
  */
@@ -356,9 +327,6 @@ int moho::TSimConVarInstance<bool>::HandleConsoleCommand(
 }
 
 /**
- * Address: 0x00735990 (FUN_00735990, Moho::TSimConVarInstance_uint8::OnCall)
- *
- * What it does:
  * Handles uint8 sim-convar command arguments and prints current value when no
  * RHS token is provided.
  */
@@ -378,9 +346,6 @@ int moho::TSimConVarInstance<std::uint8_t>::HandleConsoleCommand(
 }
 
 /**
- * Address: 0x005D41E0 (FUN_005D41E0, Moho::TSimConVarInstance_float::GetPtr)
- *
- * What it does:
  * Returns pointer to the float value lane stored at offset +0x08.
  */
 template <>
@@ -390,9 +355,6 @@ void* moho::TSimConVarInstance<float>::GetValueStorage()
 }
 
 /**
- * Address: 0x0057FC70 (FUN_0057FC70, Moho::TSimConVarInstance_bool::GetPtr)
- *
- * What it does:
  * Returns pointer to the bool value lane stored at offset +0x08.
  */
 template <>
@@ -402,9 +364,6 @@ void* moho::TSimConVarInstance<bool>::GetValueStorage()
 }
 
 /**
- * Address: 0x0057FD20 (FUN_0057FD20, Moho::TSimConVarInstance_int::GetPtr)
- *
- * What it does:
  * Returns pointer to the int value lane stored at offset +0x08.
  */
 template <>
@@ -414,9 +373,6 @@ void* moho::TSimConVarInstance<int>::GetValueStorage()
 }
 
 /**
- * Address: 0x0057FD30 (FUN_0057FD30, Moho::TSimConVarInstance_int::GetRRef)
- *
- * What it does:
  * Builds one reflected int reference for this convar value and copies it into
  * `outRef`.
  */
@@ -437,9 +393,6 @@ gpg::RRef* moho::TSimConVarInstance<int>::GetValueRef(
 }
 
 /**
- * Address: 0x0057FC80 (FUN_0057FC80, Moho::TSimConVarInstance_bool::GetRRef)
- *
- * What it does:
  * Builds one reflected bool reference for this convar value and copies it
  * into `outRef`.
  */
@@ -460,9 +413,6 @@ gpg::RRef* moho::TSimConVarInstance<bool>::GetValueRef(
 }
 
 /**
- * Address: 0x00735A00 (FUN_00735A00, Moho::TSimConVarInstance_uint8::GetRRef)
- *
- * What it does:
  * Builds one reflected uint8 reference for this convar value and copies it
  * into `outRef`.
  */
@@ -483,9 +433,6 @@ gpg::RRef* moho::TSimConVarInstance<std::uint8_t>::GetValueRef(
 }
 
 /**
- * Address: 0x00735AE0 (FUN_00735AE0, Moho::TSimConVarInstance_string::GetRRef)
- *
- * What it does:
  * Builds one reflected string reference for this convar value and copies it
  * into `outRef`.
  */
@@ -506,9 +453,6 @@ gpg::RRef* moho::TSimConVarInstance<fa::string>::GetValueRef(
 }
 
 /**
- * Address: 0x00735AB0 (FUN_00735AB0, Moho::TSimConVarInstance_string::OnCall)
- *
- * What it does:
  * Handles string sim-convar command arguments (`= value` or direct
  * assignment); prints current value when no RHS argument is provided.
  */
@@ -523,9 +467,6 @@ int moho::TSimConVarInstance<fa::string>::HandleConsoleCommand(
 }
 
 /**
- * Address: 0x005D41F0 (FUN_005D41F0, Moho::TSimConVarInstance_float::GetRRef)
- *
- * What it does:
  * Builds one reflected float reference for this convar value and copies it
  * into `outRef`.
  */
@@ -546,9 +487,6 @@ gpg::RRef* moho::TSimConVarInstance<float>::GetValueRef(
 }
 
 /**
- * Address: 0x005D4180 (FUN_005D4180, Moho::TSimConVarInstance_float::OnCall)
- *
- * What it does:
  * Handles float sim-convar command arguments and prints current value when no
  * RHS token is provided.
  */

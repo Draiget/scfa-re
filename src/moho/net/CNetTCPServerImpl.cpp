@@ -11,10 +11,6 @@
 using namespace moho;
 
 /**
- * Address: 0x00483220 (FUN_00483220)
- * Address: 0x1007CFF0 (sub_1007CFF0)
- *
- * What it does:
  * Closes active listening socket and tears down server object.
  */
 CNetTCPServerImpl::~CNetTCPServerImpl()
@@ -26,10 +22,6 @@ CNetTCPServerImpl::~CNetTCPServerImpl()
 }
 
 /**
- * Address: 0x004832A0 (FUN_004832A0)
- * Address: 0x1007D0B0 (sub_1007D0B0)
- *
- * What it does:
  * Returns listening socket's local port.
  */
 u_short CNetTCPServerImpl::GetLocalPort()
@@ -40,10 +32,6 @@ u_short CNetTCPServerImpl::GetLocalPort()
 }
 
 /**
- * Address: 0x004832D0 (FUN_004832D0)
- * Address: 0x1007D0E0 (sub_1007D0E0)
- *
- * What it does:
  * Accepts next inbound client and wraps it into CNetTCPBuf.
  */
 INetTCPSocket* CNetTCPServerImpl::Accept()
@@ -64,10 +52,6 @@ INetTCPSocket* CNetTCPServerImpl::Accept()
 }
 
 /**
- * Address: 0x00483370 (FUN_00483370)
- * Address: 0x1007D180 (sub_1007D180)
- *
- * What it does:
  * Closes listening socket and marks it invalid.
  */
 void CNetTCPServerImpl::CloseSocket()
@@ -79,9 +63,6 @@ void CNetTCPServerImpl::CloseSocket()
 }
 
 /**
- * Address: 0x00483210 (FUN_00483210)
- *
- * What it does:
  * Initializes CNetTCPServerImpl around already-open listening socket.
  */
 CNetTCPServerImpl::CNetTCPServerImpl(

@@ -74,9 +74,6 @@ namespace
 } // namespace
 
 /**
- * Address: 0x0088D970 (FUN_0088D970, cfunc_EjectSessionClientL)
- *
- * What it does:
  * Validates one client index argument and ejects the selected non-local
  * client from the active session.
  */
@@ -128,9 +125,6 @@ int moho::cfunc_EjectSessionClientL(
 }
 
 /**
- * Address: 0x0088D8F0 (FUN_0088D8F0, cfunc_EjectSessionClient)
- *
- * What it does:
  * Unwraps Lua callback state and forwards to `cfunc_EjectSessionClientL`.
  */
 int moho::cfunc_EjectSessionClient(
@@ -141,9 +135,6 @@ int moho::cfunc_EjectSessionClient(
 }
 
 /**
- * Address: 0x0088D910 (FUN_0088D910, func_EjectSessionClient_LuaFuncDef)
- *
- * What it does:
  * Publishes the global Lua binder definition for `EjectSessionClient`.
  */
 moho::CScrLuaInitForm* moho::func_EjectSessionClient_LuaFuncDef()
@@ -160,9 +151,6 @@ moho::CScrLuaInitForm* moho::func_EjectSessionClient_LuaFuncDef()
 }
 
 /**
- * Address: 0x0088DF50 (FUN_0088DF50, cfunc_WorldIsLoadingL)
- *
- * What it does:
  * Returns whether the current world frame action is loading or preload.
  */
 int moho::cfunc_WorldIsLoadingL(
@@ -178,9 +166,6 @@ int moho::cfunc_WorldIsLoadingL(
 }
 
 /**
- * Address: 0x0088DED0 (FUN_0088DED0, cfunc_WorldIsLoading)
- *
- * What it does:
  * Unwraps Lua callback state and forwards to `cfunc_WorldIsLoadingL`.
  */
 int moho::cfunc_WorldIsLoading(
@@ -191,9 +176,6 @@ int moho::cfunc_WorldIsLoading(
 }
 
 /**
- * Address: 0x0088DEF0 (FUN_0088DEF0, func_WorldIsLoading_LuaFuncDef)
- *
- * What it does:
  * Publishes the global Lua binder definition for `WorldIsLoading`.
  */
 moho::CScrLuaInitForm* moho::func_WorldIsLoading_LuaFuncDef()
@@ -210,9 +192,6 @@ moho::CScrLuaInitForm* moho::func_WorldIsLoading_LuaFuncDef()
 }
 
 /**
- * Address: 0x0088E030 (FUN_0088E030, cfunc_WorldIsPlayingL)
- *
- * What it does:
  * Returns whether the current world frame action is actively playing.
  */
 int moho::cfunc_WorldIsPlayingL(
@@ -227,9 +206,6 @@ int moho::cfunc_WorldIsPlayingL(
 }
 
 /**
- * Address: 0x0088DFB0 (FUN_0088DFB0, cfunc_WorldIsPlaying)
- *
- * What it does:
  * Unwraps Lua callback state and forwards to `cfunc_WorldIsPlayingL`.
  */
 int moho::cfunc_WorldIsPlaying(
@@ -240,9 +216,6 @@ int moho::cfunc_WorldIsPlaying(
 }
 
 /**
- * Address: 0x0088DFD0 (FUN_0088DFD0, func_WorldIsPlaying_LuaFuncDef)
- *
- * What it does:
  * Publishes the global Lua binder definition for `WorldIsPlaying`.
  */
 moho::CScrLuaInitForm* moho::func_WorldIsPlaying_LuaFuncDef()
@@ -259,9 +232,6 @@ moho::CScrLuaInitForm* moho::func_WorldIsPlaying_LuaFuncDef()
 }
 
 /**
- * Address: 0x0088E260 (FUN_0088E260, cfunc_GetGameSpeedL)
- *
- * What it does:
  * Returns the current requested sim speed from the active client manager.
  */
 int moho::cfunc_GetGameSpeedL(
@@ -282,9 +252,6 @@ int moho::cfunc_GetGameSpeedL(
 }
 
 /**
- * Address: 0x0088E1E0 (FUN_0088E1E0, cfunc_GetGameSpeed)
- *
- * What it does:
  * Unwraps Lua callback state and forwards to `cfunc_GetGameSpeedL`.
  */
 int moho::cfunc_GetGameSpeed(
@@ -295,9 +262,6 @@ int moho::cfunc_GetGameSpeed(
 }
 
 /**
- * Address: 0x0088E200 (FUN_0088E200, func_GetGameSpeed_LuaFuncDef)
- *
- * What it does:
  * Publishes the global Lua binder definition for `GetGameSpeed`.
  */
 moho::CScrLuaInitForm* moho::func_GetGameSpeed_LuaFuncDef()
@@ -309,9 +273,6 @@ moho::CScrLuaInitForm* moho::func_GetGameSpeed_LuaFuncDef()
 }
 
 /**
- * Address: 0x0088E360 (FUN_0088E360, cfunc_SetGameSpeedL)
- *
- * What it does:
  * Validates one requested speed and forwards it to the active client manager.
  */
 int moho::cfunc_SetGameSpeedL(
@@ -340,9 +301,6 @@ int moho::cfunc_SetGameSpeedL(
 }
 
 /**
- * Address: 0x0088E2E0 (FUN_0088E2E0, cfunc_SetGameSpeed)
- *
- * What it does:
  * Unwraps Lua callback state and forwards to `cfunc_SetGameSpeedL`.
  */
 int moho::cfunc_SetGameSpeed(
@@ -353,9 +311,6 @@ int moho::cfunc_SetGameSpeed(
 }
 
 /**
- * Address: 0x0088E300 (FUN_0088E300, func_SetGameSpeed_LuaFuncDef)
- *
- * What it does:
  * Publishes the global Lua binder definition for `SetGameSpeed`.
  */
 moho::CScrLuaInitForm* moho::func_SetGameSpeed_LuaFuncDef()
@@ -367,9 +322,6 @@ moho::CScrLuaInitForm* moho::func_SetGameSpeed_LuaFuncDef()
 }
 
 /**
- * Address: 0x008BDEC0 (FUN_008BDEC0, cfunc_AddToSessionExtraSelectListL)
- *
- * What it does:
  * Reads one user-unit Lua object and adds it to world-session extra selection.
  */
 int moho::cfunc_AddToSessionExtraSelectListL(
@@ -389,9 +341,6 @@ int moho::cfunc_AddToSessionExtraSelectListL(
 }
 
 /**
- * Address: 0x008BDE40 (FUN_008BDE40, cfunc_AddToSessionExtraSelectList)
- *
- * What it does:
  * Unwraps Lua callback state and dispatches to
  * `cfunc_AddToSessionExtraSelectListL`.
  */
@@ -403,9 +352,6 @@ int moho::cfunc_AddToSessionExtraSelectList(
 }
 
 /**
- * Address: 0x008BDE60 (FUN_008BDE60, func_AddToSessionExtraSelectList_LuaFuncDef)
- *
- * What it does:
  * Publishes the global Lua binder definition for
  * `AddToSessionExtraSelectList`.
  */
@@ -423,9 +369,6 @@ moho::CScrLuaInitForm* moho::func_AddToSessionExtraSelectList_LuaFuncDef()
 }
 
 /**
- * Address: 0x008BDFF0 (FUN_008BDFF0, cfunc_RemoveFromSessionExtraSelectListL)
- *
- * What it does:
  * Reads one user-unit Lua object and removes it from world-session extra
  * selection.
  */
@@ -446,9 +389,6 @@ int moho::cfunc_RemoveFromSessionExtraSelectListL(
 }
 
 /**
- * Address: 0x008BDF70 (FUN_008BDF70, cfunc_RemoveFromSessionExtraSelectList)
- *
- * What it does:
  * Unwraps Lua callback state and dispatches to
  * `cfunc_RemoveFromSessionExtraSelectListL`.
  */
@@ -460,9 +400,6 @@ int moho::cfunc_RemoveFromSessionExtraSelectList(
 }
 
 /**
- * Address: 0x008BDF90 (FUN_008BDF90, func_RemoveFromSessionExtraSelectList_LuaFuncDef)
- *
- * What it does:
  * Publishes the global Lua binder definition for
  * `RemoveFromSessionExtraSelectList`.
  */
@@ -480,9 +417,6 @@ moho::CScrLuaInitForm* moho::func_RemoveFromSessionExtraSelectList_LuaFuncDef()
 }
 
 /**
- * Address: 0x008BE0D0 (FUN_008BE0D0, cfunc_ClearSessionExtraSelectList)
- *
- * What it does:
  * Validates zero-argument call shape and clears the active session extra
  * selection set when a world session exists.
  */
@@ -503,9 +437,6 @@ int moho::cfunc_ClearSessionExtraSelectList(
 }
 
 /**
- * Address: 0x008BE120 (FUN_008BE120, func_ClearSessionExtraSelectList_LuaFuncDef)
- *
- * What it does:
  * Publishes the global Lua binder definition for
  * `ClearSessionExtraSelectList`.
  */
@@ -523,9 +454,6 @@ moho::CScrLuaInitForm* moho::func_ClearSessionExtraSelectList_LuaFuncDef()
 }
 
 /**
- * Address: 0x008BE1C0 (FUN_008BE1C0, cfunc_CurrentTime)
- *
- * What it does:
  * Unwraps Lua callback state and forwards to `cfunc_CurrentTimeL`.
  */
 int moho::cfunc_CurrentTime(
@@ -536,9 +464,6 @@ int moho::cfunc_CurrentTime(
 }
 
 /**
- * Address: 0x008BE1E0 (FUN_008BE1E0, func_CurrentTime_LuaFuncDef)
- *
- * What it does:
  * Publishes the global Lua binder definition for `CurrentTime`.
  */
 moho::CScrLuaInitForm* moho::func_CurrentTime_LuaFuncDef()
@@ -550,9 +475,6 @@ moho::CScrLuaInitForm* moho::func_CurrentTime_LuaFuncDef()
 }
 
 /**
- * Address: 0x008BE240 (FUN_008BE240, cfunc_CurrentTimeL)
- *
- * What it does:
  * Validates zero-argument call shape and returns wall-clock elapsed seconds.
  */
 int moho::cfunc_CurrentTimeL(
@@ -571,9 +493,6 @@ int moho::cfunc_CurrentTimeL(
 }
 
 /**
- * Address: 0x008BE2A0 (FUN_008BE2A0, cfunc_GameTime)
- *
- * What it does:
  * Unwraps Lua callback state and forwards to `cfunc_GameTimeL`.
  */
 int moho::cfunc_GameTime(
@@ -584,9 +503,6 @@ int moho::cfunc_GameTime(
 }
 
 /**
- * Address: 0x008BE2C0 (FUN_008BE2C0, func_GameTime_LuaFuncDef)
- *
- * What it does:
  * Publishes the global Lua binder definition for `GameTime`.
  */
 moho::CScrLuaInitForm* moho::func_GameTime_LuaFuncDef()
@@ -598,9 +514,6 @@ moho::CScrLuaInitForm* moho::func_GameTime_LuaFuncDef()
 }
 
 /**
- * Address: 0x008BE320 (FUN_008BE320, cfunc_GameTimeL)
- *
- * What it does:
  * Returns current game time in seconds from the active world session.
  */
 int moho::cfunc_GameTimeL(
@@ -625,9 +538,6 @@ int moho::cfunc_GameTimeL(
 }
 
 /**
- * Address: 0x008BE3A0 (FUN_008BE3A0, cfunc_GameTick)
- *
- * What it does:
  * Unwraps Lua callback state and forwards to `cfunc_GameTickL`.
  */
 int moho::cfunc_GameTick(
@@ -638,9 +548,6 @@ int moho::cfunc_GameTick(
 }
 
 /**
- * Address: 0x008BE3C0 (FUN_008BE3C0, func_GameTick_LuaFuncDef)
- *
- * What it does:
  * Publishes the global Lua binder definition for `GameTick`.
  */
 moho::CScrLuaInitForm* moho::func_GameTick_LuaFuncDef()
@@ -652,9 +559,6 @@ moho::CScrLuaInitForm* moho::func_GameTick_LuaFuncDef()
 }
 
 /**
- * Address: 0x008BE420 (FUN_008BE420, cfunc_GameTickL)
- *
- * What it does:
  * Returns current game time in ticks from the active world session.
  */
 int moho::cfunc_GameTickL(
@@ -678,9 +582,6 @@ int moho::cfunc_GameTickL(
 }
 
 /**
- * Address: 0x008BE8D0 (FUN_008BE8D0, cfunc_SyncPlayableRectL)
- *
- * What it does:
  * Reads one rect table and synchronizes active-session playable bounds +
  * user-entity visibility against that rectangle.
  */
@@ -702,9 +603,6 @@ int moho::cfunc_SyncPlayableRectL(
 }
 
 /**
- * Address: 0x008BE850 (FUN_008BE850, cfunc_SyncPlayableRect)
- *
- * What it does:
  * Unwraps Lua callback state and forwards to `cfunc_SyncPlayableRectL`.
  */
 int moho::cfunc_SyncPlayableRect(
@@ -715,9 +613,6 @@ int moho::cfunc_SyncPlayableRect(
 }
 
 /**
- * Address: 0x008BE870 (FUN_008BE870, func_SyncPlayableRect_LuaFuncDef)
- *
- * What it does:
  * Publishes the global Lua binder definition for `SyncPlayableRect`.
  */
 moho::CScrLuaInitForm* moho::func_SyncPlayableRect_LuaFuncDef()
@@ -734,9 +629,6 @@ moho::CScrLuaInitForm* moho::func_SyncPlayableRect_LuaFuncDef()
 }
 
 /**
- * Address: 0x008BE980 (FUN_008BE980, cfunc_RandomUser)
- *
- * What it does:
  * Unwraps Lua callback state and forwards to `cfunc_RandomUserL`.
  */
 int moho::cfunc_RandomUser(
@@ -747,9 +639,6 @@ int moho::cfunc_RandomUser(
 }
 
 /**
- * Address: 0x008BE9A0 (FUN_008BE9A0, func_RandomUser_LuaFuncDef)
- *
- * What it does:
  * Publishes the user-lane Lua binder definition for global `Random`.
  */
 moho::CScrLuaInitForm* moho::func_RandomUser_LuaFuncDef()
@@ -761,9 +650,6 @@ moho::CScrLuaInitForm* moho::func_RandomUser_LuaFuncDef()
 }
 
 /**
- * Address: 0x008BEA00 (FUN_008BEA00, cfunc_RandomUserL)
- *
- * What it does:
  * Produces one random float or integer range sample from the process-wide
  * random stream for `Random([[min,] max])`.
  */
@@ -785,8 +671,8 @@ int moho::cfunc_RandomUserL(
 
   std::lock_guard<std::mutex> randomLock(math_GlobalRandomMutex);
   if (argumentCount == 0) {
-    // 0x008BEB38..0x008BEB4D: `fild; jge; fadd 2^32; fmul [0x00E4F7B0]`, the
-    // float 2^-32 (0x2F800000), stored to float once.
+    // `fild; jge; fadd 2^32; fmul`, the float 2^-32 (0x2F800000), stored to
+    // float once.
     constexpr float kInvTwoTo32 = 0x1p-32f;
     const float value = fa::MulTwisterWord(kInvTwoTo32, math_GlobalRandomStream.twister.NextUInt32());
     lua_pushnumber(rawState, value);
@@ -817,9 +703,6 @@ int moho::cfunc_RandomUserL(
 }
 
 /**
- * Address: 0x0083F2B0 (FUN_0083F2B0, cfunc_ExitGame)
- *
- * What it does:
  * Casts Lua callback state, validates zero args, and requests sim exit.
  */
 int moho::cfunc_ExitGame(
@@ -830,9 +713,6 @@ int moho::cfunc_ExitGame(
 }
 
 /**
- * Address: 0x0083F360 (FUN_0083F360, sub_83F360)
- *
- * What it does:
  * Validates zero args and requests world-frame action `Exit`.
  */
 int moho::cfunc_ExitGameL(
@@ -849,9 +729,6 @@ int moho::cfunc_ExitGameL(
 }
 
 /**
- * Address: 0x0083F300 (FUN_0083F300, func_ExitGame_LuaFuncDef)
- *
- * What it does:
  * Publishes the global Lua binder definition for `ExitGame`.
  */
 moho::CScrLuaInitForm* moho::func_ExitGame_LuaFuncDef()
@@ -863,9 +740,6 @@ moho::CScrLuaInitForm* moho::func_ExitGame_LuaFuncDef()
 }
 
 /**
- * Address: 0x0083F3A0 (FUN_0083F3A0, cfunc_RestartSession)
- *
- * What it does:
  * Unwraps Lua callback context and dispatches to `cfunc_RestartSessionL`.
  */
 int moho::cfunc_RestartSession(
@@ -876,9 +750,6 @@ int moho::cfunc_RestartSession(
 }
 
 /**
- * Address: 0x0083F3C0 (FUN_0083F3C0, func_RestartSession_LuaFuncDef)
- *
- * What it does:
  * Publishes the global Lua binder definition for `RestartSession`.
  */
 moho::CScrLuaInitForm* moho::func_RestartSession_LuaFuncDef()
@@ -895,9 +766,6 @@ moho::CScrLuaInitForm* moho::func_RestartSession_LuaFuncDef()
 }
 
 /**
- * Address: 0x0083F420 (FUN_0083F420, cfunc_RestartSessionL)
- *
- * What it does:
  * Validates zero arguments and requests world-frame action `CreateSession`
  * when restart prerequisites are present.
  */
@@ -922,9 +790,6 @@ int moho::cfunc_RestartSessionL(
 }
 
 /**
- * Address: 0x0083FFE0 (FUN_0083FFE0, cfunc_GetSimTicksPerSecond)
- *
- * What it does:
  * Unwraps Lua callback context and dispatches to `cfunc_GetSimTicksPerSecondL`.
  */
 int moho::cfunc_GetSimTicksPerSecond(
@@ -935,9 +800,6 @@ int moho::cfunc_GetSimTicksPerSecond(
 }
 
 /**
- * Address: 0x00840000 (FUN_00840000, func_GetSimTicksPerSecond_LuaFuncDef)
- *
- * What it does:
  * Publishes the global Lua binder definition for `GetSimTicksPerSecond`.
  */
 moho::CScrLuaInitForm* moho::func_GetSimTicksPerSecond_LuaFuncDef()
@@ -954,9 +816,6 @@ moho::CScrLuaInitForm* moho::func_GetSimTicksPerSecond_LuaFuncDef()
 }
 
 /**
- * Address: 0x00840060 (FUN_00840060, cfunc_GetSimTicksPerSecondL)
- *
- * What it does:
  * Pushes fixed simulation ticks-per-second (10.0) as a Lua number.
  */
 int moho::cfunc_GetSimTicksPerSecondL(
@@ -975,9 +834,6 @@ int moho::cfunc_GetSimTicksPerSecondL(
 }
 
 /**
- * Address: 0x00897780 (FUN_00897780, cfunc_SessionRequestPause)
- *
- * What it does:
  * Unwraps Lua callback context and dispatches to `cfunc_SessionRequestPauseL`.
  */
 int moho::cfunc_SessionRequestPause(
@@ -988,9 +844,6 @@ int moho::cfunc_SessionRequestPause(
 }
 
 /**
- * Address: 0x008977A0 (FUN_008977A0, func_SessionRequestPause_LuaFuncDef)
- *
- * What it does:
  * Publishes the global Lua binder definition for `SessionRequestPause`.
  */
 moho::CScrLuaInitForm* moho::func_SessionRequestPause_LuaFuncDef()
@@ -1007,9 +860,6 @@ moho::CScrLuaInitForm* moho::func_SessionRequestPause_LuaFuncDef()
 }
 
 /**
- * Address: 0x00897800 (FUN_00897800, cfunc_SessionRequestPauseL)
- *
- * What it does:
  * Requests world-session pause from Lua after validating active session.
  */
 int moho::cfunc_SessionRequestPauseL(
@@ -1032,9 +882,6 @@ int moho::cfunc_SessionRequestPauseL(
 }
 
 /**
- * Address: 0x00897850 (FUN_00897850, cfunc_SessionResume)
- *
- * What it does:
  * Unwraps Lua callback context and dispatches to `cfunc_SessionResumeL`.
  */
 int moho::cfunc_SessionResume(
@@ -1045,9 +892,6 @@ int moho::cfunc_SessionResume(
 }
 
 /**
- * Address: 0x00897870 (FUN_00897870, func_SessionResume_LuaFuncDef)
- *
- * What it does:
  * Publishes the global Lua binder definition for `SessionResume`.
  */
 moho::CScrLuaInitForm* moho::func_SessionResume_LuaFuncDef()
@@ -1059,9 +903,6 @@ moho::CScrLuaInitForm* moho::func_SessionResume_LuaFuncDef()
 }
 
 /**
- * Address: 0x008978D0 (FUN_008978D0, cfunc_SessionResumeL)
- *
- * What it does:
  * Requests world-session resume from Lua after validating active session.
  */
 int moho::cfunc_SessionResumeL(
@@ -1084,9 +925,6 @@ int moho::cfunc_SessionResumeL(
 }
 
 /**
- * Address: 0x00897920 (FUN_00897920, cfunc_SessionIsPaused)
- *
- * What it does:
  * Unwraps Lua callback context and dispatches to `cfunc_SessionIsPausedL`.
  */
 int moho::cfunc_SessionIsPaused(
@@ -1097,9 +935,6 @@ int moho::cfunc_SessionIsPaused(
 }
 
 /**
- * Address: 0x00897940 (FUN_00897940, func_SessionIsPaused_LuaFuncDef)
- *
- * What it does:
  * Publishes the global Lua binder definition for `SessionIsPaused`.
  */
 moho::CScrLuaInitForm* moho::func_SessionIsPaused_LuaFuncDef()
@@ -1116,9 +951,6 @@ moho::CScrLuaInitForm* moho::func_SessionIsPaused_LuaFuncDef()
 }
 
 /**
- * Address: 0x008979A0 (FUN_008979A0, cfunc_SessionIsPausedL)
- *
- * What it does:
  * Pushes pause state from replay/requested/non-local session lanes.
  */
 int moho::cfunc_SessionIsPausedL(
@@ -1148,9 +980,6 @@ int moho::cfunc_SessionIsPausedL(
 }
 
 /**
- * Address: 0x00897A00 (FUN_00897A00, cfunc_SessionIsGameOver)
- *
- * What it does:
  * Pushes whether the active world-session game-over flag is set.
  */
 int moho::cfunc_SessionIsGameOver(
@@ -1168,9 +997,6 @@ int moho::cfunc_SessionIsGameOver(
 }
 
 /**
- * Address: 0x00897A50 (FUN_00897A50, func_SessionIsGameOver_LuaFuncDef)
- *
- * What it does:
  * Publishes the global Lua binder definition for `SessionIsGameOver`.
  */
 moho::CScrLuaInitForm* moho::func_SessionIsGameOver_LuaFuncDef()
@@ -1187,9 +1013,6 @@ moho::CScrLuaInitForm* moho::func_SessionIsGameOver_LuaFuncDef()
 }
 
 /**
- * Address: 0x00897C70 (FUN_00897C70, cfunc_SessionGetLocalCommandSource)
- *
- * What it does:
  * Unwraps Lua callback context and dispatches to
  * `cfunc_SessionGetLocalCommandSourceL`.
  */
@@ -1201,9 +1024,6 @@ int moho::cfunc_SessionGetLocalCommandSource(
 }
 
 /**
- * Address: 0x00897C90 (FUN_00897C90, func_SessionGetLocalCommandSource_LuaFuncDef)
- *
- * What it does:
  * Publishes the global Lua binder definition for `SessionGetLocalCommandSource`.
  */
 moho::CScrLuaInitForm* moho::func_SessionGetLocalCommandSource_LuaFuncDef()
@@ -1220,9 +1040,6 @@ moho::CScrLuaInitForm* moho::func_SessionGetLocalCommandSource_LuaFuncDef()
 }
 
 /**
- * Address: 0x00897CF0 (FUN_00897CF0, cfunc_SessionGetLocalCommandSourceL)
- *
- * What it does:
  * Returns one-based local command-source id (`0` when unavailable).
  */
 int moho::cfunc_SessionGetLocalCommandSourceL(
@@ -1253,9 +1070,6 @@ int moho::cfunc_SessionGetLocalCommandSourceL(
 }
 
 /**
- * Address: 0x00897D70 (FUN_00897D70, cfunc_SessionIsReplayUser)
- *
- * What it does:
  * Unwraps Lua callback context and dispatches to `cfunc_SessionIsReplayUserL`.
  */
 int moho::cfunc_SessionIsReplayUser(
@@ -1266,9 +1080,6 @@ int moho::cfunc_SessionIsReplayUser(
 }
 
 /**
- * Address: 0x00897D90 (FUN_00897D90, func_SessionIsReplayUser_LuaFuncDef)
- *
- * What it does:
  * Publishes the global Lua binder definition for `SessionIsReplay`.
  */
 moho::CScrLuaInitForm* moho::func_SessionIsReplayUser_LuaFuncDef()
@@ -1285,9 +1096,6 @@ moho::CScrLuaInitForm* moho::func_SessionIsReplayUser_LuaFuncDef()
 }
 
 /**
- * Address: 0x00897DF0 (FUN_00897DF0, cfunc_SessionIsReplayUserL)
- *
- * What it does:
  * Pushes whether the active world-session is replay-backed.
  */
 int moho::cfunc_SessionIsReplayUserL(
@@ -1311,9 +1119,6 @@ int moho::cfunc_SessionIsReplayUserL(
 }
 
 /**
- * Address: 0x00897E60 (FUN_00897E60, cfunc_SessionIsBeingRecorded)
- *
- * What it does:
  * Unwraps Lua callback context and dispatches to
  * `cfunc_SessionIsBeingRecordedL`.
  */
@@ -1325,9 +1130,6 @@ int moho::cfunc_SessionIsBeingRecorded(
 }
 
 /**
- * Address: 0x00897E80 (FUN_00897E80, func_SessionIsBeingRecorded_LuaFuncDef)
- *
- * What it does:
  * Publishes the global Lua binder definition for `SessionIsBeingRecorded`.
  */
 moho::CScrLuaInitForm* moho::func_SessionIsBeingRecorded_LuaFuncDef()
@@ -1344,9 +1146,6 @@ moho::CScrLuaInitForm* moho::func_SessionIsBeingRecorded_LuaFuncDef()
 }
 
 /**
- * Address: 0x00897EE0 (FUN_00897EE0, cfunc_SessionIsBeingRecordedL)
- *
- * What it does:
  * Pushes whether the active world-session is currently being recorded.
  */
 int moho::cfunc_SessionIsBeingRecordedL(
@@ -1370,9 +1169,6 @@ int moho::cfunc_SessionIsBeingRecordedL(
 }
 
 /**
- * Address: 0x00897F50 (FUN_00897F50, cfunc_SessionIsMultiplayer)
- *
- * What it does:
  * Unwraps Lua callback context and dispatches to `cfunc_SessionIsMultiplayerL`.
  */
 int moho::cfunc_SessionIsMultiplayer(
@@ -1383,9 +1179,6 @@ int moho::cfunc_SessionIsMultiplayer(
 }
 
 /**
- * Address: 0x00897F70 (FUN_00897F70, func_SessionIsMultiplayer_LuaFuncDef)
- *
- * What it does:
  * Publishes the global Lua binder definition for `SessionIsMultiplayer`.
  */
 moho::CScrLuaInitForm* moho::func_SessionIsMultiplayer_LuaFuncDef()
@@ -1402,9 +1195,6 @@ moho::CScrLuaInitForm* moho::func_SessionIsMultiplayer_LuaFuncDef()
 }
 
 /**
- * Address: 0x00897FD0 (FUN_00897FD0, cfunc_SessionIsMultiplayerL)
- *
- * What it does:
  * Pushes whether the active world-session is multiplayer.
  */
 int moho::cfunc_SessionIsMultiplayerL(
@@ -1428,9 +1218,6 @@ int moho::cfunc_SessionIsMultiplayerL(
 }
 
 /**
- * Address: 0x00898040 (FUN_00898040, cfunc_SessionIsObservingAllowed)
- *
- * What it does:
  * Unwraps Lua callback context and dispatches to
  * `cfunc_SessionIsObservingAllowedL`.
  */
@@ -1442,9 +1229,6 @@ int moho::cfunc_SessionIsObservingAllowed(
 }
 
 /**
- * Address: 0x00898060 (FUN_00898060, func_SessionIsObservingAllowed_LuaFuncDef)
- *
- * What it does:
  * Publishes the global Lua binder definition for `SessionIsObservingAllowed`.
  */
 moho::CScrLuaInitForm* moho::func_SessionIsObservingAllowed_LuaFuncDef()
@@ -1461,9 +1245,6 @@ moho::CScrLuaInitForm* moho::func_SessionIsObservingAllowed_LuaFuncDef()
 }
 
 /**
- * Address: 0x008980C0 (FUN_008980C0, cfunc_SessionIsObservingAllowedL)
- *
- * What it does:
  * Pushes whether observing is enabled for the active world-session.
  */
 int moho::cfunc_SessionIsObservingAllowedL(
@@ -1487,9 +1268,6 @@ int moho::cfunc_SessionIsObservingAllowedL(
 }
 
 /**
- * Address: 0x00898130 (FUN_00898130, cfunc_SessionCanRestart)
- *
- * What it does:
  * Unwraps Lua callback context and dispatches to `cfunc_SessionCanRestartL`.
  */
 int moho::cfunc_SessionCanRestart(
@@ -1500,9 +1278,6 @@ int moho::cfunc_SessionCanRestart(
 }
 
 /**
- * Address: 0x00898150 (FUN_00898150, func_SessionCanRestart_LuaFuncDef)
- *
- * What it does:
  * Publishes the global Lua binder definition for `SessionCanRestart`.
  */
 moho::CScrLuaInitForm* moho::func_SessionCanRestart_LuaFuncDef()
@@ -1519,9 +1294,6 @@ moho::CScrLuaInitForm* moho::func_SessionCanRestart_LuaFuncDef()
 }
 
 /**
- * Address: 0x008981B0 (FUN_008981B0, cfunc_SessionCanRestartL)
- *
- * What it does:
  * Pushes whether restart launch metadata exists for the active session.
  */
 int moho::cfunc_SessionCanRestartL(
@@ -1545,9 +1317,6 @@ int moho::cfunc_SessionCanRestartL(
 }
 
 /**
- * Address: 0x00898220 (FUN_00898220, cfunc_SessionIsActive)
- *
- * What it does:
  * Unwraps Lua callback context and dispatches to `cfunc_SessionIsActiveL`.
  */
 int moho::cfunc_SessionIsActive(
@@ -1558,9 +1327,6 @@ int moho::cfunc_SessionIsActive(
 }
 
 /**
- * Address: 0x00898240 (FUN_00898240, func_SessionIsActive_LuaFuncDef)
- *
- * What it does:
  * Publishes the global Lua binder definition for `SessionIsActive`.
  */
 moho::CScrLuaInitForm* moho::func_SessionIsActive_LuaFuncDef()
@@ -1577,9 +1343,6 @@ moho::CScrLuaInitForm* moho::func_SessionIsActive_LuaFuncDef()
 }
 
 /**
- * Address: 0x008982A0 (FUN_008982A0, cfunc_SessionIsActiveL)
- *
- * What it does:
  * Pushes whether any world-session is currently active.
  */
 int moho::cfunc_SessionIsActiveL(
@@ -1598,9 +1361,6 @@ int moho::cfunc_SessionIsActiveL(
 }
 
 /**
- * Address: 0x008982F0 (FUN_008982F0, cfunc_SessionGetScenarioInfo)
- *
- * What it does:
  * Unwraps Lua callback context and dispatches to
  * `cfunc_SessionGetScenarioInfoL`.
  */
@@ -1612,9 +1372,6 @@ int moho::cfunc_SessionGetScenarioInfo(
 }
 
 /**
- * Address: 0x00898310 (FUN_00898310, func_SessionGetScenarioInfo_LuaFuncDef)
- *
- * What it does:
  * Publishes the global Lua binder definition for `SessionGetScenarioInfo`.
  */
 moho::CScrLuaInitForm* moho::func_SessionGetScenarioInfo_LuaFuncDef()
@@ -1631,9 +1388,6 @@ moho::CScrLuaInitForm* moho::func_SessionGetScenarioInfo_LuaFuncDef()
 }
 
 /**
- * Address: 0x00898370 (FUN_00898370, cfunc_SessionGetScenarioInfoL)
- *
- * What it does:
  * Validates user-lua state ownership and pushes the active session
  * `ScenarioInfo` table.
  */
@@ -1662,9 +1416,6 @@ int moho::cfunc_SessionGetScenarioInfoL(
 }
 
 /**
- * Address: 0x00898430 (FUN_00898430, cfunc_SessionEndGame)
- *
- * What it does:
  * Unwraps Lua callback context and dispatches to `cfunc_SessionEndGameL`.
  */
 int moho::cfunc_SessionEndGame(
@@ -1675,9 +1426,6 @@ int moho::cfunc_SessionEndGame(
 }
 
 /**
- * Address: 0x00898450 (FUN_00898450, func_SessionEndGame_LuaFuncDef)
- *
- * What it does:
  * Publishes the global Lua binder definition for `SessionEndGame`.
  */
 moho::CScrLuaInitForm* moho::func_SessionEndGame_LuaFuncDef()
@@ -1694,31 +1442,8 @@ moho::CScrLuaInitForm* moho::func_SessionEndGame_LuaFuncDef()
 }
 
 /**
- * Address: 0x008984B0 (FUN_008984B0, j_func_SessionEndGame)
- *
- * What it does:
- * Validates zero args, then disconnects every client from the active sim
- * driver. The world session is deliberately left alive - the help text spells
- * this out: play freezes, it is not torn down.
- *
- * In game version 3835's exe FAF's old desync fix has overwritten the first
- * nine bytes at 0x008984B0 with a `jmp` into `.exxt` (0x0128F9A0) + four
- * `nop`s, so IDA shows only the replacement - which wraps this same logic in
- * a quit handshake (a `WaitForSingleObject` of up to 9.5 s for the other
- * clients' acknowledgement, then zeroing its client table). FA-Binary-Patches
- * #173 (Remove old desync-fix code, 3840) removed it. The engine's own body is
- * still present in the image directly behind the patch, and it is what this
- * recovery follows:
- *
- *   0x008984B9  push eax / call lua_gettop / test eax,eax / jz 0x008984D8
- *   0x008984C6  push eax, 0, esi(help), "%s\n  expected %d args, but got %d",
- *               edi(state) -> LuaPlus::LuaState::Error
- *   0x008984D8  mov eax, sSimDriver ; test ; jnz 0x008984F1
- *   0x008984E3  push "no active session." / edi -> LuaState::Error
- *   0x008984F1  mov edx,[esi] / mov eax,[edx+4] / call eax
- *   0x008984F9  xor eax,eax / ret
- *
- * `[vtable+0x04]` is slot 1 on `ISTIDriver`, `DisconnectClients`.
+ * Validates zero args, then disconnects every client from the active sim driver. The world session is deliberately left
+ * alive - the help text spells this out: play freezes, it is not torn down.
  */
 int moho::cfunc_SessionEndGameL(
   LuaPlus::LuaState* const state
@@ -1741,9 +1466,6 @@ int moho::cfunc_SessionEndGameL(
 }
 
 /**
- * Address: 0x008431D0 (FUN_008431D0, cfunc_GetGameTime)
- *
- * What it does:
  * Unwraps Lua callback context and dispatches to `cfunc_GetGameTimeL`.
  */
 int moho::cfunc_GetGameTime(
@@ -1754,9 +1476,6 @@ int moho::cfunc_GetGameTime(
 }
 
 /**
- * Address: 0x008431F0 (FUN_008431F0, func_GetGameTime_LuaFuncDef)
- *
- * What it does:
  * Publishes the global Lua binder definition for `GetGameTime`.
  */
 moho::CScrLuaInitForm* moho::func_GetGameTime_LuaFuncDef()
@@ -1768,9 +1487,6 @@ moho::CScrLuaInitForm* moho::func_GetGameTime_LuaFuncDef()
 }
 
 /**
- * Address: 0x00843250 (FUN_00843250, cfunc_GetGameTimeL)
- *
- * What it does:
  * Formats active-session simulation time as `HH:MM:SS` and returns one Lua
  * string result.
  */
@@ -1794,8 +1510,6 @@ int moho::cfunc_GetGameTimeL(
     }
   }
 
-  // 0x008432C6..0x008432DA: `fild tick; fadd timeSinceLastTick; fmul 0.1f`
-  // (0x00E4F714 holds the float 0x3DCCCCCD), then __ftol2_sse.
   const int wholeSeconds =
     static_cast<int>((static_cast<float>(session->mGameTick) + session->mTimeSinceLastTick) * 0.1f);
   const auto signedSeconds = static_cast<long long>(wholeSeconds);
@@ -1816,9 +1530,6 @@ int moho::cfunc_GetGameTimeL(
 }
 
 /**
- * Address: 0x00843380 (FUN_00843380, cfunc_GetGameTimeSecondsUser)
- *
- * What it does:
  * Unwraps Lua callback context and dispatches to `cfunc_GetGameTimeSecondsUserL`.
  */
 int moho::cfunc_GetGameTimeSecondsUser(
@@ -1829,9 +1540,6 @@ int moho::cfunc_GetGameTimeSecondsUser(
 }
 
 /**
- * Address: 0x008433A0 (FUN_008433A0, func_GetGameTimeSecondsUser_LuaFuncDef)
- *
- * What it does:
  * Publishes the global Lua binder definition for `GetGameTimeSeconds`.
  */
 moho::CScrLuaInitForm* moho::func_GetGameTimeSecondsUser_LuaFuncDef()
@@ -1848,9 +1556,6 @@ moho::CScrLuaInitForm* moho::func_GetGameTimeSecondsUser_LuaFuncDef()
 }
 
 /**
- * Address: 0x00843400 (FUN_00843400, cfunc_GetGameTimeSecondsUserL)
- *
- * What it does:
  * Pushes active-session elapsed game time in seconds as a Lua number.
  */
 int moho::cfunc_GetGameTimeSecondsUserL(
@@ -1875,9 +1580,6 @@ int moho::cfunc_GetGameTimeSecondsUserL(
 }
 
 /**
- * Address: 0x00843480 (FUN_00843480, cfunc_GetSystemTime)
- *
- * What it does:
  * Unwraps Lua callback context and dispatches to `cfunc_GetSystemTimeL`.
  */
 int moho::cfunc_GetSystemTime(
@@ -1888,9 +1590,6 @@ int moho::cfunc_GetSystemTime(
 }
 
 /**
- * Address: 0x008434A0 (FUN_008434A0, func_GetSystemTime_LuaFuncDef)
- *
- * What it does:
  * Publishes the global Lua binder definition for `GetSystemTime`.
  */
 moho::CScrLuaInitForm* moho::func_GetSystemTime_LuaFuncDef()
@@ -1902,9 +1601,6 @@ moho::CScrLuaInitForm* moho::func_GetSystemTime_LuaFuncDef()
 }
 
 /**
- * Address: 0x00843500 (FUN_00843500, cfunc_GetSystemTimeL)
- *
- * What it does:
  * Formats process-system elapsed seconds as `HH:MM:SS` and returns one Lua
  * string result.
  */
@@ -1937,10 +1633,6 @@ int moho::cfunc_GetSystemTimeL(
 }
 
 /**
- * Address: 0x008435F4 (FUN_008435F4)
- * Address: 0x008365B4 (FUN_008365B4)
- *
- * What it does:
  * Normalizes Lua callback entry calling convention and forwards to
  * `cfunc_GetSystemTimeSecondsL`.
  */
@@ -1952,9 +1644,6 @@ static int cfunc_GetSystemTimeSecondsDispatch(
 }
 
 /**
- * Address: 0x008435F0 (FUN_008435F0, cfunc_GetSystemTimeSeconds)
- *
- * What it does:
  * Unwraps Lua callback context and dispatches to `cfunc_GetSystemTimeSecondsL`.
  */
 int moho::cfunc_GetSystemTimeSeconds(
@@ -1965,9 +1654,6 @@ int moho::cfunc_GetSystemTimeSeconds(
 }
 
 /**
- * Address: 0x00843610 (FUN_00843610, func_GetSystemTimeSeconds_LuaFuncDef)
- *
- * What it does:
  * Publishes the global Lua binder definition for `GetSystemTimeSeconds`.
  */
 moho::CScrLuaInitForm* moho::func_GetSystemTimeSeconds_LuaFuncDef()
@@ -1984,9 +1670,6 @@ moho::CScrLuaInitForm* moho::func_GetSystemTimeSeconds_LuaFuncDef()
 }
 
 /**
- * Address: 0x00843670 (FUN_00843670, cfunc_GetSystemTimeSecondsL)
- *
- * What it does:
  * Pushes process-system elapsed time in seconds as a Lua number.
  */
 int moho::cfunc_GetSystemTimeSecondsL(
@@ -2005,9 +1688,6 @@ int moho::cfunc_GetSystemTimeSecondsL(
 }
 
 /**
- * Address: 0x00843750 (FUN_00843750, cfunc_FormatTimeL)
- *
- * What it does:
  * Validates one numeric seconds argument and returns a formatted `HH:MM:SS`
  * text value for Lua scripts.
  */
@@ -2049,9 +1729,6 @@ int moho::cfunc_FormatTimeL(
 }
 
 /**
- * Address: 0x008436D0 (FUN_008436D0, cfunc_FormatTime)
- *
- * What it does:
  * Unwraps Lua callback context and dispatches to `cfunc_FormatTimeL`.
  */
 int moho::cfunc_FormatTime(
@@ -2062,9 +1739,6 @@ int moho::cfunc_FormatTime(
 }
 
 /**
- * Address: 0x008436F0 (FUN_008436F0, func_FormatTime_LuaFuncDef)
- *
- * What it does:
  * Publishes the global Lua binder definition for `FormatTime`.
  */
 moho::CScrLuaInitForm* moho::func_FormatTime_LuaFuncDef()
@@ -2076,9 +1750,6 @@ moho::CScrLuaInitForm* moho::func_FormatTime_LuaFuncDef()
 }
 
 /**
- * Address: 0x008438A0 (FUN_008438A0, cfunc_GetSimRate)
- *
- * What it does:
  * Unwraps Lua callback context and dispatches to `cfunc_GetSimRateL`.
  */
 int moho::cfunc_GetSimRate(
@@ -2089,9 +1760,6 @@ int moho::cfunc_GetSimRate(
 }
 
 /**
- * Address: 0x008438C0 (FUN_008438C0, func_GetSimRate_LuaFuncDef)
- *
- * What it does:
  * Publishes the global Lua binder definition for `GetSimRate`.
  */
 moho::CScrLuaInitForm* moho::func_GetSimRate_LuaFuncDef()
@@ -2103,9 +1771,6 @@ moho::CScrLuaInitForm* moho::func_GetSimRate_LuaFuncDef()
 }
 
 /**
- * Address: 0x00843920 (FUN_00843920, cfunc_GetSimRateL)
- *
- * What it does:
  * Pushes the current client-manager simulation rate as a Lua number.
  */
 int moho::cfunc_GetSimRateL(
@@ -2129,7 +1794,8 @@ int moho::cfunc_GetSimRateL(
   return 1;
 }
 /**
- * Engine addition (replay timeline): the viewer's bar, `/lua/ui/game/replay_timeline.lua`.
+ * Added in our engine implementation (replay timeline): the viewer's bar,
+ * `/lua/ui/game/replay_timeline.lua`.
  */
 namespace
 {
@@ -2235,11 +1901,8 @@ namespace
   }
 
   /**
-   * Engine addition (issue #327): `GetEngineInfo()` - which engine runs the UI. FAF's own Lua carries
-   * faf-re's options and screens behind `if rawget(_G, 'GetEngineInfo') then`, so on the original
-   * executable, which has no such function, nothing changes. Name is always "faf-re"; Version is the
-   * release or nightly tag (any other build: the newest tag number and its short commit, as the lobby
-   * label shows it), Commit the short commit.
+   * Added in our engine implementation (issue #327): `GetEngineInfo()` - which engine runs the UI. Name is always
+   * "faf-re".
    */
   int GetEngineInfoBody(
     lua_State* const rawState
@@ -2284,9 +1947,8 @@ namespace
   }
 
   /**
-   * Engine addition (UI scaling and DPI): `GetDisplayScale()` - the system's scale of the display
-   * the game window is on (1.5 at Windows' 150 %). The UI's "match the display" option sets
-   * `ui_scale` from it; uimain.lua's `OnDisplayScaleChanged(scale)` hears when it changes.
+   * Added in our engine implementation (UI scaling and DPI): `GetDisplayScale()` - the system's scale of the display
+   * the game window is on (1.5 at Windows' 150 %).
    */
   int GetDisplayScaleBody(
     lua_State* const rawState
@@ -2372,9 +2034,10 @@ namespace
 namespace
 {
   /**
-   * Engine addition (dedicated-server plan WPL.4): drives this file's Lua binder
-   * definitions, the calls Sim.cpp's SimLuaFuncDefBootstrap made for them, in
-   * the same order (see that object for why a bootstrap is needed).
+   * Added in our engine implementation (dedicated-server plan WPL.4): drives
+   * this file's Lua binder definitions, the calls Sim.cpp's
+   * SimLuaFuncDefBootstrap made for them, in the same order (see that object for
+   * why a bootstrap is needed).
    */
   struct UserLuaFuncDefBootstrap
   {

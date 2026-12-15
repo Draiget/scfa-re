@@ -227,9 +227,6 @@ namespace moho
   gpg::RType* CUnitMeleeAttackTargetTask::sType = nullptr;
 
   /**
-   * Address: 0x00615570 (FUN_00615570, Moho::CUnitMeleeAttackTargetTask::CUnitMeleeAttackTargetTask)
-   *
-   * What it does:
    * Initializes one detached melee attack-target task with self-linked listener
    * nodes, empty dispatch/formation lanes, and default target/cache state.
    */
@@ -257,9 +254,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00615690 (FUN_00615690, Moho::CUnitMeleeAttackTargetTask::CUnitMeleeAttackTargetTask)
-   *
-   * What it does:
    * Initializes one melee attack-target task from dispatch context and target
    * payload, then binds command/listener lanes and seeds initial attacker state.
    */
@@ -342,13 +336,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00617580 (FUN_00617580, Moho::CUnitMeleeAttackTargetTask::~CUnitMeleeAttackTargetTask)
-   * Address: 0x00615670 (FUN_00615670, vtable-slot-2 scalar deleting
-   * destructor: tail-calls the body below then conditionally frees the
-   * object -- ordinary C++ `delete` semantics, not modeled as a separate
-   * function here)
-   *
-   * What it does:
    * Clears focus/target weak links, detaches listener lanes, resets attacking
    * unit-state bits, and destroys the embedded command-task base slice.
    */
@@ -400,13 +387,10 @@ namespace moho
     // compiler chains its destructor. Calling it here as well would run it
     // twice -- and `~CCommandTask` is virtual, so the call would dispatch back
     // into this destructor and recurse. The two listener bases unlink in their
-    // own `~TDatListItem` the same way (0x006176F9, 0x00617719).
+    // own `~TDatListItem` the same way.
   }
 
   /**
-   * Address: 0x006154B0 (FUN_006154B0, Moho::CUnitMeleeAttackTargetTask::operator new)
-   *
-   * What it does:
    * Allocates one melee attack-target task and forwards into dispatch-bound
    * constructor lane with formation-ignore disabled.
    */
@@ -420,9 +404,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00615510 (FUN_00615510, Moho::CUnitMeleeAttackTargetTask::operator new)
-   *
-   * What it does:
    * Allocates one melee attack-target task and forwards into dispatch-bound
    * constructor lane with formation-ignore enabled.
    */
@@ -436,9 +417,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00615980 (FUN_00615980)
-   *
-   * What it does:
    * Builds one-cell navigator goal bounds from `destinationCell`, pushes the
    * goal to the owner navigator, and caches the destination cell lane.
    */
@@ -464,9 +442,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00615920 (FUN_00615920)
-   *
-   * What it does:
    * Rebuilds one-cell navigator goal bounds from cached `mDestination`
    * without modifying task destination state.
    */
@@ -489,9 +464,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006159F0 (FUN_006159F0)
-   *
-   * What it does:
    * Converts one world-space destination to footprint-origin cell
    * coordinates, then routes through `SetDestinationCellGoal`.
    */
@@ -508,9 +480,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00615A70 (FUN_00615A70, Moho::CUnitMeleeAttackTargetTask::SetDestUnit)
-   *
-   * What it does:
    * Sets navigator destination-unit follow lane and refreshes the cached
    * destination cell from target footprint-centered world position.
    */
@@ -538,9 +507,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00615EF0 (FUN_00615EF0, Moho::CUnitMeleeAttackTargetTask::UpdateTarget)
-   *
-   * What it does:
    * Refreshes melee destination from formation-adjusted target position when
    * in formation mode, otherwise from live entity target weak-link state.
    */
@@ -573,9 +539,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00615B10 (FUN_00615B10, Moho::CUnitMeleeAttackTargetTask::UpdatePosition)
-   *
-   * What it does:
    * Refreshes cached target world position from current target payload and
    * falls back to owner unit position when result is invalid.
    */
@@ -591,9 +554,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00615B80 (FUN_00615B80, Moho::CUnitMeleeAttackTargetTask::InRange)
-   *
-   * What it does:
    * Returns whether owner unit is within melee guard-scan radius of current
    * target (or cached target position when no target exists).
    */
@@ -618,9 +578,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00615C30 (FUN_00615C30)
-   *
-   * What it does:
    * Returns true when this task is formation-bound and the formation lead
    * unit currently has one desired attacker target.
    */
@@ -646,9 +603,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00615FB0 (FUN_00615FB0, Moho::CUnitMeleeAttackTargetTask::FreeSpot)
-   *
-   * What it does:
    * Releases planted O-grid reservation and aborts active navigator move.
    */
   void CUnitMeleeAttackTargetTask::FreeSpot()
@@ -665,9 +619,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00616020 (FUN_00616020)
-   *
-   * What it does:
    * Returns true when the current destination cell still contacts the target
    * footprint/collision shell for melee engagement.
    */
@@ -734,9 +685,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00615FE0 (FUN_00615FE0)
-   *
-   * What it does:
    * Applies a new desired attacker target when it differs by entity;
    * otherwise resets attacker reporting state.
    */
@@ -749,8 +697,6 @@ namespace moho
       return false;
     }
 
-    // 0x00615FFB calls CAiTarget::HasSameTargetEntity (0x005E2D40), which is
-    // false unless BOTH sides resolve a live entity and it is the same one.
     // A raw pointer comparison instead makes two entity-less targets -- an
     // attack-ground order, say -- look identical, so the attacker never
     // receives the new target and nothing ever fires.
@@ -767,9 +713,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00615CA0 (FUN_00615CA0)
-   *
-   * What it does:
    * Reconciles formation/target state and refreshes melee navigator goals
    * from either formation-adjusted cells or current cached target position.
    */
@@ -841,9 +784,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00617510 (FUN_00617510, listener callback lane)
-   *
-   * What it does:
    * Syncs command-target payload on event `0` and advances task state from
    * waiting to starting.
    */
@@ -862,12 +802,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x006172C0 (FUN_006172C0, listener callback lane)
-   *
-   * What it does:
-   * Handles attacker-event transitions for melee task state flow, including
-   * target refresh/replant when new melee contact room opens around focus
-   * target.
+   * Handles attacker-event transitions for melee task state flow, including target refresh/replant when new melee
+   * contact room opens around focus target.
    */
   void CUnitMeleeAttackTargetTask::HandleAiAttackerEvent(
     const EAiAttackerEvent event
@@ -939,9 +875,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00616390 (FUN_00616390)
-   *
-   * What it does:
    * Scans nearby enemy units, scores melee candidates, and selects one target
    * plus destination cell for waiting-state engagement logic.
    */
@@ -969,7 +902,7 @@ namespace moho
     const moho::math::Vector3f ownerPosition = ownerUnit->GetPosition();
     const float guardScanRadius = ownerUnit->GetBlueprint()->AI.GuardScanRadius;
 
-    // 0x00616437: `func_EntitiesAroundPoint`, whose own range test is `r*r > d*d` (0x007224B5).
+    // `func_EntitiesAroundPoint`, whose own range test is `r*r > d*d`.
     gpg::core::FastVectorN<CollisionResult, 10> nearbyEntities{};
     EntitiesAroundPoint(
       nearbyEntities, guardScanRadius, *ownerUnit->SimulationRef->mOGrid, EEntityType::ENTITYTYPE_Unit, ownerPosition
@@ -1072,11 +1005,7 @@ namespace moho
   }
 
   /**
-   * VFTable SLOT: 1 (CTask::Execute)
-   *
-   * What it does:
-   * Runs one melee attack-target tick for the task thread. The binary's vtable
-   * slot holds `TaskTick` itself; forwarding keeps the named entry point intact.
+   * Runs one melee attack-target tick for the task thread.
    */
   int CUnitMeleeAttackTargetTask::Execute()
   {
@@ -1084,9 +1013,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00616C70 (FUN_00616C70, Moho::CUnitMeleeAttackTargetTask::TaskTick)
-   *
-   * What it does:
    * Advances one melee attack task-state tick and returns the scheduler
    * result code for task-thread control flow.
    */
@@ -1197,7 +1123,6 @@ namespace moho
             const float dx = mTargetPosition.x - targetPos.x;
             const float dy = mTargetPosition.y - targetPos.y;
             const float dz = mTargetPosition.z - targetPos.z;
-            // 0x00616E8E-0x00616ECB: summed `(dz*dz + dy*dy) + dx*dx`.
             if (std::sqrt(((dz * dz) + (dy * dy)) + (dx * dx)) > 10.0f) {
               UpdateTarget();
               UpdatePosition();
@@ -1276,9 +1201,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00617D00 (FUN_00617D00)
-   *
-   * What it does:
    * Deserializes base command-task state, melee-task pointer lanes, target
    * payload, navigation flags, destination cell, and planted-state lane.
    */
@@ -1324,9 +1246,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00617E70 (FUN_00617E70)
-   *
-   * What it does:
    * Serializes base command-task state, melee-task pointer lanes, target
    * payload, navigation flags, destination cell, and planted-state lane.
    */
@@ -1379,21 +1298,11 @@ namespace moho
 
 namespace moho
 {
-  /**
-   * `gpg::SerSaveLoadHelper<CUnitMeleeAttackTargetTask>`, vtable 0x00E205C0.
-   *
-   * Address: 0x00BD0E00 (FUN_00BD0E00 -- constructs the global and registers its destructor.)
-   * Address: 0x00BF9F90 (FUN_00BF9F90 -- the global's destructor.)
-   * Address: 0x006177B0 (FUN_006177B0 -- `Init`.)
-   * Address: 0x006153F0 (FUN_006153F0 -- `Deserialize`, a forward to `MemberDeserialize`.)
-   * Address: 0x00615400 (FUN_00615400 -- `Serialize`, a forward to `MemberSerialize`.)
-   */
   struct CUnitMeleeAttackTargetTaskSerializer : gpg::SerSaveLoadHelper<CUnitMeleeAttackTargetTask>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010B17B4 -- process-global `CUnitMeleeAttackTargetTaskSerializer` singleton.
   moho::CUnitMeleeAttackTargetTaskSerializer gCUnitMeleeAttackTargetTaskSerializer;
 } // namespace

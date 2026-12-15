@@ -16,10 +16,6 @@ namespace moho
   class BVSetRType;
 
   /**
-   * VFTABLE: 0x00E17CE0
-   * COL: 0x00E6C898
-   */
-  /**
    * `EntityCategoryTypeInfo` derives from this and is the type actually
    * registered for `EntityCategorySet`. This half supplies the composed type
    * name and the size/version/serializer half of Init; the derived half adds
@@ -29,22 +25,10 @@ namespace moho
   class BVSetRType<const RBlueprint*, EntityCategoryHelper> : public gpg::RType
   {
   public:
-    /**
-     * Address: 0x00556510 (FUN_00556510, deleting dtor thunk)
-     * Slot: 2
-     */
     ~BVSetRType() override;
 
-    /**
-     * Address: 0x005563A0 (FUN_005563A0, Moho::BVSetRType_RBlueprintP_EntityCategoryHelper::GetName)
-     * Slot: 3
-     */
     [[nodiscard]] const char* GetName() const override;
 
-    /**
-     * Address: 0x005564B0 (FUN_005564B0, Moho::BVSetRType_RBlueprintP_EntityCategoryHelper::Init)
-     * Slot: 9
-     */
     void Init() override;
   };
 

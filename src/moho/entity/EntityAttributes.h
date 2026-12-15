@@ -101,10 +101,8 @@ namespace moho
   /**
    * Reflected payload wrapper for the engine's entity-intel attribute lanes.
    *
-   * The binary exposes this shape through RTTI as `Moho::EntityAttributes`
-   * while the project currently stores the fields in `SSTIIntelAttributes`.
-   * The wrapper keeps the recovered behavior typed without reintroducing any
-   * raw offset access.
+   * The wrapper keeps the behavior typed without reintroducing any raw offset
+   * access.
    */
 
   struct EntityAttributes : SSTIIntelAttributes
@@ -114,9 +112,6 @@ namespace moho
     inline static gpg::RType* sType = nullptr;
 
     /**
-     * Address: 0x005BD530 (FUN_005BD530, Moho::EntityAttributes::GetRange)
-     *
-     * What it does:
      * Returns the masked intel range magnitude for a stored attribute lane,
      * or zero for the field/jammer/spoof lanes that do not carry a range.
      */
@@ -124,9 +119,6 @@ namespace moho
     [[nodiscard]] std::uint32_t GetRange(EEntityAttribute attribute) const noexcept;
 
     /**
-     * Address: 0x005BD470 (FUN_005BD470, Moho::EntityAttributes::SetIntelRadius)
-     *
-     * What it does:
      * Stores a new intel radius magnitude in the selected lane while preserving
      * the lane's sign bit. The field/jammer/spoof lanes are ignored.
      */
@@ -134,17 +126,11 @@ namespace moho
     void SetIntelRadius(EEntityAttribute attribute, int radius) noexcept;
 
     /**
-     * Address: 0x008B8330 (FUN_008B8330, Moho::EntityAttributes::IsEnabled)
-     *
-     * What it does:
      * Returns the sign-bit enable flag for intel-bearing attributes; field and
      * jammer/spoof lanes always report disabled.
      */
 
     /**
-     * Address: 0x00689DC0 (FUN_00689DC0, Moho::EntityAttributes::SetEnabled)
-     *
-     * What it does:
      * Writes the sign-bit enable flag for one intel-bearing lane while
      * preserving the stored radius payload.
      */
@@ -152,27 +138,18 @@ namespace moho
     void SetEnabled(EEntityAttribute attribute, bool enabled) noexcept;
 
     /**
-     * Address: 0x00559350 (FUN_00559350, Moho::EntityAttributes::MemberDeserialize)
-     *
-     * What it does:
      * Loads all eight intel payload lanes from archive storage in field order.
      */
 
     void MemberDeserialize(gpg::ReadArchive* archive);
 
     /**
-     * Address: 0x005593D0 (FUN_005593D0, Moho::EntityAttributes::MemberSerialize)
-     *
-     * What it does:
      * Stores all eight intel payload lanes to archive storage in field order.
      */
 
     void MemberSerialize(gpg::WriteArchive* archive) const;
 
     /**
-     * Address: 0x006A46A0 (FUN_006A46A0, Moho::EntityAttributes::Initialize)
-     *
-     * What it does:
      * Seeds intel lanes from unit-blueprint intel radii, setting the enable
      * sign bit for non-zero ranges.
      */

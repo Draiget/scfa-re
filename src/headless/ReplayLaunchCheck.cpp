@@ -23,7 +23,7 @@
 #include "moho/sim/SSTICommandSource.h"
 #include "moho/sim/WldSessionInfo.h"
 
-// Engine addition, server mode: see ReplayLaunchCheck.h.
+// Added in our engine implementation, server mode: see ReplayLaunchCheck.h.
 
 namespace scfa::headless
 {
@@ -54,9 +54,8 @@ namespace scfa::headless
     }
 
     /**
-     * A Lua value as text with every table's keys sorted: two serialised values with the same
-     * content in another key order (a table rebuilt from bytes need not iterate as the one the
-     * lobby script built) give one text.
+     * A Lua value as text with every table's keys sorted: two serialised values with the same content in another key
+     * order (a table rebuilt from bytes need not iterate as the one the lobby script built) give one text.
      */
     [[nodiscard]] std::string Canonical(
       const LuaPlus::LuaObject& value,

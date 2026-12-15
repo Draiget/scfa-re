@@ -246,10 +246,7 @@ namespace
 
   /**
    * A grid shape as the game has it: the `CollisionShape<Entity>` base of an entity. The grid reads the army of a shape
-   * in the unit buckets through its owner (`EntityOccupationManager::UnitArmyBit`), so a bare `CollisionShapeBase`
-   * there reads past its own allocation. The entity has no sim, so no army, which the grid treats as an army of its
-   * own. Its storage is plain memory: `Entity::operator new` takes the entity slab or pool, which only a running sim
-   * sets up.
+   * in the unit buckets through its owner (`EntityOccupationManager::UnitArmyBit`).
    */
   GridShapePtr MakeGridShape(
     moho::EntityOccupationManager& manager,
@@ -264,9 +261,7 @@ namespace
 
   /**
    * sim_GatherOccupiedCells (64-bit builds): a gather that visits only the occupied cells returns the same shapes in
-   * the same order as the walk over every cell, for every family mix, with rects that cross the map's edge, after
-   * shapes moved and went away. The bits match the bucket heads throughout, and a rebuild from the heads (a keyframe
-   * load) gives the same bits. On x86 the switch has no effect.
+   * the same order as the walk over every cell, for every family mix, with rects that cross the map's edge.
    */
   void CheckOccupiedGather(
     const std::uint32_t worldWidth,
@@ -507,9 +502,6 @@ namespace
 #endif
 
 #if defined(SCFA_OCCUPATION_DELETE_TRACE)
-  // Retail allocates the three bucket arrays (0x004FCD60/82/A4) and every node
-  // block (0x004FCEA5) with operator new[] (0x00A82130) and frees all four in
-  // the destructor with operator delete[] (0x00A82542, 0x004FCE15..0x004FCE4C).
   TEST(
     OccupationManagerDeallocation,
     EveryArrayAllocationUsesArrayDelete

@@ -9,7 +9,7 @@
 namespace gpg
 {
   /**
-   * Engine addition, not in the binary: SHA-256 (FIPS 180-4), fed in pieces.
+   * Added in our engine implementation: SHA-256 (FIPS 180-4), fed in pieces.
    * Used where a digest must hold up against someone choosing the input, which
    * MD5 does not (two inputs with one MD5 can be made in seconds).
    */

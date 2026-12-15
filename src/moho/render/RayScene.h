@@ -2,10 +2,10 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// FAF addition, not in the shipped binary.
+// Added in our engine implementation.
 //
-// Engine addition (`ren_RayTracedShadows`): what the renderer hands the device's ray-traced scene
-// (gpg/gal/RayTracing.h) each frame, and the constants the shadow lookups trace with
+// Added in our engine implementation (`ren_RayTracedShadows`): what the renderer hands the device's ray-traced
+// scene (gpg/gal/RayTracing.h) each frame, and the constants the shadow lookups trace with
 // (gpg/gal/effects/RayTracedShadows.h).
 //  - Meshes: the shadow pass's whole-view batch (every mesh the light reaches over the view), the
 //    materials whose depth pass is plain "Depth". Alpha-tested ones (trees, "DepthClip") stay in the shadow
@@ -47,11 +47,8 @@ namespace moho
     [[nodiscard]] bool Active() const;
 
     /**
-     * Builds this frame's scene from the shadow pass's whole-view mesh batch and the height field, hands it
-     * to the device, and publishes the lookups' constants for `shadowViewProjection` (the whole-view light
-     * camera) and `viewCamera`; `sunDirection` points towards the sun (the map's, any length). False when
-     * the lookups won't trace this frame (the device couldn't build the scene): the shadow map must then hold
-     * everything again.
+     * Builds this frame's scene from the shadow pass's whole-view mesh batch and the height field, hands it to the
+     * device.
      */
     [[nodiscard]] bool Submit(
       MeshRenderer& meshRenderer,

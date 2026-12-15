@@ -21,53 +21,32 @@ namespace gpg
   class RFastVectorType<float> final : public gpg::RType, public gpg::RIndexed
   {
   public:
-    /**
-     * Address: 0x0065AC20 (FUN_0065AC20, gpg::RFastVectorType_float::dtr)
-     */
     ~RFastVectorType() override;
 
     [[nodiscard]] const char* GetName() const override;
     /**
-     * Address: 0x00659AA0 (FUN_00659AA0, gpg::RFastVectorType_float::GetLexical)
-     *
-     * What it does:
      * Returns base lexical text plus reflected vector size for one
      * `fastvector<float>` instance.
      */
     [[nodiscard]] fa::string GetLexical(const gpg::RRef& ref) const override;
     /**
-     * Address: 0x00659B30 (FUN_00659B30, gpg::RFastVectorType_float::IsIndexed)
-     *
-     * What it does:
      * Returns this indexed-interface lane for `fastvector<float>` reflection.
      */
     [[nodiscard]] const gpg::RIndexed* IsIndexed() const override;
     /**
-     * Address: 0x00659A80 (FUN_00659A80, gpg::RFastVectorType_float::Init)
-     *
-     * What it does:
      * Configures reflected element size/version and binds float fastvector
      * serializer callbacks.
      */
     void Init() override;
     /**
-     * Address: 0x00659B80 (FUN_00659B80, gpg::RFastVectorType_float::SubscriptIndex)
-     *
-     * What it does:
      * Builds one reflected element reference for `fastvector<float>[ind]`.
      */
     gpg::RRef SubscriptIndex(void* obj, int ind) const override;
     /**
-     * Address: 0x00659B40 (FUN_00659B40, gpg::RFastVectorType_float::GetCount)
-     *
-     * What it does:
      * Returns runtime element count for one reflected `fastvector<float>`.
      */
     size_t GetCount(void* obj) const override;
     /**
-     * Address: 0x00659B50 (FUN_00659B50, gpg::RFastVectorType_float::SetCount)
-     *
-     * What it does:
      * Resizes one reflected `fastvector<float>` and zero-fills new lanes.
      */
     void SetCount(void* obj, int count) const override;
@@ -76,56 +55,29 @@ namespace gpg
   SCFA_LAYOUT_ASSERT(sizeof(RFastVectorType<float>) == 0x68, "RFastVectorType<float> size must be 0x68");
 
   /**
-   * VFTABLE: 0x00E17F2C (primary, 11 slots) / 0x00E17F5C (RIndexed subobject @ +0x64, 4 slots)
-   *
-   * What it is:
-   * Reflection/indexing adapter for `gpg::fastvector<Moho::SSTIEntityAttachInfo>`.
-   * The element is a bare 4-byte entity id, so `GetCount` divides the byte span
-   * by 4 with a shift rather than a reciprocal multiply.
+   * Reflection/indexing adapter for
+   * `gpg::fastvector<moho::SSTIEntityAttachInfo>`. The element is a bare 4-byte
+   * entity id, so `GetCount` divides the byte span by 4 with a shift rather
+   * than a reciprocal multiply.
    */
   template <>
   class RFastVectorType<moho::SSTIEntityAttachInfo> final : public gpg::RType, public gpg::RIndexed
   {
   public:
-    /**
-     * Address: 0x00559650 (FUN_00559650, gpg::RFastVectorType_SSTIEntityAttachInfo::dtr)
-     * Slot: 2
-     */
     ~RFastVectorType() override;
 
-    /**
-     * Address: 0x00558C30 (FUN_00558C30, gpg::RFastVectorType_SSTIEntityAttachInfo::GetName)
-     */
     [[nodiscard]] const char* GetName() const override;
 
-    /**
-     * Address: 0x00558CF0 (FUN_00558CF0, gpg::RFastVectorType_SSTIEntityAttachInfo::GetLexical)
-     */
     [[nodiscard]] fa::string GetLexical(const gpg::RRef& ref) const override;
 
-    /**
-     * Address: 0x00558D80 (FUN_00558D80, gpg::RFastVectorType_SSTIEntityAttachInfo::IsIndexed)
-     */
     [[nodiscard]] const gpg::RIndexed* IsIndexed() const override;
 
-    /**
-     * Address: 0x00558CD0 (FUN_00558CD0, gpg::RFastVectorType_SSTIEntityAttachInfo::Init)
-     */
     void Init() override;
 
-    /**
-     * Address: 0x00558DD0 (FUN_00558DD0, gpg::RFastVectorType_SSTIEntityAttachInfo::SubscriptIndex)
-     */
     gpg::RRef SubscriptIndex(void* obj, int ind) const override;
 
-    /**
-     * Address: 0x00558D90 (FUN_00558D90, gpg::RFastVectorType_SSTIEntityAttachInfo::GetCount)
-     */
     size_t GetCount(void* obj) const override;
 
-    /**
-     * Address: 0x00558DA0 (FUN_00558DA0, gpg::RFastVectorType_SSTIEntityAttachInfo::SetCount)
-     */
     void SetCount(void* obj, int count) const override;
   };
 
@@ -135,57 +87,28 @@ namespace gpg
   );
 
   /**
-   * VFTABLE: 0x00E1882C (primary, 11 slots) / 0x00E1885C (RIndexed subobject @ +0x64, 4 slots)
-   *
-   * What it is:
-   * Reflection/indexing adapter for `gpg::fastvector<Moho::UnitWeaponInfo>`.
+   * Reflection/indexing adapter for `gpg::fastvector<moho::UnitWeaponInfo>`.
    * `sizeof(UnitWeaponInfo)` is 0x98, so `GetCount` divides the byte span by
-   * 152 through the compiler's reciprocal-multiply sequence
-   * (`imul 6BCA1AF3h; sar edx,6`) at 0x0055CD59.
+   * 152 through the compiler's reciprocal-multiply sequence.
    */
   template <>
   class RFastVectorType<moho::UnitWeaponInfo> final : public gpg::RType, public gpg::RIndexed
   {
   public:
-    /**
-     * Address: 0x0055EAF0 (FUN_0055EAF0, gpg::RFastVectorType_UnitWeaponInfo::dtr)
-     * Slot: 2
-     */
     ~RFastVectorType() override;
 
-    /**
-     * Address: 0x0055CBF0 (FUN_0055CBF0, gpg::RFastVectorType_UnitWeaponInfo::GetName)
-     */
     [[nodiscard]] const char* GetName() const override;
 
-    /**
-     * Address: 0x0055CCB0 (FUN_0055CCB0, gpg::RFastVectorType_UnitWeaponInfo::GetLexical)
-     */
     [[nodiscard]] fa::string GetLexical(const gpg::RRef& ref) const override;
 
-    /**
-     * Address: 0x0055CD40 (FUN_0055CD40, gpg::RFastVectorType_UnitWeaponInfo::IsIndexed)
-     */
     [[nodiscard]] const gpg::RIndexed* IsIndexed() const override;
 
-    /**
-     * Address: 0x0055CC90 (FUN_0055CC90, gpg::RFastVectorType_UnitWeaponInfo::Init)
-     */
     void Init() override;
 
-    /**
-     * Address: 0x0055CDE0 (FUN_0055CDE0, gpg::RFastVectorType_UnitWeaponInfo::SubscriptIndex)
-     */
     gpg::RRef SubscriptIndex(void* obj, int ind) const override;
 
-    /**
-     * Address: 0x0055CD50 (FUN_0055CD50, gpg::RFastVectorType_UnitWeaponInfo::GetCount)
-     */
     size_t GetCount(void* obj) const override;
 
-    /**
-     * Address: 0x0055CD70 (FUN_0055CD70, gpg::RFastVectorType_UnitWeaponInfo::SetCount)
-     */
     void SetCount(void* obj, int count) const override;
   };
 
@@ -195,56 +118,28 @@ namespace gpg
   );
 
   /**
-   * VFTABLE: 0x00E1904C (primary, 11 slots) / 0x00E1907C (RIndexed subobject @ +0x64, 4 slots)
-   *
-   * What it is:
-   * Reflection/indexing adapter for `gpg::fastvector<Moho::SOffsetInfo>`.
-   * `Moho::SOffsetInfo` (CAiFormationInstance.h) is one formation group; it
-   * is 0x4C bytes, so `GetCount` divides the byte span by 76.
+   * Reflection/indexing adapter for `gpg::fastvector<moho::SOffsetInfo>`.
+   * `moho::SOffsetInfo` (CAiFormationInstance.h) is one formation group; it is
+   * 0x4C bytes, so `GetCount` divides the byte span by 76.
    */
   template <>
   class RFastVectorType<moho::SOffsetInfo> final : public gpg::RType, public gpg::RIndexed
   {
   public:
-    /**
-     * Address: 0x005720E0 (FUN_005720E0, gpg::RFastVectorType_SOffsetInfo::dtr)
-     * Slot: 2
-     */
     ~RFastVectorType() override;
 
-    /**
-     * Address: 0x0056C020 (FUN_0056C020, gpg::RFastVectorType_SOffsetInfo::GetName)
-     */
     [[nodiscard]] const char* GetName() const override;
 
-    /**
-     * Address: 0x0056C0E0 (FUN_0056C0E0, gpg::RFastVectorType_SOffsetInfo::GetLexical)
-     */
     [[nodiscard]] fa::string GetLexical(const gpg::RRef& ref) const override;
 
-    /**
-     * Address: 0x0056C170 (FUN_0056C170, gpg::RFastVectorType_SOffsetInfo::IsIndexed)
-     */
     [[nodiscard]] const gpg::RIndexed* IsIndexed() const override;
 
-    /**
-     * Address: 0x0056C0C0 (FUN_0056C0C0, gpg::RFastVectorType_SOffsetInfo::Init)
-     */
     void Init() override;
 
-    /**
-     * Address: 0x0056C200 (FUN_0056C200, gpg::RFastVectorType_SOffsetInfo::SubscriptIndex)
-     */
     gpg::RRef SubscriptIndex(void* obj, int ind) const override;
 
-    /**
-     * Address: 0x0056C180 (FUN_0056C180, gpg::RFastVectorType_SOffsetInfo::GetCount)
-     */
     size_t GetCount(void* obj) const override;
 
-    /**
-     * Address: 0x0056C1A0 (FUN_0056C1A0, gpg::RFastVectorType_SOffsetInfo::SetCount)
-     */
     void SetCount(void* obj, int count) const override;
   };
 
@@ -254,57 +149,29 @@ namespace gpg
   );
 
   /**
-   * VFTABLE: 0x00E19090 (primary, 11 slots) / 0x00E190C0 (RIndexed subobject @ +0x64, 4 slots)
-   *
-   * What it is:
-   * Reflection/indexing adapter for `gpg::fastvector<Moho::SAssignedLocInfo>`.
+   * Reflection/indexing adapter for `gpg::fastvector<moho::SAssignedLocInfo>`.
    * The element (`SAssignedLocInfo`, CAiFormationInstance.h) is a
-   * trivially-copyable 0x10-byte POD (2D position + footprint size + layer),
-   * so `GetCount` divides the byte span by 16 with a shift.
+   * trivially-copyable 0x10-byte POD (2D position + footprint size + layer), so
+   * `GetCount` divides the byte span by 16 with a shift.
    */
   template <>
   class RFastVectorType<moho::SAssignedLocInfo> final : public gpg::RType, public gpg::RIndexed
   {
   public:
-    /**
-     * Address: 0x00572140 (FUN_00572140, gpg::RFastVectorType_SAssignedLocInfo::dtr)
-     * Slot: 2
-     */
     ~RFastVectorType() override;
 
-    /**
-     * Address: 0x0056C240 (FUN_0056C240, gpg::RFastVectorType_SAssignedLocInfo::GetName)
-     */
     [[nodiscard]] const char* GetName() const override;
 
-    /**
-     * Address: 0x0056C300 (FUN_0056C300, gpg::RFastVectorType_SAssignedLocInfo::GetLexical)
-     */
     [[nodiscard]] fa::string GetLexical(const gpg::RRef& ref) const override;
 
-    /**
-     * Address: 0x0056C390 (FUN_0056C390, gpg::RFastVectorType_SAssignedLocInfo::IsIndexed)
-     */
     [[nodiscard]] const gpg::RIndexed* IsIndexed() const override;
 
-    /**
-     * Address: 0x0056C2E0 (FUN_0056C2E0, gpg::RFastVectorType_SAssignedLocInfo::Init)
-     */
     void Init() override;
 
-    /**
-     * Address: 0x0056C3F0 (FUN_0056C3F0, gpg::RFastVectorType_SAssignedLocInfo::SubscriptIndex)
-     */
     gpg::RRef SubscriptIndex(void* obj, int ind) const override;
 
-    /**
-     * Address: 0x0056C3A0 (FUN_0056C3A0, gpg::RFastVectorType_SAssignedLocInfo::GetCount)
-     */
     size_t GetCount(void* obj) const override;
 
-    /**
-     * Address: 0x0056C3B0 (FUN_0056C3B0, gpg::RFastVectorType_SAssignedLocInfo::SetCount)
-     */
     void SetCount(void* obj, int count) const override;
   };
 
@@ -317,56 +184,35 @@ namespace gpg
   class RFastVectorType<fa::string> final : public gpg::RType, public gpg::RIndexed
   {
   public:
-    /**
-     * Address: 0x0065AD40 (FUN_0065AD40, gpg::RFastVectorType_String::dtr)
-     */
     ~RFastVectorType() override;
 
     [[nodiscard]] const char* GetName() const override;
     /**
-     * Address: 0x0065A120 (FUN_0065A120, gpg::RFastVectorType_String::GetLexical)
-     *
-     * What it does:
      * Returns base lexical text plus reflected vector size for one
      * `fastvector<fa::string>` instance.
      */
     [[nodiscard]] fa::string GetLexical(const gpg::RRef& ref) const override;
     /**
-     * Address: 0x0065A1B0 (FUN_0065A1B0, gpg::RFastVectorType_String::IsIndexed)
-     *
-     * What it does:
      * Returns this indexed-interface lane for `fastvector<fa::string>`
      * reflection.
      */
     [[nodiscard]] const gpg::RIndexed* IsIndexed() const override;
     /**
-     * Address: 0x0065A100 (FUN_0065A100, gpg::RFastVectorType_String::Init)
-     *
-     * What it does:
      * Configures reflected element size/version and binds string fastvector
      * serializer callbacks.
      */
     void Init() override;
     /**
-     * Address: 0x0065A250 (FUN_0065A250, gpg::RFastVectorType_String::SubscriptIndex)
-     *
-     * What it does:
      * Builds one reflected element reference for
      * `fastvector<fa::string>[ind]`.
      */
     gpg::RRef SubscriptIndex(void* obj, int ind) const override;
     /**
-     * Address: 0x0065A1C0 (FUN_0065A1C0, gpg::RFastVectorType_String::GetCount)
-     *
-     * What it does:
      * Returns runtime element count for one reflected
      * `fastvector<fa::string>`.
      */
     size_t GetCount(void* obj) const override;
     /**
-     * Address: 0x0065A1E0 (FUN_0065A1E0, gpg::RFastVectorType_String::SetCount)
-     *
-     * What it does:
      * Resizes one reflected `fastvector<fa::string>` and default-fills new
      * lanes with empty strings.
      */
@@ -379,16 +225,10 @@ namespace gpg
   class RFastVectorType<moho::math::Vector3f> final : public gpg::RType, public gpg::RIndexed
   {
   public:
-    /**
-     * Address: 0x00517510 (FUN_00517510, gpg::RFastVectorType_Vector3f::dtr)
-     */
     ~RFastVectorType() override;
 
     [[nodiscard]] const char* GetName() const override;
     /**
-     * Address: 0x005159E0 (FUN_005159E0, gpg::RFastVectorType_Vector3f::GetLexical)
-     *
-     * What it does:
      * Returns base lexical text plus reflected vector size for one
      * `fastvector<moho::math::Vector3f>` instance.
      */
@@ -398,9 +238,6 @@ namespace gpg
     gpg::RRef SubscriptIndex(void* obj, int ind) const override;
     size_t GetCount(void* obj) const override;
     /**
-     * Address: 0x00515F40 (FUN_00515F40, gpg::RFastVectorType_Vector3f::SetCount)
-     *
-     * What it does:
      * Resizes one reflected `fastvector<moho::math::Vector3f>` lane and zero-fills
      * appended elements.
      */
@@ -417,9 +254,6 @@ namespace
 {
 
   /**
-   * Address: 0x004027F0 (FUN_004027F0)
-   *
-   * What it does:
    * Reads vector count and serialized uint lanes into reflected fastvector storage.
    */
   void LoadFastVectorUInt(
@@ -449,9 +283,6 @@ namespace
   }
 
   /**
-   * Address: 0x00402840 (FUN_00402840)
-   *
-   * What it does:
    * Writes vector count and serialized uint lanes from reflected fastvector storage.
    */
   void SaveFastVectorUInt(
@@ -476,9 +307,6 @@ namespace
     }
   }
 
-  /**
-   * Address: 0x00BEDF40 (FUN_00BEDF40, atexit destructor of the RFastVectorType<unsigned int> object)
-   */
   [[nodiscard]] gpg::RFastVectorType<unsigned int>* AcquireFastVectorUIntType()
   {
     static gpg::RFastVectorType<unsigned int> sInstance;
@@ -488,11 +316,7 @@ namespace
   using FastVectorFloatType = gpg::RFastVectorType<float>;
 
   /**
-   * Address: 0x0065AA60 family helper
-   *
-   * What it does:
    * Acquires startup-owned storage for `RFastVectorType<float>`.
-   * Address: 0x00BFBC30 (FUN_00BFBC30, atexit destructor of the FastVectorFloatType object)
    */
   [[nodiscard]] FastVectorFloatType* AcquireFastVectorFloatType()
   {
@@ -503,27 +327,12 @@ namespace
   using FastVectorSSTIEntityAttachInfoType = gpg::RFastVectorType<moho::SSTIEntityAttachInfo>;
   using FastVectorUnitWeaponInfoType = gpg::RFastVectorType<moho::UnitWeaponInfo>;
 
-  /**
-   * Address: 0x01104CC8 (`gpg::RFastVectorType<Moho::SSTIEntityAttachInfo>` descriptor storage)
-   * Address: 0x00BF5050 (FUN_00BF5050, atexit destructor of the RFastVectorType<Moho::SSTIEntityAttachInfo> object)
-   *
-   * The binary places this descriptor in `.data` and builds it in-place from
-   * FUN_00559580; the RIndexed sub-object vtable lands at 0x01104D2C, i.e.
-   * storage + 0x64.
-   */
   [[nodiscard]] FastVectorSSTIEntityAttachInfoType* AcquireFastVectorSSTIEntityAttachInfoType()
   {
     static FastVectorSSTIEntityAttachInfoType sInstance;
     return &sInstance;
   }
 
-  /**
-   * Address: 0x01104D98 (`gpg::RFastVectorType<Moho::UnitWeaponInfo>` descriptor storage)
-   * Address: 0x00BF55A0 (FUN_00BF55A0, atexit destructor of the RFastVectorType<Moho::UnitWeaponInfo> object)
-   *
-   * Built in-place from FUN_0055E9B0; the RIndexed sub-object vtable lands at
-   * 0x01104DFC, i.e. storage + 0x64.
-   */
   [[nodiscard]] FastVectorUnitWeaponInfoType* AcquireFastVectorUnitWeaponInfoType()
   {
     static FastVectorUnitWeaponInfoType sInstance;
@@ -533,26 +342,12 @@ namespace
   using FastVectorSOffsetInfoType = gpg::RFastVectorType<moho::SOffsetInfo>;
   using FastVectorSAssignedLocInfoType = gpg::RFastVectorType<moho::SAssignedLocInfo>;
 
-  /**
-   * Address: 0x01104FA0 (`gpg::RFastVectorType<Moho::SOffsetInfo>` descriptor storage)
-   * Address: 0x00BF5CE0 (FUN_00BF5CE0, atexit destructor of the RFastVectorType<Moho::SOffsetInfo> object)
-   *
-   * Built in-place from FUN_00571C00; the RIndexed sub-object vtable lands at
-   * 0x01105004, i.e. storage + 0x64.
-   */
   [[nodiscard]] FastVectorSOffsetInfoType* AcquireFastVectorSOffsetInfoType()
   {
     static FastVectorSOffsetInfoType sInstance;
     return &sInstance;
   }
 
-  /**
-   * Address: 0x01104ED0 (`gpg::RFastVectorType<Moho::SAssignedLocInfo>` descriptor storage)
-   * Address: 0x00BF5C80 (FUN_00BF5C80, atexit destructor of the RFastVectorType<Moho::SAssignedLocInfo> object)
-   *
-   * Built in-place from FUN_00571C70; the RIndexed sub-object vtable lands at
-   * 0x01104F34, i.e. storage + 0x64.
-   */
   [[nodiscard]] FastVectorSAssignedLocInfoType* AcquireFastVectorSAssignedLocInfoType()
   {
     static FastVectorSAssignedLocInfoType sInstance;
@@ -560,9 +355,6 @@ namespace
   }
 
   /**
-   * Address: 0x00657820 (FUN_00657820)
-   *
-   * What it does:
    * Resizes one runtime `fastvector<float>` lane to `newSize`, truncating or
    * appending `*fillValue` as needed.
    */
@@ -578,9 +370,6 @@ namespace
   }
 
   /**
-   * Address: 0x0065A380 (FUN_0065A380, gpg::RFastVectorType_float::SerLoad)
-   *
-   * What it does:
    * Loads one reflected `fastvector<float>` payload from archive count + lanes.
    */
   void LoadFastVectorFloat(
@@ -610,9 +399,6 @@ namespace
   }
 
   /**
-   * Address: 0x0065A3E0 (FUN_0065A3E0, gpg::RFastVectorType_float::SerSave)
-   *
-   * What it does:
    * Saves one reflected `fastvector<float>` payload as archive count + lanes.
    */
   void SaveFastVectorFloat(
@@ -639,9 +425,6 @@ namespace
 
   using FastVectorStringType = gpg::RFastVectorType<fa::string>;
 
-  /**
-   * Address: 0x00BFBB10 (FUN_00BFBB10, atexit destructor of the FastVectorStringType object)
-   */
   [[nodiscard]] FastVectorStringType* AcquireFastVectorStringType()
   {
     static FastVectorStringType sInstance;
@@ -659,9 +442,6 @@ namespace
   }
 
   /**
-   * Address: 0x0065A5E0 (FUN_0065A5E0, gpg::RFastVectorType_String::SerLoad)
-   *
-   * What it does:
    * Loads one reflected `fastvector<fa::string>` payload from archive count
    * + lanes.
    */
@@ -692,9 +472,6 @@ namespace
   }
 
   /**
-   * Address: 0x0065A6A0 (FUN_0065A6A0, gpg::RFastVectorType_String::SerSave)
-   *
-   * What it does:
    * Saves one reflected `fastvector<fa::string>` payload as archive count +
    * lanes.
    */
@@ -722,31 +499,25 @@ namespace
 
   using FastVectorVector3fType = gpg::RFastVectorType<moho::math::Vector3f>;
 
-  /**
-   * Address: 0x00BF2B80 (FUN_00BF2B80, atexit destructor of the FastVectorVector3fType object)
-   */
   [[nodiscard]] FastVectorVector3fType* AcquireFastVectorVector3fType()
   {
     static FastVectorVector3fType sInstance;
     return &sInstance;
   }
 
-  // NOTE: CachedEntIdType() (the `Moho::EntId::sType`-equivalent name-keyed
-  // RType cache) and the `RFastVectorType<Moho::EntId>` SerLoad/SerSave
+  // NOTE: CachedEntIdType() (the `moho::EntId::sType`-equivalent name-keyed
+  // RType cache) and the `RFastVectorType<moho::EntId>` SerLoad/SerSave
   // callbacks that used it now live in FastVectorEntIdReflection.cpp, next to
   // the class they serve.
 
-  // NOTE: CachedSOCellPosType() (the `Moho::SOCellPos::sType` cache) and the
-  // `RFastVectorType<Moho::SOCellPos>` SerLoad/SerSave callbacks that used it
+  // NOTE: CachedSOCellPosType() (the `moho::SOCellPos::sType` cache) and the
+  // `RFastVectorType<moho::SOCellPos>` SerLoad/SerSave callbacks that used it
   // now live in FastVectorSOCellPosReflection.cpp, next to the class they
   // serve.
 
   /**
-   * Invalid-`EntId` sentinel the binary fills appended
-   * `fastvector<SSTIEntityAttachInfo>` lanes with. `SSTIEntityAttachInfo` is a
-   * bare 4-byte entity id, so a freshly grown lane is stamped "no entity"
-   * rather than zeroed -- id 0 is a legal entity. Seen as the immediate
-   * `0F0000000h` at 0x00558DAF (`SetCount`) and 0x00558FA4 (`SerLoad`).
+   * `SSTIEntityAttachInfo` is a bare 4-byte entity id, so a freshly grown lane
+   * is stamped "no entity" rather than zeroed -- id 0 is a legal entity.
    */
   constexpr std::int32_t kInvalidAttachedEntityId = static_cast<std::int32_t>(0xF0000000u);
 
@@ -760,24 +531,8 @@ namespace
   }
 
   /**
-   * Address: 0x0055CD70 (FUN_0055CD70, gpg::RFastVectorType_UnitWeaponInfo::SetCount)
-   *
-   * IDA signature:
-   * void __stdcall gpg::RFastVectorType_UnitWeaponInfo::SetCount(
-   *   gpg::fastvector_n1_UnitWeaponInfo *vector, unsigned int count);
-   *
-   * What it does:
-   * `RIndexed::SetCount` slot of the `fastvector<UnitWeaponInfo>` reflection
-   * descriptor. Default-constructs one prototype, resizes the reflected vector
-   * to `count` -- copy-constructing appended entries from that prototype and
-   * destroying trimmed ones -- then tears the prototype down. The prototype is
-   * a real object rather than a zeroed blob because `UnitWeaponInfo` owns two
-   * `EntityCategorySet` word vectors and two `fa::string` lanes.
-   *
-   * The retail body reaches the resize through the per-`UnitWeaponInfo`
-   * emissions of the shared fastvector resize template (FUN_0055D260 and its
-   * copy-assign / relocate lanes); recovered source calls that shared template
-   * directly, which is the canonical per-T form for these emissions.
+   * `RIndexed::SetCount` slot of the `fastvector<UnitWeaponInfo>` reflection descriptor. Default-constructs one
+   * prototype, resizes the reflected vector to `count`.
    */
   void SetFastVectorUnitWeaponInfoCount(
     void* const vector,
@@ -801,12 +556,8 @@ namespace
   }
 
   /**
-   * Address: 0x00515FF0 (FUN_00515FF0, gpg::RFastVectorType_Vector3f::SerLoad)
-   *
-   * What it does:
-   * Reads serialized count for one reflected `fastvector<moho::math::Vector3f>`,
-   * resizes backing storage with zeroed fill lanes, then deserializes each
-   * element through `ReadArchive::Read`.
+   * Reads serialized count for one reflected `fastvector<moho::math::Vector3f>`, resizes backing storage with zeroed
+   * fill lanes, then deserializes each element through `ReadArchive::Read`.
    */
   void LoadFastVectorVector3f(
     gpg::ReadArchive* archive,
@@ -837,12 +588,8 @@ namespace
   }
 
   /**
-   * Address: 0x00558F80 (FUN_00558F80, gpg::RFastVectorType_SSTIEntityAttachInfo::SerLoad)
-   *
-   * What it does:
-   * Reads count for one reflected `fastvector<moho::SSTIEntityAttachInfo>`,
-   * resizes with invalid-id sentinel fill (`0xF0000000`), then deserializes
-   * each lane through `ReadArchive::Read`.
+   * Reads count for one reflected `fastvector<moho::SSTIEntityAttachInfo>`, resizes with invalid-id sentinel fill
+   * (`0xF0000000`), then deserializes each lane through `ReadArchive::Read`.
    */
   void LoadFastVectorSSTIEntityAttachInfo(
     gpg::ReadArchive* archive,
@@ -874,9 +621,6 @@ namespace
   }
 
   /**
-   * Address: 0x00516080 (FUN_00516080, gpg::RFastVectorType_Vector3f::SerSave)
-   *
-   * What it does:
    * Writes one reflected `fastvector<moho::math::Vector3f>` payload as archive count
    * plus per-lane `WriteArchive::Write` serialization.
    */
@@ -906,9 +650,6 @@ namespace
   }
 
   /**
-   * Address: 0x00559000 (FUN_00559000, gpg::RFastVectorType_SSTIEntityAttachInfo::SerSave)
-   *
-   * What it does:
    * Writes one reflected `fastvector<moho::SSTIEntityAttachInfo>` payload as
    * archive count plus per-lane reflected attach-info serialization.
    */
@@ -938,23 +679,8 @@ namespace
   }
 
   /**
-   * Address: 0x0055D4C0 (FUN_0055D4C0, gpg::RFastVectorType_UnitWeaponInfo::SerLoad)
-   *
-   * IDA signature:
-   * void __cdecl sub_55D4C0(gpg::ReadArchive *a1, gpg::fastvector_n1_UnitWeaponInfo *a2,
-   *                         int a3, gpg::RRef *a6);
-   *
-   * What it does:
-   * Reads the serialized lane count, grows the reflected
-   * `fastvector<UnitWeaponInfo>` to that count -- copy-filling appended lanes
-   * from a freshly default-constructed prototype -- then deserializes each lane
-   * through `ReadArchive::Read`.
-   *
-   * The prototype is a real object rather than a zeroed blob because
-   * `UnitWeaponInfo` owns two `EntityCategorySet` word vectors and two
-   * `fa::string` lanes; the retail body constructs it at 0x0055D4F7 and
-   * destroys it at 0x0055D523, immediately after the resize at 0x0055D50F and
-   * before the read loop.
+   * Reads the serialized lane count, grows the reflected `fastvector<UnitWeaponInfo>` to that count -- copy-filling
+   * appended lanes from a freshly default-constructed prototype.
    */
   void LoadFastVectorUnitWeaponInfo(
     gpg::ReadArchive* archive,
@@ -993,9 +719,6 @@ gpg::RType* gpg::ResolveFastVectorUIntType()
 }
 
 /**
- * Address: 0x00BC2D40 (FUN_00BC2D40, register_RFastVectorType_uint)
- *
- * What it does:
  * Constructs the `fastvector<unsigned int>` reflection descriptor.
  */
 void gpg::register_RFastVectorType_uint()
@@ -1004,10 +727,6 @@ void gpg::register_RFastVectorType_uint()
 }
 
 /**
- * Address: 0x004022D0 (FUN_004022D0, gpg::fastvector_uint_resize)
- * Address: 0x00553480 (FUN_00553480, ICF twin)
- *
- * What it does:
  * Resizes reflected dword-array fastvector storage and fills newly appended
  * lanes with `*fillValue`.
  */
@@ -1022,9 +741,6 @@ void gpg::FastVectorUIntResize(
 }
 
 /**
- * Address: 0x005532F0 (FUN_005532F0)
- *
- * What it does:
  * Resizes reflected `moho::SOCellPos` fastvector storage and fills newly
  * appended lanes with `*fillValue`.
  */
@@ -1038,9 +754,6 @@ void gpg::FastVectorSOCellPosResize(
   elements.resize(newSize, *fillValue);
 }
 
-/**
- * Address: 0x00402E30 (FUN_00402E30, gpg::RFastVectorType_uint::RFastVectorType_uint)
- */
 gpg::RFastVectorType<unsigned int>::RFastVectorType()
   : gpg::RType()
   , gpg::RIndexed()
@@ -1048,16 +761,9 @@ gpg::RFastVectorType<unsigned int>::RFastVectorType()
   gpg::PreRegisterRType(typeid(gpg::fastvector<unsigned int>), this);
 }
 
-/**
- * Address: 0x00402EA0 (FUN_00402EA0, gpg::RFastVectorType_uint::dtr)
- */
 gpg::RFastVectorType<unsigned int>::~RFastVectorType() = default;
 
 /**
- * Address: 0x00402420 (FUN_00402420, gpg::RFastVectorType_uint::GetName)
- * Address: 0x00BEDF10 (FUN_00BEDF10, atexit destructor of GetName's cached name)
- *
- * What it does:
  * Builds `fastvector<unsigned int>` once and returns it.
  */
 const char* gpg::RFastVectorType<unsigned int>::GetName() const
@@ -1066,9 +772,6 @@ const char* gpg::RFastVectorType<unsigned int>::GetName() const
   return sName.c_str();
 }
 
-/**
- * Address: 0x004024E0 (FUN_004024E0)
- */
 fa::string gpg::RFastVectorType<unsigned int>::GetLexical(
   const gpg::RRef& ref
 ) const
@@ -1077,17 +780,11 @@ fa::string gpg::RFastVectorType<unsigned int>::GetLexical(
   return gpg::STR_Printf("%s, size=%d", base.c_str(), static_cast<int>(GetCount(ref.mObj)));
 }
 
-/**
- * Address: 0x00402570 (FUN_00402570)
- */
 const gpg::RIndexed* gpg::RFastVectorType<unsigned int>::IsIndexed() const
 {
   return this;
 }
 
-/**
- * Address: 0x004024C0 (FUN_004024C0)
- */
 void gpg::RFastVectorType<unsigned int>::Init()
 {
   SCFA_LAYOUT_ASSERT(
@@ -1100,9 +797,6 @@ void gpg::RFastVectorType<unsigned int>::Init()
   serSaveFunc_ = &SaveFastVectorUInt;
 }
 
-/**
- * Address: 0x004025B0 (FUN_004025B0)
- */
 gpg::RRef gpg::RFastVectorType<unsigned int>::SubscriptIndex(
   void* obj,
   const int ind
@@ -1132,9 +826,6 @@ gpg::RRef gpg::RFastVectorType<unsigned int>::SubscriptIndex(
   return out;
 }
 
-/**
- * Address: 0x00402580 (FUN_00402580)
- */
 size_t gpg::RFastVectorType<unsigned int>::GetCount(
   void* obj
 ) const
@@ -1150,9 +841,6 @@ size_t gpg::RFastVectorType<unsigned int>::GetCount(
   return elements.Size();
 }
 
-/**
- * Address: 0x00402590 (FUN_00402590)
- */
 void gpg::RFastVectorType<unsigned int>::SetCount(
   void* obj,
   const int count
@@ -1169,9 +857,6 @@ void gpg::RFastVectorType<unsigned int>::SetCount(
 }
 
 /**
- * Alias of FUN_0065AA60 (non-canonical helper lane).
- *
- * What it does:
  * Constructs and preregisters startup RTTI descriptor for `gpg::fastvector<float>`.
  */
 namespace gpg
@@ -1184,9 +869,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x00BD4120 (FUN_00BD4120, register_FastVectorFloatType)
-   *
-   * What it does:
    * Startup wrapper that preregisters `gpg::fastvector<float>` and installs
    * process-exit teardown through `atexit`.
    */
@@ -1199,10 +881,6 @@ namespace gpg
 gpg::RFastVectorType<float>::~RFastVectorType() = default;
 
 /**
- * Address: 0x006599E0 (FUN_006599E0, gpg::RFastVectorType_float::GetName)
- * Address: 0x00BFBAE0 (FUN_00BFBAE0, atexit destructor of GetName's cached name)
- *
- * What it does:
  * Builds `fastvector<float>` once and returns it.
  */
 const char* gpg::RFastVectorType<float>::GetName() const
@@ -1212,9 +890,6 @@ const char* gpg::RFastVectorType<float>::GetName() const
 }
 
 /**
- * Address: 0x00659AA0 (FUN_00659AA0, gpg::RFastVectorType_float::GetLexical)
- *
- * What it does:
  * Returns base lexical text plus reflected vector size for one
  * `fastvector<float>` instance.
  */
@@ -1227,9 +902,6 @@ fa::string gpg::RFastVectorType<float>::GetLexical(
 }
 
 /**
- * Address: 0x00659B30 (FUN_00659B30, gpg::RFastVectorType_float::IsIndexed)
- *
- * What it does:
  * Returns this indexed-interface lane for `fastvector<float>` reflection.
  */
 const gpg::RIndexed* gpg::RFastVectorType<float>::IsIndexed() const
@@ -1238,9 +910,6 @@ const gpg::RIndexed* gpg::RFastVectorType<float>::IsIndexed() const
 }
 
 /**
- * Address: 0x00659A80 (FUN_00659A80, gpg::RFastVectorType_float::Init)
- *
- * What it does:
  * Configures reflected element size/version and binds float fastvector
  * serializer callbacks.
  */
@@ -1256,9 +925,6 @@ void gpg::RFastVectorType<float>::Init()
 }
 
 /**
- * Address: 0x00659B80 (FUN_00659B80, gpg::RFastVectorType_float::SubscriptIndex)
- *
- * What it does:
  * Builds one reflected element reference for `fastvector<float>[ind]`.
  */
 gpg::RRef gpg::RFastVectorType<float>::SubscriptIndex(
@@ -1291,9 +957,6 @@ gpg::RRef gpg::RFastVectorType<float>::SubscriptIndex(
 }
 
 /**
- * Address: 0x00659B40 (FUN_00659B40, gpg::RFastVectorType_float::GetCount)
- *
- * What it does:
  * Returns runtime element count for one reflected `fastvector<float>`.
  */
 size_t gpg::RFastVectorType<float>::GetCount(
@@ -1312,9 +975,6 @@ size_t gpg::RFastVectorType<float>::GetCount(
 }
 
 /**
- * Address: 0x00659B50 (FUN_00659B50, gpg::RFastVectorType_float::SetCount)
- *
- * What it does:
  * Resizes one reflected `fastvector<float>` and zero-fills new lanes.
  */
 void gpg::RFastVectorType<float>::SetCount(
@@ -1333,24 +993,13 @@ void gpg::RFastVectorType<float>::SetCount(
 }
 
 // ---------------------------------------------------------------------------
-// gpg::RFastVectorType<Moho::SSTIEntityAttachInfo>
-//
-// Descriptor storage 0x01104CC8, built in place by FUN_00559580. Slot map from
-// the RTTI dump: primary vftable 0x00E17F2C (dtr@2, GetName@3, GetLexical@4,
-// IsIndexed@6, Init@9), RIndexed vftable 0x00E17F5C at subobject offset 100
-// (SubscriptIndex@0, GetCount@1, SetCount@2, AssignPointer@3 = base 0x00401320).
-// ---------------------------------------------------------------------------
+// gpg::RFastVectorType<moho::SSTIEntityAttachInfo>
 
 namespace gpg
 {
   /**
-   * Address: 0x00559580 (FUN_00559580, preregister_RFastVectorType_SSTIEntityAttachInfo)
-   *
-   * What it does:
-   * Constructs the static `RFastVectorType<Moho::SSTIEntityAttachInfo>`
-   * descriptor in place -- the retail body inlines the default constructor as
-   * `RType::RType()` plus the two vtable-pointer stores -- and preregisters it
-   * under `typeid(gpg::fastvector<Moho::SSTIEntityAttachInfo>)`.
+   * Constructs the static `RFastVectorType<moho::SSTIEntityAttachInfo>` descriptor in place -- and preregisters it
+   * under `typeid(gpg::fastvector<moho::SSTIEntityAttachInfo>)`.
    */
   gpg::RType* preregister_FastVectorSSTIEntityAttachInfoType()
   {
@@ -1360,10 +1009,8 @@ namespace gpg
   }
 
   /**
-   * Address: 0x00BCA140 (FUN_00BCA140, register_FastVectorSSTIEntityAttachInfoType)
-   *
-   * What it does:
-   * Startup wrapper that preregisters `gpg::fastvector<Moho::SSTIEntityAttachInfo>`.
+   * Startup wrapper that preregisters
+   * `gpg::fastvector<moho::SSTIEntityAttachInfo>`.
    */
   void register_FastVectorSSTIEntityAttachInfoType()
   {
@@ -1371,16 +1018,9 @@ namespace gpg
   }
 } // namespace gpg
 
-/**
- * Address: 0x00559650 (FUN_00559650, gpg::RFastVectorType_SSTIEntityAttachInfo::dtr)
- */
 gpg::RFastVectorType<moho::SSTIEntityAttachInfo>::~RFastVectorType() = default;
 
 /**
- * Address: 0x00558C30 (FUN_00558C30, gpg::RFastVectorType_SSTIEntityAttachInfo::GetName)
- * Address: 0x00BF5020 (FUN_00BF5020, atexit destructor of GetName's cached name)
- *
- * What it does:
  * Builds `fastvector<SSTIEntityAttachInfo>` once and returns it.
  */
 const char* gpg::RFastVectorType<moho::SSTIEntityAttachInfo>::GetName() const
@@ -1391,13 +1031,7 @@ const char* gpg::RFastVectorType<moho::SSTIEntityAttachInfo>::GetName() const
 }
 
 /**
- * Address: 0x00558CF0 (FUN_00558CF0, gpg::RFastVectorType_SSTIEntityAttachInfo::GetLexical)
- *
- * What it does:
- * Renders `"<base RType lexical>, size=<count>"`. The retail body reaches the
- * count by dispatching slot 1 of its own RIndexed sub-object vtable
- * (`[this+0x64] + 4`, called at 0x00558D3F with `this+0x64`), which is exactly
- * this class's `GetCount`.
+ * Renders `"<base RType lexical>, size=<count>"`.
  */
 fa::string gpg::RFastVectorType<moho::SSTIEntityAttachInfo>::GetLexical(
   const gpg::RRef& ref
@@ -1407,17 +1041,11 @@ fa::string gpg::RFastVectorType<moho::SSTIEntityAttachInfo>::GetLexical(
   return gpg::STR_Printf("%s, size=%d", base.c_str(), static_cast<int>(GetCount(ref.mObj)));
 }
 
-/**
- * Address: 0x00558D80 (FUN_00558D80, gpg::RFastVectorType_SSTIEntityAttachInfo::IsIndexed)
- */
 const gpg::RIndexed* gpg::RFastVectorType<moho::SSTIEntityAttachInfo>::IsIndexed() const
 {
   return this;
 }
 
-/**
- * Address: 0x00558CD0 (FUN_00558CD0, gpg::RFastVectorType_SSTIEntityAttachInfo::Init)
- */
 void gpg::RFastVectorType<moho::SSTIEntityAttachInfo>::Init()
 {
   SCFA_LAYOUT_ASSERT(
@@ -1431,13 +1059,8 @@ void gpg::RFastVectorType<moho::SSTIEntityAttachInfo>::Init()
 }
 
 /**
- * Address: 0x00558DD0 (FUN_00558DD0, gpg::RFastVectorType_SSTIEntityAttachInfo::SubscriptIndex)
- *
- * What it does:
- * Builds one reflected element reference for
- * `fastvector<SSTIEntityAttachInfo>[ind]`. Element stride is 4 bytes
- * (`lea eax, [eax+ecx*4]`-equivalent `4 * a3` at 0x00558DD8); the retail body
- * performs no bounds or null check, so none is added here.
+ * Builds one reflected element reference for `fastvector<SSTIEntityAttachInfo>[ind]`. Element stride is 4 bytes, so
+ * none is added here.
  */
 gpg::RRef gpg::RFastVectorType<moho::SSTIEntityAttachInfo>::SubscriptIndex(
   void* obj,
@@ -1451,9 +1074,6 @@ gpg::RRef gpg::RFastVectorType<moho::SSTIEntityAttachInfo>::SubscriptIndex(
 }
 
 /**
- * Address: 0x00558D90 (FUN_00558D90, gpg::RFastVectorType_SSTIEntityAttachInfo::GetCount)
- *
- * What it does:
  * Returns the lane count as `(end - begin) >> 2` -- a shift rather than a
  * reciprocal multiply, because `sizeof(SSTIEntityAttachInfo)` is 4.
  */
@@ -1466,12 +1086,8 @@ size_t gpg::RFastVectorType<moho::SSTIEntityAttachInfo>::GetCount(
 }
 
 /**
- * Address: 0x00558DA0 (FUN_00558DA0, gpg::RFastVectorType_SSTIEntityAttachInfo::SetCount)
- *
- * What it does:
  * Resizes the reflected lane, stamping appended entries with the invalid-EntId
- * sentinel (`0F0000000h` at 0x00558DAF) rather than zero -- entity id 0 is a
- * legal id.
+ * sentinel rather than zero -- entity id 0 is a legal id.
  */
 void gpg::RFastVectorType<moho::SSTIEntityAttachInfo>::SetCount(
   void* obj,
@@ -1485,25 +1101,13 @@ void gpg::RFastVectorType<moho::SSTIEntityAttachInfo>::SetCount(
 }
 
 // ---------------------------------------------------------------------------
-// gpg::RFastVectorType<Moho::UnitWeaponInfo>
-//
-// Descriptor storage 0x01104D98, built in place by FUN_0055E9B0. Slot map from
-// the RTTI dump: primary vftable 0x00E1882C (dtr@2, GetName@3, GetLexical@4,
-// IsIndexed@6, Init@9), RIndexed vftable 0x00E1885C at subobject offset 100
-// (SubscriptIndex@0, GetCount@1, SetCount@2, AssignPointer@3 = base 0x00401320).
-// ---------------------------------------------------------------------------
+// gpg::RFastVectorType<moho::UnitWeaponInfo>
 
 namespace gpg
 {
   /**
-   * Address: 0x0055E9B0 (FUN_0055E9B0, preregister_RFastVectorType_UnitWeaponInfo)
-   *
-   * What it does:
-   * Constructs the static `RFastVectorType<Moho::UnitWeaponInfo>` descriptor in
-   * place -- the retail body inlines the default constructor as `RType::RType()`
-   * (0x0055E9D2) plus the primary and RIndexed vtable-pointer stores
-   * (0x0055E9E9 / 0x0055E9F3) -- and preregisters it under
-   * `typeid(gpg::fastvector<Moho::UnitWeaponInfo>)` before returning it.
+   * Constructs the static `RFastVectorType<moho::UnitWeaponInfo>` descriptor in place -- and preregisters it under
+   * `typeid(gpg::fastvector<moho::UnitWeaponInfo>)` before returning it.
    */
   gpg::RType* preregister_FastVectorUnitWeaponInfoType()
   {
@@ -1513,10 +1117,7 @@ namespace gpg
   }
 
   /**
-   * Address: 0x00BCA6E0 (FUN_00BCA6E0, register_FastVectorUnitWeaponInfoType)
-   *
-   * What it does:
-   * Startup wrapper that preregisters `gpg::fastvector<Moho::UnitWeaponInfo>`.
+   * Startup wrapper that preregisters `gpg::fastvector<moho::UnitWeaponInfo>`.
    */
   void register_FastVectorUnitWeaponInfoType()
   {
@@ -1524,16 +1125,9 @@ namespace gpg
   }
 } // namespace gpg
 
-/**
- * Address: 0x0055EAF0 (FUN_0055EAF0, gpg::RFastVectorType_UnitWeaponInfo::dtr)
- */
 gpg::RFastVectorType<moho::UnitWeaponInfo>::~RFastVectorType() = default;
 
 /**
- * Address: 0x0055CBF0 (FUN_0055CBF0, gpg::RFastVectorType_UnitWeaponInfo::GetName)
- * Address: 0x00BF5510 (FUN_00BF5510, atexit destructor of GetName's cached name)
- *
- * What it does:
  * Builds `fastvector<UnitWeaponInfo>` once and returns it.
  */
 const char* gpg::RFastVectorType<moho::UnitWeaponInfo>::GetName() const
@@ -1543,13 +1137,7 @@ const char* gpg::RFastVectorType<moho::UnitWeaponInfo>::GetName() const
 }
 
 /**
- * Address: 0x0055CCB0 (FUN_0055CCB0, gpg::RFastVectorType_UnitWeaponInfo::GetLexical)
- *
- * What it does:
- * Renders `"<base RType lexical>, size=<count>"`. The retail body loads the
- * RIndexed sub-object vtable at `[this+0x64]`, takes slot 1 (`+4`) and calls it
- * with `this+0x64` and `ref.mObj` (0x0055CCF6-0x0055CD00) -- i.e. this class's
- * own `GetCount`.
+ * Renders `"<base RType lexical>, size=<count>"`.
  */
 fa::string gpg::RFastVectorType<moho::UnitWeaponInfo>::GetLexical(
   const gpg::RRef& ref
@@ -1559,17 +1147,11 @@ fa::string gpg::RFastVectorType<moho::UnitWeaponInfo>::GetLexical(
   return gpg::STR_Printf("%s, size=%d", base.c_str(), static_cast<int>(GetCount(ref.mObj)));
 }
 
-/**
- * Address: 0x0055CD40 (FUN_0055CD40, gpg::RFastVectorType_UnitWeaponInfo::IsIndexed)
- */
 const gpg::RIndexed* gpg::RFastVectorType<moho::UnitWeaponInfo>::IsIndexed() const
 {
   return this;
 }
 
-/**
- * Address: 0x0055CC90 (FUN_0055CC90, gpg::RFastVectorType_UnitWeaponInfo::Init)
- */
 void gpg::RFastVectorType<moho::UnitWeaponInfo>::Init()
 {
   SCFA_LAYOUT_ASSERT(
@@ -1583,12 +1165,8 @@ void gpg::RFastVectorType<moho::UnitWeaponInfo>::Init()
 }
 
 /**
- * Address: 0x0055CDE0 (FUN_0055CDE0, gpg::RFastVectorType_UnitWeaponInfo::SubscriptIndex)
- *
- * What it does:
  * Builds one reflected element reference for `fastvector<UnitWeaponInfo>[ind]`.
- * Element stride is 0x98 (`imul eax, 98h` at 0x0055CDE8), matching
- * `sizeof(UnitWeaponInfo)`. The retail body performs no bounds or null check.
+ * Element stride is 0x98, matching `sizeof(UnitWeaponInfo)`.
  */
 gpg::RRef gpg::RFastVectorType<moho::UnitWeaponInfo>::SubscriptIndex(
   void* obj,
@@ -1602,11 +1180,7 @@ gpg::RRef gpg::RFastVectorType<moho::UnitWeaponInfo>::SubscriptIndex(
 }
 
 /**
- * Address: 0x0055CD50 (FUN_0055CD50, gpg::RFastVectorType_UnitWeaponInfo::GetCount)
- *
- * What it does:
- * Returns the lane count as `(end - begin) / 0x98`, which the compiler emits as
- * the reciprocal-multiply sequence `imul 6BCA1AF3h; sar edx,6` at 0x0055CD59.
+ * Returns the lane count as `(end - begin) / 0x98`.
  */
 size_t gpg::RFastVectorType<moho::UnitWeaponInfo>::GetCount(
   void* obj
@@ -1616,9 +1190,6 @@ size_t gpg::RFastVectorType<moho::UnitWeaponInfo>::GetCount(
   return elements.Size();
 }
 
-/**
- * Address: 0x0055CD70 (FUN_0055CD70, gpg::RFastVectorType_UnitWeaponInfo::SetCount)
- */
 void gpg::RFastVectorType<moho::UnitWeaponInfo>::SetCount(
   void* obj,
   const int count
@@ -1628,12 +1199,7 @@ void gpg::RFastVectorType<moho::UnitWeaponInfo>::SetCount(
 }
 
 // ---------------------------------------------------------------------------
-// gpg::RFastVectorType<Moho::SOffsetInfo>
-//
-// Descriptor storage 0x01104FA0, built in place by FUN_00571C00. Slot map from
-// the RTTI dump: primary vftable 0x00E1904C (dtr@2, GetName@3, GetLexical@4,
-// IsIndexed@6, Init@9), RIndexed vftable 0x00E1907C at subobject offset 100
-// (SubscriptIndex@0, GetCount@1, SetCount@2, AssignPointer@3 = base 0x00401320).
+// gpg::RFastVectorType<moho::SOffsetInfo>
 //
 // The SetCount/SerLoad/SerSave bodies live in CAiFormationInstance.cpp
 // (as `moho::SetFastVectorSOffsetInfoCount`/`moho::LoadFastVectorSOffsetInfo`/
@@ -1644,13 +1210,8 @@ void gpg::RFastVectorType<moho::UnitWeaponInfo>::SetCount(
 namespace gpg
 {
   /**
-   * Address: 0x00571C00 (FUN_00571C00, preregister_RFastVectorType_SOffsetInfo)
-   *
-   * What it does:
-   * Constructs the static `RFastVectorType<Moho::SOffsetInfo>` descriptor in
-   * place -- the retail body inlines the default constructor as
-   * `RType::RType()` plus the two vtable-pointer stores -- and preregisters it
-   * under `typeid(gpg::fastvector<Moho::SOffsetInfo>)`.
+   * Constructs the static `RFastVectorType<moho::SOffsetInfo>` descriptor in place -- and preregisters it under
+   * `typeid(gpg::fastvector<moho::SOffsetInfo>)`.
    */
   gpg::RType* preregister_FastVectorSOffsetInfoType()
   {
@@ -1660,10 +1221,7 @@ namespace gpg
   }
 
   /**
-   * Address: 0x00BCAD00 (FUN_00BCAD00, register_FastVectorSOffsetInfoType)
-   *
-   * What it does:
-   * Startup wrapper that preregisters `gpg::fastvector<Moho::SOffsetInfo>`.
+   * Startup wrapper that preregisters `gpg::fastvector<moho::SOffsetInfo>`.
    */
   void register_FastVectorSOffsetInfoType()
   {
@@ -1671,16 +1229,9 @@ namespace gpg
   }
 } // namespace gpg
 
-/**
- * Address: 0x005720E0 (FUN_005720E0, gpg::RFastVectorType_SOffsetInfo::dtr)
- */
 gpg::RFastVectorType<moho::SOffsetInfo>::~RFastVectorType() = default;
 
 /**
- * Address: 0x0056C020 (FUN_0056C020, gpg::RFastVectorType_SOffsetInfo::GetName)
- * Address: 0x00BF5B30 (FUN_00BF5B30, atexit destructor of GetName's cached name)
- *
- * What it does:
  * Builds `fastvector<SOffsetInfo>` once and returns it.
  */
 const char* gpg::RFastVectorType<moho::SOffsetInfo>::GetName() const
@@ -1690,12 +1241,7 @@ const char* gpg::RFastVectorType<moho::SOffsetInfo>::GetName() const
 }
 
 /**
- * Address: 0x0056C0E0 (FUN_0056C0E0, gpg::RFastVectorType_SOffsetInfo::GetLexical)
- *
- * What it does:
- * Renders `"<base RType lexical>, size=<count>"`. The retail body reaches the
- * count by dispatching slot 1 of its own RIndexed sub-object vtable
- * (`[this+0x64] + 4`), matching this class's own `GetCount`.
+ * Renders `"<base RType lexical>, size=<count>"`.
  */
 fa::string gpg::RFastVectorType<moho::SOffsetInfo>::GetLexical(
   const gpg::RRef& ref
@@ -1705,17 +1251,11 @@ fa::string gpg::RFastVectorType<moho::SOffsetInfo>::GetLexical(
   return gpg::STR_Printf("%s, size=%d", base.c_str(), static_cast<int>(GetCount(ref.mObj)));
 }
 
-/**
- * Address: 0x0056C170 (FUN_0056C170, gpg::RFastVectorType_SOffsetInfo::IsIndexed)
- */
 const gpg::RIndexed* gpg::RFastVectorType<moho::SOffsetInfo>::IsIndexed() const
 {
   return this;
 }
 
-/**
- * Address: 0x0056C0C0 (FUN_0056C0C0, gpg::RFastVectorType_SOffsetInfo::Init)
- */
 void gpg::RFastVectorType<moho::SOffsetInfo>::Init()
 {
   SCFA_LAYOUT_ASSERT(
@@ -1729,12 +1269,8 @@ void gpg::RFastVectorType<moho::SOffsetInfo>::Init()
 }
 
 /**
- * Address: 0x0056C200 (FUN_0056C200, gpg::RFastVectorType_SOffsetInfo::SubscriptIndex)
- *
- * What it does:
  * Builds one reflected element reference for `fastvector<SOffsetInfo>[ind]`.
- * Element stride is 0x4C (`imul eax, 4Ch` in the retail body), matching
- * `sizeof(SOffsetInfo)`. The retail body performs no bounds or null check.
+ * Element stride is 0x4C, matching `sizeof(SOffsetInfo)`.
  */
 gpg::RRef gpg::RFastVectorType<moho::SOffsetInfo>::SubscriptIndex(
   void* obj,
@@ -1748,9 +1284,6 @@ gpg::RRef gpg::RFastVectorType<moho::SOffsetInfo>::SubscriptIndex(
 }
 
 /**
- * Address: 0x0056C180 (FUN_0056C180, gpg::RFastVectorType_SOffsetInfo::GetCount)
- *
- * What it does:
  * Returns the lane count as `(end - begin) / 76`, matching `sizeof(SOffsetInfo)`.
  */
 size_t gpg::RFastVectorType<moho::SOffsetInfo>::GetCount(
@@ -1761,9 +1294,6 @@ size_t gpg::RFastVectorType<moho::SOffsetInfo>::GetCount(
   return elements.Size();
 }
 
-/**
- * Address: 0x0056C1A0 (FUN_0056C1A0, gpg::RFastVectorType_SOffsetInfo::SetCount)
- */
 void gpg::RFastVectorType<moho::SOffsetInfo>::SetCount(
   void* obj,
   const int count
@@ -1773,12 +1303,7 @@ void gpg::RFastVectorType<moho::SOffsetInfo>::SetCount(
 }
 
 // ---------------------------------------------------------------------------
-// gpg::RFastVectorType<Moho::SAssignedLocInfo>
-//
-// Descriptor storage 0x01104ED0, built in place by FUN_00571C70. Slot map from
-// the RTTI dump: primary vftable 0x00E19090 (dtr@2, GetName@3, GetLexical@4,
-// IsIndexed@6, Init@9), RIndexed vftable 0x00E190C0 at subobject offset 100
-// (SubscriptIndex@0, GetCount@1, SetCount@2, AssignPointer@3 = base 0x00401320).
+// gpg::RFastVectorType<moho::SAssignedLocInfo>
 //
 // The SetCount/SerLoad/SerSave bodies live in CAiFormationInstance.cpp for
 // symmetry with `SOffsetInfo`'s, even though `SAssignedLocInfo` is a plain
@@ -1789,13 +1314,8 @@ void gpg::RFastVectorType<moho::SOffsetInfo>::SetCount(
 namespace gpg
 {
   /**
-   * Address: 0x00571C70 (FUN_00571C70, preregister_RFastVectorType_SAssignedLocInfo)
-   *
-   * What it does:
-   * Constructs the static `RFastVectorType<Moho::SAssignedLocInfo>` descriptor
-   * in place -- the retail body inlines the default constructor as
-   * `RType::RType()` plus the two vtable-pointer stores -- and preregisters it
-   * under `typeid(gpg::fastvector<Moho::SAssignedLocInfo>)`.
+   * Constructs the static `RFastVectorType<moho::SAssignedLocInfo>` descriptor in place -- and preregisters it under
+   * `typeid(gpg::fastvector<moho::SAssignedLocInfo>)`.
    */
   gpg::RType* preregister_FastVectorSAssignedLocInfoType()
   {
@@ -1805,10 +1325,8 @@ namespace gpg
   }
 
   /**
-   * Address: 0x00BCAD20 (FUN_00BCAD20, register_FastVectorSAssignedLocInfoType)
-   *
-   * What it does:
-   * Startup wrapper that preregisters `gpg::fastvector<Moho::SAssignedLocInfo>`.
+   * Startup wrapper that preregisters
+   * `gpg::fastvector<moho::SAssignedLocInfo>`.
    */
   void register_FastVectorSAssignedLocInfoType()
   {
@@ -1816,16 +1334,9 @@ namespace gpg
   }
 } // namespace gpg
 
-/**
- * Address: 0x00572140 (FUN_00572140, gpg::RFastVectorType_SAssignedLocInfo::dtr)
- */
 gpg::RFastVectorType<moho::SAssignedLocInfo>::~RFastVectorType() = default;
 
 /**
- * Address: 0x0056C240 (FUN_0056C240, gpg::RFastVectorType_SAssignedLocInfo::GetName)
- * Address: 0x00BF5B00 (FUN_00BF5B00, atexit destructor of GetName's cached name)
- *
- * What it does:
  * Builds `fastvector<SAssignedLocInfo>` once and returns it.
  */
 const char* gpg::RFastVectorType<moho::SAssignedLocInfo>::GetName() const
@@ -1834,9 +1345,6 @@ const char* gpg::RFastVectorType<moho::SAssignedLocInfo>::GetName() const
   return sName.c_str();
 }
 
-/**
- * Address: 0x0056C300 (FUN_0056C300, gpg::RFastVectorType_SAssignedLocInfo::GetLexical)
- */
 fa::string gpg::RFastVectorType<moho::SAssignedLocInfo>::GetLexical(
   const gpg::RRef& ref
 ) const
@@ -1845,17 +1353,11 @@ fa::string gpg::RFastVectorType<moho::SAssignedLocInfo>::GetLexical(
   return gpg::STR_Printf("%s, size=%d", base.c_str(), static_cast<int>(GetCount(ref.mObj)));
 }
 
-/**
- * Address: 0x0056C390 (FUN_0056C390, gpg::RFastVectorType_SAssignedLocInfo::IsIndexed)
- */
 const gpg::RIndexed* gpg::RFastVectorType<moho::SAssignedLocInfo>::IsIndexed() const
 {
   return this;
 }
 
-/**
- * Address: 0x0056C2E0 (FUN_0056C2E0, gpg::RFastVectorType_SAssignedLocInfo::Init)
- */
 void gpg::RFastVectorType<moho::SAssignedLocInfo>::Init()
 {
   SCFA_LAYOUT_ASSERT(
@@ -1869,12 +1371,8 @@ void gpg::RFastVectorType<moho::SAssignedLocInfo>::Init()
 }
 
 /**
- * Address: 0x0056C3F0 (FUN_0056C3F0, gpg::RFastVectorType_SAssignedLocInfo::SubscriptIndex)
- *
- * What it does:
  * Builds one reflected element reference for `fastvector<SAssignedLocInfo>[ind]`.
- * Element stride is 0x10 (`shl/lea *16` in the retail body), matching
- * `sizeof(SAssignedLocInfo)`. The retail body performs no bounds or null check.
+ * Element stride is 0x10, matching `sizeof(SAssignedLocInfo)`.
  */
 gpg::RRef gpg::RFastVectorType<moho::SAssignedLocInfo>::SubscriptIndex(
   void* obj,
@@ -1888,9 +1386,6 @@ gpg::RRef gpg::RFastVectorType<moho::SAssignedLocInfo>::SubscriptIndex(
 }
 
 /**
- * Address: 0x0056C3A0 (FUN_0056C3A0, gpg::RFastVectorType_SAssignedLocInfo::GetCount)
- *
- * What it does:
  * Returns the lane count as `(end - begin) >> 4` -- a shift rather than a
  * reciprocal multiply, because `sizeof(SAssignedLocInfo)` is 16.
  */
@@ -1902,9 +1397,6 @@ size_t gpg::RFastVectorType<moho::SAssignedLocInfo>::GetCount(
   return elements.Size();
 }
 
-/**
- * Address: 0x0056C3B0 (FUN_0056C3B0, gpg::RFastVectorType_SAssignedLocInfo::SetCount)
- */
 void gpg::RFastVectorType<moho::SAssignedLocInfo>::SetCount(
   void* obj,
   const int count
@@ -1914,9 +1406,6 @@ void gpg::RFastVectorType<moho::SAssignedLocInfo>::SetCount(
 }
 
 /**
- * Address: 0x0065ABB0 (FUN_0065ABB0, preregister_FastVectorStringType)
- *
- * What it does:
  * Constructs and preregisters startup RTTI descriptor for `gpg::fastvector<fa::string>`.
  */
 namespace gpg
@@ -1929,9 +1418,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x00BD4180 (FUN_00BD4180, register_FastVectorStringType)
-   *
-   * What it does:
    * Startup wrapper that preregisters `gpg::fastvector<fa::string>` and installs
    * process-exit teardown through `atexit`.
    */
@@ -1944,10 +1430,6 @@ namespace gpg
 gpg::RFastVectorType<fa::string>::~RFastVectorType() = default;
 
 /**
- * Address: 0x0065A060 (FUN_0065A060, gpg::RFastVectorType_String::GetName)
- * Address: 0x00BFBA50 (FUN_00BFBA50, atexit destructor of GetName's cached name)
- *
- * What it does:
  * Builds `fastvector<std::string>` once and returns it.
  */
 const char* gpg::RFastVectorType<fa::string>::GetName() const
@@ -1957,9 +1439,6 @@ const char* gpg::RFastVectorType<fa::string>::GetName() const
 }
 
 /**
- * Address: 0x0065A120 (FUN_0065A120, gpg::RFastVectorType_String::GetLexical)
- *
- * What it does:
  * Returns base lexical text plus reflected vector size for one
  * `fastvector<fa::string>` instance.
  */
@@ -1972,9 +1451,6 @@ fa::string gpg::RFastVectorType<fa::string>::GetLexical(
 }
 
 /**
- * Address: 0x0065A1B0 (FUN_0065A1B0, gpg::RFastVectorType_String::IsIndexed)
- *
- * What it does:
  * Returns this indexed-interface lane for `fastvector<fa::string>`
  * reflection.
  */
@@ -1984,9 +1460,6 @@ const gpg::RIndexed* gpg::RFastVectorType<fa::string>::IsIndexed() const
 }
 
 /**
- * Address: 0x0065A100 (FUN_0065A100, gpg::RFastVectorType_String::Init)
- *
- * What it does:
  * Configures reflected element size/version and binds string fastvector
  * serializer callbacks.
  */
@@ -2003,9 +1476,6 @@ void gpg::RFastVectorType<fa::string>::Init()
 }
 
 /**
- * Address: 0x0065A250 (FUN_0065A250, gpg::RFastVectorType_String::SubscriptIndex)
- *
- * What it does:
  * Builds one reflected element reference for `fastvector<fa::string>[ind]`.
  */
 gpg::RRef gpg::RFastVectorType<fa::string>::SubscriptIndex(
@@ -2038,9 +1508,6 @@ gpg::RRef gpg::RFastVectorType<fa::string>::SubscriptIndex(
 }
 
 /**
- * Address: 0x0065A1C0 (FUN_0065A1C0, gpg::RFastVectorType_String::GetCount)
- *
- * What it does:
  * Returns runtime element count for one reflected
  * `fastvector<fa::string>`.
  */
@@ -2060,9 +1527,6 @@ size_t gpg::RFastVectorType<fa::string>::GetCount(
 }
 
 /**
- * Address: 0x0065A1E0 (FUN_0065A1E0, gpg::RFastVectorType_String::SetCount)
- *
- * What it does:
  * Resizes one reflected `fastvector<fa::string>` and default-fills new
  * lanes with empty strings.
  */
@@ -2084,9 +1548,6 @@ void gpg::RFastVectorType<fa::string>::SetCount(
 namespace gpg
 {
   /**
-   * Alias of FUN_005173B0 (non-canonical helper lane).
-   *
-   * What it does:
    * Constructs and preregisters startup RTTI descriptor for
    * `gpg::fastvector<moho::math::Vector3<float>>`.
    */
@@ -2098,9 +1559,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x00BC84C0 (FUN_00BC84C0, register_FastVectorVector3fType)
-   *
-   * What it does:
    * Startup wrapper that preregisters `gpg::fastvector<moho::math::Vector3<float>>`
    * and installs process-exit teardown through `atexit`.
    */
@@ -2110,16 +1568,9 @@ namespace gpg
   }
 } // namespace gpg
 
-/**
- * Address: 0x00517510 (FUN_00517510, gpg::RFastVectorType_Vector3f::dtr)
- */
 gpg::RFastVectorType<moho::math::Vector3f>::~RFastVectorType() = default;
 
 /**
- * Address: 0x00515920 (FUN_00515920, gpg::RFastVectorType_Vector3f::GetName)
- * Address: 0x00BF2AF0 (FUN_00BF2AF0, atexit destructor of GetName's cached name)
- *
- * What it does:
  * Builds `fastvector<Vector3f>` once and returns it.
  */
 const char* gpg::RFastVectorType<moho::math::Vector3f>::GetName() const
@@ -2129,9 +1580,6 @@ const char* gpg::RFastVectorType<moho::math::Vector3f>::GetName() const
 }
 
 /**
- * Address: 0x005159E0 (FUN_005159E0, gpg::RFastVectorType_Vector3f::GetLexical)
- *
- * What it does:
  * Returns base lexical text plus reflected vector size for one
  * `fastvector<moho::math::Vector3f>` instance.
  */
@@ -2143,17 +1591,11 @@ fa::string gpg::RFastVectorType<moho::math::Vector3f>::GetLexical(
   return gpg::STR_Printf("%s, size=%d", base.c_str(), static_cast<int>(GetCount(ref.mObj)));
 }
 
-/**
- * Address: 0x005173B0 family
- */
 const gpg::RIndexed* gpg::RFastVectorType<moho::math::Vector3f>::IsIndexed() const
 {
   return this;
 }
 
-/**
- * Alias of FUN_005173B0 (non-canonical helper lane).
- */
 void gpg::RFastVectorType<moho::math::Vector3f>::Init()
 {
   SCFA_LAYOUT_ASSERT(
@@ -2166,9 +1608,6 @@ void gpg::RFastVectorType<moho::math::Vector3f>::Init()
   serSaveFunc_ = &SaveFastVectorVector3f;
 }
 
-/**
- * Alias of FUN_005173B0 (non-canonical helper lane).
- */
 gpg::RRef gpg::RFastVectorType<moho::math::Vector3f>::SubscriptIndex(
   void* obj,
   const int ind
@@ -2198,9 +1637,6 @@ gpg::RRef gpg::RFastVectorType<moho::math::Vector3f>::SubscriptIndex(
   return out;
 }
 
-/**
- * Alias of FUN_005173B0 (non-canonical helper lane).
- */
 size_t gpg::RFastVectorType<moho::math::Vector3f>::GetCount(
   void* obj
 ) const
@@ -2217,9 +1653,6 @@ size_t gpg::RFastVectorType<moho::math::Vector3f>::GetCount(
 }
 
 /**
- * Address: 0x00515F40 (FUN_00515F40, gpg::RFastVectorType_Vector3f::SetCount)
- *
- * What it does:
  * Resizes one reflected `fastvector<moho::math::Vector3f>` lane and zero-fills
  * appended elements.
  */

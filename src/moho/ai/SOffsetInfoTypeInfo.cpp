@@ -14,9 +14,6 @@
 // objects query SOffsetInfo RTTI during static initialization.
 namespace
 {
-  /**
-   * Address: 0x00BF5890 (FUN_00BF5890, atexit destructor of the moho::SOffsetInfoTypeInfo object)
-   */
   [[nodiscard]] moho::SOffsetInfoTypeInfo* AcquireSOffsetInfoTypeInfo()
   {
     static moho::SOffsetInfoTypeInfo sInstance;
@@ -28,9 +25,6 @@ namespace
 namespace moho
 {
   /**
-   * Address: 0x005663C0 (FUN_005663C0, construct-and-preregister worker)
-   *
-   * What it does:
    * Preregisters `SOffsetInfo` RTTI so lookup resolves to this type helper.
    */
   SOffsetInfoTypeInfo::SOffsetInfoTypeInfo()
@@ -39,15 +33,9 @@ namespace moho
     gpg::PreRegisterRType(typeid(SOffsetInfo), this);
   }
 
-  /**
-   * Address: 0x00566450 (FUN_00566450, scalar deleting thunk)
-   */
   SOffsetInfoTypeInfo::~SOffsetInfoTypeInfo() = default;
 
   /**
-   * Address: 0x00566440 (FUN_00566440)
-   *
-   * What it does:
    * Returns the reflection type name literal for SOffsetInfo.
    */
   const char* SOffsetInfoTypeInfo::GetName() const
@@ -56,9 +44,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00566420 (FUN_00566420)
-   *
-   * What it does:
    * Writes `size_` for SOffsetInfo, then performs base-init/finalization.
    */
   void SOffsetInfoTypeInfo::Init()
@@ -69,9 +54,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00BCAB00 (FUN_00BCAB00, register_SOffsetInfoTypeInfo)
-   *
-   * What it does:
    * Registers the `SOffsetInfo` type-info object and installs process-exit cleanup.
    */
   void register_SOffsetInfoTypeInfo()

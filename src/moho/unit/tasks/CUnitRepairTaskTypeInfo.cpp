@@ -14,9 +14,6 @@ namespace
 {
   using TypeInfo = moho::CUnitRepairTaskTypeInfo;
 
-  /**
-   * Address: 0x00BF93F0 (FUN_00BF93F0, atexit destructor of the CUnitRepairTaskTypeInfo object)
-   */
   [[nodiscard]] TypeInfo& AcquireTypeInfo()
   {
     static TypeInfo sInstance;
@@ -28,9 +25,6 @@ namespace
 namespace moho
 {
   /**
-   * Address: 0x005F9000 (FUN_005F9000, ??0CUnitRepairTaskTypeInfo@Moho@@QAE@@Z)
-   *
-   * What it does:
    * Preregisters `CUnitRepairTask` RTTI into the reflection lookup table.
    */
   CUnitRepairTaskTypeInfo::CUnitRepairTaskTypeInfo()
@@ -39,23 +33,14 @@ namespace moho
     gpg::PreRegisterRType(typeid(CUnitRepairTask), this);
   }
 
-  /**
-   * Address: 0x005F90C0 (FUN_005F90C0, scalar deleting thunk)
-   */
   CUnitRepairTaskTypeInfo::~CUnitRepairTaskTypeInfo() = default;
 
-  /**
-   * Address: 0x005F90B0 (FUN_005F90B0)
-   */
   const char* CUnitRepairTaskTypeInfo::GetName() const
   {
     return "CUnitRepairTask";
   }
 
   /**
-   * Address: 0x005F9060 (FUN_005F9060)
-   *
-   * What it does:
    * Sets the reflected size (0x9C) and wires base / allocator callbacks.
    */
   void CUnitRepairTaskTypeInfo::Init()
@@ -76,9 +61,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x005FD340 (FUN_005FD340, Moho::CUnitRepairTaskTypeInfo::AddBase_CCommandTask)
-   *
-   * What it does:
    * Registers `CCommandTask` as the primary reflection base at offset 0.
    */
   void __stdcall CUnitRepairTaskTypeInfo::AddBase_CCommandTask(
@@ -89,9 +71,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x005FD3A0 (FUN_005FD3A0, Moho::CUnitRepairTaskTypeInfo::AddBase_Listener_ECommandEvent)
-   *
-   * What it does:
    * Registers `Listener<ECommandEvent>` as the secondary reflection base at
    * offset `0x34`.
    */
@@ -105,9 +84,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x005FC360 (FUN_005FC360, Moho::CUnitRepairTaskTypeInfo::NewRef)
-   *
-   * What it does:
    * Allocates one repair-task reflection object and returns its typed
    * reflection reference.
    */
@@ -121,9 +97,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x005FC400 (FUN_005FC400, Moho::CUnitRepairTaskTypeInfo::CtrRef)
-   *
-   * What it does:
    * Placement-constructs one repair-task reflection object in caller-provided
    * storage and returns its typed reflection reference.
    */
@@ -139,9 +112,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x005FC3E0 (FUN_005FC3E0, Moho::CUnitRepairTaskTypeInfo::Delete)
-   *
-   * What it does:
    * Deletes one heap-owned repair-task reflection object through the deleting
    * destructor lane.
    */
@@ -153,9 +123,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x005FC470 (FUN_005FC470, Moho::CUnitRepairTaskTypeInfo::Destruct)
-   *
-   * What it does:
    * Runs the non-deleting destructor lane for one repair-task reflection
    * object.
    */
@@ -172,9 +139,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00BCF930 (FUN_00BCF930, register_CUnitRepairTaskTypeInfo)
-   *
-   * What it does:
    * Constructs the global type-info owner.
    */
   void register_CUnitRepairTaskTypeInfo()

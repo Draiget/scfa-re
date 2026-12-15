@@ -2,13 +2,10 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// Which of two places a member is declared at (engine addition).
+// Which of two places a member is declared at (added in our engine implementation).
 //
-// The recovered classes keep the 2007 binary's member order on x86, where offsets are checked
-// (LayoutAsserts.h) and object sizes pick the allocator's lane. A 64-bit build can't have that layout
-// anyway, so there the members every tick reads sit together, on few cache lines, and the rest behind
-// them. A member that moves is declared twice: SCFA_RETAIL_PLACE(...) at its place in the binary and
-// SCFA_PACKED_PLACE(...) at its 64-bit place; one of the two expands to nothing.
+// A 64-bit build can't have that layout anyway, so there the members every tick reads sit together, on
+// few cache lines, and the rest behind them.
 //
 // Members whose construction or destruction does something (handles, containers, strings) keep their
 // order among themselves, so what a constructor or a destructor does, and in which order, stays the same.

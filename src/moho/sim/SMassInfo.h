@@ -25,17 +25,11 @@ namespace moho
     float mVal = 0.0f;       // +0x08
 
     /**
-     * Address: 0x00593030 (FUN_00593030, Moho::SMassInfo::MemberDeserialize)
-     *
-     * What it does:
      * Reads the SCoordsVec2 position and float value from archive.
      */
     void MemberDeserialize(gpg::ReadArchive* archive);
 
     /**
-     * Address: 0x00593080 (FUN_00593080, Moho::SMassInfo::MemberSerialize)
-     *
-     * What it does:
      * Writes the SCoordsVec2 position and float value to archive.
      */
     void MemberSerialize(gpg::WriteArchive* archive) const;

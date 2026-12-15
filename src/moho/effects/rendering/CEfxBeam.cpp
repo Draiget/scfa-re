@@ -34,8 +34,8 @@
 
 namespace moho
 {
-  // Debug console flag defined in EffectLuaStartupRegistrations.cpp
-  // (?dbg_EfxBeams@Moho@@3_NA); when set, OnTick draws the beam cap segments.
+  // Debug console flag defined in EffectLuaStartupRegistrations.cpp; when set,
+  // OnTick draws the beam cap segments.
   extern bool dbg_EfxBeams;
 } // namespace moho
 
@@ -144,9 +144,6 @@ namespace moho
   gpg::RType* CEfxBeam::sType = nullptr;
 
   /**
-   * Address: 0x00658DA0 (FUN_00658DA0)
-   *
-   * What it does:
    * Reads one `CEffectImpl` base object through archive RTTI dispatch,
    * resolving and caching the `CEffectImpl` reflection type on first use.
    */
@@ -165,9 +162,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00658DD0 (FUN_00658DD0)
-   *
-   * What it does:
    * Writes one `CEffectImpl` base object through archive RTTI dispatch,
    * resolving and caching the `CEffectImpl` reflection type on first use.
    */
@@ -186,9 +180,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00658E00 (FUN_00658E00)
-   *
-   * What it does:
    * Reads one `SEntAttachInfo` payload through archive RTTI dispatch,
    * resolving and caching the attach-info reflection type on first use.
    */
@@ -202,9 +193,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00658E30 (FUN_00658E30)
-   *
-   * What it does:
    * Writes one `SEntAttachInfo` payload through archive RTTI dispatch,
    * resolving and caching the attach-info reflection type on first use.
    */
@@ -218,9 +206,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00658E60 (FUN_00658E60)
-   *
-   * What it does:
    * Reads one `SWorldBeam` payload through archive RTTI dispatch, resolving and
    * caching the beam-payload reflection type on first use.
    */
@@ -239,9 +224,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00658E90 (FUN_00658E90)
-   *
-   * What it does:
    * Writes one `SWorldBeam` payload through archive RTTI dispatch, resolving and
    * caching the beam-payload reflection type on first use.
    */
@@ -259,9 +241,6 @@ namespace moho
     archive->Write(type, object, owner);
   }
 
-  /**
-   * Address: 0x006546F0 (FUN_006546F0, Moho::CEfxBeam::CEfxBeam)
-   */
   CEfxBeam::CEfxBeam()
     : CEffectImpl()
     , mBlendMode(0)
@@ -274,19 +253,8 @@ namespace moho
   {}
 
   /**
-   * Address: 0x00654A70 (FUN_00654A70, Moho::CEfxBeam::CEfxBeam)
-   *
-   * IDA signature:
-   * Moho::CEfxBeam *__thiscall Moho::CEfxBeam::CEfxBeam(
-   *     Moho::CEfxBeam *this, const Moho::SCreateBeamParams *params);
-   *
-   * What it does:
-   * Create-params beam ctor. Chains the manager-bound CEffectImpl base ctor, seeds the
-   * detached beam-end attach-info, sizes the param/texture/string lanes, then
-   * applies every beam render parameter from the create-params payload in binary
-   * order: a fixed LOD cutoff of 150, the two endpoints, beam length (from the
-   * texture-scale lane), the shared start/end colour, the beam texture, thickness
-   * (from width), UV shift and repeat rate, and the blend mode -- then Reset().
+   * Create-params beam ctor. Chains the manager-bound CEffectImpl base ctor, seeds the detached beam-end attach-info,
+   * sizes the param/texture/string lanes.
    */
   CEfxBeam::CEfxBeam(
     CEffectManagerImpl* const manager,
@@ -310,9 +278,8 @@ namespace moho
       mStrings.resize(2, emptyString);
     }
 
-    // Apply beam parameters from the create-params payload (binary order). The
-    // start/end colour both read the single mSpawnTransform.mOrientation lane, and
-    // the mSpawnTransform.mPosition lane carries UV-shift / repeat-rate.
+    // Apply beam parameters from the create-params payload (binary order). The start/end colour both read the single
+    // mSpawnTransform.mOrientation lane, and the mSpawnTransform.mPosition lane carries UV-shift / repeat-rate.
     SetFloatParam(BEAM_LODCUTOFF, 150.0f);
     SetNParam(BEAM_POSITION, params.mStart.data(), 3);
     SetNParam(BEAM_ENDPOSITION, params.mEnd.data(), 3);
@@ -330,21 +297,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x006547C0 (FUN_006547C0, Moho::CEfxBeam::CEfxBeam)
-   * Mangled: ??0CEfxBeam@Moho@@QAE@PAVCEffectManagerImpl@1@PBVRBeamBlueprint@1@H@Z
-   *
-   * IDA signature:
-   * Moho::CEfxBeam *__thiscall Moho::CEfxBeam::CEfxBeam(
-   *     Moho::CEffectManagerImpl *manager, Moho::CEfxBeam *this,
-   *     const Moho::RBeamBlueprint *blueprint, int armyIndex);
-   *
-   * What it does:
-   * Blueprint-driven beam ctor. Chains the manager-bound CEffectImpl base ctor,
-   * default-constructs the endpoint attach-info (detached, identity relative
-   * transform), sizes the effect param/texture/string lanes,
-   * then seeds every beam parameter (LOD cutoff, length, lifetime, UV scroll,
-   * thickness, start/end colour, repeat rate) and both texture slots from the
-   * blueprint before rebuilding beam render state via Reset().
+   * Blueprint-driven beam ctor. Chains the manager-bound CEffectImpl base ctor, default-constructs the endpoint
+   * attach-info (detached, identity relative transform), sizes the effect param/texture/string lanes.
    */
   CEfxBeam::CEfxBeam(
     CEffectManagerImpl* const manager,
@@ -360,8 +314,8 @@ namespace moho
     , mIsNew(true)
     , mPad295{0}
   {
-    // Size the effect parameter lanes (fastvector_n resize emissions):
-    // params -> 21 floats, textures -> 2 null slots, strings -> 2 empty.
+    // Size the effect parameter lanes: params -> 21 floats, textures -> 2 null
+    // slots, strings -> 2 empty.
     mParams.resize(BEAM_LASTPARAM, 0.0f);
     mParticleTextures.resize(2, nullptr);
     {
@@ -385,10 +339,6 @@ namespace moho
     Reset();
   }
 
-  /**
-   * Address: 0x00655D80 (FUN_00655D80, non-deleting destructor body)
-   * Thunk entry: 0x00655B80 (FUN_00655B80, Moho::CEfxBeam::dtr)
-   */
   CEfxBeam::~CEfxBeam()
   {
     ResetCountedParticleTexturePtr(mBeam.mTexture1);
@@ -396,9 +346,6 @@ namespace moho
     mEnd.TargetWeakLink().UnlinkFromOwnerChain();
   }
 
-  /**
-   * Address: 0x00658A10 (FUN_00658A10, Moho::CEfxBeam::MemberDeserialize)
-   */
   void CEfxBeam::MemberDeserialize(
     gpg::ReadArchive* const archive
   )
@@ -417,9 +364,6 @@ namespace moho
     archive->ReadBool(&mIsNew);
   }
 
-  /**
-   * Address: 0x00658B10 (FUN_00658B10, Moho::CEfxBeam::MemberSerialize)
-   */
   void CEfxBeam::MemberSerialize(
     gpg::WriteArchive* const archive
   ) const
@@ -440,9 +384,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00655690 (FUN_00655690, Moho::CEfxBeam::CanSeeCam)
-   *
-   * What it does:
    * Performs frustum/depth rejection for beam endpoints and resolves focused
    * army LOS visibility through recon DB probes.
    */
@@ -519,9 +460,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00654D40 (FUN_00654D40, Moho::CEfxBeam::Reset)
-   *
-   * What it does:
    * Rebuilds beam render parameters from effect params, rebinding beam
    * textures and width/scroll/repeat lanes.
    */
@@ -553,9 +491,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00654F30 (FUN_00654F30, Moho::CEfxBeam::Update)
-   *
-   * What it does:
    * Updates beam endpoint transforms from current attachment state and
    * handles detach/destroy paths for invalid source attachments.
    */
@@ -583,10 +518,6 @@ namespace moho
         mBeam.mEnd.x = beamLength * 0.0f;
         mBeam.mEnd.y = beamLength * 0.0f;
         mBeam.mEnd.z = beamLength;
-        // 0x00655076 / 0x00655117 both `fld dword ptr [ebx+170h]`, which is
-        // `mPendingVelocityScale` -- the scalar `Entity::SetPendingTransform`
-        // stores at 0x00678ED1 (`movss [ecx+170h], xmm0`) beside the pending
-        // transform this same function reads for `mCurStart`/`mLastStart`.
         // `mVelocityScale` is a different field at +0x00D4, so the beam was
         // interpolating between its two endpoint transforms with a scalar that
         // has nothing to do with them.
@@ -641,9 +572,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00655B50 (FUN_00655B50, Moho::CEfxBeam::AttachEntityToEntity)
-   *
-   * What it does:
    * Sets source attachment lanes, stores one weak end-target entity pointer,
    * and clamps negative target-bone indices to zero.
    */
@@ -660,7 +588,6 @@ namespace moho
   }
 
   /**
-   * What it does:
    * Returns the cached reflection descriptor for `CEfxBeam`.
    */
   gpg::RType* CEfxBeam::StaticGetClass()
@@ -669,17 +596,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00655350 (FUN_00655350, Moho::CEfxBeam::OnTick)
-   *
-   * IDA signature:
-   * void __thiscall Moho::CEfxBeam::OnTick(Moho::CEfxBeam *this);
-   *
-   * What it does:
-   * Per-frame beam update (IEffect::OnTick vtable slot). Established beams whose
-   * lifetime runs out are destroyed; otherwise the beam endpoint transforms are
-   * refreshed (Update) and, if any sync-filter camera can see the beam, the beam
-   * payload is queued into the sim particle buffer. When dbg_EfxBeams is set,
-   * draws the start/end cap segments as debug lines.
+   * Per-frame beam update (IEffect::OnTick vtable slot). Established beams whose lifetime runs out are destroyed;
+   * otherwise the beam endpoint transforms are refreshed (Update) and, if any sync-filter camera can see the beam.
    */
   void CEfxBeam::OnTick()
   {
@@ -714,7 +632,8 @@ namespace moho
       }
     }
 
-    // Engine change: not from a sim worker (EffectTickOnWorker, CEffectManagerImpl.h).
+    // Changed in our engine implementation: not from a sim worker (EffectTickOnWorker,
+    // CEffectManagerImpl.h).
     if (!dbg_EfxBeams || EffectTickOnWorker()) {
       return;
     }
@@ -766,21 +685,11 @@ namespace moho
 
 namespace moho
 {
-  /**
-   * `gpg::SerSaveLoadHelper<CEfxBeam>`, vtable 0x00E23C4C.
-   *
-   * Address: 0x00BD3F50 (FUN_00BD3F50 -- constructs the global and registers its destructor.)
-   * Address: 0x00BFB910 (FUN_00BFB910 -- the global's destructor.)
-   * Address: 0x00657B80 (FUN_00657B80 -- `Init`.)
-   * Address: 0x00655F60 (FUN_00655F60 -- `Deserialize`, a forward to `MemberDeserialize`.)
-   * Address: 0x00655F70 (FUN_00655F70 -- `Serialize`, a forward to `MemberSerialize`.)
-   */
   struct CEfxBeamSerializer : gpg::SerSaveLoadHelper<CEfxBeam>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010B3A44 -- process-global `CEfxBeamSerializer` singleton.
   moho::CEfxBeamSerializer gCEfxBeamSerializer;
 } // namespace

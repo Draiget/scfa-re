@@ -1,6 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// Engine addition: the release key's signature and its check (ReleaseSigning.h).
+// Added in our engine implementation: the release key's signature and its check
+// (ReleaseSigning.h).
 
 #include "update/ReleaseSigning.h"
 

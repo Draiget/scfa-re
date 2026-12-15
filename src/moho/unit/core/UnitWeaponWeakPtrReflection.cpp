@@ -16,9 +16,6 @@ namespace
 {
   using WeakPtrUnitWeaponType = moho::RWeakPtrType<moho::UnitWeapon>;
 
-  /**
-   * Address: 0x00BFC490 (FUN_00BFC490, atexit destructor of the WeakPtrUnitWeaponType object)
-   */
   [[nodiscard]] WeakPtrUnitWeaponType* AcquireWeakPtrUnitWeaponType()
   {
     static WeakPtrUnitWeaponType sInstance;
@@ -98,9 +95,6 @@ namespace
 
 namespace moho
 {
-  /**
-   * Address: 0x00675220 (FUN_00675220, Moho::WeakPtr_UnitWeapon::Deserialize)
-   */
   void WeakPtr_UnitWeapon::Deserialize(
     gpg::ReadArchive* const archive,
     void* const objectPtr,
@@ -117,9 +111,6 @@ namespace moho
     weak->ResetFromObject(ReadPointerUnitWeapon(archive, owner));
   }
 
-  /**
-   * Address: 0x00675250 (FUN_00675250, Moho::WeakPtr_UnitWeapon::Serialize)
-   */
   void WeakPtr_UnitWeapon::Serialize(
     gpg::WriteArchive* const archive,
     void* const objectPtr,
@@ -137,10 +128,6 @@ namespace moho
     gpg::WriteRawPointer(archive, objectRef, gpg::TrackedPointerState::Unowned, owner);
   }
 
-  /**
-   * Address: 0x00674BB0 (FUN_00674BB0, Moho::RWeakPtrType_UnitWeapon::GetName)
-   * Address: 0x00BFC3D0 (FUN_00BFC3D0, atexit destructor of GetName's cached name)
-   */
   const char* RWeakPtrType<UnitWeapon>::GetName() const
   {
     static const fa::string sName =
@@ -148,9 +135,6 @@ namespace moho
     return sName.c_str();
   }
 
-  /**
-   * Address: 0x00674C70 (FUN_00674C70, Moho::RWeakPtrType_UnitWeapon::GetLexical)
-   */
   fa::string RWeakPtrType<UnitWeapon>::GetLexical(
     const gpg::RRef& ref
   ) const
@@ -169,25 +153,16 @@ namespace moho
     return gpg::STR_Printf("[%s]", inner.c_str());
   }
 
-  /**
-   * Address: 0x00674E00 (FUN_00674E00, Moho::RWeakPtrType_UnitWeapon::IsIndexed)
-   */
   const gpg::RIndexed* RWeakPtrType<UnitWeapon>::IsIndexed() const
   {
     return this;
   }
 
-  /**
-   * Address: 0x00674E10 (FUN_00674E10, Moho::RWeakPtrType_UnitWeapon::IsPointer)
-   */
   const gpg::RIndexed* RWeakPtrType<UnitWeapon>::IsPointer() const
   {
     return this;
   }
 
-  /**
-   * Address: 0x00674C50 (FUN_00674C50, Moho::RWeakPtrType_UnitWeapon::Init)
-   */
   void RWeakPtrType<UnitWeapon>::Init()
   {
     size_ = sizeof(WeakPtr<UnitWeapon>);
@@ -196,9 +171,6 @@ namespace moho
     serSaveFunc_ = &WeakPtr_UnitWeapon::Serialize;
   }
 
-  /**
-   * Address: 0x00674E50 (FUN_00674E50, Moho::RWeakPtrType_UnitWeapon::SubscriptIndex)
-   */
   gpg::RRef RWeakPtrType<UnitWeapon>::SubscriptIndex(
     void* const obj,
     const int ind
@@ -210,9 +182,6 @@ namespace moho
     return MakeUnitWeaponRef(weak ? weak->GetObjectPtr() : nullptr);
   }
 
-  /**
-   * Address: 0x00674E20 (FUN_00674E20, Moho::RWeakPtrType_UnitWeapon::GetCount)
-   */
   size_t RWeakPtrType<UnitWeapon>::GetCount(
     void* const obj
   ) const
@@ -221,9 +190,6 @@ namespace moho
     return (weak && weak->HasValue()) ? 1u : 0u;
   }
 
-  /**
-   * Address: 0x00675AC0 (FUN_00675AC0, register_WeakPtr_UnitWeapon_Type_00)
-   */
   gpg::RType* register_WeakPtr_UnitWeapon_Type_00()
   {
     WeakPtrUnitWeaponType* const type = AcquireWeakPtrUnitWeaponType();
@@ -231,9 +197,6 @@ namespace moho
     return type;
   }
 
-  /**
-   * Address: 0x00BD4DF0 (FUN_00BD4DF0, register_WeakPtr_UnitWeapon_Type)
-   */
   void register_WeakPtr_UnitWeapon_Type()
   {
     (void)register_WeakPtr_UnitWeapon_Type_00();

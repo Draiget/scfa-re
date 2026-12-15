@@ -56,9 +56,8 @@ namespace moho
   class CDebugCanvas;
 
   /**
-   * One replicated unit-variable update record queued by the `Unit` /
-   * `ReconBlip` overrides of `SyncInterface` (FUN_006AC3A0 / FUN_005BEFB0) onto
-   * `SSyncData::mUnitUpdates` (+0x158).
+   * One replicated unit-variable update record queued by the `Unit` / `ReconBlip`
+   * overrides of `SyncInterface` onto `SSyncData::mUnitUpdates` (+0x158).
    *
    * The record embeds a full `SSTIUnitVariableData` payload, so its complete
    * definition (and that of `QueueUnitVariableUpdate`) lives in SimDriver.cpp,
@@ -83,20 +82,19 @@ namespace moho
   struct SExtraUnitData;
 
   /**
-   * One replicated pose hand-off: `CWldSession::DoBeat` looks the entity up
-   * and passes the shared pose to `UserEntity::SetPose`. The 12-byte stride
-   * comes from the drain loop at 0x00894F1C.
+   * One replicated pose hand-off: `CWldSession::DoBeat` looks the entity up and
+   * passes the shared pose to `UserEntity::SetPose`. The 12-byte stride comes
+   * from the drain loop.
    */
   /**
    * One pending pose-copy request: the destination entity id plus a retained
    * handle on the source pose to apply.
    *
    * This is the single owning definition. `Sim.h` queues these into
-   * `Sim::mPendingPoseCopies` (`+0x09E8`) from `cfunc_TryCopyPoseL`
-   * (0x0075D0E0) and aliases this type as `SPendingPoseCopy`; the two were
-   * separate byte-identical declarations until `Sim::Sync`'s swap at
-   * 0x00747AAA proved they are one struct -- a three-pointer vector swap is
-   * only well-formed between identical types.
+   * `Sim::mPendingPoseCopies` (`+0x09E8`) from `cfunc_TryCopyPoseL` and aliases
+   * this type as `SPendingPoseCopy`; the two were separate byte-identical
+   * declarations until `Sim::Sync`'s swap proved they are one struct -- a
+   * three-pointer vector swap is only well-formed between identical types.
    */
   struct SEntityPoseUpdateEntry
   {
@@ -109,7 +107,7 @@ namespace moho
    * post-upgrade (destination) unit ids. Accumulated into
    * `Sim::mAllyUpgradeNotifications` (`+0x09D8`) by the `NotifyUpgrade` Lua
    * binding when the destination army is an ally, and drained into the lane
-   * below by `Sim::Sync` at 0x00747A60.
+   * below by `Sim::Sync`.
    *
    * Defined here rather than in `Sim.h` for the same reason as the pose entry:
    * the swap needs both sides to name one type.
@@ -138,10 +136,6 @@ namespace moho
 
   /**
    * Unit-create constant payload mirrored into `SSyncData::mNewUnits`.
-   *
-   * Layout evidence:
-   * - Unit/ReconBlip create-interface lanes copy byte + shared root + fake
-   *   from object `SSTIUnitConstantData` into stack payload then push.
    */
   struct SCreateUnitConstantData
   {
@@ -176,30 +170,14 @@ namespace moho
 
   /**
    * One replicated entity-variable update record queued by
-   * `Entity::SyncInterface` (FUN_0067A290) onto `SSyncData::mEntityUpdates`.
-   *
-   * Layout evidence (from FUN_0067A290 / SSyncData teardown lane at +0x148):
-   * - `sub ecx, 0D8h` at 0x0067A3A7 anchors the record stride to 0xD8.
-   * - `mov [ecx], edx` at 0x0067A3B3 stores the entity id at record +0x00.
-   * - `lea ebx, [ecx+8]` at 0x0067A3B0 hands `SSTIEntityVariableData::operator=`
-   *   the payload lane at record +0x08 (a 4-byte header word precedes it).
-   * The 0x08 offset and 0xD8 total both hold because `SSTIEntityVariableData`
-   * is 0xD0 bytes (0x08 header + 0xD0 payload).
+   * `Entity::SyncInterface` onto `SSyncData::mEntityUpdates`.
    */
   struct SEntityVariableUpdateEntry
   {
-    /**
-     * Address: 0x00676AC0 (FUN_00676AC0 -- this record's default constructor,
-     * as emitted out of line for the vector: `mov dword ptr [esi], 0xF0000000`
-     * then `SSTIEntityVariableData::SSTIEntityVariableData` on `esi+8`. Zero
-     * callers; every real use inlines it. Formerly
-     * `ConstructSSTIEntityVariableDataSlotRuntime` over a duplicate
-     * `SSTIEntityVariableDataSlotRuntime` layout in
-     * moho/entity/SSTIEntityVariableData.cpp (RULE ONE), removed 2026-09-22.)
-     */
     SEntityVariableUpdateEntry() = default;
 
-    /// Engine addition (`sim_SyncBuildOnce`): what a default record holds after `mVariableData = data`.
+    /// Added in our engine implementation (`sim_SyncBuildOnce`): what a default record holds after
+    /// `mVariableData = data`.
     SEntityVariableUpdateEntry(
       const EntId entityId,
       const SSTIEntityVariableData& data
@@ -213,7 +191,8 @@ namespace moho
       mVariableData.pad_00A6_00A7[1] = data.pad_00A6_00A7[1];
     }
 
-    /// Engine addition (`sim_SyncBuildOnce`): the record of `entityId` whose payload is assigned later.
+    /// Added in our engine implementation (`sim_SyncBuildOnce`): the record of `entityId` whose
+    /// payload is assigned later.
     SEntityVariableUpdateEntry(
       const EntId entityId,
       const SSTIEntityVariableData::SUnfilled unfilled
@@ -236,8 +215,8 @@ namespace moho
   );
 
 #if SCFA_ARCH_64BIT
-  /// Engine addition (sim_SyncEntityDelta, 64-bit): one record of `SSyncData::mEntityHotUpdates`, 124 bytes where a
-  /// whole `SEntityVariableUpdateEntry` is 272.
+  /// Added in our engine implementation (sim_SyncEntityDelta, 64-bit): one record of
+  /// `SSyncData::mEntityHotUpdates`, 124 bytes where a whole `SEntityVariableUpdateEntry` is 272.
   struct SEntityHotUpdateEntry
   {
     EntId mEntityId = 0;
@@ -246,9 +225,9 @@ namespace moho
 #endif
 
   /**
-   * How many elements the last beat's packet carried in each of its five
-   * large lanes (IDA `struct_SyncSizes`). `Sim` keeps one (`mSyncSizes`,
-   * +0xA70) and pre-sizes the next packet from it.
+   * How many elements the last beat's packet carried in each of its five large
+   * lanes. `Sim` keeps one (`mSyncSizes`, +0xA70) and pre-sizes the next packet
+   * from it.
    */
   struct SSyncSizes
   {
@@ -263,7 +242,7 @@ namespace moho
   /**
    * Sync publication payload exchanged from sim thread to driver consumers.
    *
-   * Recovered size/layout from FA `SSyncData` usage in publish/remove paths.
+   * size/layout from FA `SSyncData` usage in publish/remove paths.
    */
   struct SSyncData
   {
@@ -303,8 +282,7 @@ namespace moho
     fa::vector<SCamShakeParams> mCamShakeParams; // +0x1F0
     fa::vector<SCamFollowParams> mFollowCameras; // +0x200
     /// Allied-upgrade notifications for this beat. `Sim::Sync` swaps
-    /// `Sim::mAllyUpgradeNotifications` (`Sim+0x09D8`) into this lane at
-    /// 0x00747A60 -- `[ebx+9DCh/9E0h/9E4h]` against `[eax+214h/218h/21Ch]`.
+    /// `Sim::mAllyUpgradeNotifications` (`Sim+0x09D8`) into this lane.
     /// Previously declared `fa::vector<std::byte> mAuxiliaryVector17` and
     /// described as "untouched by `CWldSession::DoBeat`"; the element type is
     /// pinned by the swap's source, which is a
@@ -323,66 +301,45 @@ namespace moho
     fa::vector<fa::string> mPrintField;                       // +0x284
     /// Copied wholesale onto `CWldSession::mSyncExtraUnitData` by
     /// `CWldSession::DoBeat` via `fa::vector<SExtraUnitData>::operator=`
-    /// (0x00895214, FUN_007530C0, `legacy/containers/Vector.h`). Previously
-    /// mistyped `fa::vector<SyncInlineVector>`; see the field-level note
-    /// on `CWldSession::mSyncExtraUnitData` (`CWldSession.h`) for the full
+    /// (`legacy/containers/Vector.h`). Previously mistyped
+    /// `fa::vector<SyncInlineVector>`; see the field-level note on
+    /// `CWldSession::mSyncExtraUnitData` (`CWldSession.h`) for the full
     /// citation-correction evidence.
     fa::vector<SExtraUnitData> mSyncExtraUnitData;      // +0x294
     std::shared_ptr<CDebugCanvas> mTickDebugCanvas;     // +0x2A4
     std::shared_ptr<CDebugCanvas> mBeatDebugCanvas;     // +0x2AC
     std::uint8_t pad_02B4_02B8[0x04]{};                 // +0x2B4
 #if SCFA_ARCH_64BIT
-    /// Engine addition (sim_SyncUnitDelta): unit records that carry only what changes from beat to beat
-    /// (SUnitHotUpdateEntry, Unit.h); the client applies them after mUnitUpdates.
+    /// Added in our engine implementation (sim_SyncUnitDelta): unit records that carry only what
+    /// changes from beat to beat (SUnitHotUpdateEntry, Unit.h); the client applies them after
+    /// mUnitUpdates.
     fa::vector<SUnitHotUpdateEntry> mUnitHotUpdates;
-    /// Engine addition (sim_SyncEntityDelta): entity records that leave out the members that change rarely
-    /// (SEntityHotUpdateEntry); the client applies them after mEntityUpdates.
+    /// Added in our engine implementation (sim_SyncEntityDelta): entity records that leave out the
+    /// members that change rarely (SEntityHotUpdateEntry); the client applies them after mEntityUpdates.
     fa::vector<SEntityHotUpdateEntry> mEntityHotUpdates;
 #endif
 
     /**
-     * Address: 0x00748370 (FUN_00748370, ??0SSyncData@Moho@@QAE@@Z)
-     *
-     * What it does:
      * Initializes one sync-packet payload with zeroed scalar lanes and empty
      * legacy vector containers.
      */
     SSyncData();
 
     /**
-     * Address: 0x0073FC70 (FUN_0073FC70, ??1SSyncData@Moho@@QAE@XZ)
-     *
-     * What it does:
-     * Releases every owned sync-packet lane, including hidden publication
-     * vectors, shared debug/terrain handles, the inline audio request queue,
-     * and the owned stream pointer.
+     * Releases every owned sync-packet lane, including hidden publication vectors, shared debug/terrain handles, the
+     * inline audio request queue, and the owned stream pointer.
      */
     ~SSyncData();
 
     /**
-     * Address: 0x00560940 (FUN_00560940)
-     *
-     * IDA signature:
-     * struct_SyncSizes *__usercall sub_560940@<eax>(Moho::SSyncData *this@<ecx>,
-     *     struct_SyncSizes *out@<edi>);
-     *
-     * What it does:
-     * Returns the element counts of the five large lanes: the audio request
-     * fastvector (+0x18, 0x1C stride) and the army (0x160), entity (0xD8),
-     * unit (0x238) and published command-packet (0x78) vectors. `Sim::Sync`
-     * stores it as the last thing it does (0x00748341).
+     * Returns the element counts of the five large lanes: the audio request fastvector (+0x18, 0x1C stride) and the
+     * army (0x160), entity (0xD8), unit (0x238) and published command-packet (0x78) vectors.
      */
     [[nodiscard]] SSyncSizes GetSizes() const;
 
     /**
-     * Address: 0x00560A00 (FUN_00560A00, Moho::SSyncData::ReserveSizes)
-     *
-     * IDA signature:
-     * void __stdcall Moho::SSyncData::ReserveSizes(struct_SyncSizes *a1, Moho::SSyncData *a2);
-     *
-     * What it does:
      * Reserves each of those five lanes to the given counts. `Sim::Sync` calls
-     * it on the fresh packet with the previous beat's sizes (0x00747605).
+     * it on the fresh packet with the previous beat's sizes.
      */
     void ReserveSizes(const SSyncSizes& sizes);
 
@@ -393,10 +350,6 @@ namespace moho
     offsetof(SSTICommandConstantData, unk2) == 0x20,
     "SSTICommandConstantData::unk2 offset must be 0x20"
   );
-  // The SSyncData field map is enforced unconditionally: it was resolved from
-  // the single `ebp` binding in CWldSession::DoBeat (FUN_00894530) and the
-  // whole sim->UI handoff depends on it. See
-  // decomp/recovery/reports/by-source/src/moho/sim/SSyncData.reconstruction.md
   SCFA_LAYOUT_ASSERT(offsetof(SSyncData, mFocusArmy) == 0x004, "SSyncData::mFocusArmy offset must be 0x004");
   SCFA_LAYOUT_ASSERT(offsetof(SSyncData, mCurTick) == 0x008, "SSyncData::mCurTick offset must be 0x008");
   SCFA_LAYOUT_ASSERT(offsetof(SSyncData, mAdvanced) == 0x00C, "SSyncData::mAdvanced offset must be 0x00C");
@@ -491,52 +444,27 @@ namespace moho
   SCFA_RUNTIME_LAYOUT_ASSERT(sizeof(SSyncData) == 0x2B8, "SSyncData size must be 0x2B8");
 
   /**
-   * Address: 0x005C38E0 (FUN_005C38E0)
-   *
-   * What it does:
    * Appends one unit-create sync packet to `syncData->mNewUnits` and returns
    * a pointer to the stored element.
    */
   SCreateUnitParams* QueueCreateUnitParams(SSyncData* syncData, const SCreateUnitParams& params);
 
   /**
-   * Address: 0x0067A290 (FUN_0067A290) tail (inlined push lane of Moho::Entity::SyncInterface)
-   *
-   * What it does:
-   * Appends one default `SEntityVariableUpdateEntry` to
-   * `syncData->mEntityUpdates`, then overwrites the record's entity id and
-   * assignment-copies the supplied variable payload into it, returning a pointer
-   * to the stored element. Mirrors the binary's push-default / write-id /
-   * `SSTIEntityVariableData::operator=` sequence at 0x0067A35B..0x0067A3B5.
+   * Appends one default `SEntityVariableUpdateEntry` to `syncData->mEntityUpdates`, then overwrites the record's entity
+   * id and assignment-copies the supplied variable payload into it, returning a pointer to the stored element.
    */
   SEntityVariableUpdateEntry*
   QueueEntityVariableUpdate(SSyncData* syncData, EntId entityId, const SSTIEntityVariableData& variableData);
 
   /**
-   * Address: 0x005C39A0 (FUN_005C39A0, mUnitUpdates push-default lane) + the
-   *          inlined id/`Assign` tail of the SyncInterface overrides
-   *          (FUN_006AC3A0 0x006AC4DC..0x006AC500 / FUN_005BEFB0 0x005BF071..).
-   *
-   * What it does:
-   * Appends one default `SUnitVariableUpdateEntry` to `syncData->mUnitUpdates`
-   * (header word 0xF0000000 in `mEntityId` + default-constructed
-   * `SSTIUnitVariableData`), then overwrites the entry's entity id and
-   * assignment-copies the supplied variable payload into it, returning a pointer
-   * to the stored element. The per-entry pose / stun / recon-flag fields are set
-   * by the caller afterward, exactly as the binary does. Mirrors
-   * `QueueEntityVariableUpdate`.
+   * Appends one default `SUnitVariableUpdateEntry` to `syncData->mUnitUpdates` (header word 0xF0000000 in `mEntityId` +
+   * default-constructed `SSTIUnitVariableData`).
    */
   SUnitVariableUpdateEntry*
   QueueUnitVariableUpdate(SSyncData* syncData, EntId entityId, const SSTIUnitVariableData& variableData);
 
   /**
-   * Sets the trailing recon-flag word (`SUnitVariableUpdateEntry::mReconFlags`,
-   * +0x230) on a queued unit-update record. Kept out-of-line so the entry type
-   * (which embeds the full `SSTIUnitVariableData`) stays defined only in
-   * SimDriver.cpp; callers treat the entry as an opaque handle.
-   *
-   * Binary: `mov dword ptr [edi+230h], 1Ch` (Unit, FUN_006AC3A0 @0x006AC500) /
-   * `mov [esi+230h], edx` (ReconBlip, FUN_005BEFB0 @0x005BF129).
+   * Sets the trailing recon-flag word (`SUnitVariableUpdateEntry::mReconFlags`, +0x230) on a queued unit-update record.
    */
   void SetUnitUpdateReconFlags(SUnitVariableUpdateEntry* entry, std::int32_t reconFlags) noexcept;
 
@@ -548,18 +476,14 @@ namespace moho
    * `boost::ptr_deque<SSyncData>` binding over `std::deque<SSyncData*>`.
    *
    * Field layout is exactly `fa::deque<SSyncData*>`'s 0x14-byte ABI
-   * (`_Myproxy`/`_Map`/`_Mapsize`/`_Myoff`/`_Mysize`) -- confirmed by IDA's
-   * own field recovery for `Moho::CSimDriver::mSyncdat` in `FUN_0073B570`
-   * (the ctor zero-inits `mSyncdat._Map/_Mapsize/_Myoff/_Mysize` directly)
-   * and by the paged double-indirection (`pages[block][lane]`) addressing
-   * in `FUN_00741980`/`FUN_007408F0`/`FUN_0073F9C0`. This is NOT a flat
+   * (`_Myproxy`/`_Map`/`_Mapsize`/`_Myoff`/`_Mysize`). This is NOT a flat
    * single-array ring buffer; every live element sits behind a `_Map`
-   * page-pointer lookup, exactly like every other `fa::deque<T>` user
-   * in this codebase.
+   * page-pointer lookup, exactly like every other `fa::deque<T>` user in this
+   * codebase.
    */
   struct SSyncDataQueue
   {
-    fa::deque<SSyncData*> mSyncdat; // +0x00, binary field name (IDA: mSyncdat)
+    fa::deque<SSyncData*> mSyncdat; // +0x00, binary field name
 
     ~SSyncDataQueue();
 
@@ -572,17 +496,8 @@ namespace moho
     SSyncData* PopFront();
 
     /**
-     * Address: 0x007407F0 (FUN_007407F0, dispatches the inclusive range
-     *          `[head, head + size)` into 0x00741980)
-     * Address: 0x00741980 (FUN_00741980, per-slot payload destroy loop)
-     *
-     * What it does:
-     * Destroys and null-clears every live payload currently queued,
-     * walking the deque's real page/lane storage via its iterators.
-     * Ownership semantics (deleting the pointed-to `SSyncData`) belong to
-     * this ptr_deque-shaped wrapper, not to `fa::deque<T>` itself --
-     * the generic container only ever destroys the pointer value, never
-     * the pointee.
+     * Destroys and null-clears every live payload currently queued, walking the deque's real page/lane storage via its
+     * iterators.
      */
     void DrainLiveRingBufferRange() noexcept;
 
@@ -591,22 +506,8 @@ namespace moho
   SCFA_RUNTIME_LAYOUT_ASSERT(sizeof(SSyncDataQueue) == 0x14, "SSyncDataQueue size must be 0x14");
 
   /**
-   * Address: 0x0073F9C0 (FUN_0073F9C0,
-   *                      boost::ptr_sequence_adapter_deque_SSyncData::pop_front)
-   *
-   * IDA signature:
-   * Moho::SSyncData **__userpurge boost::ptr_sequence_adapter_deque_SSyncData::pop_front@<eax>(
-   *     std::deque_SSyncData *this@<ecx>, Moho::SSyncData **a2);
-   *
-   * What it does:
-   * Per-T named free helper that captures the binary's engine-instantiated
-   * body of `boost::ptr_sequence_adapter< std::deque<SSyncData*> >::pop_front`.
-   * Pops the front element off the sync-data queue, transfers ownership to the
-   * caller, and throws `boost::bad_ptr_container_operation` with the message
-   * "'pop_front()' on empty container" when the queue is empty.
-   *
-   * Caller: `Moho::CSimDriver::GetSyncData` (FUN_0073C520) — the sole binary
-   * caller of the ptr_sequence_adapter pop_front emission.
+   * Pops the front element off the sync-data queue, transfers ownership to the caller, and throws
+   * `boost::bad_ptr_container_operation` with the message "'pop_front()' on empty container" when the queue is empty.
    */
   [[nodiscard]] SSyncData* PopFrontSSyncDataPtrDeque(SSyncDataQueue& queue);
 
@@ -623,7 +524,6 @@ namespace moho
   /**
    * Concrete simulation-thread driver.
    *
-   * VFTABLE: 0x00E3350C
    * Size:    0x230
    */
   class CSimDriver final : public ISTIDriver
@@ -632,10 +532,6 @@ namespace moho
 
   public:
     /**
-     * Address: 0x0073B570 (FUN_0073B570)
-     * Mangled: ??0CSimDriver@Moho@@QAE@@Z
-     *
-     * What it does:
      * Initializes driver state, synchronization primitives, marshaller, and startup thread state.
      */
     CSimDriver(
@@ -646,216 +542,83 @@ namespace moho
     );
 
     /**
-     * Address: 0x0073BA50 (FUN_0073BA50)
-     * Mangled: ??1CSimDriver@Moho@@QAE@@Z
-     *
-     * What it does:
      * Performs full shutdown and releases all owned resources.
      */
     ~CSimDriver() override;
 
-    /// Engine addition (issue #575): the launch the driver was made with, kept after the driver drops its own once the
-    /// sim is built. A multiplayer session keeps none (CWldSession's launch-info owner stays empty outside a
-    /// single-player load), so a multiplayer save reads it here. Main thread.
+    /// Added in our engine implementation (issue #575): the launch the driver was made with, kept after the driver
+    /// drops its own once the sim is built.
     [[nodiscard]] std::shared_ptr<LaunchInfoBase> GetLaunchInfo() const;
 
     // Slot order matches ISTIDriver; addresses here are CSimDriver override entrypoints.
-    /**
-     * Address: 0x0073BBF0 (FUN_0073BBF0)
-     */
     void DisconnectClients() override;
-    /**
-     * Address: 0x0073BC80 (FUN_0073BC80)
-     */
     void ShutDown() override;
-    /**
-     * Address: 0x0073B190 (FUN_0073B190)
-     */
     CClientManagerImpl* GetClientManager() override;
-    /**
-     * Address: 0x0073BDE0 (FUN_0073BDE0)
-     */
     void NoOp() override;
-    /**
-     * Address: 0x0073C250 (FUN_0073C250)
-     */
     void Dispatch() override;
-    /**
-     * Address: 0x0073C410 (FUN_0073C410)
-     */
     void IncrementOutstandingRequests() override;
-    /**
-     * Address: 0x0073C440 (FUN_0073C440)
-     */
     void DecrementOutstandingRequestsAndSignal() override;
-    /**
-     * Address: 0x0073C4F0 (FUN_0073C4F0)
-     */
     bool HasSyncData() override;
-    /**
-     * Address: 0x0073C520 (FUN_0073C520)
-     */
     void GetSyncData(SSyncData*& outSyncData) override;
-    /**
-     * Address: 0x0073B1A0 (FUN_0073B1A0)
-     */
     HANDLE GetSyncDataAvailableEvent() override;
-    /**
-     * Address: 0x0073C630 (FUN_0073C630)
-     */
     double GetSimSpeed() override;
-    /**
-     * Address: 0x0073B1B0 (FUN_0073B1B0)
-     */
     void SetArmyIndex(int armyIndex) override;
     /**
-     * Address context:
-     * - FAF patch callback `cfunc_SetFocusArmySim` writes this lane directly.
-     *
-     * What it does:
      * Updates pending focus army without lock/event side effects.
      */
     void SetPendingFocusArmyRaw(std::int32_t focusArmy) noexcept;
-    /**
-     * Address: 0x0073B270 (FUN_0073B270)
-     */
     void SetGeomCams(const fa::vector<GeomCamera3>& geoCams) override;
-    /**
-     * Address: 0x0073B3F0 (FUN_0073B3F0)
-     * Retail build: compare-only path for mask A.
-     */
     void SetSyncFilterMaskA(const SSyncFilterMaskBlock& block) override;
-    /**
-     * Address: 0x0073B4B0 (FUN_0073B4B0)
-     */
     void SetSyncFilterMaskB(const SSyncFilterMaskBlock& block) override;
-    /**
-     * Address: 0x0073B240 (FUN_0073B240)
-     */
     void SetSyncFilterOptionFlag(bool value) override;
-    /**
-     * Address: 0x0073C660 (FUN_0073C660)
-     */
     void RequestPause(std::int32_t* outCommandCookie = nullptr) override;
-    /**
-     * Address: 0x0073C700 (FUN_0073C700)
-     */
     void Resume(std::int32_t* outCommandCookie = nullptr) override;
-    /**
-     * Address: 0x0073C7A0 (FUN_0073C7A0)
-     */
     CmdId SingleStep() override;
-    /**
-     * Address: 0x0073C840 (FUN_0073C840)
-     */
     CmdId CreateUnit(uint32_t armyIndex, const RResId& id, const SCoordsVec2& pos, float heading) override;
-    /**
-     * Address: 0x0073C8F0 (FUN_0073C8F0)
-     */
     CmdId CreateProp(const char* id, const moho::math::Vector3f& loc) override;
-    /**
-     * Address: 0x0073C990 (FUN_0073C990)
-     */
     CmdId DestroyEntity(EntId entityId) override;
-    /**
-     * Address: 0x0073CA30 (FUN_0073CA30)
-     */
     CmdId WarpEntity(EntId entityId, const VTransform& transform) override;
-    /**
-     * Address: 0x0073CAD0 (FUN_0073CAD0)
-     */
     CmdId ProcessInfoPair(EntId entityId, gpg::StrArg key, gpg::StrArg val) override;
-    /**
-     * Address: 0x0073CB70 (FUN_0073CB70)
-     */
     CmdId
     IssueCommand(const BVSet<EntId, EntIdUniverse>& entities, const SSTICommandIssueData& data, bool clear) override;
-    /**
-     * Address: 0x0073CC10 (FUN_0073CC10)
-     */
     CmdId IssueFactoryCommand(
       const BVSet<EntId, EntIdUniverse>& entities,
       const SSTICommandIssueData& data,
       bool clear
     ) override;
-    /**
-     * Address: 0x0073CCB0 (FUN_0073CCB0)
-     */
     CmdId IncreaseCommandCount(CmdId id, int count) override;
-    /**
-     * Address: 0x0073CD50 (FUN_0073CD50)
-     */
     CmdId DecreaseCommandCount(CmdId id, int count) override;
-    /**
-     * Address: 0x0073CDF0 (FUN_0073CDF0)
-     */
     CmdId SetCommandTarget(CmdId id, const SSTITarget& target) override;
-    /**
-     * Address: 0x0073CE90 (FUN_0073CE90)
-     */
     CmdId SetCommandType(CmdId id, EUnitCommandType type) override;
-    /**
-     * Address: 0x0073CF30 (FUN_0073CF30)
-     */
     CmdId SetCommandCells(
       CmdId id,
       const gpg::core::FastVector<SOCellPos>& cells,
       const moho::math::Vector3<float>& target
     ) override;
-    /**
-     * Address: 0x0073CFD0 (FUN_0073CFD0)
-     */
     CmdId RemoveCommandFromUnitQueue(CmdId id, EntId unitId) override;
-    /**
-     * Address: 0x0073D070 (FUN_0073D070)
-     */
     CmdId ExecuteLuaInSim(const char* lua, const LuaPlus::LuaObject& args) override;
-    /**
-     * Address: 0x0073D110 (FUN_0073D110)
-     */
     CmdId LuaSimCallback(
       const char* fnName,
       const LuaPlus::LuaObject& args,
       const BVSet<EntId, EntIdUniverse>& entities
     ) override;
-    /**
-     * Address: 0x0073D1B0 (FUN_0073D1B0)
-     */
     CmdId ExecuteDebugCommand(
       const char* command,
       const moho::math::Vector3<float>& worldPos,
       uint32_t focusArmy,
       const BVSet<EntId, EntIdUniverse>& entities
     ) override;
-    /**
-     * Address: 0x0073DEA0 (FUN_0073DEA0)
-     */
     Sim* ProcessEvents() override;
-    /**
-     * Address: 0x0073DF50 (FUN_0073DF50)
-     */
     void ReleaseInterlockRef() override;
-    /**
-     * Address: 0x0073DF60 (FUN_0073DF60)
-     */
     void RequestSaveGame(ISaveRequest* request) override;
-    /**
-     * Address: 0x0073DFE0 (FUN_0073DFE0)
-     */
     void DrawNetworkStats(CD3DPrimBatcher* batcher, float anchorX, float anchorY, float scaleX, float scaleY) override;
 
     /**
-     * Engine addition (dedicated-server plan WPL.4): the body of
-     * DrawNetworkStats (0x0073DFE0), defined with the client's drawing code in
-     * moho/sim/SimDriverNetworkStats.cpp. DrawNetworkStats reaches it through
-     * sSimDriverNetworkStatsDraw, so the simulation's objects link without the
-     * render device.
+     * Added in our engine implementation (dedicated-server plan WPL.4): the body of DrawNetworkStats, defined with the
+     * client's drawing code in moho/sim/SimDriverNetworkStats.cpp.
      */
     void DrawNetworkStatsPanel(CD3DPrimBatcher* batcher, float anchorX, float anchorY, float scaleX, float scaleY);
 
-    /**
-     * Address: 0x0073F430 (FUN_0073F430)
-     */
     DWORD PerformNextEvent();
 
     // ---- diagnostics-only readouts (crash report section; no behaviour) ----
@@ -872,33 +635,28 @@ namespace moho
       return mState;
     }
 
-    /// Engine addition (headless, plan WPR.12): the sim, read-only. headless reads a beat's
-    /// checksum from `Sim::mSimHashes` after taking that beat's packet off the queue; the sim
-    /// wrote it before queueing the packet and rewrites the slot only 128 beats later. Inline
-    /// and unused by the client: no layout or code change in main.
+    /// Added in our engine implementation (headless, plan WPR.12): the sim, read-only. headless reads a beat's checksum
+    /// from `Sim::mSimHashes` after taking that beat's packet off the queue.
     [[nodiscard]] const Sim* GetSimForReplayCheck() const noexcept
     {
       return mSim.get();
     }
 
     /**
-     * Engine addition (multiplayer saves, issue #575): saves the sim once exactly `dispatchBeat` beats have run
-     * (`mDispatchBeat`), the same count on every player's machine. Held aside until then, because a queued save
-     * stops the issue thread and the beat would never come. Replaces an earlier request still held; one whose beat
-     * has passed fails (its `Save` gets `useSuggestedName` false).
+     * Added in our engine implementation (multiplayer saves, issue #575): saves the sim once exactly `dispatchBeat`
+     * beats have run (`mDispatchBeat`), the same count on every player's machine.
      */
     void RequestSaveGameAtBeat(ISaveRequest* request, int32_t dispatchBeat);
 
     /**
-     * Engine addition (issue #580): as `RequestSaveGameAtBeat`, but saved before the first dispatch for which
-     * `when(mDispatchBeat)` says yes; asked under `mLock` before each dispatch, so it may take the client manager's
-     * lock and nothing that waits on this driver.
+     * Added in our engine implementation (issue #580): as `RequestSaveGameAtBeat`, but saved before the first dispatch
+     * for which `when(mDispatchBeat)` says yes; asked under `mLock` before each dispatch.
      */
     void RequestSaveGameWhen(ISaveRequest* request, std::function<bool(int32_t dispatchBeat)> when);
 
     /**
-     * Engine addition (issue #575): calls `fn` with the next beat this client will issue, under the lock the issue
-     * thread holds while it sends beats, so whatever `fn` sends leaves before any later beat.
+     * Added in our engine implementation (issue #575): calls `fn` with the next beat this client will issue, under
+     * the lock the issue thread holds while it sends beats, so whatever `fn` sends leaves before any later beat.
      */
     template <class Fn>
     void WithIssueBeat(
@@ -911,84 +669,50 @@ namespace moho
 
   private:
     /**
-     * Address: 0x0073D8C0 (FUN_0073D8C0)
-     *
-     * What it does:
      * Runs one dispatch beat, then executes sync publication and sim-rate sampling.
      */
     void ExecuteDispatchStepLocked(fa::mutex::scoped_lock& lock);
     /**
-     * Address: 0x0073DAD0 (FUN_0073DAD0)
-     *
-     * What it does:
      * Unlocks the driver mutex, runs one `Sim::Sync` publish pass, relocks,
      * verifies historical checksums when available, and enqueues the sync packet.
      */
     void FinalizeSyncDispatchLocked(fa::mutex::scoped_lock& lock);
 
     /**
-     * Address: 0x0073BDF0 (FUN_0073BDF0, Moho::CSimDriver::ThreadRun)
-     *
-     * IDA signature:
-     * void __fastcall Moho::CSimDriver::ThreadRun(Moho::CSimDriver *this);
-     *
-     * What it does:
-     * Body of the driver's "Issue" thread. Beats the client manager, works out
-     * how far ahead of the executed beat it may issue - from the negotiated sim
-     * rate, or from what the other clients have queued when the sim is blocked -
-     * hands that many beats to the marshaller, promotes the driver to
-     * Dispatching once a beat is available, and sleeps on the connection event
-     * until the next one is due.
+     * Body of the driver's "Issue" thread. Beats the client manager, works out how far ahead of the executed beat it
+     * may issue - from the negotiated sim rate, or from what the other clients have queued when the sim is blocked.
      */
     void ThreadRun();
 
     /**
-     * Address: 0x0073D260 (FUN_0073D260, Moho::CSimDrive::ThreadCreateSim)
-     *
-     * What it does:
-     * Body of the bootstrap thread. Builds the simulation from the launch info,
-     * wires the command stream through a fresh decoder, starts the issue
-     * thread, publishes the opening sync the frame machine waits on, then runs
-     * the dispatch loop until shutdown.
+     * Body of the bootstrap thread. Builds the simulation from the launch info, wires the command stream through a
+     * fresh decoder, starts the issue thread, publishes the opening sync the frame machine waits on.
      */
     void ThreadCreateSim();
 
-    // Shared tail lifted from FUN_0073B1B0/FUN_0073BBF0 and command wrappers.
     void MarkFirstConnectionActivityLocked();
     /**
-     * Address: 0x0073C4C0 (FUN_0073C4C0)
-     *
-     * What it does:
-     * Queries the client-manager available beat lane and promotes
-     * `mState` to `Dispatching` when the available beat has reached
-     * `mDispatchBeat`.
+     * Queries the client-manager available beat lane and promotes `mState` to `Dispatching` when the available beat has
+     * reached `mDispatchBeat`.
      */
     void PromoteToDispatchingWhenBeatAvailable(int beatQuerySeed);
     /**
-     * Address: 0x0073DE90 (FUN_0073DE90)
-     *
-     * What it does:
      * Stores one driver-state lane and notifies all waiters on `mStateChanged`.
      */
     void SetStateAndNotify(EDriverState state);
-    /**
-     * Address: 0x0073DD70 (FUN_0073DD70) + exception-recovery tail 0x0073DDF9..0x0073DE2B
-     */
     void PreparePendingSaveRequestLocked(fa::mutex::scoped_lock& lock);
 
-    /// Engine addition (issue #575): queues a `RequestSaveGameAtBeat` request once its beat has come. Under `mLock`.
+    /// Added in our engine implementation (issue #575): queues a `RequestSaveGameAtBeat` request once its beat has
+    /// come. Under `mLock`.
     void PromoteBeatSaveLocked();
     // Local source-side adapter for removed out-param command-cookie returns.
     static void JoinAndDeleteThread(fa::thread*& thread);
 
   private:
     // The five owners below are smart pointers, not raw ones. `~CSimDriver`'s
-    // body ends after the two `CloseHandle`s. The binary then destroys the
-    // members in reverse declaration order, each under its own EH state
-    // (0x0073BB24..0x0073BBC6): decoder, marshaller, launch info, stream,
-    // client manager, sim. The constructor's unwind funclets (0x00BBB908..
-    // 0x00BBB945) destroy the same members through their smart-pointer
-    // destructors when a later initialiser throws.
+    // body ends after the two `CloseHandle`s. The constructor's unwind funclets
+    // destroy the same members through their smart-pointer destructors when a
+    // later initialiser throws.
     std::unique_ptr<Sim> mSim;                       // +0x04
     fa::auto_ptr<CClientManagerImpl> mClientManager; // +0x08
     fa::auto_ptr<gpg::Stream> mStream;               // +0x0C
@@ -1002,8 +726,8 @@ namespace moho
     int32_t mNextIssueBeat = 1;                 // +0x24
     std::unique_ptr<CMarshaller> mMarshaller;   // +0x28
     std::unique_ptr<CDecoder> mDecoder;         // +0x2C
-    // Constructed and destroyed in place: `boost::mutex::mutex` at 0x0073B5F0,
-    // `~mutex` at 0x0073BB1A, both on `this+0x30`.
+    // Constructed and destroyed in place: `boost::mutex::mutex`, `~mutex`, both
+    // on `this+0x30`.
     fa::mutex mLock;                     // +0x30
     fa::thread* mSimThread = nullptr;    // +0x38
     int32_t mOutstandingRequests = 1;    // +0x3C
@@ -1076,11 +800,6 @@ namespace moho
   };
 
   /**
-   * Address: 0x0073F4E0 (FUN_0073F4E0)
-   * Mangled:
-   * ?SIM_CreateDriver@Moho@@YAPAVISTIDriver@1@V?$auto_ptr@VIClientManager@Moho@@@std@@V?$auto_ptr@VStream@gpg@@@4@ABV?$shared_ptr@ULaunchInfoBase@Moho@@@boost@@I@Z
-   *
-   * What it does:
    * Factory that transfers stream/client ownership and returns a new `CSimDriver`.
    */
   ISTIDriver* SIM_CreateDriver(
@@ -1091,8 +810,8 @@ namespace moho
   );
 
   /**
-   * Engine addition, not recovered from the binary: how the issue thread of the driver created
-   * next paces beats. Set by the session right before `SIM_CreateDriver`.
+   * Added in our engine implementation: how the issue thread of the driver created next paces
+   * beats. Set by the session right before `SIM_CreateDriver`.
    * - Network: the original pacing, for every session with network peers (players or observers).
    * - Replay: a replay; `sim_ReplayLead` applies.
    * - Local: one human client and no network connector (a single-player skirmish or campaign);
@@ -1108,27 +827,27 @@ namespace moho
   void SIM_SetSessionPacing(ESimSessionPacing pacing) noexcept;
 
   /**
-   * Engine addition (game server): keep issuing beats while the sim is paused. A lockstep client
-   * waits for some player's beat there, as any command of a player comes with one. A server's seats
-   * only follow its beats, so without any a player's resume would never reach the sim.
+   * Added in our engine implementation (game server): keep issuing beats while the sim is paused. A lockstep client
+   * waits for some player's beat there, as any command of a player comes with one.
    */
   void SIM_SetIssueWhilePaused(bool issue) noexcept;
 
-  /// Engine addition: the pacing `SIM_SetSessionPacing` last set.
+  /// Added in our engine implementation: the pacing `SIM_SetSessionPacing` last
+  /// set.
   [[nodiscard]] ESimSessionPacing SIM_GetSessionPacing() noexcept;
 
   /**
-   * Engine addition: the rate the sim last measured it can hold, from its median beat time, whatever
-   * the pacing. 1.0 is speed +0 (100 ms a beat); 0 before its first measure.
+   * Added in our engine implementation: the rate the sim last measured it can hold, from its median
+   * beat time, whatever the pacing. 1.0 is speed +0 (100 ms a beat); 0 before its first measure.
    */
   [[nodiscard]] float SIM_GetMeasuredGameRate() noexcept;
 
   /**
-   * Engine addition: user-side console variables. Outside network sessions the issue thread keeps
-   * this many beats issued beyond the last one the main thread has taken off the sync queue
-   * (on top of the original rate schedule, see `sim_LeadOnSchedule`), so the sim computes the
-   * next beats while the frame renders. The requested speed still holds: the main thread drains
-   * the queue on its own clock. 0 restores the original pacing.
+   * Added in our engine implementation: user-side console variables. Outside network sessions the
+   * issue thread keeps this many beats issued beyond the last one the main thread has taken off
+   * the sync queue (on top of the original rate schedule, see `sim_LeadOnSchedule`), so the sim
+   * computes the next beats while the frame renders. The requested speed still holds: the main
+   * thread drains the queue on its own clock. 0 restores the original pacing.
    * - `sim_ReplayLead` (replays, default 10): a replay issues no commands, so the lead only
    *   changes how fast it plays, never what it computes.
    * - `sim_LocalLead` (single player, default 2): a command still lands on the next issued beat,
@@ -1138,16 +857,16 @@ namespace moho
   extern int sim_LocalLead;
 
   /**
-   * Engine addition: user-side console variable, used while a lead applies. 1 (default): the issue
-   * thread keeps the original rate schedule, run that many beats ahead, so beats keep coming at the
-   * requested rate between frames. 0: only the fixed lead past the last dequeued beat, which lets a
-   * frame take at most about that many beats and caps the session at lead x frame rate.
+   * Added in our engine implementation: user-side console variable, used while a lead applies. 1
+   * (default): the issue thread keeps the original rate schedule, run that many beats ahead, so
+   * beats keep coming at the requested rate between frames. 0: only the fixed lead past the last
+   * dequeued beat, which lets a frame take at most about that many beats and caps the session at
+   * lead x frame rate.
    */
   extern int sim_LeadOnSchedule;
 
   /**
-   * Engine addition: user-side console variables for the display-clock skew correction, which the
-   * retail engine carries but never feeds (`CSimDriver::GetSimSpeed` returns 0).
+   * Added in our engine implementation: user-side console variables for the display-clock skew correction.
    * - `wld_SkewCorrection` (default 0): 1 announces it to the other players (`net_PeerFeatures`); in
    *   a network game where all of them announce it, `GetSimSpeed` returns how many beats the beat on
    *   screen is ahead of real time (negative when behind), measured tick by tick from the first
@@ -1160,8 +879,8 @@ namespace moho
    *   moment the last player's ready message left its sender (`CClientManagerImpl::EstimateSharedStartUs`),
    *   which every player times alike, so every player's screen keeps to one schedule; 0 counts
    *   from this client's own first tick on screen, as outside network sessions.
-   * - `wld_ReadyAfterFirstFrame` (default 1): this client's ready message waits for the first frame
-   *   of the game interface to be drawn; 0 sends it before that frame, as the binary does.
+   * - `wld_ReadyAfterFirstFrame` (default 1): this client's ready message waits for the first frame of
+   *   the game interface to be drawn; 0 sends it before that frame.
    */
   extern int wld_SkewCorrection;
   extern float wld_SkewMaxLag;
@@ -1170,16 +889,16 @@ namespace moho
   extern int wld_ReadyAfterFirstFrame;
 
   /**
-   * Engine addition: while a lead paces the session (see above), the sim's measured speed (game
-   * time per real time, from its median beat cost) before it is rounded down to a whole rate step;
-   * 0 otherwise. The display clock follows it so the sim is not held to the rounded rate.
+   * Added in our engine implementation: while a lead paces the session (see above), the sim's measured speed (game time
+   * per real time, from its median beat cost) before it is rounded down to a whole rate step; 0 otherwise.
    */
   [[nodiscard]] float SIM_GetLeadSimSpeedEstimate() noexcept;
 
   /**
-   * Engine addition (dedicated-server plan WPL.4): CSimDriver::DrawNetworkStatsPanel for
-   * CSimDriver::DrawNetworkStats. moho/sim/SimDriverNetworkStats.cpp (client) sets it during
-   * static initialisation; without a client there is nothing to draw on.
+   * Added in our engine implementation (dedicated-server plan WPL.4):
+   * CSimDriver::DrawNetworkStatsPanel for CSimDriver::DrawNetworkStats.
+   * moho/sim/SimDriverNetworkStats.cpp (client) sets it during static initialisation;
+   * without a client there is nothing to draw on.
    */
   using SimDriverNetworkStatsDrawHook =
     void (*)(CSimDriver& driver, CD3DPrimBatcher* batcher, float anchorX, float anchorY, float scaleX, float scaleY);

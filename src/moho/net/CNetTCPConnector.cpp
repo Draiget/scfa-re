@@ -22,10 +22,6 @@ namespace moho
    * An accepted socket that has not yet said which port its peer listens on.
    * It buffers the stream until the first message -- the peer's local port --
    * decodes, then hands socket and stream to `CNetTCPConnector::ReadFromStream`.
-   *
-   * The name is the binary's: the constructor is
-   * `??0SPartialConnection@Moho@@QAE@@Z` and `Pull` logs as
-   * `SPartialConnection<%s:%d>::Pull()`.
    */
   struct SPartialConnection : TDatListItem<SPartialConnection, void>
   {
@@ -35,12 +31,8 @@ namespace moho
     u_short mPort;
     std::uint16_t mPad0x16;
     gpg::PipeStream mStream;
-    // The binary allocates 0xB8 bytes: 0xB4..0xB7 is `CMessage`'s own tail padding.
     CMessage mMessage;
 
-    /**
-     * Address: 0x00484660 (FUN_00484660, Moho::SPartialConnection::SPartialConnection)
-     */
     SPartialConnection(
       CNetTCPConnector* connector,
       const platform::net::Socket socket,
@@ -57,10 +49,6 @@ namespace moho
       , mMessage()
     {}
 
-    /**
-     * Address: 0x004846E0 (FUN_004846E0)
-     * Address: 0x00484980 (FUN_00484980, deleting destructor thunk)
-     */
     ~SPartialConnection()
     {
       if (mSocket != platform::net::kInvalidSocket) {
@@ -70,9 +58,6 @@ namespace moho
     }
 
     /**
-     * Address: 0x00484770 (FUN_00484770)
-     *
-     * What it does:
      * Receives initial stream bytes and hands completed payload to connector.
      */
     void Pull()
@@ -142,20 +127,8 @@ namespace moho
 } // namespace moho
 
 /**
- * Address: 0x00484B40 (FUN_00484B40)
- * Address: 0x00484AE0 (FUN_00484AE0, scalar deleting destructor)
- * Address: 0x1007E6E0 (sub_1007E6E0)
- *
- * What it does:
- * Deletes every connection -- each unlinks itself from `mConnections` as it
- * goes -- and closes the listening socket. Partial connections are left
- * alone: the binary never deletes them here, and `mPartials`' own destructor
- * (0x00484BA8) only unlinks the head from their ring. `mConnections`
- * unlinks in its destructor at 0x00484BC1.
- *
- * The weak-reference detach at 0x00484BD5 runs after both of those member
- * destructors: it is the `WeakObject` base's destructor. Any `Pull` frame still
- * on the stack sees its `WeakPtr<CNetTCPConnector>` go null.
+ * Deletes every connection -- each unlinks itself from `mConnections` as it goes -- and closes the listening socket.
+ * `mConnections` unlinks in its destructor.
  */
 CNetTCPConnector::~CNetTCPConnector()
 {
@@ -169,10 +142,6 @@ CNetTCPConnector::~CNetTCPConnector()
 }
 
 /**
- * Address: 0x00483600 (FUN_00483600)
- * Address: 0x1007D3F0 (sub_1007D3F0)
- *
- * What it does:
  * Self-destruct helper (equivalent to deleting this connector).
  */
 void CNetTCPConnector::Destroy()
@@ -181,10 +150,6 @@ void CNetTCPConnector::Destroy()
 }
 
 /**
- * Address: 0x00483610 (FUN_00483610)
- * Address: 0x1007D400 (sub_1007D400)
- *
- * What it does:
  * Returns TCP protocol tag.
  */
 ENetProtocolType CNetTCPConnector::GetProtocol()
@@ -193,10 +158,6 @@ ENetProtocolType CNetTCPConnector::GetProtocol()
 }
 
 /**
- * Address: 0x00484C20 (FUN_00484C20)
- * Address: 0x1007E820 (sub_1007E820)
- *
- * What it does:
  * Returns local listening port.
  */
 u_short CNetTCPConnector::GetLocalPort()
@@ -207,10 +168,6 @@ u_short CNetTCPConnector::GetLocalPort()
 }
 
 /**
- * Address: 0x00484C50 (FUN_00484C50)
- * Address: 0x1007E850 (sub_1007E850)
- *
- * What it does:
  * Creates an outbound non-blocking TCP connection object.
  */
 INetConnection* CNetTCPConnector::Connect(
@@ -269,10 +226,6 @@ INetConnection* CNetTCPConnector::Connect(
 }
 
 /**
- * Address: 0x00484EA0 (FUN_00484EA0)
- * Address: 0x1007EA80 (sub_1007EA80)
- *
- * What it does:
  * Finds next pending remote endpoint awaiting accept.
  */
 bool CNetTCPConnector::FindNextAddress(
@@ -291,10 +244,6 @@ bool CNetTCPConnector::FindNextAddress(
 }
 
 /**
- * Address: 0x00484F00 (FUN_00484F00)
- * Address: 0x1007EAE0 (sub_1007EAE0)
- *
- * What it does:
  * Accepts endpoint into active connection list or creates placeholder.
  */
 INetConnection* CNetTCPConnector::Accept(
@@ -315,10 +264,6 @@ INetConnection* CNetTCPConnector::Accept(
 }
 
 /**
- * Address: 0x00485050 (FUN_00485050)
- * Address: 0x1007EC20 (sub_1007EC20)
- *
- * What it does:
  * Rejects endpoint pending connection.
  */
 void CNetTCPConnector::Reject(
@@ -339,10 +284,6 @@ void CNetTCPConnector::Reject(
 }
 
 /**
- * Address: 0x00485190 (FUN_00485190)
- * Address: 0x1007ED50 (sub_1007ED50)
- *
- * What it does:
  * Polls listener/partials/connections and advances TCP handshake/data flow.
  */
 void CNetTCPConnector::Pull()
@@ -360,8 +301,6 @@ void CNetTCPConnector::Pull()
       "CNetTCPConnector::Pull(): accepted connection from %s:%d", NET_GetHostName(hostAddress).c_str(), hostPort
     );
 
-    // 0x004852B3 splices the node in ahead of the head, so a new partial is
-    // pulled last.
     mPartials.push_back(new SPartialConnection(this, accepted, hostAddress, hostPort));
   }
 
@@ -382,10 +321,6 @@ void CNetTCPConnector::Pull()
 }
 
 /**
- * Address: 0x00485610 (FUN_00485610)
- * Address: 0x1007F140 (sub_1007F140)
- *
- * What it does:
  * Flushes all TCP connection outbound queues.
  */
 void CNetTCPConnector::Push()
@@ -396,10 +331,6 @@ void CNetTCPConnector::Push()
 }
 
 /**
- * Address: 0x00485640 (FUN_00485640)
- * Address: 0x1007F170 (sub_1007F170)
- *
- * What it does:
  * Redirects socket network events to supplied event handle.
  */
 void CNetTCPConnector::SelectEvent(
@@ -416,9 +347,6 @@ void CNetTCPConnector::SelectEvent(
 }
 
 /**
- * Address: 0x004835F0 (FUN_004835F0)
- *
- * What it does:
  * Returns currently selected socket-event handle for this connector.
  */
 HANDLE CNetTCPConnector::GetSelectedEventHandle() const noexcept
@@ -427,10 +355,6 @@ HANDLE CNetTCPConnector::GetSelectedEventHandle() const noexcept
 }
 
 /**
- * Address: 0x00483620 (FUN_00483620)
- * Address: 0x1007D410 (sub_1007D410)
- *
- * What it does:
  * Returns empty stamp snapshot for legacy TCP path.
  */
 SSendStampWindow CNetTCPConnector::SnapshotSendStamps(
@@ -441,16 +365,13 @@ SSendStampWindow CNetTCPConnector::SnapshotSendStamps(
 }
 
 /**
- * Address: 0x00484AB0 (FUN_00484AB0)
- *
- * What it does:
  * Initializes TCP connector around already-open listening socket.
  */
 CNetTCPConnector::CNetTCPConnector(
   const platform::net::Socket socket
 ) noexcept
   : INetConnector()
-  , WeakObject() // 0x00484AB2: the weak-reference head is zeroed first
+  , WeakObject()
   , mSocket(socket)
   , mConnections()
   , mPartials()
@@ -458,14 +379,8 @@ CNetTCPConnector::CNetTCPConnector(
 {}
 
 /**
- * Address: 0x004853D0 (FUN_004853D0)
- *
- * What it does:
- * Takes over a partial connection's socket and buffered stream: an answering
- * connection for the same endpoint adopts the socket and starts
- * establishing, otherwise a new pending connection is made for it. The
- * connection's input then gets a `LOBMSG_ConnMade` followed by everything the
- * partial had buffered.
+ * Takes over a partial connection's socket and buffered stream: an answering connection for the same endpoint adopts
+ * the socket and starts establishing, otherwise a new pending connection is made for it.
  */
 void CNetTCPConnector::ReadFromStream(
   const platform::net::Socket socket,

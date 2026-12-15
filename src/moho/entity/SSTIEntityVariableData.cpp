@@ -68,45 +68,23 @@ namespace
   constexpr const char* kSerializationHeaderPath =
     "c:\\work\\rts\\main\\code\\src\\libs\\gpgcore\\reflection\\serialization.h";
 
-  // Defined further below (needs ResolveTypeByAnyName, defined later still);
-  // forward-declared so `EntityAttributesSerializerHelper::Init` below can
-  // call it -- inline member bodies are a complete-class context, but the
-  // free function they call must already be visible by name.
+  // Defined further below (needs ResolveTypeByAnyName, defined later still); forward-declared so
+  // `EntityAttributesSerializerHelper::Init` below can call it -- inline member bodies are a complete-class context.
   [[nodiscard]] gpg::RType* ResolveEntityAttributesType();
 
-  /**
-   * Demangled: gpg::SerSaveLoadHelper<class Moho::EntityAttributes>
-   *
-   * The binary global is 0x14 bytes (vtable + `moho::TDatListItem` link pair
-   * + load/save callback lanes, matching every other SerHelperBase-derived
-   * serializer in this codebase).
-   */
   struct EntityAttributesSerializerHelper : public gpg::SerHelperBase
   {
     /**
-     * Address: 0x00BCA0A0 (FUN_00BCA0A0, dynamic initializer for the global
-     * `EntityAttributesSerializer` singleton)
-     *
-     * What it does:
-     * Default-constructs the `gpg::SerHelperBase` base and binds the
-     * load/save callback fields. Mangled dtor atexit target
-     * (`??1EntityAttributesSerializer@Moho@@QAE@@Z`, FUN_00BF4F60).
+     * Default-constructs the `gpg::SerHelperBase` base and binds the load/save
+     * callback fields.
      */
     EntityAttributesSerializerHelper();
 
-    /**
-     * Address: 0x00BF4F60 (FUN_00BF4F60, Moho::EntityAttributesSerializer::~EntityAttributesSerializer)
-     */
     ~EntityAttributesSerializerHelper();
 
     /**
-     * Address: 0x00558BC0 (FUN_00558BC0, gpg::SerSaveLoadHelper_EntityAttributes::Init)
-     *
-     * What it does:
-     * Binds this helper's already-cited load/save callbacks
-     * (`DeserializeEntityAttributesSerializerCallback` /
-     * `SerializeEntityAttributesSerializerCallback`) onto `EntityAttributes`'s
-     * reflected type descriptor.
+     * Binds this helper's already-cited load/save callbacks (`DeserializeEntityAttributesSerializerCallback` /
+     * `SerializeEntityAttributesSerializerCallback`) onto `EntityAttributes`'s reflected type descriptor.
      */
     void Init() override
     {
@@ -137,8 +115,6 @@ namespace
   EntityAttributesSerializerHelper gEntityAttributesSerializer;
 
   /**
-   * Demangled: gpg::SerSaveLoadHelper<class Moho::SSTIEntityAttachInfo>
-   *
    * Same 0x14-byte SerHelperBase-derived shape as `EntityAttributesSerializerHelper`
    * above (vtable + `moho::TDatListItem` link pair + load/save callback
    * lanes) but binds a different reflected type, so it needs its own `Init`
@@ -148,24 +124,14 @@ namespace
   struct SSTIEntityAttachInfoSerializerHelper : public gpg::SerHelperBase
   {
     /**
-     * Address: 0x00BCA040 (FUN_00BCA040, dynamic initializer for the global
-     * `SSTIEntityAttachInfoSerializer` singleton)
-     *
-     * What it does:
      * Default-constructs the `gpg::SerHelperBase` base and binds the
      * load/save callback fields.
      */
     SSTIEntityAttachInfoSerializerHelper();
 
-    /**
-     * Address: 0x00BF4ED0 (FUN_00BF4ED0, Moho::SSTIEntityAttachInfoSerializer::~SSTIEntityAttachInfoSerializer)
-     */
     ~SSTIEntityAttachInfoSerializerHelper();
 
     /**
-     * Address: 0x00558B20 (FUN_00558B20, gpg::SerSaveLoadHelper_SSTIEntityAttachInfo::Init)
-     *
-     * What it does:
      * Resolves reflected type metadata for `SSTIEntityAttachInfo` and binds
      * this helper's load/save callback lanes into that RTTI entry.
      */
@@ -210,10 +176,8 @@ namespace
   SSTIEntityAttachInfoSerializerHelper gSSTIEntityAttachInfoSerializer;
 
   /**
-   * `EntId`'s reflected type, the binary's global 0x010C6EE4 (descriptor 0x00F66EB8) that both
-   * callbacks below read (0x00558313, 0x00558353). It is not `SSTIEntityAttachInfo::sType`
-   * (0x010C6F04, the helper's Init): sharing that one wrote the attach info as itself, and a
-   * save recursed until the stack ran out.
+   * It is not `SSTIEntityAttachInfo::sType` (the helper's Init): sharing that one wrote the attach info as itself, and
+   * a save recursed until the stack ran out.
    */
   [[nodiscard]] gpg::RType* CachedEntIdType()
   {
@@ -226,9 +190,6 @@ namespace
   }
 
   /**
-   * Address: 0x00558310 (FUN_00558310, Moho::SSTIEntityAttachInfoSerializer::Deserialize)
-   *
-   * What it does:
    * Reads one `SSTIEntityAttachInfo` (a raw `EntId`) from the archive
    * through `moho::EntId`'s reflected type.
    */
@@ -244,9 +205,6 @@ namespace
   }
 
   /**
-   * Address: 0x00558350 (FUN_00558350, Moho::SSTIEntityAttachInfoSerializer::Serialize)
-   *
-   * What it does:
    * Writes one `SSTIEntityAttachInfo` (a raw `EntId`) to the archive through
    * `moho::EntId`'s reflected type.
    */
@@ -261,18 +219,11 @@ namespace
     archive->Write(CachedEntIdType(), static_cast<const void*>(objectPtr), entIdRef);
   }
 
-  /**
-   * Address: 0x00BCA040 (FUN_00BCA040, dynamic initializer for the global
-   * `SSTIEntityAttachInfoSerializer` singleton)
-   */
   SSTIEntityAttachInfoSerializerHelper::SSTIEntityAttachInfoSerializerHelper()
     : mLoadCallback(&DeserializeSSTIEntityAttachInfoSerializerCallback)
     , mSaveCallback(&SerializeSSTIEntityAttachInfoSerializerCallback)
   {}
 
-  /**
-   * Address: 0x00BF4ED0 (FUN_00BF4ED0, Moho::SSTIEntityAttachInfoSerializer::~SSTIEntityAttachInfoSerializer)
-   */
   SSTIEntityAttachInfoSerializerHelper::~SSTIEntityAttachInfoSerializerHelper() = default;
 
   void DeserializeEntityAttributesSerializerCallback(
@@ -295,26 +246,17 @@ namespace
     static_cast<const moho::EntityAttributes*>(objectPtr)->MemberSerialize(archive);
   }
 
-  /**
-   * Address: 0x00BCA0A0 (FUN_00BCA0A0, dynamic initializer for the global
-   * `EntityAttributesSerializer` singleton)
-   */
   EntityAttributesSerializerHelper::EntityAttributesSerializerHelper()
     : mLoadCallback(&DeserializeEntityAttributesSerializerCallback)
     , mSaveCallback(&SerializeEntityAttributesSerializerCallback)
   {}
 
-  /**
-   * Address: 0x00BF4F60 (FUN_00BF4F60, Moho::EntityAttributesSerializer::~EntityAttributesSerializer)
-   */
   EntityAttributesSerializerHelper::~EntityAttributesSerializerHelper() = default;
 
   [[nodiscard]] gpg::RType* ResolveEntIdType()
   {
     static gpg::RType* sType = nullptr;
     if (!sType) {
-      // Retail's `Moho::EntId` class (EntIdSerializer's type), never `int`'s, which has no
-      // serializer.
       sType = gpg::RTypeOf<moho::EntIdValue>();
     }
     return sType;
@@ -389,11 +331,7 @@ namespace moho
 {
   gpg::RType* SSTIEntityVariableData::sType = nullptr;
 
-  /**
-   * Address: 0x00558760 (FUN_00558760, ??0SSTIEntityVariableData@Moho@@QAE@XZ)
-   */
-  // The lists below keep the binary's member order; 64-bit builds declare some members earlier
-  // (platform/FieldOrder.h). Every initialiser is a constant or a copy, so the order changes nothing.
+  // Every initialiser is a constant or a copy, so the order changes nothing.
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wreorder-ctor"
   SSTIEntityVariableData::SSTIEntityVariableData()
@@ -435,9 +373,7 @@ namespace moho
   {}
 
   /**
-   * Address: 0x00560150 (FUN_00560150, ??0SSTIEntityVariableData@Moho@@QAE@ABU01@@Z)
-   *
-   * What it does: see header.
+   * see header.
    */
   SSTIEntityVariableData::SSTIEntityVariableData(
     const SSTIEntityVariableData& rhs
@@ -473,14 +409,8 @@ namespace moho
   {}
 #pragma clang diagnostic pop
 
-  /**
-   * Address: 0x00560310 (FUN_00560310, ??1SSTIEntityVariableData@Moho@@QAE@XZ)
-   */
   SSTIEntityVariableData::~SSTIEntityVariableData() = default;
 
-  /**
-   * Address: 0x0067A3E0 (FUN_0067A3E0, ??4SSTIEntityVariableData@Moho@@QAEAAU01@ABU01@@Z)
-   */
   SSTIEntityVariableData& SSTIEntityVariableData::operator=(
     const SSTIEntityVariableData& rhs
   )
@@ -511,9 +441,8 @@ namespace moho
     mVisibilityMode = rhs.mVisibilityMode;
     mLayerMask = rhs.mLayerMask;
     SIM_SharedWrite(mUsingAltFootprint, rhs.mUsingAltFootprint);
-    // FAF FA-Binary-Patches #134: the copy at 0x0067A526 moves the whole
-    // 0xA4..0xA7 word, so FAF's forced-alt-footprint byte (and the pad) reach
-    // the copy too; the binary copied the first byte only.
+    // FAF FA-Binary-Patches #134: the copy moves the whole 0xA4..0xA7 word, so
+    // FAF's forced-alt-footprint byte (and the pad) reach the copy too.
     SIM_SharedWrite(mUsingAltFootprintSecondary, rhs.mUsingAltFootprintSecondary);
     pad_00A6_00A7[0] = rhs.pad_00A6_00A7[0];
     pad_00A6_00A7[1] = rhs.pad_00A6_00A7[1];
@@ -522,9 +451,6 @@ namespace moho
     return *this;
   }
 
-  /**
-   * Address: 0x00560150 (FUN_00560150, Moho::SSTIEntityVariableData::cpy)
-   */
   SSTIEntityVariableData* SSTIEntityVariableData::cpy(
     SSTIEntityVariableData* const destination
   ) const
@@ -571,8 +497,7 @@ namespace moho
 
     /**
      * Whether the alt-footprint flags go into the archive as an int (FA-Binary-Patches #134) rather than the one bool
-     * byte the 3835 exe reads and writes (0x00559DAE / 0x0055A11D, vtable slot 0x38): sessions of game version 3840
-     * and later, and keyframes, which only this build reads back.
+     * byte the 3835 exe reads and writes (vtable slot 0x38): sessions of game version 3840 and later, and keyframes.
      */
     [[nodiscard]] bool UsesFootprintWord()
     {
@@ -582,9 +507,6 @@ namespace moho
   } // namespace
 
   /**
-   * Address: 0x00559B00 (FUN_00559B00, Moho::SSTIEntityVariableData::MemberDeserialize)
-   *
-   * What it does:
    * Deserializes the version-2 reflected payload in the same field order used
    * by `MemberSerialize` and rejects older serializer versions.
    */
@@ -649,9 +571,8 @@ namespace moho
 
     if (UsesFootprintWord()) {
       // FAF FA-Binary-Patches #134 (Serialize add patched entity var dat fields, game version 3840):
-      // the footprint flags are one `int` (0x00559DAE `ReadBool` -> `ReadInt`),
-      // read over the whole 0xA4..0xA7 word -- the alt-footprint byte, FAF's
-      // forced-alt-footprint byte and the two pad bytes, low byte first.
+      // the footprint flags are one `int`, read over the whole 0xA4..0xA7 word -- the alt-footprint
+      // byte, FAF's forced-alt-footprint byte and the two pad bytes, low byte first.
       int footprintFlags = 0;
       archive->ReadInt(&footprintFlags);
       const auto footprintWord = static_cast<std::uint32_t>(footprintFlags);
@@ -660,7 +581,7 @@ namespace moho
       pad_00A6_00A7[0] = static_cast<std::uint8_t>(footprintWord >> 16);
       pad_00A6_00A7[1] = static_cast<std::uint8_t>(footprintWord >> 24);
     } else {
-      // Game version 3835: the alt-footprint byte alone, as a bool (0x00559DAE).
+      // Game version 3835: the alt-footprint byte alone, as a bool.
       bool usingAltFootprint = false;
       archive->ReadBool(&usingAltFootprint);
       SIM_SharedWrite(mUsingAltFootprint, static_cast<std::uint8_t>(usingAltFootprint ? 1u : 0u));
@@ -671,9 +592,6 @@ namespace moho
     archive->Read(attributesType, &mIntelAttributes, ownerRef);
   }
 
-  /**
-   * Address: 0x00559E00 (FUN_00559E00, Moho::SSTIEntityVariableData::MemberSerialize)
-   */
   void SSTIEntityVariableData::MemberSerialize(
     gpg::WriteArchive* const archive,
     const int version
@@ -689,10 +607,7 @@ namespace moho
     // against `typeid(T)`, because that is the `RType` the load/save-construct
     // hooks were installed on -- resolving it by *name* can hand back a
     // different descriptor, and then the reader silently falls through to
-    // default construction. The binary builds these refs with the canonical
-    // typed builders (0x00559E34 `RRef_RScmResource`, 0x00559E5F
-    // `RRef_RMeshBlueprint`, and `RRef_CSndParams` for the two sound lanes
-    // below), so this does too.
+    // default construction.
     archive->WritePointer<moho::RScmResource>(
       const_cast<RScmResource*>(mScmResource.get()), gpg::TrackedPointerState::Shared, ownerRef
     );
@@ -745,16 +660,16 @@ namespace moho
     archive->Write(layerType, &mLayerMask, ownerRef);
 
     // FAF FA-Binary-Patches #134 (Serialize add patched entity var dat fields, game version 3840):
-    // written with `WriteInt` (0x0055A11D) instead of `WriteBool`. The patch
-    // only swapped the call, so the value is still the zero-extended
-    // alt-footprint byte (`movzx ecx, byte ptr [edi+0A4h]`).
+    // written with `WriteInt` instead of `WriteBool`. The patch only swapped the call, so the
+    // value is still the zero-extended alt-footprint byte.
     if (gSimExactArchive.load(std::memory_order_relaxed)) {
-      // Engine addition (replay keyframes): the second byte too; the patched save above loses it.
+      // Added in our engine implementation (replay keyframes): the second byte too; the patched
+      // save above loses it.
       archive->WriteInt(static_cast<int>(mUsingAltFootprint) | (static_cast<int>(mUsingAltFootprintSecondary) << 8));
     } else if (UsesFootprintWord()) {
       archive->WriteInt(static_cast<int>(mUsingAltFootprint));
     } else {
-      // Game version 3835: one bool byte, as that exe writes it (0x0055A11D, `WriteBool`).
+      // Game version 3835: one bool byte, as that exe writes it (`WriteBool`).
       archive->WriteBool(mUsingAltFootprint != 0u);
     }
 
@@ -823,9 +738,6 @@ namespace moho
 #endif
 
   /**
-   * Address: 0x005581D0 (FUN_005581D0, preregister_SSTIEntityAttachInfoTypeInfo)
-   *
-   * What it does:
    * Constructs/preregisters RTTI metadata for `SSTIEntityAttachInfo`.
    */
   gpg::RType* preregister_SSTIEntityAttachInfoTypeInfo()
@@ -837,9 +749,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00558420 (FUN_00558420, preregister_EntityAttributesTypeInfo)
-   *
-   * What it does:
    * Constructs/preregisters RTTI metadata for `EntityAttributes`.
    */
   gpg::RType* preregister_EntityAttributesTypeInfo()
@@ -850,9 +759,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00558620 (FUN_00558620, preregister_SSTIEntityVariableDataTypeInfo)
-   *
-   * What it does:
    * Constructs/preregisters RTTI metadata for `SSTIEntityVariableData`.
    */
   gpg::RType* preregister_SSTIEntityVariableDataTypeInfo()
@@ -862,22 +768,13 @@ namespace moho
     return &typeInfo;
   }
 
-  /**
-   * Address: 0x005586B0 (FUN_005586B0, sub_5586B0)
-   */
   SSTIEntityVariableDataTypeInfo::~SSTIEntityVariableDataTypeInfo() = default;
 
-  /**
-   * Address: 0x005586A0 (FUN_005586A0, Moho::SSTIEntityVariableDataTypeInfo::GetName)
-   */
   const char* SSTIEntityVariableDataTypeInfo::GetName() const
   {
     return "SSTIEntityVariableData";
   }
 
-  /**
-   * Address: 0x00558680 (FUN_00558680, Moho::SSTIEntityVariableDataTypeInfo::Init)
-   */
   void SSTIEntityVariableDataTypeInfo::Init()
   {
     size_ = sizeof(SSTIEntityVariableData);
@@ -907,22 +804,11 @@ GPG_PREREGISTER_INIT(
 
 namespace moho
 {
-  /**
-   * `gpg::SerSaveLoadHelper<SSTIEntityVariableData>`, vtable 0x00E17FA0.
-   *
-   * Address: 0x00BCA100 (FUN_00BCA100 -- constructs the global and registers its destructor.)
-   * Address: 0x00BF4FF0 (FUN_00BF4FF0 -- the global's destructor.)
-   * Address: 0x005588D0 (FUN_005588D0 -- an unreferenced out-of-line copy of the constructor.)
-   * Address: 0x00558E40 (FUN_00558E40 -- `Init`.)
-   * Address: 0x00558890 (FUN_00558890 -- `Deserialize`, a forward to `MemberDeserialize`.)
-   * Address: 0x005588B0 (FUN_005588B0 -- `Serialize`, a forward to `MemberSerialize`.)
-   */
   struct SSTIEntityVariableDataSerializer : gpg::SerSaveLoadHelper<SSTIEntityVariableData>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010AC804 -- process-global `SSTIEntityVariableDataSerializer` singleton.
   moho::SSTIEntityVariableDataSerializer gSSTIEntityVariableDataSerializer;
 } // namespace

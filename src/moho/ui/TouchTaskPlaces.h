@@ -2,8 +2,8 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// Engine addition (issue #480): the argument of the touch host's tasks on the game's thread
-// (src/platform/sdl/TouchSdl.h).
+// Added in our engine implementation (issue #480): the argument of the touch host's tasks
+// on the game's thread (src/platform/sdl/TouchSdl.h).
 
 #include <cstdint>
 

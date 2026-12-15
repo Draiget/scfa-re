@@ -53,9 +53,6 @@ namespace
   }
 
   /**
-   * Address: 0x007DAC10 (FUN_007DAC10, sub_7DAC10)
-   *
-   * What it does:
    * Multiplies local mesh bounds by per-axis instance scale.
    */
   [[nodiscard]] moho::math::AxisAlignedBox3f ScaleLocalMeshBounds(
@@ -74,9 +71,6 @@ namespace
   }
 
   /**
-   * Address: 0x007DAB00 (FUN_007DAB00, sub_7DAB00)
-   *
-   * What it does:
    * Merges two AABB lanes into one min/min + max/max result.
    */
   [[nodiscard]] moho::math::AxisAlignedBox3f MergeAxisAlignedBounds(
@@ -95,23 +89,8 @@ namespace
   }
 
   /**
-   * Address: 0x00472CF0 (FUN_00472CF0, sub_472CF0)
-   *
-   * IDA signature:
-   * float* __usercall sub_472CF0@<eax>(Wm3::Quaternionf* a1@<ecx>,
-   *                                   float* localAabb@<esi>,
-   *                                   Wm3::Box3f* dest@<edx>);
-   *
-   * What it does:
-   * Builds a world-space oriented box from a quaternion + a local AABB
-   * (`[xMin, yMin, zMin, xMax, yMax, zMax]` packed as 6 floats) plus the
-   * world-space position lane that follows the quaternion in memory
-   * (interpolated mesh position). Result is `Box3f{ center, vX, vY, vZ,
-   * halfExtents }` written into `dest`.
-   *
-   * Used by `MeshInstance::UpdateInterpolatedFields` and
-   * `MeshInstance::GetSweptAlignedBox` to derive the renderer-facing
-   * oriented box from the current interpolated stance.
+   * Builds a world-space oriented box from a quaternion + a local AABB (`[xMin, yMin, zMin, xMax, yMax, zMax]` packed
+   * as 6 floats) plus the world-space position lane that follows the quaternion in memory (interpolated mesh position).
    */
   void BuildOrientedBoxFromLocalAabb(
     const moho::math::Quaternionf& orientation,
@@ -219,9 +198,6 @@ namespace moho
   float MeshInstance::sCurrentInterpolant = 0.0f;
 
   /**
-   * Address: 0x007DE6A0 (FUN_007DE6A0, ?SetCurrentInterpolant@MeshInstance@Moho@@SAXM@Z)
-   *
-   * What it does:
    * Advances the global mesh frame counter and snapshots the current render
    * frame interpolation value.
    */
@@ -231,10 +207,6 @@ namespace moho
     sCurrentInterpolant = REN_GetSimDeltaSeconds();
   }
 
-  /**
-   * Address: 0x007DE060 (FUN_007DE060,
-   * ??0MeshInstance@Moho@@QAE@PAV?$SpatialDB@VMeshInstance@Moho@@@1@HIV?$shared_ptr@VMesh@Moho@@@boost@@ABV?$Vector3@M@Wm3@@_N@Z)
-   */
   MeshInstance::MeshInstance(
     const moho::math::Vector3f& scaleArg,
     SpatialDB<MeshInstance>* const spatialDbStorage,
@@ -305,32 +277,18 @@ namespace moho
     db.UpdateDissolveCutoff(dissolveCutoff);
   }
 
-  /**
-   * Address: 0x007DE550 (FUN_007DE550, ??1MeshInstance@Moho@@UAE@XZ)
-   * Address: 0x007DE510 (FUN_007DE510, the scalar deleting destructor in
-   * vftable 0xE3F48C's only slot: this body, then `operator delete` on flag
-   * bit 0. `delete instance` reaches it; it was hand-written as a virtual
-   * `Release(int)`.)
-   */
   MeshInstance::~MeshInstance()
   {
-    // The rest is member destruction, as 0x007DE550 is: the pose and mesh
-    // shared_ptrs in reverse order, `db` (its inlined `if (mDb)` unregister at
-    // 0x007DE663), then the TDatListItem base's unlink.
+    // The rest is member destruction, `db` (its inlined `if (mDb)` unregister),
+    // then the TDatListItem base's unlink.
   }
 
-  /**
-   * Address: 0x007DADD0 (FUN_007DADD0, ?GetMesh@MeshInstance@Moho@@QBE?AV?$shared_ptr@VMesh@Moho@@@boost@@XZ)
-   */
   std::shared_ptr<Mesh> MeshInstance::GetMesh() const
   {
     return mesh;
   }
 
   /**
-   * Address: 0x007DE6C0 (FUN_007DE6C0, ?Cull@MeshInstance@Moho@@QAEX_N@Z)
-   *
-   * What it does:
    * Stores one per-instance hidden/cull visibility flag.
    */
   void MeshInstance::Cull(
@@ -341,9 +299,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x007DE8C0 (FUN_007DE8C0, ?SetScale@MeshInstance@Moho@@QAEXABV?$Vector3@M@Wm3@@@Z)
-   *
-   * What it does:
    * Stores one per-instance render scale vector.
    */
   void MeshInstance::SetScale(
@@ -354,9 +309,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x007DE8E0 (FUN_007DE8E0, ?SetColor@MeshInstance@Moho@@QAEXI@Z)
-   *
-   * What it does:
    * Stores one packed per-instance color value.
    */
   void MeshInstance::SetColor(
@@ -367,9 +319,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x007DF140 (FUN_007DF140, ?ResetBatches@MeshInstance@Moho@@QAEXXZ)
-   *
-   * What it does:
    * Resets mesh LOD batch handles for this instance when a mesh owner exists.
    */
   void MeshInstance::ResetBatches()
@@ -381,9 +330,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x007DE890 (FUN_007DE890, ?SetDissolve@MeshInstance@Moho@@QAEXM@Z)
-   *
-   * What it does:
    * Clamps and stores dissolve value in `[0.0f, 1.0f]`.
    */
   void MeshInstance::SetDissolve(
@@ -403,9 +349,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x007DE930 (FUN_007DE930, ?SetStance@MeshInstance@Moho@@QAEXABVVTransform@2@0@Z)
-   *
-   * What it does:
    * Applies start/end stance transforms, flags interpolation refresh, and
    * marks stance/bounds state dirty when transform data changed.
    */
@@ -414,7 +357,6 @@ namespace moho
     const VTransform& endTransformArg
   )
   {
-    // Same republish as the pose overload, at 0x007DEA0B..0x007DEA1A.
     if (ApplyStance(startTransformArg, endTransformArg)) {
       RepublishStanceBounds();
     }
@@ -449,9 +391,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x007DE6E0 (FUN_007DE6E0, ?LockPose@MeshInstance@Moho@@QAEX_N@Z)
-   *
-   * What it does:
    * Freezes the last rendered pose and invalidates interpolation on unlock.
    */
   void MeshInstance::LockPose(
@@ -463,9 +402,9 @@ namespace moho
       return;
     }
 
-    // Retail copies curPose into endPose on lock. Here the endpoint can still
-    // belong to the simulation's animation actor. UpdateInterpolatedFields
-    // already leaves the mesh's own curPose untouched while locked.
+    // Here the endpoint can still belong to the simulation's animation actor.
+    // UpdateInterpolatedFields already leaves the mesh's own curPose untouched
+    // while locked.
     isLocked = lockValue;
     if (!lockPose) {
       frameCounter = sFrameCounter;
@@ -475,10 +414,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x007DEA30 (FUN_007DEA30,
-   * ?SetStance@MeshInstance@Moho@@QAEXABVVTransform@2@0V?$shared_ptr@VCAniPose@Moho@@@boost@@1@Z)
-   *
-   * What it does:
    * Applies the static-pose stance lane used by UserEntity updates, including
    * pose-handle assignment and optional transform/bounds refresh.
    */
@@ -491,11 +426,10 @@ namespace moho
   )
   {
     // Republish the swept bounds into this instance's spatial-db entry
-    // (0x007DEBD4..0x007DEBE4: set the dirty byte, GetSweptAlignedBox, then
-    // UpdateBounds on `this + 0x0C`, which is `db`). Without it the entry keeps
-    // the NaN box the ctor gave it, `MeshRenderer::Batch`'s
-    // CollectAllInVolume never matches the instance, and the mesh is never
-    // drawn at all.
+    // (GetSweptAlignedBox, then UpdateBounds on `this + 0x0C`, which is `db`).
+    // Without it the entry keeps the NaN box the ctor gave it,
+    // `MeshRenderer::Batch`'s CollectAllInVolume never matches the instance,
+    // and the mesh is never drawn at all.
     if (ApplyStance(startTransformArg, endTransformArg, forceRefresh, startPoseArg, endPoseArg)) {
       RepublishStanceBounds();
     }
@@ -581,21 +515,9 @@ namespace moho
     }
   } // namespace
 
-  /**
-   * Address: 0x007DEC80 (FUN_007DEC80, ?UpdateInterpolatedFields@MeshInstance@Moho@@ABEXXZ)
-   *
-   * What it does:
-   * Recomputes interpolated transform fields for the current global
-   * interpolant. When a stance update is pending, also re-blends the
-   * skinned pose (`curPose`) from `startPose`/`endPose` for static-pose
-   * (unit) instances that are not locked, and rebuilds the world
-   * sphere/oriented-box/AABB from the mesh resource's own local bounds.
-   */
+  /** Recomputes interpolated transform fields for the current global interpolant. When a stance update is pending. */
   void MeshInstance::UpdateInterpolatedFields()
   {
-    // Ground truth (FUN_007DEC80.c) enters when the interpolant changed AND
-    // (the frame counter is stale OR interpolation state isn't fresh yet
-    // this frame) - i.e. it returns early only when NEITHER half fired.
     // SetStance resets currInterpolant to -1.0f but leaves frameCounter/
     // interpolationStateFresh untouched, so the second half is what lets a
     // fresh stance be picked up even on a call where sCurrentInterpolant
@@ -623,11 +545,8 @@ namespace moho
       return;
     }
 
-    // Ground truth reads the LOD-0 mesh resource unconditionally here and
-    // dereferences it with no null check; `mesh` is set once at construction
-    // and never cleared, so this should never actually be empty on a live
-    // instance. Guarded anyway, matching GetSweptAlignedBox's own established
-    // pattern in this class.
+    // Guarded anyway, matching GetSweptAlignedBox's own established pattern in
+    // this class.
     const std::shared_ptr<RScmResource> resource = mesh ? mesh->GetResource(0) : std::shared_ptr<RScmResource>{};
     if (!resource) {
       return;
@@ -640,11 +559,11 @@ namespace moho
     // instances that are not locked carry start/end pose handles (see
     // MeshInstance::SetStance's pose-carrying overload).
     //
-    // Engine change (ren_MeshPoseStill): a unit that stands still gets two matching poses from the sim, and
-    // blending those gives the same pose every frame. One blend per stance is enough, which also keeps the
-    // bones' composite transforms from being rebuilt. The sim never writes a pose it has published.
-    // Engine addition, server mode: a server session's client gets no poses until the pose lane (plan WP8.3), so a
-    // unit's start and end pose can be null; it keeps the pose it has.
+    // Changed in our engine implementation (ren_MeshPoseStill): a unit that stands still gets two matching poses
+    // from the sim, and blending those gives the same pose every frame. One blend per stance is enough, which also
+    // keeps the bones' composite transforms from being rebuilt. The sim never writes a pose it has published.
+    // Added in our engine implementation, server mode: a server session's client gets no poses until the pose lane
+    // (plan WP8.3), so a unit's start and end pose can be null; it keeps the pose it has.
     if (
       isStaticPose != 0u && isLocked == 0u && (poseStill == 0u || !ren_MeshPoseStill) && startPose && endPose && curPose
     ) {
@@ -679,9 +598,8 @@ namespace moho
 
     // Rebuild the world oriented box (and its derived AABB) from the mesh
     // resource's own local bounds scaled by the instance, not by recentering
-    // whatever xMin..zMax happened to hold before - this is what ground
-    // truth actually does (FUN_007DAC10 + FUN_00472CF0 chained together),
-    // matching MeshInstance::GetSweptAlignedBox's already-correct pattern.
+    // whatever xMin..zMax happened to hold before, matching
+    // MeshInstance::GetSweptAlignedBox's already-correct pattern.
     const moho::math::AxisAlignedBox3f scaledLocalBounds = ScaleLocalMeshBounds(scale, resource->mBounds);
     BuildOrientedBoxFromLocalAabb(
       curOrientation,
@@ -706,9 +624,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x007DAE20 (FUN_007DAE20, Moho::MeshInstance::GetInterpolatedPos)
-   *
-   * What it does:
    * Refreshes interpolation state and copies current interpolated position.
    */
   moho::math::Vector3f MeshInstance::GetInterpolatedPos() const
@@ -718,27 +633,7 @@ namespace moho
     return self.interpolatedPosition;
   }
 
-  /**
-   * Address: 0x007DE7A0 (FUN_007DE7A0,
-   * ?ComputeDebugPose@MeshInstance@Moho@@QAE?AV?$shared_ptr@VCAniPose@Moho@@@boost@@XZ)
-   * Mangled: ?ComputeDebugPose@MeshInstance@Moho@@QAE?AV?$shared_ptr@VCAniPose@Moho@@@boost@@XZ
-   *
-   * IDA signature:
-   * boost::shared_ptr_CAniPose* __userpurge Moho::MeshInstance::ComputeDebugPose@<eax>(
-   *   Moho::MeshInstance* a1@<eax>, boost::shared_ptr_CAniPose* a2);
-   *
-   * What it does:
-   * Refreshes the skeleton-debug pose and returns it as an additional
-   * shared reference. For static-pose, unlocked meshes: fetches the
-   * backing mesh's LOD-0 `RScmResource`, calls
-   * `CAniPose::InterpolatePose(currInterpolant, startPose, endPose,
-   * resource.mFile.mBoneCount)` on `curPose`, then returns one shared
-   * handle to `curPose` to the caller. For non-static or locked meshes
-   * returns an empty shared handle so skeleton-debug callers can render
-   * nothing. The binary path bypasses any `shared_ptr` swap by hand and
-   * inlines the control-block `use_count` bump; the typed return here
-   * preserves the same semantics.
-   */
+  /** Refreshes the skeleton-debug pose and returns it as an additional shared reference. */
   std::shared_ptr<CAniPose> MeshInstance::ComputeDebugPose()
   {
     if (isStaticPose == 0u || isLocked != 0u) {
@@ -753,10 +648,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x007DEFC0 (FUN_007DEFC0,
-   * ?GetSweptAlignedBox@MeshInstance@Moho@@QBE?AV?$AxisAlignedBox3@M@Wm3@@XZ)
-   *
-   * What it does:
    * Returns cached swept AABB lanes; when stale, rebuilds sweep from start/end
    * stance OBBs using scaled mesh-resource bounds.
    */

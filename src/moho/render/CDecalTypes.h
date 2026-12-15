@@ -23,8 +23,8 @@ namespace moho
 
   using CDecalHandleListNode = TDatListItem<CDecalHandle, void>;
   using CDecalHandleList = TDatList<CDecalHandle, void>;
-  /// Engine addition (sim_DecalSettledSkip, 64-bit): the decals `CDecalBuffer::CleanupTick` still visits, in the
-  /// order of the handle list.
+  /// Added in our engine implementation (sim_DecalSettledSkip, 64-bit): the decals `CDecalBuffer::CleanupTick`
+  /// still visits, in the order of the handle list.
   struct SDecalActiveListTag;
   using CDecalActiveNode = TDatListItem<CDecalHandle, SDecalActiveListTag>;
   using CDecalActiveList = TDatList<CDecalHandle, SDecalActiveListTag>;
@@ -34,18 +34,12 @@ namespace moho
     static gpg::RType* sType;
 
     /**
-     * Address: 0x00778B60 (FUN_00778B60, SDecalInfo::SDecalInfo)
-     *
-     * What it does:
      * Initializes one default decal payload with empty textures/type and
      * default fidelity.
      */
     SDecalInfo();
 
     /**
-     * Address: 0x0066D210 (FUN_0066D210, Moho::SDecalInfo::SDecalInfo)
-     *
-     * What it does:
      * Copies position/size/rotation + texture/type strings and seeds runtime
      * decal metadata fields.
      */
@@ -64,31 +58,18 @@ namespace moho
     );
 
     /**
-     * Address: 0x00742360 (FUN_00742360, Moho::SDecalInfo::~SDecalInfo)
-     *
-     * What it does:
-     * Destroys one decal-info payload. Compiler-synthesized body destroys
-     * trailing string `mType` (deallocating when capacity exceeds the SSO
-     * limit of 0x10), then runs the eh-vector destructor lane over the
-     * two texture-name strings (count=2, stride=sizeof(fa::string))
-     * to tear down `mTexName2` and `mTexName1` in reverse declaration
-     * order. Aligned `moho::math::Vector3f` lanes are trivial and need no teardown.
+     * Destroys one decal-info payload. Compiler-synthesized body destroys trailing string `mType` (deallocating when
+     * capacity exceeds the SSO limit of 0x10).
      */
     ~SDecalInfo();
 
     /**
-     * Address: 0x0077D470 (FUN_0077D470, Moho::SDecalInfo::MemberDeserialize)
-     *
-     * What it does:
      * Loads decal position/size/rotation vectors plus texture/type lanes and
      * runtime metadata fields from archive payload.
      */
     void MemberDeserialize(gpg::ReadArchive* archive);
 
     /**
-     * Address: 0x0077D5A0 (FUN_0077D5A0)
-     *
-     * What it does:
      * Saves decal position/size/rotation vectors, texture/type lanes, and
      * runtime metadata fields to archive payload.
      */

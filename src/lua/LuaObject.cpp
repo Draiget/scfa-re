@@ -74,12 +74,10 @@ using namespace LuaPlus;
 
 extern "C" int luaG_checkcode(const Proto* f);
 
-// FUN_00923F20 / FUN_00923F40 are recovered once, further down this file, as
-// the `extern "C"` pair that `luaHelper_Realloc` / `luaHelper_Free` point at.
 // A second copy used to live here with the same two addresses and the wrong
-// allocator - `std::realloc` and the CRT's `_free_crt` rather than the
-// engine's `realloc_0` / `free_crt`. It was unreferenced, but it is exactly
-// the pairing Global.cpp warns about, so it is gone rather than dormant.
+// allocator - `std::realloc` and the CRT's `_free_crt` rather than the engine's
+// `realloc_0` / `free_crt`. It was unreferenced, but it is exactly the pairing
+// Global.cpp warns about, so it is gone rather than dormant.
 
 gpg::RType* Table::sType = nullptr;
 gpg::RType* Proto::sType = nullptr;
@@ -90,8 +88,8 @@ gpg::RType* lua_State::sType = nullptr;
 namespace
 {
   /**
-   * Engine addition (`lua_ParallelSweep`, see `parallel_sweep` further down): where the next
-   * parallel sweep may split each GC list into chunks.
+   * Added in our engine implementation (`lua_ParallelSweep`, see `parallel_sweep` further
+   * down): where the next parallel sweep may split each GC list into chunks.
    *
    * A boundary is an object known to be on its list, in list order. Between two sweeps a list
    * only gains objects at its head and loses them only in the sweep (and, for userdata, to
@@ -183,11 +181,11 @@ namespace
   } // namespace sweep_boundaries
 
   /**
-   * Engine addition (`lua_GcSweepSkipLive`): the objects linked at the head of `rootgc` since the last
-   * sweep, oldest first, kept per thread for the one heap whose sweep armed it. The sweep walks them
-   * newest first by their links (each one's address is in the one before it) and reads this copy
-   * backwards to ask for objects ahead. It only feeds prefetches: a copy that is incomplete or out
-   * of step makes them miss, nothing else.
+   * Added in our engine implementation (`lua_GcSweepSkipLive`): the objects linked at the head of
+   * `rootgc` since the last sweep, oldest first, kept per thread for the one heap whose sweep armed
+   * it. The sweep walks them newest first by their links (each one's address is in the one before it)
+   * and reads this copy backwards to ask for objects ahead. It only feeds prefetches: a copy that is
+   * incomplete or out of step makes them miss, nothing else.
    */
   namespace link_log
   {
@@ -249,10 +247,6 @@ namespace
   /**
    * The metatable every fresh userdata starts with.
    *
-   * `luaS_newudata` (0x00924A10) reads it as `mov edx, [ecx+118h]` off the
-   * `global_State`, and 0x118 is `_defaultmetatypes[LUA_TUSERDATA].value`:
-   * the array sits at G+0xD4 with an 8-byte stride (`lea eax, [ecx+eax*8+0D4h]`
-   * in `luaT_gettmbyobj`, 0x00928450), and `TObject` is `{int tt; Value value;}`
    * - tt first - so slot 8's value half lands at 0xD4 + 8*8 + 4 = 0x118.
    */
   [[nodiscard]] inline Table* DefaultUserdataMetatable(
@@ -272,10 +266,6 @@ namespace
   /**
    * The metatable every fresh table starts with - the same array one slot
    * down, at `_defaultmetatypes[LUA_TTABLE].value`.
-   *
-   * `luaH_new` (0x00927320) reads it as `[ecx+100h]`, and 0xD4 + 5*8 + 4 is
-   * 0x100, which pins LUA_TTABLE at tag 5 - consistent with the fork having
-   * split `cfunction` out of `function` ahead of userdata's tag 8.
    */
   [[nodiscard]] inline Table* DefaultTableMetatable(
     global_State* const globalState
@@ -297,8 +287,7 @@ namespace
 #if INTPTR_MAX == INT32_MAX
   // Table's own offsets are asserted at its definition in LuaRuntimeTypes.h,
   // where each one cites the instruction it was read from. They used to be
-  // asserted here as 0x0D/0x14/0x18/0x24, which matched the struct as written
-  // rather than the binary.
+  // asserted here as 0x0D/0x14/0x18/0x24.
   SCFA_LAYOUT_ASSERT(sizeof(Node) == 0x14, "Node size must be 0x14 (x86)");
 #endif
 
@@ -317,8 +306,9 @@ namespace
   }
 
 #if defined(__SIZEOF_INT128__)
-  // Engine addition (lua_LeanInterpreter): one 64-bit magic number per hash size for LuaHashModOdd,
-  // ceil(2^64 / d) for d = LuaHashOddModulus (0 for d = 1, which wraps to the right answer).
+  // Added in our engine implementation (lua_LeanInterpreter): one 64-bit magic number per hash size
+  // for LuaHashModOdd, ceil(2^64 / d) for d = LuaHashOddModulus (0 for d = 1, which wraps to the
+  // right answer).
   struct LuaOddModulusMagic
   {
     std::uint64_t magic[32];
@@ -337,12 +327,7 @@ namespace
   constexpr LuaOddModulusMagic kLuaOddModulusMagic = MakeLuaOddModulusMagic();
 #endif
 
-  /**
-   * `value % LuaHashOddModulus(table)`, the bucket of a number, light userdata or other pointer key.
-   * Engine addition (lua_LeanInterpreter): the same remainder by two multiplications instead of a
-   * division (Lemire, Kaser and Kurz, "Faster remainder by direct computation", exact for every
-   * 32-bit dividend and divisor).
-   */
+  /** `value % LuaHashOddModulus(table)`, the bucket of a number, light userdata or other pointer key. */
   [[nodiscard]] inline std::uint32_t LuaHashModOdd(
     const std::uint32_t value,
     const Table* const table
@@ -401,10 +386,10 @@ void luaK_nil(FuncState* fs, int from, int n);
 void luaX_checklimit(LexState* ls, int v, int l, const char* what);
 void luaX_syntaxerror(LexState* ls, const char* msg);
 TString* luaS_newlstr(lua_State* L, const char* str, size_t len);
-// Lua nil sentinel TObject. The Lua VM core that originally owned this
-// global is not part of the recovered link set, so it is defined here with
-// external linkage (extern + initializer). A default-constructed TObject is
-// the nil value (tt == LUA_TNIL, value.p == nullptr).
+// Lua nil sentinel TObject. The Lua VM core that originally owned this global
+// is not part of the link set, so it is defined here with external linkage
+// (extern + initializer). A default-constructed TObject is the nil value (tt ==
+// LUA_TNIL, value.p == nullptr).
 extern const TObject luaO_nilobject{};
 int luaO_rawequalObj(const TObject* t1, const TObject* t2);
 Node* luaH_mainposition(const Table* t, const TObject* key);
@@ -428,15 +413,10 @@ int luaH_next(lua_State* L, Table* table, TObject* key);
 [[noreturn]] void luaG_errormsg(lua_State* L);
 
 /**
- * Address: 0x00D474D8 (luaT_typenames)
- *
- * What it does:
- * Names each type tag for `lua_typename` and the `luaG_*error` messages.
- * Read straight out of the shipped image: twelve entries, ending where
- * luaT_eventname begins at 0x00D47508. The fork's split of "cfunction"
- * from "function" and its trailing proto/upval lanes are why this cannot
- * be left to resolve into the prebuilt LuaPlus lib, whose stock array is
- * both shorter and differently ordered.
+ * Names each type tag for `lua_typename` and the `luaG_*error` messages. The
+ * fork's split of "cfunction" from "function" and its trailing proto/upval
+ * lanes are why this cannot be left to resolve into the prebuilt LuaPlus lib,
+ * whose stock array is both shorter and differently ordered.
  */
 extern const char* luaT_typenames[]{
   "nil",       // LUA_TNIL            0
@@ -467,9 +447,7 @@ constexpr lu_byte kLuaFixedStringMark = 0x10;
 constexpr int kLuaInitialStringTableSize = 32;
 
 /**
- * `luaC_checkGC` was a macro in the 2007 sources, so the binary emits it
- * inline at every allocating API entry point rather than as a call. Kept
- * as one internal-linkage helper here so the gate is written once.
+ * Kept as one internal-linkage helper here so the gate is written once.
  */
 static void luaC_checkGC(
   lua_State* const state
@@ -508,9 +486,6 @@ static void api_incr_top(
   ++state->top;
 }
 /**
- * Address: 0x009240C0 (FUN_009240C0, lua_stack_init)
- *
- * What it does:
  * Allocates one fresh Lua thread stack and call-info array, initializes the
  * first call frame, and seeds default stack/base/top lanes for execution.
  */
@@ -551,12 +526,8 @@ static void lua_stack_init(
 }
 
 /**
- * Address: 0x00924210 (FUN_00924210, close_state)
- *
- * What it does:
- * Closes pending Lua upvalues, sweeps/frees GC and scratch-buffer lanes,
- * releases callinfo+stack arrays, then frees global and thread state using
- * allocator callbacks captured from `global_State`.
+ * Closes pending Lua upvalues, sweeps/frees GC and scratch-buffer lanes, releases callinfo+stack arrays, then frees
+ * global and thread state using allocator callbacks captured from `global_State`.
  */
 static void close_state(
   lua_State* const state
@@ -588,7 +559,7 @@ static void close_state(
   luaM_freearray<TObject>(state, state->stack, static_cast<lu_mem>(state->stacksize));
 
   if (globalState != nullptr) {
-    // x64 port test mode (plan 4.1a), not in the binary: SCFA_LUAGC_LOG.
+    // x64 port test mode (plan 4.1a).
     lua::GcEventLogUnregisterState(globalState);
     luaM_freelem<global_State>(&allocatorState, globalState);
   }
@@ -596,9 +567,6 @@ static void close_state(
 }
 
 /**
- * Address: 0x00924080 (FUN_00924080, lua_setusergcfunction)
- *
- * What it does:
  * Stores one engine GC callback pointer in the shared global-state lane.
  */
 void lua_setusergcfunction(
@@ -610,9 +578,6 @@ void lua_setusergcfunction(
 }
 
 /**
- * Address: 0x009240B0 (FUN_009240B0, lua_setstateuserdata)
- *
- * What it does:
  * Stores one LuaPlus wrapper pointer in `lua_State::stateUserData`.
  */
 void lua_setstateuserdata(
@@ -624,9 +589,6 @@ void lua_setstateuserdata(
 }
 
 /**
- * Address: 0x00924060 (FUN_00924060, lua_setglobaluserdata)
- *
- * What it does:
  * Stores engine global userdata pointer into `global_State::globalUserData`.
  */
 void lua_setglobaluserdata(
@@ -641,20 +603,11 @@ void lua_setglobaluserdata(
 }
 
 /**
- * Address: 0x00924050 (FUN_00924050, lua_getglobaluserdata)
- *
- * IDA signature:
- * Moho::Sim *__usercall lua_getglobaluserdata@<eax>(lua_State *L);
- *
- * What it does:
  * Reads back what lua_setglobaluserdata stored - the Sim every sim-side
  * Lua binding starts from.
  *
- * The setter above was recovered but this half never was, so it resolved
- * to the prebuilt LuaPlus library's copy, which reads the field at stock
- * global_State's offset rather than this fork's +0x148. Every binding that
- * asked for the Sim got a null back, and the first one to do so - the
- * initial-unit spawn - reported the ACU blueprint as unknown.
+ * Every binding that asked for the Sim got a null back, and the first one to do
+ * so - the initial-unit spawn - reported the ACU blueprint as unknown.
  */
 // LuaPrimitives.h macros the name onto the typed inline wrapper for call
 // sites; the definition itself has to be spelled without it.
@@ -668,9 +621,6 @@ void* lua_getglobaluserdata(
 #define lua_getglobaluserdata lua_getglobaluserdata_typed
 
 /**
- * Address: 0x0090C530 (FUN_0090C530, lua_newthread)
- *
- * What it does:
  * Runs the Lua GC-threshold gate, creates one new coroutine state, pushes
  * that thread object to stack top, and preserves Lua stack growth guard.
  */

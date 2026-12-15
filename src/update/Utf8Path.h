@@ -2,10 +2,10 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// Engine addition (in-game launcher, issue #522; shared with scfa-re-setup since issue #648): paths as UTF-8 text.
-// Text in the engine, in Lua, in JSON and in platform::process is UTF-8, while std::filesystem reads a char string in
-// the system's code page on Windows, and throws for a name that has none there; so paths become text, and text a
-// path, only here.
+// Added in our engine implementation (in-game launcher, issue #522; shared with scfa-re-setup since issue #648):
+// paths as UTF-8 text. Text in the engine, in Lua, in JSON and in platform::process is UTF-8, while std::filesystem
+// reads a char string in the system's code page on Windows, and throws for a name that has none there; so paths
+// become text, and text a path, only here.
 
 #include <filesystem>
 #include <string>

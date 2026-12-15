@@ -11,11 +11,7 @@
 #include <stdio.h>
 #include <string.h>
 
-// The pairs from a relayed local candidate at relayed_host:relayed_port, one "address:port\n" line per remote end, in
-// out. relayed_first adds the relayed candidate before the remote description (libjuice pairs it in
-// agent_add_candidate_pairs_for_remote), else after it (agent_add_local_relayed_candidate). prflx_host:prflx_port, when
-// not NULL, then arrives as the peer-reflexive address of a check from the peer (agent_add_remote_reflexive_candidate,
-// as agent_dispatch_stun adds it). Returns the number of such pairs, or -1 when the agent can't be set up.
+// The pairs from a relayed local candidate at relayed_host:relayed_port, one "address:port\n" line per remote end.
 int scfa_relay_pairing_probe(
   const char* relayed_host,
   const char* relayed_port,

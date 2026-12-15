@@ -39,9 +39,6 @@ namespace
   std::int32_t gRecoveredCScrLuaMetatableFactoryMotorFallDownIndex = 0;
 
   /**
-   * Address: 0x00694B70 (FUN_00694B70)
-   *
-   * What it does:
    * Resolves and caches RTTI for one `MotorFallDown` lane.
    */
   [[nodiscard]] gpg::RType* CachedMotorFallDownType()
@@ -111,9 +108,6 @@ namespace
     };
   }
 
-  /**
-   * Address: 0x00695CA0 (FUN_00695CA0, Lua factory lookup thunk)
-   */
   [[nodiscard]] LuaPlus::LuaObject GetMotorFallDownLuaFactoryObject(
     LuaPlus::LuaState* const state
   )
@@ -121,9 +115,6 @@ namespace
     return moho::CScrLuaMetatableFactory<moho::MotorFallDown>::Instance().Get(state);
   }
 
-  /**
-   * Address: 0x00695ED0 (FUN_00695ED0, metatable index bootstrap lane)
-   */
   int InitializeMotorFallDownLuaFactoryIndex()
   {
     const int index = moho::CScrLuaObjectFactory::AllocateFactoryObjectIndex();
@@ -144,9 +135,6 @@ namespace moho
     return sInstance;
   }
 
-  /**
-   * Address: 0x00695B90 (FUN_00695B90, Moho::CScrLuaMetatableFactory<Moho::MotorFallDown>::Create)
-   */
   LuaPlus::LuaObject CScrLuaMetatableFactory<MotorFallDown>::Create(
     LuaPlus::LuaState* const state
   )
@@ -154,9 +142,6 @@ namespace moho
     return SCR_CreateSimpleMetatable(state);
   }
 
-  /**
-   * Address: 0x00694CF0 (FUN_00694CF0, default ctor lane)
-   */
   MotorFallDown::MotorFallDown()
     : Motor()
     , CScriptObject()
@@ -166,9 +151,6 @@ namespace moho
     , mBreakOnWhack(false)
   {}
 
-  /**
-   * Address: 0x00694BD0 (FUN_00694BD0, Lua ctor lane)
-   */
   MotorFallDown::MotorFallDown(
     LuaPlus::LuaState* const state
   )
@@ -185,35 +167,21 @@ namespace moho
     , mBreakOnWhack(false)
   {}
 
-  /**
-   * Address: 0x00694D70 (FUN_00694D70, deleting-thunk chain)
-   * Address: 0x00694DA0 (FUN_00694DA0, non-deleting body)
-   */
   MotorFallDown::~MotorFallDown() {}
 
-  /**
-   * Address: 0x00694B90 (FUN_00694B90, Moho::MotorFallDown::GetClass)
-   */
   gpg::RType* MotorFallDown::GetClass() const
   {
     return CachedMotorFallDownType();
   }
 
-  /**
-   * Address: 0x00694BB0 (FUN_00694BB0, Moho::MotorFallDown::GetDerivedObjectRef)
-   */
   gpg::RRef MotorFallDown::GetDerivedObjectRef()
   {
     return gpg::MakeSelfRef(this);
   }
 
   /**
-   * Address: 0x00695180 (FUN_00695180, update lane)
-   *
-   * What it does:
-   * Advances the fall/spring angle, aims the entity's up axis at the fall
-   * direction through the shortest-arc delta (0x0050CB50), uproots past 45
-   * degrees, and composes `delta * orientation` into the pending transform.
+   * Advances the fall/spring angle, aims the entity's up axis at the fall direction through the shortest-arc delta,
+   * uproots past 45 degrees, and composes `delta * orientation` into the pending transform.
    */
   void MotorFallDown::Update(
     Entity* const entity
@@ -252,8 +220,8 @@ namespace moho
       mFallDepth = 0.0f;
     }
 
-    // 0x006952A9..0x006953B1: the horizontal lanes multiply the unrounded
-    // fsin/fcos results; only -sin(elevation) is stored straight.
+    // The horizontal lanes multiply the unrounded fsin/fcos results; only
+    // -sin(elevation) is stored straight.
     const float elevationAngle = mFallAngleRadians - kHalfPi;
     const moho::math::Vector3f targetAxis{
       fa::SinTimesCos(mFallDirectionRadians, elevationAngle),
@@ -285,16 +253,13 @@ namespace moho
       }
     }
 
-    // 0x0069546A..0x00695556: `delta * orientation`, the same lane grouping
-    // as CAniPoseBone::Rotate's product.
+    // `delta * orientation`, the same lane grouping as CAniPoseBone::Rotate's
+    // product.
     pendingTransform.orient_ = MultiplyQuat(delta, pendingTransform.orient_);
     NormalizeQuatInPlace(&pendingTransform.orient_);
     entity->SetPendingTransform(pendingTransform, 1.0f);
   }
 
-  /**
-   * Address: 0x00694E00 (FUN_00694E00, Moho::MotorFallDownTypeInfo::MotorFallDownTypeInfo)
-   */
   MotorFallDownTypeInfo::MotorFallDownTypeInfo()
     : gpg::RType()
   {
@@ -302,9 +267,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00694F00 (FUN_00694F00, MotorFallDownTypeInfo non-deleting cleanup body)
-   *
-   * What it does:
    * Clears reflected base/field vector lanes for one `MotorFallDownTypeInfo`
    * instance while preserving outer storage ownership.
    */
@@ -315,25 +277,16 @@ namespace moho
     gpg::ClearTypeLists(typeInfo);
   }
 
-  /**
-   * Address: 0x00694EA0 (FUN_00694EA0, Moho::MotorFallDownTypeInfo::dtr)
-   */
   MotorFallDownTypeInfo::~MotorFallDownTypeInfo()
   {
     DestroyMotorFallDownTypeInfoBody(this);
   }
 
-  /**
-   * Address: 0x00694E90 (FUN_00694E90, Moho::MotorFallDownTypeInfo::GetName)
-   */
   const char* MotorFallDownTypeInfo::GetName() const
   {
     return "MotorFallDown";
   }
 
-  /**
-   * Address: 0x00695CC0 (FUN_00695CC0, Moho::MotorFallDownTypeInfo::AddBase_CScriptObject)
-   */
   void MotorFallDownTypeInfo::AddBase_CScriptObject(
     gpg::RType* const typeInfo
   )
@@ -342,10 +295,6 @@ namespace moho
     gpg::AddReflectedBaseType(typeInfo, baseType, gpg::BaseSubobjectOffset<MotorFallDown, CScriptObject>());
   }
 
-  /**
-   * Address: 0x00695D20 (FUN_00695D20, Moho::MotorFallDownTypeInfo::AddBase_Motor)
-   * Address: 0x00694F40 (FUN_00694F40, add-base thunk lane)
-   */
   void MotorFallDownTypeInfo::AddBase_Motor(
     gpg::RType* const typeInfo
   )
@@ -354,9 +303,6 @@ namespace moho
     gpg::AddReflectedBaseType(typeInfo, baseType);
   }
 
-  /**
-   * Address: 0x00694E60 (FUN_00694E60, Moho::MotorFallDownTypeInfo::Init)
-   */
   void MotorFallDownTypeInfo::Init()
   {
     size_ = sizeof(MotorFallDown);
@@ -366,19 +312,12 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x00BD5BE0 (FUN_00BD5BE0, register_MotorFallDownTypeInfo)
-   * Address: 0x00BFD130 (FUN_00BFD130, atexit destructor of the MotorFallDownTypeInfo object)
-   */
   void register_MotorFallDownTypeInfo()
   {
     static MotorFallDownTypeInfo sInstance;
     (void)sInstance;
   }
 
-  /**
-   * Address: 0x00BD5CC0 (FUN_00BD5CC0, register_CScrLuaMetatableFactory_MotorFallDown_Index)
-   */
   int register_CScrLuaMetatableFactory_MotorFallDown_Index()
   {
     return InitializeMotorFallDownLuaFactoryIndex();
@@ -413,12 +352,8 @@ namespace moho
     }
 
     /**
-     * Address: 0x00695140 (FUN_00695140)
-     *
-     * What it does:
-     * Applies one whack impulse lane to `MotorFallDown`: initializes
-     * `mFallDirectionRadians`/`mBreakOnWhack` from the first XZ normal pair and
-     * accumulates force into `mFallDepth`.
+     * Applies one whack impulse lane to `MotorFallDown`: initializes `mFallDirectionRadians`/`mBreakOnWhack` from the
+     * first XZ normal pair and accumulates force into `mFallDepth`.
      */
     bool ApplyMotorFallDownWhackImpulse(
       const float* const normalXYZ,
@@ -438,9 +373,6 @@ namespace moho
   } // namespace
 
   /**
-   * Address: 0x00695720 (FUN_00695720, cfunc_MotorFallDownWhack)
-   *
-   * What it does:
    * Unwraps the raw `lua_State` callback context and forwards to
    * `cfunc_MotorFallDownWhackL`.
    */
@@ -452,17 +384,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x006957A0 (FUN_006957A0, cfunc_MotorFallDownWhackL)
-   *
-   * What it does:
-   * Parses `MotorFallDown:Whack(nx, ny, nz, force, dobreak)`. On the first
-   * whack the motor captures the XZ-plane fall direction from
-   * `atan2(nx, nz)` and latches the `dobreak` flag into `mBreakOnWhack`,
-   * which switches the update loop from the spring-return path to the
-   * gravity-accelerated fall path. Every call adds `force` to the motor's
-   * angular-velocity accumulator (`mFallDepth`). The `ny` argument
-   * (vertical component of the hit normal) is intentionally ignored —
-   * only the horizontal XZ direction drives the fall orientation.
+   * Parses `MotorFallDown:Whack(nx, ny, nz, force, dobreak)`. On the first whack the motor captures the XZ-plane fall
+   * direction from `atan2(nx, nz)` and latches the `dobreak` flag into `mBreakOnWhack`.
    */
   int cfunc_MotorFallDownWhackL(
     LuaPlus::LuaState* const state
@@ -497,9 +420,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00695740 (FUN_00695740, func_MotorFallDownWhack_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the `MotorFallDown:Whack(nx,ny,nz,f,dobreak)` Lua binder into
    * the sim Lua init set.
    */
@@ -543,14 +463,8 @@ namespace
   /**
    * Drives this file's Lua binder definitions.
    *
-   * Each `func_*_LuaFuncDef` builds a function-local `CScrLuaBinder` and
-   * links it into its init-form set. In the shipped binary they are reached
-   * through compiler-generated dynamic initializers that the CRT's static-init
-   * array runs before `main`; nothing here reproduces that array, so a
-   * definition no source line names is never run - the binder is never
-   * constructed, the form never joins its set, and the Lua global or method it
-   * publishes is simply absent, with no diagnostic beyond FAF's own "access to
-   * nonexistent global variable".
+   * Each `func_*_LuaFuncDef` builds a function-local `CScrLuaBinder` and links
+   * it into its init-form set.
    *
    * This object is that call, and the source-level invocation that keeps these
    * definitions off the linker's dead-strip list.
@@ -568,9 +482,6 @@ namespace
 
 namespace moho
 {
-  /**
-   * Address: 0x00696110 (FUN_00696110)
-   */
   void MotorFallDown::MemberDeserialize(
     gpg::ReadArchive* const archive
   )
@@ -584,9 +495,6 @@ namespace moho
     archive->ReadBool(&mBreakOnWhack);
   }
 
-  /**
-   * Address: 0x006961D0 (FUN_006961D0)
-   */
   void MotorFallDown::MemberSerialize(
     gpg::WriteArchive* const archive
   ) const
@@ -603,9 +511,6 @@ namespace moho
 
 namespace moho
 {
-  /**
-   * Address: 0x00694FF0 (FUN_00694FF0)
-   */
   void MotorFallDown::MemberConstruct(
     gpg::ReadArchive&,
     const int,
@@ -616,38 +521,16 @@ namespace moho
     result.SetUnowned(gpg::MakeRRef(new MotorFallDown()), 0u);
   }
 
-  /**
-   * `gpg::SerConstructHelper<MotorFallDown>`, vtable 0x00E291E4.
-   *
-   * Address: 0x00BD5C00 (FUN_00BD5C00 -- constructs the global and registers its destructor.)
-   * Address: 0x00BFD190 (FUN_00BFD190 -- the global's destructor.)
-   * Address: 0x00694F50 (FUN_00694F50 -- an unreferenced out-of-line copy of the constructor.)
-   * Address: 0x00695A40 (FUN_00695A40 -- `Init`.)
-   * Address: 0x00694FE0 (FUN_00694FE0 -- `Construct`, a forward to `MemberConstruct`.)
-   * Address: 0x00695D80 (FUN_00695D80 -- `Delete`.)
-   */
   struct MotorFallDownConstruct : gpg::SerConstructHelper<MotorFallDown>
   {};
 
-  /**
-   * `gpg::SerSaveLoadHelper<MotorFallDown>`, vtable 0x00E291F4.
-   *
-   * Address: 0x00BD5C40 (FUN_00BD5C40 -- constructs the global and registers its destructor.)
-   * Address: 0x00BFD1C0 (FUN_00BFD1C0 -- the global's destructor.)
-   * Address: 0x006950B0 (FUN_006950B0 -- an unreferenced out-of-line copy of the constructor.)
-   * Address: 0x00695AC0 (FUN_00695AC0 -- `Init`.)
-   * Address: 0x00695080 (FUN_00695080 -- `Deserialize`, a forward to `MemberDeserialize`.)
-   * Address: 0x00695090 (FUN_00695090 -- `Serialize`, a forward to `MemberSerialize`.)
-   */
   struct MotorFallDownSerializer : gpg::SerSaveLoadHelper<MotorFallDown>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010B5080 -- process-global `MotorFallDownConstruct` singleton.
   moho::MotorFallDownConstruct gMotorFallDownConstruct;
 
-  // Address: 0x010B50A8 -- process-global `MotorFallDownSerializer` singleton.
   moho::MotorFallDownSerializer gMotorFallDownSerializer;
 } // namespace

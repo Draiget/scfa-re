@@ -32,32 +32,20 @@ namespace
 
 namespace moho
 {
-  /**
-   * Address: 0x005217D0 (FUN_005217D0, Moho::RUnitBlueprintDefenseShieldTypeInfo::RUnitBlueprintDefenseShieldTypeInfo)
-   */
   RUnitBlueprintDefenseShieldTypeInfo::RUnitBlueprintDefenseShieldTypeInfo()
     : gpg::RType()
   {
     gpg::PreRegisterRType(typeid(RUnitBlueprintDefenseShield), this);
   }
 
-  /**
-   * Address: 0x00BF3500 (FUN_00BF3500, scalar deleting destructor thunk)
-   */
   RUnitBlueprintDefenseShieldTypeInfo::~RUnitBlueprintDefenseShieldTypeInfo() = default;
 
-  /**
-   * Address: 0x00521890 (FUN_00521890)
-   */
   const char* RUnitBlueprintDefenseShieldTypeInfo::GetName() const
   {
     return "RUnitBlueprintDefenseShield";
   }
 
   /**
-   * Address: 0x00521830 (FUN_00521830)
-   *
-   * What it does:
    * Sets `RUnitBlueprintDefenseShield` size and publishes shield field
    * metadata.
    */
@@ -72,9 +60,6 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x00BC8B50 (FUN_00BC8B50, register_RUnitBlueprintDefenseShieldTypeInfo)
-   */
   void register_RUnitBlueprintDefenseShieldTypeInfo()
   {
     (void)AcquireRUnitBlueprintDefenseShieldTypeInfo();

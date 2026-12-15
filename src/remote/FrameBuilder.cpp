@@ -29,7 +29,8 @@
 #include "moho/unit/core/Unit.h"
 #include "legacy/thread/Mutex.h"
 
-// Engine addition, server mode: see FrameBuilder.h. Reads the packet only.
+// Added in our engine implementation, server mode: see FrameBuilder.h. Reads
+// the packet only.
 
 namespace scfa::remote
 {
@@ -127,13 +128,11 @@ namespace scfa::remote
       }
     }
 
-    constexpr std::int32_t kUnitReconFlags = 28; // `Unit::SyncInterface`, 0x006AC4DC..0x006AC500
+    constexpr std::int32_t kUnitReconFlags = 28;
 
     /**
-     * What `SSTIEntityVariableData::operator=` copies, less what the builder does not read: the
-     * mesh resource and the attached entities (`WriteEntityBlockForView` writes those). Sim
-     * objects are shared by every view on every worker, so their reference counts stay untouched,
-     * except for an underlay, which hardly any entity has.
+     * What `SSTIEntityVariableData::operator=` copies, less what the builder does not read: the mesh resource and the
+     * attached entities (`WriteEntityBlockForView` writes those).
      */
     void CopyEntityBlockReadByBuilder(
       moho::SSTIEntityVariableData& to,
@@ -376,7 +375,7 @@ namespace scfa::remote
       );
     }
 
-    /** 0x005BF168..0x005BF1C4: the entity block from the view's recon record. */
+    /** The entity block from the view's recon record. */
     void WriteReconBlock(
       moho::SSTIEntityVariableData& block,
       const moho::SPerArmyReconInfo& recon,
@@ -945,7 +944,7 @@ namespace scfa::remote
     // What `UpdateVisibility` would have left for this focus: published, and its mode.
     data.mVisibilityMode = mode;
     data.mVisibilityHidden = 1u;
-    // `Entity::Sync` clears it after the copy (0x0067A10B); the walk's value.
+    // `Entity::Sync` clears it after the copy; the walk's value.
     data.mRequestRefreshUI = requestRefreshUI ? 1u : 0u;
   }
 

@@ -24,23 +24,18 @@ namespace gpg::gal
     Unset = 0,
     Direct3D9 = 1,
     Direct3D10 = 2,
-    // FAF addition, not in the shipped binary: the Direct3D 11 backend
+    // Added in our engine implementation: the Direct3D 11 backend
     // (`DeviceD3D11`, selected with /d3d11).
     Direct3D11 = 3,
-    // FAF additions: the Direct3D 12 (`DeviceD3D12`, /d3d12) and Vulkan
-    // (`DeviceVulkan`, /vulkan) backends.
+    // Additions made in our engine implementation: the Direct3D 12
+    // (`DeviceD3D12`, /d3d12) and Vulkan (`DeviceVulkan`, /vulkan) backends.
     Direct3D12 = 4,
     Vulkan = 5,
   };
 
   /**
-   * FAF addition, not in the shipped binary.
-   *
-   * True for the APIs whose effects are written in the D3D10 dialect -
-   * d3d10states.compat, `technique10`, shader model 4 - and whose mesh
-   * formatters are the D3D10 ones. Direct3D 11 runs the D3D10 effect path
-   * unchanged, and Direct3D 12 and Vulkan run it through the FAF effect
-   * layer, so every engine branch on "is this D3D10" asks this instead.
+   * True for the APIs whose effects are written in the D3D10 dialect - d3d10states.compat, `technique10`, shader model
+   * 4 - and whose mesh formatters are the D3D10 ones.
    */
   [[nodiscard]] constexpr bool UsesD3D10EffectDialect(
     const DeviceApi api
@@ -50,78 +45,47 @@ namespace gpg::gal
       api == DeviceApi::Vulkan;
   }
 
-  /**
-   * VFTABLE: 0x00D420B4
-   * COL:     0x00E5EAEC
-   */
   class DeviceContext
   {
   public:
     /**
-     * Address: 0x008E6D40 (FUN_008E6D40)
-     *
-     * What it does:
      * Initializes one device-context record and records requested backend type.
      */
     explicit DeviceContext(DeviceApi deviceType = DeviceApi::Direct3D9);
 
     /**
-     * Address: 0x00430480 (FUN_00430480)
-     *
-     * DeviceContext const &
-     *
-     * What it does:
      * Copies one device-context payload, including all configured heads.
      */
     DeviceContext(const DeviceContext& other);
 
     /**
-     * Address: 0x008D1D00 (FUN_008D1D00, func_CpyDeviceContext)
-     *
-     * What it does:
      * Copies all scalar capability lanes and head-descriptor vector state
      * from one context into this context.
      */
     DeviceContext& operator=(const DeviceContext& other);
 
     /**
-     * Address: 0x008E69B0 (FUN_008E69B0, gpg::gal::DeviceContext::~DeviceContext)
-     * Address: 0x00430570 (FUN_00430570, scalar deleting destructor thunk)
-     *
-     * What it does:
      * Tears down one device-context base lane; deleting-thunk dispatch uses
      * the same canonical destructor body.
      */
     virtual ~DeviceContext();
 
     /**
-     * Address: 0x008E66E0 (FUN_008E66E0)
-     *
-     * What it does:
      * Returns the current number of configured head descriptors.
      */
     int GetHeadCount() const;
 
     /**
-     * Address: 0x008E69C0 (FUN_008E69C0)
-     *
-     * What it does:
      * Returns one validated head descriptor by index.
      */
     const Head& GetHead(std::uint32_t index) const;
 
     /**
-     * Address: 0x008E6A90 (FUN_008E6A90)
-     *
-     * What it does:
      * Returns one validated mutable head descriptor by index.
      */
     Head& GetHead(std::uint32_t index);
 
     /**
-     * Address: 0x008E7530 (FUN_008E7530)
-     *
-     * What it does:
      * Appends one head descriptor to the context head list.
      */
     void AddHead(const Head& head);

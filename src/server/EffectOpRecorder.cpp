@@ -42,7 +42,8 @@ namespace scfa::server
         beam->mLifetime,
         beam->mWidth,
         beam->mTextureScale,
-        // Plan WP9.5: the colour (the beam's start and end colour, 0x00654A70) and the UV shifts and repeat rate.
+        // Plan WP9.5: the colour (the beam's start and end colour) and the UV
+        // shifts and repeat rate.
         beam->mSpawnTransform.mOrientation[0],
         beam->mSpawnTransform.mOrientation[1],
         beam->mSpawnTransform.mOrientation[2],

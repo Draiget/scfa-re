@@ -20,9 +20,8 @@ namespace gpg::gal
 {
   /**
    * gal buffer/texture lock flags. Every backend `Lock` translates them bit by
-   * bit (0x008F5950 vertex buffer, 0x008F4E10 index buffer, 0x0094A150
-   * texture): Discard -> D3DLOCK_DISCARD, ReadOnly -> D3DLOCK_READONLY, and -
-   * vertex buffers only - NoOverwrite -> D3DLOCK_NOOVERWRITE.
+   * bit: Discard -> D3DLOCK_DISCARD, ReadOnly -> D3DLOCK_READONLY, and - vertex
+   * buffers only - NoOverwrite -> D3DLOCK_NOOVERWRITE.
    */
   enum class MohoD3DLockFlags : std::uint32_t
   {

@@ -2,11 +2,12 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// Engine addition (issue #480): the touch scheme Griff's groups (docs/TOUCH_CONTROLS.md, "The groups"), Supreme
-// Commander 2's on a console: the units one gesture ordered together, and the units one factory order made, are a
-// group, which one round icon shows at their middle in the world while the game draws strategic icons; a tap on it
-// selects the group. The game keeps the groups and places their icons each frame (src/moho/ui/Griff.cpp), FAF's UI
-// draws them (griffgroups.lua); here the rules alone, for their tests (tests/touch/GriffGroupsTests.cpp).
+// Added in our engine implementation (issue #480): the touch scheme Griff's groups (docs/TOUCH_CONTROLS.md, "The
+// groups"), Supreme Commander 2's on a console: the units one gesture ordered together, and the units one factory
+// order made, are a group, which one round icon shows at their middle in the world while the game draws strategic
+// icons; a tap on it selects the group. The game keeps the groups and places their icons each frame
+// (src/moho/ui/Griff.cpp), FAF's UI draws them (griffgroups.lua); here the rules alone, for their tests
+// (tests/touch/GriffGroupsTests.cpp).
 
 #include <algorithm>
 #include <cstddef>
@@ -77,9 +78,7 @@ namespace moho::griff::groups
     }
 
     /// An undo took the orders of these gestures back whole: each unit still in one of their groups goes back to where
-    /// it was before the first of them took it (`earlier`, as Ordered said it, the oldest first), or out of the book
-    /// where it was in no group. A unit another gesture ordered since stays in that one's group, and one that went
-    /// stays gone.
+    /// it was before the first of them took it (`earlier`, as Ordered said it, the oldest first).
     void Undone(
       const std::vector<std::uint32_t>& gestures,
       const std::vector<Earlier>& earlier
@@ -106,8 +105,7 @@ namespace moho::griff::groups
     }
 
     /// A factory's run made this unit (Runs): it is in the run's group, with the units the run made before that no
-    /// gesture has ordered since, as long as no gesture orders it. A unit is made once: one the book holds stays where
-    /// it is.
+    /// gesture has ordered since, as long as no gesture orders it.
     void Made(
       const int unit,
       const std::uint32_t run
@@ -334,9 +332,7 @@ namespace moho::griff::groups
   constexpr std::size_t kGroupUnits = 2;
 
   /// Whether the game draws a unit's strategic icon in place of its mesh at this zoom
-  /// (CWldSession::RenderStrategicIcons): from its mesh's IconFadeInZoom on, but from 0.89 of the camera's farthest
-  /// zoom on at the latest. `zoom` is the renderer's: the view's width at the camera's focus (its viewport's LOD row,
-  /// with the camera's LOD scale).
+  /// (CWldSession::RenderStrategicIcons): from its mesh's IconFadeInZoom on.
   [[nodiscard]] inline bool DrawsIcon(
     const float zoom,
     const float iconFadeInZoom,
@@ -354,9 +350,7 @@ namespace moho::griff::groups
     float radius = 0;
   };
 
-  /// How far beside its disc a group's icon takes a tap: as far as the tap help reaches (`tapReach`), but while a
-  /// selection that takes orders is there (`troops`: mobile units, or factories alone) only as far as FAF's pick then
-  /// takes one's own unit beside a tap (`troopsReach`), so that a tap for an order beside one's own group orders.
+  /// How far beside its disc a group's icon takes a tap: as far as the tap help reaches (`tapReach`).
   [[nodiscard]] inline float IconReach(
     const bool troops,
     const float tapReach,
@@ -367,8 +361,7 @@ namespace moho::griff::groups
   }
 
   /// Whether a tap on a group's icon is the icon's, once FAF's cursor is known: not where a selection that takes orders
-  /// is there and FAF's cursor is over a unit that is not one's own (`otherUnder`: an enemy's, an ally's), which the
-  /// tap orders on.
+  /// is there and FAF's cursor is over a unit that is not one's own (`otherUnder`: an enemy's, an ally's).
   [[nodiscard]] inline bool IconTakesTap(
     const bool troops,
     const bool otherUnder

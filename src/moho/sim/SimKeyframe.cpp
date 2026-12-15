@@ -75,10 +75,8 @@ namespace moho
     std::atomic<SRestoredUiData*> sRestoredUiData{nullptr};
 
     /**
-     * The ACUs upgrading in the restored sim. The UI's watcher of an upgrade (lua/ui/notify/notify.lua) starts on
-     * the 'started' message, which the sim sent at the upgrade's start; a move that restores a keyframe saved after
-     * that start would leave the UI without it. Only reads: raw table slots under keys the sim's Lua already
-     * interned, so the restored sim is not changed.
+     * The ACUs upgrading in the restored sim. The UI's watcher of an upgrade (lua/ui/notify/notify.lua) starts on the
+     * 'started' message, which the sim sent at the upgrade's start.
      */
     void CaptureEnhancing(
       Sim& sim,

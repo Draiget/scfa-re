@@ -2,11 +2,12 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// Engine addition (issue #480): what the touch layer gives the game's thread (src/platform/sdl/TouchSdl.cpp): tasks in
-// the order they were given, each run where its wake comes in SDL's queue, so that what was given before a task has
-// been taken when it runs, and the input it gives comes next (SDL's NextEvent takes what the host queued before its
-// next event, src/platform/sdl/WindowSdl.cpp). Also Windows' rule for a double click, which the input the host gives
-// follows. Headers only, so that tests/touch/HostQueueTests.cpp pins the rules without SDL or the engine.
+// Added in our engine implementation (issue #480): what the touch layer gives the game's thread
+// (src/platform/sdl/TouchSdl.cpp): tasks in the order they were given, each run where its wake comes in SDL's queue,
+// so that what was given before a task has been taken when it runs, and the input it gives comes next (SDL's NextEvent
+// takes what the host queued before its next event, src/platform/sdl/WindowSdl.cpp). Also Windows' rule for a double
+// click, which the input the host gives follows. Headers only, so that tests/touch/HostQueueTests.cpp pins the rules
+// without SDL or the engine.
 
 #include <cstdint>
 #include <cstdlib>
@@ -66,8 +67,7 @@ namespace platform::touch::host_queue
     }
 
     /// `task` runs once nothing else waits: what was given before it and what came after it, and where it is given
-    /// outside the game's events (a frame's Lua, before the frame's paint) that frame's paint too. It takes the place
-    /// of an idle task that still waits.
+    /// outside the game's events (a frame's Lua, before the frame's paint) that frame's paint too.
     template <class Wake>
     bool PushIdle(
       const Task task,
@@ -152,8 +152,7 @@ namespace platform::touch::host_queue
     static constexpr int kDistance = 4;         // SM_CXDOUBLECLK, SM_CYDOUBLECLK
 
     /// How long a press of `button` at x, y at `now` would still be a double click with the last press; 0 where it
-    /// would be a press of its own. Who wants two presses there, as a player who wants two single clicks, waits that
-    /// long.
+    /// would be a press of its own.
     [[nodiscard]] std::uint32_t Wait(
       const int button,
       const int x,

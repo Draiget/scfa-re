@@ -31,7 +31,10 @@ namespace scfa::headless
   {
     using Clock = std::chrono::steady_clock;
 
-    /** Engine addition: see `gpg::CreateFastBinaryWriteArchive`. The file's format is the same. */
+    /**
+     * Added in our engine implementation: see `gpg::CreateFastBinaryWriteArchive`. The file's
+     * format is the same.
+     */
     bool save_FastKeyframeArchive = true;
     moho::TConVar<bool> gTConVar_save_FastKeyframeArchive(
       "save_FastKeyframeArchive",
@@ -126,7 +129,6 @@ namespace scfa::headless
       {
         mStart = Clock::now();
         mBeat = mSim != nullptr ? mSim->mCurBeat : 0u;
-        // A retail-format save changes the sim (see gSimExactArchive); a keyframe must not.
         moho::gSimExactSaveCount.fetch_add(1u);
         moho::gSimExactArchive.store(true);
         std::FILE* file = nullptr;

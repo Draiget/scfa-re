@@ -287,8 +287,7 @@ namespace scfa::editor
     /** Editor.Tool(id, title, click) */
     /**
      * Editor.MissionNode(id, title, params, code): a mission node type (Studio's Mission.Register). `params` a list of
-     * { key, label, kind ('text', 'number', 'bool', 'army', 'chain', 'marker' ...), value }, `code(values)` returns the
-     * Lua the node compiles to (a string; lines split at line breaks). While editor/commands.lua loads.
+     * { key, label, kind ('text', 'number', 'bool', 'army', 'chain', 'marker' ...), value }.
      */
     int LuaMissionNode(
       lua_State* L

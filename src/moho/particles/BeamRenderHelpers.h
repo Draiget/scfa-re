@@ -28,13 +28,10 @@ namespace moho
    * One batching quad writer over a `CD3DVertexSheet`: reserve a sheet sized
    * for `maxQuadCount` quads, map its first vertex stream, append quads through
    * the write cursor, then flush one indexed triangle-list draw for everything
-   * appended since the map. A 5-dword block in the binary, passed as `this`.
+   * appended since the map.
    *
-   * The nine members below are out-of-line COMDATs at 0x0043C360..0x0043C760
-   * with no callers and no xrefs -- every use site inlined them -- so the class
-   * that owns an instance is still unidentified and nothing in `src`
-   * constructs one yet. That is a research task on the owner, not on this
-   * object: its own shape is fully determined by the nine bodies.
+   * That is a research task on the owner, not on this object: its own shape is
+   * fully determined by the nine bodies.
    */
   struct BeamDrawContext
   {
@@ -45,41 +42,25 @@ namespace moho
     float* writeCursor = nullptr;     // +0x10  null outside a map session
 
     /**
-     * Address: 0x0043C360 (FUN_0043C360, sub_43C360)
-     *
-     * What it does:
-     * Lazy first-use setup, a no-op once a sheet exists: records the quad
-     * capacity, derives the vertex capacity as `4 * quadCount`
-     * (`add eax,eax; add eax,eax` at 0x0043C36B -- which is what identifies
-     * `+0x04` as the quad count and `+0x08` as the vertex count), clears the
-     * cursor, builds the shared vertex sheet and primes the shared index sheet.
+     * Lazy first-use setup, a no-op once a sheet exists: records the quad capacity, derives the vertex capacity as
+     * `4 * quadCount` (which is what identifies `+0x04` as the quad count and `+0x08` as the vertex count).
      */
     void Initialize(int quadCount);
 
     /**
-     * Address: 0x0043C400 (FUN_0043C400, sub_43C400)
-     *
-     * What it does:
      * Unlocks the vertex stream and clears the cursor, if a map session is live.
      */
     void EndMap();
 
     /**
-     * Address: 0x0043C390 (FUN_0043C390, sub_43C390)
-     *
-     * What it does:
      * Ends any map session, then releases the vertex sheet through its
      * deleting-destructor thunk and nulls it, leaving the context reusable.
      */
     void Teardown();
 
     /**
-     * Address: 0x0043C760 (FUN_0043C760, sub_43C760)
-     *
-     * What it does:
-     * Builds a fresh vertex sheet for the current vertex capacity from vertex
-     * format 3 and the shared vertex stream, installs it and releases the one
-     * it replaced. Returns the old sheet.
+     * Builds a fresh vertex sheet for the current vertex capacity from vertex format 3 and the shared vertex stream,
+     * installs it and releases the one it replaced. Returns the old sheet.
      */
     CD3DVertexSheet* CreateVertexSheet();
   };
@@ -103,13 +84,8 @@ namespace moho
   using TextureSheetHandle = std::shared_ptr<ID3DTextureSheet>;
 
   /**
-   * What it does:
    * Map key for the beam render buckets: the two texture sheets a beam draws
    * with, plus its blend mode.
-   * Address: 0x004921D0 (FUN_004921D0 -- the key's implicit default constructor -- both `TextureSheetHandle` members
-   * start empty for `fa::map<SBeamBucketKey, fa::vector<SWorldBeam>>` (`CWorldParticles::mBeams.mBuckets`; pair 0x24,
-   * node 0x34, colour@+0x30, isNil@+0x31); zero callers, unreachable; formerly `InitializeBeamTextureBucketKeyHandles`
-   * in moho/particles/BeamRenderHelpers.cpp (RULE ONE), removed 2026-09-10.)
    */
   struct SBeamBucketKey
   {
@@ -124,7 +100,6 @@ namespace moho
   SCFA_LAYOUT_ASSERT(sizeof(SBeamBucketKey) == 0x14, "SBeamBucketKey size must be 0x14");
 
   /**
-   * What it does:
    * Comparator lane for `SBeamBucketKey`, matching binary ordering:
    * blend mode first, then texture ownership lanes.
    */
@@ -139,25 +114,7 @@ namespace moho
   using BeamBucketMap = fa::map<SBeamBucketKey, fa::vector<SWorldBeam>, BeamBucketKeyLess>;
 
   /**
-   * What it does:
    * One packed beam-vertex lane emitted by beam interpolation helper paths.
-   */
-  /**
-   * Address: 0x0049C0E0 (FUN_0049C0E0 -- the compiler-generated copy of this
-   * 0x38-byte vertex record, emitted out of line for
-   * `fa::vector<SBeamVertex>`'s copy steps. Formerly transcribed
-   * as `CopyBeamRenderVertexLanePacked` in BeamRenderHelpers.cpp, removed
-   * 2026-09-10.)
-   * Address: 0x0049FEF0 (FUN_0049FEF0 -- the compiler-generated copy constructor (placement copy into a raw slot) of
-   * `SBeamVertex` as emitted for its `fa::vector` instantiation; zero callers, unreachable; formerly
-   * `CopySingleFifteenFloatLaneAndReturnDestination` in moho/particles/CWorldParticles.cpp (RULE ONE), removed
-   * 2026-09-10.) Address: 0x004A0040 (FUN_004A0040 -- the compiler-generated copy constructor (placement copy into a
-   * raw slot) of `SBeamVertex` as emitted for its `fa::vector` instantiation; zero callers, unreachable; formerly
-   * `CopySingleFifteenFloatLaneIfDestinationPresent` in moho/particles/CWorldParticles.cpp (RULE ONE), removed
-   * 2026-09-10.) Address: 0x004A06B0 (FUN_004A06B0 -- the compiler-generated copy constructor (placement copy into a
-   * raw slot) of `SBeamVertex` as emitted for its `fa::vector` instantiation; zero callers, unreachable; formerly
-   * `CopySingleFifteenFloatLaneIfDestinationPresentDuplicateA` in moho/particles/CWorldParticles.cpp (RULE ONE),
-   * removed 2026-09-10.)
    */
   struct SBeamVertex
   {
@@ -184,7 +141,6 @@ namespace moho
   using BeamVertexArray = fa::vector<SBeamVertex>;
 
   /**
-   * What it does:
    * Map key for world-particle render buckets: the bucket's whole identity --
    * everything `SParticleRenderBucket` carries before its pending-work
    * lanes, in the same order -- with the sort scalar prepended so the map
@@ -192,13 +148,6 @@ namespace moho
    */
   struct SParticleBucketKey
   {
-    /**
-     * Address: 0x004990B0 (FUN_004990B0 -- the implicit copy constructor, as
-     * emitted for this key's `fa::map` instantiation: the scalar lanes, then
-     * both texture handles through the weak-pair retain, then the tag. Formerly
-     * transcribed as `CopyConstructParticleBucketKey` in
-     * moho/particles/CWorldParticles.cpp (RULE ONE), removed 2026-09-22.)
-     */
     float sortScalar = 0.0f;           // +0x00
     bool dragEnabled = false;          // +0x04  SWorldParticle::mDragEnabled
     std::uint8_t statePadding[0x03]{}; // +0x05
@@ -234,7 +183,6 @@ namespace moho
   SCFA_LAYOUT_ASSERT(sizeof(SParticleBucketKey) == 0x3C, "SParticleBucketKey size must be 0x3C");
 
   /**
-   * What it does:
    * Map key for world-trail render buckets: the same shape as
    * `SParticleBucketKey` minus the two lanes a trail has no use for (the
    * drag flag and the z mode), and again the bucket's own identity with the
@@ -242,21 +190,15 @@ namespace moho
    */
   struct STrailBucketKey
   {
-    /**
-     * Address: 0x00499180 (FUN_00499180 -- the implicit copy constructor, as
-     * emitted for this key's `fa::map` instantiation. Formerly
-     * `CopyConstructTrailBucketKey` in moho/particles/CWorldParticles.cpp
-     * (RULE ONE), removed 2026-09-22.)
-     */
     float sortScalar = 0.0f;     // +0x00
     TextureSheetHandle texture0; // +0x04
     TextureSheetHandle texture1; // +0x0C
     fa::string tag;              // +0x14
     /**
      * Blueprint `BlendMode`, copied straight out of `SWorldTrail::mBlendMode`.
-     * A `std::int32_t`, not a float: `IsTrailBucketKeyRhsLessThanLhs`
-     * (0x0049253F) loads this lane with `mov`/`cmp`/`setl`, a signed integer
-     * compare, where it loads `sortScalar` at +0x00 with `movss`/`ucomiss`.
+     * A `std::int32_t`, not a float: `IsTrailBucketKeyRhsLessThanLhs` loads
+     * this lane with `mov`/`cmp`/`setl`, a signed integer compare, where it
+     * loads `sortScalar` at +0x00 with `movss`/`ucomiss`.
      */
     std::int32_t blendMode = 0; // +0x30
   };
@@ -270,123 +212,81 @@ namespace moho
 
   // The two `ParticleTechniqueSelection*Runtime` structs that used to sit here
   // were not types. They duplicated, field for field, the leading 0x30 / 0x34
-  // bytes of `STrailRenderBucket` and `SParticleRenderBucket`, so
-  // that the two technique selectors could be spelled as free functions taking
-  // a copy. The binary passes the bucket itself -- `RenderTrailBucket` does
-  // `mov ecx, edi; call 0x494740` at 0x0049488F with `edi` the same pointer it
-  // reads `activeWorkItems` from at `[edi+0x48]`. Both selectors are now
-  // `SelectTechnique()` members on the buckets (ParticleRenderBuckets.h), which
-  // also retires a per-bucket, per-frame copy of an `fa::string` and two
-  // texture handle retains.
+  // bytes of `STrailRenderBucket` and `SParticleRenderBucket`, so that the two
+  // technique selectors could be spelled as free functions taking a copy. Both
+  // selectors are now `SelectTechnique()` members on the buckets
+  // (ParticleRenderBuckets.h), which also retires a per-bucket, per-frame copy
+  // of an `fa::string` and two texture handle retains.
 
   /**
-   * Address: 0x00491440 (FUN_00491440, func_NewVertexSheet)
-   *
-   * What it does:
    * Allocates one beam-particle vertex sheet from device resources and swaps it
    * into the caller slot, deleting the old sheet when replaced.
    */
   void RecreateBeamParticleVertexSheet(CD3DVertexSheet*& vertexSheet, CD3DVertexFormat* vertexFormat);
 
   /**
-   * Address: 0x00491540 (FUN_00491540, sub_491540)
-   *
-   * What it does:
    * Resolves beam textures into one bucket key and appends the beam payload
    * into the matching texture/blend bucket.
    */
   void AddBeamToTextureBuckets(BeamBucketMap& buckets, const SWorldBeam& beam);
 
   /**
-   * Address: 0x00491760 (FUN_00491760, sub_491760)
-   *
-   * What it does:
    * Interpolates one beam segment and emits four packed render vertices that
    * form one billboarded beam quad.
    */
   void EmitInterpolatedBeamQuadVertices(const SWorldBeam& beam, float frameAlpha, BeamVertexArray& outVertices);
 
   /**
-   * Address: 0x00491E40 (FUN_00491E40, func_DrawBeamParticle)
-   *
-   * What it does:
    * Renders the active beam buckets into the shared vertex/index sheets using
    * beam-technique selection and 1000-vertex batching.
    */
   [[nodiscard]] bool DrawBeamParticle(SBeamBucketContainer& beams, float frameAlpha, bool disable);
 
   /**
-   * Address: 0x00492290 (FUN_00492290, sub_492290)
-   *
-   * What it does:
    * Strict-weak ordering comparator for world-particle bucket keys.
    */
   [[nodiscard]] bool
   IsParticleBucketKeyRhsLessThanLhs(const SParticleBucketKey& lhs, const SParticleBucketKey& rhs) noexcept;
 
   /**
-   * Address: 0x00492310 (FUN_00492310, sub_492310)
-   *
-   * What it does:
    * Equality comparator for world-particle bucket keys.
    */
   [[nodiscard]] bool
   AreParticleBucketKeysEquivalent(const SParticleBucketKey& lhs, const SParticleBucketKey& rhs) noexcept;
 
   /**
-   * Address: 0x00494B90 (FUN_00494B90, sub_494B90)
-   *
-   * What it does:
    * Copies one world-particle bucket key into destination storage while
    * preserving weak-handle control semantics for both texture lanes.
    */
   SParticleBucketKey* CopyParticleBucketKey(SParticleBucketKey* destination, const SParticleBucketKey* source) noexcept;
 
   /**
-   * Address: 0x00492390 (FUN_00492390, sub_492390)
-   *
-   * What it does:
    * Builds one trail bucket key from one `STrail` runtime payload.
    */
   STrailBucketKey* InitializeTrailBucketKeyFromTrail(STrailBucketKey* key, const SWorldTrail& trail);
 
   /**
-   * Address: 0x00492520 (FUN_00492520, sub_492520)
-   *
-   * What it does:
    * Strict-weak ordering comparator for trail bucket keys.
    */
   [[nodiscard]] bool IsTrailBucketKeyRhsLessThanLhs(const STrailBucketKey& lhs, const STrailBucketKey& rhs) noexcept;
 
   /**
-   * Address: 0x00492590 (FUN_00492590, sub_492590)
-   *
-   * What it does:
    * Equality comparator for trail bucket keys.
    */
   [[nodiscard]] bool AreTrailBucketKeysEquivalent(const STrailBucketKey& lhs, const STrailBucketKey& rhs) noexcept;
 
   /**
-   * Address: 0x00494D90 (FUN_00494D90, sub_494D90)
-   *
-   * What it does:
    * Copies one world-trail bucket key into destination storage while
    * preserving weak-handle control semantics for both texture lanes.
    */
   STrailBucketKey* CopyTrailBucketKey(STrailBucketKey* destination, const STrailBucketKey* source) noexcept;
 
   /**
-   * Address: 0x00492EF0 (FUN_00492EF0, sub_492EF0)
-   *
-   * What it does:
    * Releases one world-particle bucket key resource lane.
    */
   void ResetParticleBucketKeyResources(SParticleBucketKey& key);
 
   /**
-   * Address: 0x00492FC0 (FUN_00492FC0, sub_492FC0)
-   *
-   * What it does:
    * Releases one world-trail bucket key resource lane.
    */
   void ResetTrailBucketKeyResources(STrailBucketKey& key);

@@ -1,9 +1,10 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// Engine addition (in-game launcher plan, WP5/WP6): the launcher's Replays and Mods pages, engine side. Replays on this
-// computer (the game's own replay folder, FAF's client's, and the launcher's downloads) and what their heads say,
-// FAF's replays readied to play, and searches and downloads in FAF's replay and mod vaults on threads of their own,
-// which the pages ask after each frame (FafLibrary_Job). Nothing here runs until the launcher's Lua calls it.
+// Added in our engine implementation (in-game launcher plan, WP5/WP6): the launcher's Replays and Mods pages, engine
+// side. Replays on this computer (the game's own replay folder, FAF's client's, and the launcher's downloads) and what
+// their heads say, FAF's replays readied to play, and searches and downloads in FAF's replay and mod vaults on threads
+// of their own, which the pages ask after each frame (FafLibrary_Job). Nothing here runs until the launcher's Lua calls
+// it.
 
 #include <algorithm>
 #include "platform/EnvNames.h"
@@ -329,9 +330,8 @@ namespace
   }
 
   /**
-   * A job's download of `call` into `body`. It goes through a part file in the launcher's data folder that survives
-   * the network (ResumableDownload.h): a dropped connection or a failed name lookup goes on from where it stopped, also
-   * in a later job for the same link once this one gave up.
+   * A job's download of `call` into `body`. It goes through a part file in the launcher's data folder that survives the
+   * network (ResumableDownload.h): a dropped connection or a failed name lookup goes on from where it stopped.
    */
   std::expected<void, std::string> JobDownload(
     Job& job,
@@ -546,8 +546,7 @@ namespace
 
   /**
    * table FafLibrary_LocalReplays(): the replays on this computer, each {path, file, source, size, time}: the game's
-   * own replay folder and its profiles' (source "game"), FAF's client's (FafDataFolders, "faf"), and what the
-   * launcher downloaded ("downloads").
+   * own replay folder and its profiles' (source "game"), FAF's client's (FafDataFolders, "faf").
    */
   int LocalReplaysBody(
     lua_State* const L
@@ -589,8 +588,7 @@ namespace
 
   /**
    * table|nil, why = FafLibrary_ReplayInfo(path): what a replay's head says: kind ("faf" or "game"), title, map (its
-   * folder), featuredMod, uid, launchedAt and gameEnd (seconds since 1970), complete, version, mods (names), and
-   * players, each {name, team} (team 0 when the file doesn't say).
+   * folder), featuredMod, uid, launchedAt and gameEnd (seconds since 1970), complete, version, mods (names).
    */
   int ReplayInfoBody(
     lua_State* const L
@@ -775,10 +773,7 @@ namespace
 
   /**
    * id = FafLibrary_SearchReplays{player=, exact=, map=, mapAuthor=, title=, host=, id=, mod=, leaderboard=, faction=,
-   * victory=, rated=, rankedMap=, minRating=, maxRating=, minMinutes=, maxMinutes=, minReview=, mapMinPlayers=,
-   * mapMaxPlayers=, days=, after=, before=, sort=, page=, pageSize=}. `exact` false: the player is part of a name,
-   * looked up among FAF's players first (up to 100) and their games searched. `days`: games of the last that many
-   * days (unless `after` is given). A finished job's message says which names a part matched.
+   * victory=, rated=, rankedMap=, minRating=, maxRating=, minMinutes=, maxMinutes=, minReview=, mapMinPlayers=.
    */
   int SearchReplaysBody(
     lua_State* const L
@@ -935,8 +930,7 @@ namespace
 
   /**
    * The vault folder FAF's game files use (maps, mods): `custom_vault_path` in FAF's fa_path.lua beside the bin folder
-   * the game runs from, as its init file reads it; else the folder the game's replay folder is in (Documents\My
-   * Games\Gas Powered Games\Supreme Commander Forged Alliance).
+   * the game runs from, as its init file reads it; else the folder the game's replay folder is in.
    */
   std::filesystem::path VaultFolder()
   {
@@ -992,9 +986,7 @@ namespace
 
   /**
    * id = FafLibrary_News{page=, categories=}: one page of FAF's news posts (the website's WordPress API, with their
-   * authors, categories and pictures), as the job's data; with categories (the site's category ids, "23,245"), only
-   * posts in one of them. FafLibrary_News{list="categories"}: the site's categories (id, name, slug, count) instead.
-   * No sign-in needed.
+   * authors, categories and pictures), as the job's data; with categories (the site's category ids, "23,245").
    */
   int NewsBody(
     lua_State* const L
@@ -1170,8 +1162,7 @@ namespace
 
   /**
    * id, why = FafLibrary_SaveReview{kind=, subject=, review=, player=, score=, text=}: the player's review of a map,
-   * mod or game ("map", "mod", "game"): a new one on version or game `subject` by `player` (their FAF id), or review
-   * `review` changed. Score 1 to 5, text at most 2000 bytes.
+   * mod or game ("map", "mod", "game"): a new one on version or game `subject` by `player` (their FAF id).
    */
   int SaveReviewBody(
     lua_State* const L
@@ -1254,9 +1245,8 @@ namespace
   // Built here from those values only.
 
   /**
-   * id, why = FafLibrary_Report{reporter=, player=, text=, game=, time=}: a report on FAF player `player` by
-   * `reporter` (both FAF ids); text 10 to 4000 bytes; game (a replay id) optional, and then time ("12:30", the
-   * incident's time in the game) is needed.
+   * id, why = FafLibrary_Report{reporter=, player=, text=, game=, time=}: a report on FAF player `player` by `reporter`
+   * (both FAF ids); text 10 to 4000 bytes; game (a replay id) optional.
    */
   int ReportBody(
     lua_State* const L
@@ -1382,9 +1372,8 @@ namespace
   }
 
   /**
-   * id = FafLibrary_Events(): FAF's community events catalogue (the FAF Rust client's published calendar.json:
-   * events = {{id, title, summary, category, origin, host, startsAt, endsAt, allDay, recurrence, recursUntil, links}},
-   * submitUrl), as the job's data. SCFA_EVENTS_CATALOGUE_URL replaces the address, as in that client.
+   * id = FafLibrary_Events(): FAF's community events catalogue (the FAF Rust client's published calendar.json: events =
+   * {{id, title, summary, category, origin, host, startsAt, endsAt, allDay, recurrence, recursUntil, links}},.
    */
   int EventsBody(
     lua_State* const L
@@ -1433,9 +1422,8 @@ namespace
   }
 
   /**
-   * The mod archive's files written into `modsFolder/<its one top folder>`, replacing what an older version left
-   * there; the folder's name, or why not: not exactly one top folder, a path that would leave it, no mod_info.lua, or
-   * another uid than `uid` (when given).
+   * The mod archive's files written into `modsFolder/<its one top folder>`, replacing what an older version left there;
+   * the folder's name, or why not: not exactly one top folder, a path that would leave it, no mod_info.lua.
    */
   std::expected<std::string, std::string> InstallModZip(
     const std::string& zip,
@@ -1551,9 +1539,8 @@ namespace
   }
 
   /**
-   * FAF's userInit.lua keeps every DiskGetFileInfo answer for the session, "no such file" included, so a folder mounted
-   * or removed later would keep its old answer. The engine's hook on that file (scfa/lua/userInit.lua) keeps the
-   * same cache with DiskForgetFileInfo() to empty it; called after every mount change made here.
+   * The engine's hook on that file (scfa/lua/userInit.lua) keeps the same cache with DiskForgetFileInfo() to empty it;
+   * called after every mount change made here.
    */
   void ForgetFileInfo(
     lua_State* const L
@@ -1725,9 +1712,10 @@ namespace
     return 1;
   }
 
-  // Engine addition (issue #650): a generated map (FAF's map generator, Neroxis) isn't in FAF's map vault. FAF's client
-  // makes it again from its name: the generator of the map's version, kept in FAF's map_generator folder (downloaded
-  // there once from its GitHub release), run with a Java runtime in the maps folder. This does the same.
+  // Added in our engine implementation (issue #650): a generated map (FAF's map generator, Neroxis) isn't in FAF's map
+  // vault. FAF's client makes it again from its name: the generator of the map's version, kept in FAF's map_generator
+  // folder (downloaded there once from its GitHub release), run with a Java runtime in the maps folder. This does the
+  // same.
 
   /** The generator of `version`: one FAF's client or an earlier run left (`present`), else where a download goes. */
   std::filesystem::path GeneratorFile(
@@ -2210,8 +2198,7 @@ namespace
 
   /**
    * path, id = FafLibrary_Thumbnail(url): a picture from FAF's content server. path (a path of the game's files) when
-   * it can be shown now; else id, the download bringing it (FafLibrary_Job), or 0 when it is on disk and waits for
-   * FafLibrary_MountThumbnails. nil, nil for an address that isn't FAF's content server.
+   * it can be shown now; else id, the download bringing it (FafLibrary_Job).
    */
   int PushThumbnail(
     lua_State* const L,
@@ -2320,9 +2307,7 @@ namespace
 
   /**
    * id = FafLibrary_Api(path[, query]): GET <FAF's API><path>?<query> with the player's sign-in, the answer read as
-   * JSON; FafLibrary_Job gives it as `data` (objects as tables, arrays from 1, null as nil). query is a table of
-   * parameter -> text (filter, include, sort, page[size], ...), encoded here. Only FAF's data and the player's own
-   * record: the path starts with /data/ or is /me, and carries no query of its own.
+   * JSON.
    */
   int ApiBody(
     lua_State* const L

@@ -5,9 +5,6 @@
 namespace moho
 {
   /**
-   * Address: 0x005BE360 (FUN_005BE360)
-   *
-   * What it does:
    * Constructs one console-function command entry and binds its callback lane.
    */
   CSimConFunc::CSimConFunc(
@@ -19,9 +16,6 @@ namespace moho
     , mHandler(handler)
   {}
 
-  /**
-   * Address: 0x007347F0 (FUN_007347F0, sub_7347F0)
-   */
   int CSimConFunc::Run(
     Sim* const sim,
     ParsedCommandArgs* const commandArgs,

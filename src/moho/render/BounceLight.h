@@ -2,10 +2,10 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// FAF addition, not in the shipped binary.
+// Added in our engine implementation.
 //
-// Engine addition (`ren_RayBounce`): one bounce of diffuse light by ray (BounceLightShader.h). Grass, sunlit cliffs
-// and buildings light what stands next to them in their own colour. Needs the ray-traced scene
+// Added in our engine implementation (`ren_RayBounce`): one bounce of diffuse light by ray (BounceLightShader.h).
+// Grass, sunlit cliffs and buildings light what stands next to them in their own colour. Needs the ray-traced scene
 // (ren_RayTracedShadows) on Direct3D 12 or Vulkan with ray queries; off by default.
 
 #include <cstdint>
@@ -38,9 +38,8 @@ namespace moho
     [[nodiscard]] bool IsActive();
 
     /**
-     * Brightens the bound colour target over the view at (`x`, `y`), `width` by `height` by the light the scene
-     * around each point bounces onto it; `frame` is a copy of the colour so far (read, never the bound target).
-     * `waterLevel` is the water's surface height (-1e9 without water): hits under it give no light.
+     * Brightens the bound colour target over the view at (`x`, `y`), `width` by `height` by the light the scene around
+     * each point bounces onto it; `frame` is a copy of the colour so far (read, never the bound target).
      */
     void Render(
       const GeomCamera3& camera,

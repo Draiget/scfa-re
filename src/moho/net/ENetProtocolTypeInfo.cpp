@@ -13,9 +13,6 @@
 
 namespace
 {
-  /**
-   * Address: 0x00BEF9E0 (FUN_00BEF9E0, atexit destructor of the moho::ENetProtocolTypeInfo object)
-   */
   [[nodiscard]] moho::ENetProtocolTypeInfo& GetENetProtocolTypeInfo() noexcept
   {
     static moho::ENetProtocolTypeInfo sInstance;
@@ -26,31 +23,19 @@ namespace
 
 namespace moho
 {
-  /**
-   * Address: 0x0047EE20 (FUN_0047EE20, ENetProtocolTypeInfo::ENetProtocolTypeInfo)
-   */
   ENetProtocolTypeInfo::ENetProtocolTypeInfo()
     : gpg::REnumType()
   {
     gpg::PreRegisterRType(typeid(ENetProtocolType), this);
   }
 
-  /**
-   * Address: 0x0047EEB0 (FUN_0047EEB0, ENetProtocolTypeInfo::dtr)
-   */
   ENetProtocolTypeInfo::~ENetProtocolTypeInfo() = default;
 
-  /**
-   * Address: 0x0047EEA0 (FUN_0047EEA0, ENetProtocolTypeInfo::GetName)
-   */
   const char* ENetProtocolTypeInfo::GetName() const
   {
     return "ENetProtocol";
   }
 
-  /**
-   * Address: 0x0047EE80 (FUN_0047EE80, ENetProtocolTypeInfo::Init)
-   */
   void ENetProtocolTypeInfo::Init()
   {
     size_ = sizeof(ENetProtocolType);
@@ -59,9 +44,6 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x0047EEE0 (FUN_0047EEE0, ENetProtocolTypeInfo::AddEnums)
-   */
   void ENetProtocolTypeInfo::AddEnums()
   {
     mPrefix = "NETPROTO_";
@@ -70,9 +52,6 @@ namespace moho
     AddEnum(StripPrefix("NETPROTO_UDP"), std::to_underlying(ENetProtocolType::kUdp));
   }
 
-  /**
-   * Address: 0x00BC4D50 (FUN_00BC4D50, register_ENetProtocolTypeInfo)
-   */
   void register_ENetProtocolTypeInfo()
   {
     (void)GetENetProtocolTypeInfo();

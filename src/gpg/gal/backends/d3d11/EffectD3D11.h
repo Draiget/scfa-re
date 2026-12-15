@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// FAF addition, not in the shipped binary: the Direct3D 11 counterparts of
+// Added in our engine implementation: the Direct3D 11 counterparts of
 // EffectD3D10, EffectTechniqueD3D10 and EffectVariableD3D10, on Microsoft's
 // Effects 11 (FX11) runtime.
 
@@ -134,10 +134,8 @@ namespace gpg::gal
 
   private:
     /**
-     * Writes `count` packed floats the way D3D9's ID3DXEffect::SetFloatArray
-     * lays them into registers: by the variable's declared type, so a
-     * `float arr[N]` or `float3 arr[N]` lands one element per 16-byte
-     * constant-buffer row instead of packed (what SetRawValue would do).
+     * Writes `count` packed floats the way D3D9's ID3DXEffect::SetFloatArray lays them into registers: by the
+     * variable's declared type.
      */
     void SetPackedFloats(const float* values, std::uint32_t count, int line);
 

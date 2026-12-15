@@ -15,9 +15,6 @@ using namespace moho;
 
 namespace
 {
-  /**
-   * Address: 0x00BF6600 (FUN_00BF6600, atexit destructor of the IAiCommandDispatchTypeInfo object)
-   */
   [[nodiscard]] IAiCommandDispatchTypeInfo* AcquireIAiCommandDispatchTypeInfo()
   {
     static IAiCommandDispatchTypeInfo sInstance;
@@ -25,9 +22,6 @@ namespace
   }
 
   /**
-   * Address: 0x00598BC0 (FUN_00598BC0, constructor lane for IAiCommandDispatchTypeInfo)
-   *
-   * What it does:
    * Constructs the startup-owned `IAiCommandDispatchTypeInfo` object and
    * preregisters RTTI for `IAiCommandDispatch`.
    */
@@ -40,22 +34,13 @@ namespace
 
 } // namespace
 
-/**
- * Address: 0x00598C50 (FUN_00598C50, scalar deleting thunk)
- */
 IAiCommandDispatchTypeInfo::~IAiCommandDispatchTypeInfo() = default;
 
-/**
- * Address: 0x00598C40 (FUN_00598C40, ?GetName@IAiCommandDispatchTypeInfo@Moho@@UBEPBDXZ)
- */
 const char* IAiCommandDispatchTypeInfo::GetName() const
 {
   return "IAiCommandDispatch";
 }
 
-/**
- * Address: 0x00598C20 (FUN_00598C20, ?Init@IAiCommandDispatchTypeInfo@Moho@@UAEXXZ)
- */
 void IAiCommandDispatchTypeInfo::Init()
 {
   size_ = sizeof(IAiCommandDispatch);
@@ -64,9 +49,6 @@ void IAiCommandDispatchTypeInfo::Init()
 }
 
 /**
- * Address: 0x00BCBE80 (FUN_00BCBE80, register_IAiCommandDispatchTypeInfo)
- *
- * What it does:
  * Constructs/preregisters startup RTTI storage for `IAiCommandDispatch`.
  */
 void moho::register_IAiCommandDispatchTypeInfo()

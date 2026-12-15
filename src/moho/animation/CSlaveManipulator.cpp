@@ -43,16 +43,8 @@ namespace
   constexpr float kDegreesPerSecondToRadians = 0.0017453292f;
 
   /**
-   * Address: 0x00645AD0 (FUN_00645AD0)
-   *
-   * IDA signature:
-   * float *__usercall sub_645AD0@<eax>(float *out@<eax>, float *rhs@<ecx>, float *lhs@<edx>);
-   *
-   * What it does:
    * Forms `lhs * transpose(rhs)`: every lane is the dot product of one `lhs`
-   * row with one `rhs` row. The binary sums column 0 as `(x + y) + z` and
-   * columns 1 and 2 as `(y + z) + x` (e.g. 0x00645AF5..0x00645B12 versus
-   * 0x00645B0E..0x00645B31), so both groupings are kept.
+   * row with one `rhs` row.
    */
   [[nodiscard]] moho::VAxes3 MultiplyAxesByTranspose(
     const moho::VAxes3& lhs,
@@ -76,25 +68,10 @@ namespace
     return out;
   }
 
-  // Address: 0x00BD31F0 (dynamic initializer for the global
-  // `CSlaveManipulatorSerializer` singleton, __xc_a-reachable) -- MSVC's own
-  // compiler-generated dynamic initializer for this global runs the real
-  // `gpg::SerSaveLoadHelper<CSlaveManipulator>` ctor (calls
-  // `gpg::SerHelperBase::SerHelperBase`, binds `mLoadCallback`/`mSaveCallback`
-  // to the template's `Deserialize`/`Serialize`, installs the vtable) and
-  // registers the real mangled destructor
-  // (`??1CSlaveManipulatorSerializer@Moho@@QAE@@Z`, 0x00BFB210) via `atexit`.
-  // Dead zero-xref duplicate unlink-only bodies: 0x00645F20, 0x00645F50.
   // See the Doxygen comment on the declaration (CSlaveManipulator.h) for the
-  // full per-instantiation address list. Prior recovery modeled this as a
-  // `CSlaveManipulatorSerializerHelperNode` raw struct that never actually
-  // installed the callbacks on `CSlaveManipulator::sType`; this global's own
-  // static initialization fixes that.
+  // full per-instantiation address list.
   moho::CSlaveManipulatorSerializer gCSlaveManipulatorSerializer;
 
-  /**
-   * Address: 0x00BFB1B0 (FUN_00BFB1B0, atexit destructor of the CSlaveManipulatorTypeInfo object)
-   */
   [[nodiscard]] moho::CSlaveManipulatorTypeInfo* AcquireCSlaveManipulatorTypeInfo()
   {
     static moho::CSlaveManipulatorTypeInfo sInstance;
@@ -102,9 +79,6 @@ namespace
   }
 
   /**
-   * Address: 0x00645D60 (FUN_00645D60)
-   *
-   * What it does:
    * Constructs and preregisters startup reflection metadata for
    * `CSlaveManipulator`.
    */
@@ -116,9 +90,6 @@ namespace
   }
 
   /**
-   * Address: 0x00BD31D0 (FUN_00BD31D0)
-   *
-   * What it does:
    * Registers startup `CSlaveManipulator` type-info preregistration.
    */
   void register_CSlaveManipulatorTypeInfoStartup()
@@ -137,9 +108,6 @@ namespace
   CSlaveManipulatorTypeInfoStartupBootstrap gCSlaveManipulatorTypeInfoStartupBootstrap;
 
   /**
-   * Address: 0x006468E0 (FUN_006468E0, func_CreateCSlaveManipulatorObject)
-   *
-   * What it does:
    * Returns the cached metatable object used for `CSlaveManipulator` Lua
    * userdata.
    */
@@ -158,9 +126,6 @@ namespace moho
 } // namespace moho
 
 /**
- * Alias of FUN_10015880 (non-canonical helper lane).
- *
- * What it does:
  * Stores one metatable-factory index used by `CScrLuaObjectFactory::Get`.
  */
 moho::CScrLuaMetatableFactory<moho::CSlaveManipulator>::CScrLuaMetatableFactory()
@@ -174,10 +139,6 @@ moho::CScrLuaMetatableFactory<moho::CSlaveManipulator>::Instance()
 }
 
 /**
- * Address: 0x00646610 (FUN_00646610,
- * ?Create@?$CScrLuaMetatableFactory@VCSlaveManipulator@Moho@@@Moho@@MAE?AVLuaObject@LuaPlus@@PAVLuaState@4@@Z)
- *
- * What it does:
  * Creates the default metatable used by `CSlaveManipulator` Lua userdata.
  */
 LuaPlus::LuaObject moho::CScrLuaMetatableFactory<moho::CSlaveManipulator>::Create(
@@ -188,9 +149,6 @@ LuaPlus::LuaObject moho::CScrLuaMetatableFactory<moho::CSlaveManipulator>::Creat
 }
 
 /**
- * Address: 0x00645F80 (FUN_00645F80, ??0CSlaveManipulator@Moho@@QAE@XZ)
- *
- * What it does:
  * Builds detached/default slave-manipulator state used by reflection allocator
  * lanes.
  */
@@ -203,9 +161,6 @@ moho::CSlaveManipulator::CSlaveManipulator()
 }
 
 /**
- * Address: 0x00646010 (FUN_00646010, ??0CSlaveManipulator@Moho@@QAE@@Z)
- *
- * What it does:
  * Initializes the base manipulator state, creates the Lua script object, and
  * registers the watched bone.
  */
@@ -231,9 +186,6 @@ moho::CSlaveManipulator::CSlaveManipulator(
 }
 
 /**
- * Address: 0x00646C40 (FUN_00646C40, gpg::SerSaveLoadHelper<Moho::CSlaveManipulator>::Deserialize thunk target)
- *
- * What it does:
  * Loads `IAniManipulator` base state, then source-bone index, current
  * rotation quaternion, and max-rate fields.
  */
@@ -253,9 +205,6 @@ void moho::CSlaveManipulator::MemberDeserialize(
 }
 
 /**
- * Address: 0x00646CE0 (FUN_00646CE0, gpg::SerSaveLoadHelper<Moho::CSlaveManipulator>::Serialize thunk target)
- *
- * What it does:
  * Saves `IAniManipulator` base state, then source-bone index, current
  * rotation quaternion, and max-rate fields.
  */
@@ -275,22 +224,8 @@ void moho::CSlaveManipulator::MemberSerialize(
 }
 
 /**
- * Address: 0x00646140 (FUN_00646140, Moho::CSlaveManipulator::MoveManipulator)
- *
- * What it does:
- * Copies the source bone's motion onto the destination bone and marks
- * task-event completion when no smoothing step remains.
- *
- * The motion copied is the source bone's rotation relative to its skeleton
- * rest orientation, read from the actor's PRIOR pose (`[actor+0x08]`,
- * 0x00646161..0x0064619B): both orientations are expanded with `VAxes3`
- * (0x004EC590), combined as `posed * transpose(rest)` (0x00645AD0) and turned
- * back into a quaternion (0x004F0AE0). When `mMaxRate` is non-negative the
- * kept rotation steps toward that goal through 0x004EB830 with the goal as the
- * helper's first operand and `&mCurrentRotation` as the second; otherwise it
- * snaps. The result is composed onto the destination bone with
- * `CAniPoseBone::Rotate` (0x00646289), which multiplies it into the bone's
- * local orientation and propagates the dirty flag to child bones.
+ * Copies the source bone's motion onto the destination bone and marks task-event completion when no smoothing step
+ * remains.
  */
 bool moho::CSlaveManipulator::ManipulatorUpdate()
 {
@@ -317,9 +252,8 @@ bool moho::CSlaveManipulator::ManipulatorUpdate()
 }
 
 /**
- * 0x00646161..0x00646251 of `ManipulatorUpdate` (0x00646140) without its stores: the rotation (+0x84) and the
- * signal the step leaves, from the source bone of `sourcePose`. Its own function (engine refactor) so that
- * `EvaluatePoseStep` predicts the step with the same instructions.
+ * Its own function (engine refactor) so that `EvaluatePoseStep` predicts the step with the same
+ * instructions.
  */
 moho::CSlaveManipulator::SSlaveStep moho::CSlaveManipulator::NextSlaveStep(
   CAniPose* const sourcePose
@@ -341,7 +275,7 @@ moho::CSlaveManipulator::SSlaveStep moho::CSlaveManipulator::NextSlaveStep(
   moho::math::Quaternionf targetRotation{};
   (void)MatrixColumnsToQuatCanonical(&relativeAxes.vX, &targetRotation);
 
-  // 0x00646186: the signal flag starts set; the blend overwrites it.
+  // The signal flag starts set; the blend overwrites it.
   bool reachedTarget = true;
   if (mMaxRate >= 0.0f) {
     moho::math::Quaternionf steppedRotation{};
@@ -358,13 +292,8 @@ moho::CSlaveManipulator::SSlaveStep moho::CSlaveManipulator::NextSlaveStep(
 }
 
 /**
- * Engine addition (sim_PoseSteadySkip), not in the binary. The update returns before any write without an active
- * first watch bone (0x0064615B) or (an engine guard) without the source bone or its skeleton bone. Otherwise it
- * stores the rotation, turns the destination bone by it (0x00646289; nothing goes into the pose when that bone does
- * not resolve) and signals (0x00646294). The source bone comes from the prior pose (`[actor+8]`, 0x00646164), which
- * after the swap is the pose the actor holds now. The rotation is written only here, by the constructors and by the
- * loader, so a steady step turns the bone as the last update did. Steady when the step would leave rotation and
- * signal as they are (no waiter woken).
+ * The update returns before any write without an active first watch bone or (an engine guard) without the source bone
+ * or its skeleton bone.
  */
 std::uint8_t moho::CSlaveManipulator::EvaluatePoseStep(
   bool& outSteady
@@ -389,9 +318,6 @@ std::uint8_t moho::CSlaveManipulator::EvaluatePoseStep(
 }
 
 /**
- * Address: 0x006462B0 (FUN_006462B0, cfunc_CreateSlaver)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to `cfunc_CreateSlaverL`.
  */
 int moho::cfunc_CreateSlaver(
@@ -402,9 +328,6 @@ int moho::cfunc_CreateSlaver(
 }
 
 /**
- * Address: 0x00646330 (FUN_00646330, cfunc_CreateSlaverL)
- *
- * What it does:
  * Reads `(unit, dest_bone, src_bone)`, constructs one slave manipulator, and
  * returns it to Lua.
  */
@@ -436,9 +359,6 @@ int moho::cfunc_CreateSlaverL(
 }
 
 /**
- * Address: 0x006462D0 (FUN_006462D0, func_CreateSlaver_LuaFuncDef)
- *
- * What it does:
  * Publishes the global `CreateSlaver(unit, dest_bone, src_bone)` Lua binder.
  */
 moho::CScrLuaInitForm* moho::func_CreateSlaver_LuaFuncDef()
@@ -455,9 +375,6 @@ moho::CScrLuaInitForm* moho::func_CreateSlaver_LuaFuncDef()
 }
 
 /**
- * Address: 0x00646490 (FUN_00646490, cfunc_CSlaveManipulatorSetMaxRate)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to
  * `cfunc_CSlaveManipulatorSetMaxRateL`.
  */
@@ -469,9 +386,6 @@ int moho::cfunc_CSlaveManipulatorSetMaxRate(
 }
 
 /**
- * Address: 0x006464B0 (FUN_006464B0, func_CSlaveManipulatorSetMaxRate_LuaFuncDef)
- *
- * What it does:
  * Publishes the `CSlaveManipulator:SetMaxRate(self, degrees_per_second)` Lua
  * binder.
  */
@@ -489,9 +403,6 @@ moho::CScrLuaInitForm* moho::func_CSlaveManipulatorSetMaxRate_LuaFuncDef()
 }
 
 /**
- * Address: 0x00646510 (FUN_00646510, cfunc_CSlaveManipulatorSetMaxRateL)
- *
- * What it does:
  * Resolves one `CSlaveManipulator`, converts degrees/second to radians, and
  * updates the manipulator max-rate lane.
  */
@@ -517,9 +428,6 @@ int moho::cfunc_CSlaveManipulatorSetMaxRateL(
 }
 
 /**
- * Address: 0x00646740 (FUN_00646740, Moho::CSlaveManipulatorTypeInfo::NewRef)
- *
- * What it does:
  * Allocates one `CSlaveManipulator`, runs detached default construction, and
  * returns the typed reflection reference.
  */
@@ -537,9 +445,6 @@ gpg::RRef moho::CSlaveManipulatorTypeInfo::NewRef()
 }
 
 /**
- * Address: 0x006467E0 (FUN_006467E0, Moho::CSlaveManipulatorTypeInfo::CtrRef)
- *
- * What it does:
  * Constructs one detached `CSlaveManipulator` in caller-owned storage and
  * returns its typed reflection reference.
  */
@@ -558,9 +463,6 @@ gpg::RRef moho::CSlaveManipulatorTypeInfo::CtrRef(
 }
 
 /**
- * Address: 0x006467C0 (FUN_006467C0, Moho::CSlaveManipulatorTypeInfo::Delete)
- *
- * What it does:
  * Deletes one heap-owned `CSlaveManipulator`.
  */
 void moho::CSlaveManipulatorTypeInfo::Delete(
@@ -571,9 +473,6 @@ void moho::CSlaveManipulatorTypeInfo::Delete(
 }
 
 /**
- * Address: 0x00646850 (FUN_00646850, Moho::CSlaveManipulatorTypeInfo::Destruct)
- *
- * What it does:
  * Runs non-deleting in-place destructor logic for `CSlaveManipulator`.
  */
 void moho::CSlaveManipulatorTypeInfo::Destruct(
@@ -588,9 +487,6 @@ void moho::CSlaveManipulatorTypeInfo::Destruct(
 }
 
 /**
- * Address: 0x00646860 (FUN_00646860, Moho::CSlaveManipulatorTypeInfo::AddBase_IAniManipulator)
- *
- * What it does:
  * Registers `IAniManipulator` as reflected base at offset `0`.
  */
 void moho::CSlaveManipulatorTypeInfo::AddBase_IAniManipulator(
@@ -614,9 +510,6 @@ void moho::CSlaveManipulatorTypeInfo::AddBase_IAniManipulator(
 }
 
 /**
- * Address: 0x00646720 (FUN_00646720)
- *
- * What it does:
  * Installs allocation and placement-construction callback lanes.
  */
 moho::CSlaveManipulatorTypeInfo* moho::CSlaveManipulatorTypeInfo::ConfigureCtorCallbacks(
@@ -629,9 +522,6 @@ moho::CSlaveManipulatorTypeInfo* moho::CSlaveManipulatorTypeInfo::ConfigureCtorC
 }
 
 /**
- * Address: 0x00646730 (FUN_00646730)
- *
- * What it does:
  * Installs deletion and in-place destruction callback lanes.
  */
 moho::CSlaveManipulatorTypeInfo* moho::CSlaveManipulatorTypeInfo::ConfigureDtorCallbacks(
@@ -644,9 +534,6 @@ moho::CSlaveManipulatorTypeInfo* moho::CSlaveManipulatorTypeInfo::ConfigureDtorC
 }
 
 /**
- * Address: 0x00646660 (FUN_00646660)
- *
- * What it does:
  * Installs all reflection lifecycle callbacks on one type-info instance.
  */
 moho::CSlaveManipulatorTypeInfo* moho::CSlaveManipulatorTypeInfo::ConfigureLifecycleCallbacks(
@@ -659,9 +546,6 @@ moho::CSlaveManipulatorTypeInfo* moho::CSlaveManipulatorTypeInfo::ConfigureLifec
 }
 
 /**
- * Address: 0x00645E00 (FUN_00645E00, Moho::CSlaveManipulatorTypeInfo::GetName)
- *
- * What it does:
  * Returns the literal type name "CSlaveManipulator" for reflection.
  */
 const char* moho::CSlaveManipulatorTypeInfo::GetName() const
@@ -670,9 +554,6 @@ const char* moho::CSlaveManipulatorTypeInfo::GetName() const
 }
 
 /**
- * Address: 0x00645DC0 (FUN_00645DC0, Moho::CSlaveManipulatorTypeInfo::Init)
- *
- * What it does:
  * Sets reflected size/callback lanes for `CSlaveManipulator`, registers
  * `IAniManipulator` base metadata, then finalizes type initialization.
  */
@@ -688,9 +569,6 @@ void moho::CSlaveManipulatorTypeInfo::Init()
 namespace gpg
 {
   /**
-   * Address: 0x00646A90 (FUN_00646A90, gpg::RRef_CSlaveManipulator)
-   *
-   * What it does:
    * Builds one typed reflection reference for `moho::CSlaveManipulator*`,
    * preserving dynamic-derived ownership and base-offset adjustment.
    */
@@ -720,14 +598,8 @@ namespace
   /**
    * Drives this file's Lua binder definitions.
    *
-   * Each `func_*_LuaFuncDef` builds a function-local `CScrLuaBinder` and
-   * links it into its init-form set. In the shipped binary they are reached
-   * through compiler-generated dynamic initializers that the CRT's static-init
-   * array runs before `main`; nothing here reproduces that array, so a
-   * definition no source line names is never run - the binder is never
-   * constructed, the form never joins its set, and the Lua global or method it
-   * publishes is simply absent, with no diagnostic beyond FAF's own "access to
-   * nonexistent global variable".
+   * Each `func_*_LuaFuncDef` builds a function-local `CScrLuaBinder` and links
+   * it into its init-form set.
    *
    * This object is that call, and the source-level invocation that keeps these
    * definitions off the linker's dead-strip list.

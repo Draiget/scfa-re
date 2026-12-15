@@ -2,12 +2,12 @@
 // Copyright (c) 2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// Engine addition: Forged Alliance's files from an archive the player chose, for the Android app's first start
-// (android/app's GameFiles.unpack; FaArchiveAndroid.cpp reads zip, rar, 7z and tar with libarchive). Forged Alliance's
-// folder may lie at any depth in it, beside anything else: the game's folders come from the folder whose gamedata holds
-// .scd files, as Forged Alliance's does. FAF's data folder, whose gamedata holds FAF's .nx2 files, is never that
-// folder: FAF's files come from FAF (FafFiles.java). The rules and the unpacking are apart from the archive's format,
-// so tests/setup/FaArchiveTests.cpp covers them with archives of their own.
+// Added in our engine implementation: Forged Alliance's files from an archive the player chose, for the Android app's
+// first start (android/app's GameFiles.unpack; FaArchiveAndroid.cpp reads zip, rar, 7z and tar with libarchive). Forged
+// Alliance's folder may lie at any depth in it, beside anything else: the game's folders come from the folder whose
+// gamedata holds .scd files, as Forged Alliance's does. FAF's data folder, whose gamedata holds FAF's .nx2 files, is
+// never that folder: FAF's files come from FAF (FafFiles.java). The rules and the unpacking are apart from the
+// archive's format, so tests/setup/FaArchiveTests.cpp covers them with archives of their own.
 
 #include <array>
 #include <cstddef>
@@ -37,8 +37,7 @@ namespace scfa::update
 
   /**
    * Where the archive's file `path` lies when it is in one of Forged Alliance's folders: below the path's first folder
-   * named as one, in any case. Nothing for a path that climbs out ("..") or starts at a root or a drive ("/x", "C:x"),
-   * or that names no file below such a folder. Windows' '\' counts as '/'.
+   * named as one, in any case.
    */
   [[nodiscard]] std::optional<FaPlace> FaPlaceOf(std::string_view path);
 
@@ -98,10 +97,7 @@ namespace scfa::update
 
   /**
    * Writes the files of Forged Alliance's folders in `entries` below `part`, each root's (FaPlace::root) into a folder
-   * of its own there, the same on every run, and names the folder of Forged Alliance's root: of the roots whose
-   * gamedata holds .scd files, the one with the most, the first of those in the archive. A file already there with the
-   * size the archive gives is kept, so a stopped run goes on where it was; a file cut short is removed. The other
-   * roots' folders stay in `part` for the caller to remove with it.
+   * of its own there, the same on every run.
    */
   [[nodiscard]] FaUnpack
   UnpackFa(ArchiveEntries& entries, const std::filesystem::path& part, const FaUnpackHooks& hooks);

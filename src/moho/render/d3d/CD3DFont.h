@@ -37,73 +37,33 @@ namespace moho
     using KerningPairVector = fa::vector<SKerningPair>;
 
     /**
-     * Address: 0x00425290 (FUN_00425290,
-     * ?Create@CD3DFont@Moho@@SA?AV?$CountedPtr@VCD3DFont@Moho@@@2@HVStrArg@gpg@@@Z)
-     *
-     * int, gpg::StrArg
-     *
-     * What it does:
      * Looks up or creates one cached D3D font object for point-size + face-name.
      */
     [[nodiscard]] static CountedPtr<CD3DFont> Create(std::int32_t pointSize, gpg::StrArg faceName);
 
-    /**
-     * Address: 0x00425500 (FUN_00425500, ??0CD3DFont@Moho@@AAE@PAX@Z)
-     *
-     * HFONT
-     *
-     * What it does:
-     * Initializes D3D font metrics, glyph-page cache lanes, and kerning pairs
-     * from one Win32 font handle.
-     */
+    /** HFONT Initializes D3D font metrics, glyph-page cache lanes, and kerning pairs from one Win32 font handle. */
     explicit CD3DFont(HFONT font);
 
     /**
-     * Address: 0x00425860 (FUN_00425860, ??1CD3DFont@Moho@@UAE@XZ)
-     *
-     * What it does:
      * Releases Win32 font/DC/bitmap resources and tears down glyph + kerning
      * container ownership lanes.
      */
     ~CD3DFont() override;
 
-    /**
-     * Address: 0x00425840 (FUN_00425840, Moho::CD3DFont::dtr)
-     *
-     * int
-     *
-     * What it does:
-     * Executes the scalar-deleting-dtor thunk path used by intrusive release
-     * callsites.
-     */
+    /** int Executes the scalar-deleting-dtor thunk path used by intrusive release callsites. */
     CD3DFont* Release(std::int32_t destroyNow);
 
     /**
-     * Address: 0x00425940 (FUN_00425940, ?GetCharInfo@CD3DFont@Moho@@QAEABUSCharInfo@12@_W@Z)
-     *
-     * wchar_t
-     *
-     * What it does:
-     * Returns cached glyph metrics/texture info for one UTF-16 codepoint,
-     * building the glyph page/atlas data on first use.
+     * wchar_t Returns cached glyph metrics/texture info for one UTF-16 codepoint, building the glyph page/atlas data on
+     * first use.
      */
     const SCharInfo& GetCharInfo(wchar_t chText);
 
-    /// Engine addition (ren_GlyphAdvanceOnly): GetCharInfo(chText).mAdvance without building the glyph for it.
+    /// Added in our engine implementation (ren_GlyphAdvanceOnly): GetCharInfo(chText).mAdvance without
+    /// building the glyph for it.
     [[nodiscard]] float GetCharAdvance(wchar_t chText);
 
-    /**
-     * Address: 0x00426470 (FUN_00426470,
-     * ?Render@CD3DFont@Moho@@QAE?AV?$Vector3@M@Wm3@@VStrArg@gpg@@PAVCD3DPrimBatcher@2@ABV34@22IMM@Z)
-     *
-     * gpg::StrArg, Moho::CD3DPrimBatcher*, Wm3::Vector3<float> const&,
-     * Wm3::Vector3<float> const&, Wm3::Vector3<float> const&, unsigned int,
-     * float, float
-     *
-     * What it does:
-     * Draws one UTF-8 string along caller-provided axis vectors and returns the
-     * final pen position.
-     */
+    /** float, float Draws one UTF-8 string along caller-provided axis vectors and returns the final pen position. */
     [[nodiscard]] Vector3f Render(
       gpg::StrArg text,
       CD3DPrimBatcher* primBatcher,
@@ -116,15 +76,8 @@ namespace moho
     );
 
     /**
-     * Address: 0x00426580 (FUN_00426580,
-     * ?Render2D@CD3DFont@Moho@@QAEXVStrArg@gpg@@PAVCD3DPrimBatcher@2@ABV?$Vector2@M@Wm3@@IMM@Z)
-     *
-     * gpg::StrArg, Moho::CD3DPrimBatcher*, Wm3::Vector2<float> const&,
-     * unsigned int, float, float
-     *
-     * What it does:
-     * Projects one 2D text draw into 3D render space and dispatches to
-     * `Render(...)` with screen-space axes.
+     * unsigned int, float, float Projects one 2D text draw into 3D render space and dispatches to `Render(...)` with
+     * screen-space axes.
      */
     void Render2D(
       gpg::StrArg text,
@@ -136,26 +89,19 @@ namespace moho
     );
 
     /**
-     * Address: 0x00426610 (FUN_00426610, ?GetAdvance@CD3DFont@Moho@@QAEMVStrArg@gpg@@H@Z)
-     *
-     * gpg::StrArg, int
-     *
-     * What it does:
      * Returns cumulative glyph advance for one UTF-8 string.
      */
     [[nodiscard]] float GetAdvance(gpg::StrArg text, std::int32_t flags);
 
     /**
-     * Address: 0x00426680 (FUN_00426680, ?GetNearestCharacterIndex@CD3DFont@Moho@@QAEHVStrArg@gpg@@M@Z)
-     *
-     * gpg::StrArg, float
-     *
-     * What it does:
      * Returns the UTF-8 character index closest to the caller-provided advance.
      */
     [[nodiscard]] std::int32_t GetNearestCharacterIndex(gpg::StrArg text, float targetAdvance);
 
-    /** Engine addition (issue #304): a family from `LoadFont`, whose metrics change when its atlas arrives. */
+    /**
+     * Added in our engine implementation (issue #304): a family from `LoadFont`, whose metrics change when
+     * its atlas arrives.
+     */
     [[nodiscard]] bool IsModFont() const;
     void PollModFont();
 
@@ -204,7 +150,7 @@ namespace moho
   SCFA_LAYOUT_ASSERT(offsetof(CD3DFont, mBitmap) == 0x50, "moho::CD3DFont::mBitmap offset must be 0x50");
   SCFA_LAYOUT_ASSERT(sizeof(CD3DFont) == 0x54, "moho::CD3DFont size must be 0x54");
   /**
-   * Engine addition (ren_GlyphCache): writes the glyphs rasterized since the cache was last written,
+   * Added in our engine implementation (ren_GlyphCache): writes the glyphs rasterized since the cache was last written,
    * once none was added for a few seconds, or at once with `now`. Cheap when there is nothing new.
    */
   void REN_SaveGlyphCache(bool now);

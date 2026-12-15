@@ -29,9 +29,6 @@
 namespace
 {
   /**
-   * Address: 0x008381E0 (FUN_008381E0, func_GetFormationType)
-   *
-   * What it does:
    * Walks one weak-selection set, classifies live units by movement layer, and
    * returns formation-type lane `0` (surface), `1` (air), or `2` (mixed).
    */
@@ -73,9 +70,6 @@ namespace
 
 namespace moho
 {
-  /**
-   * Address: 0x00838070 (FUN_00838070, ??0CFormation@Moho@@QAE@@Z)
-   */
   CFormation::CFormation()
     : mParticipants{}
     , mCurInstance(nullptr)
@@ -97,11 +91,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x0089B370 (FUN_0089B370, ??1CFormation@Moho@@QAE@XZ)
-   *
-   * What it does:
    * Releases the formation instance; `mParticipants` is then destroyed as a
-   * member (the set's `_Tidy`, its subtree erase at 0x007B45E0).
+   * member (the set's `_Tidy`).
    */
   CFormation::~CFormation()
   {
@@ -110,13 +101,10 @@ namespace moho
     delete curInstance;
   }
 
-  /**
-   * Address: 0x008380E0 (FUN_008380E0, Moho::CFormation::Reset)
-   */
   void CFormation::Reset()
   {
-    // The set's whole-tree erase: `_Erase(root)` (0x007B45E0), head relinked
-    // to itself, count zero.
+    // The set's whole-tree erase: `_Erase(root)`, head relinked to itself,
+    // count zero.
     mParticipants.Clear();
 
     IFormationInstance* const curInstance = mCurInstance;
@@ -138,18 +126,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00838860 (FUN_00838860, Moho::CFormation::UpdateOrientation)
-   *
-   * IDA signature:
-   * void __fastcall Moho::CFormation::UpdateOrientation(
-   *     Wm3::Vector3f *mouseWorldPos, Moho::CFormation *formation);
-   *
-   * What it does:
-   * Advances the command-formation orientation timer; once it expires and the
-   * mouse has moved far enough from both the last mouse position and the finish
-   * point, recomputes the formation direction quaternion from (mouse - finish)
-   * and pushes it into the live formation instance via SetOrientation, unless
-   * the UI reports NIS mode (in which case the formation is reset).
+   * Advances the command-formation orientation timer; once it expires and the mouse has moved far enough from both the
+   * last mouse position and the finish point.
    */
   void CFormation::UpdateOrientation(
     const moho::math::Vector3f& mouseWorldPos,
@@ -206,9 +184,6 @@ namespace moho
     }
   }
 
-  /**
-   * Address: 0x008384C0 (FUN_008384C0, Moho::CFormation::ChooseFormation)
-   */
   void CFormation::ChooseFormation(
     const moho::math::Vector3f& mouseWorldPos,
     WeakSet<UserUnit>& selection,
@@ -267,7 +242,6 @@ namespace moho
       const float dx = mFinish.x - mStart.x;
       const float dy = mFinish.y - mStart.y;
       const float dz = mFinish.z - mStart.z;
-      // 0x0083877F: (dz*dz + dy*dy) + dx*dx.
       const float dragDistance = std::sqrt((dz * dz + dy * dy) + dx * dx);
 
       if (dragDistance > 200.0f) {
@@ -284,9 +258,6 @@ namespace moho
     }
   }
 
-  /**
-   * Address: 0x008382A0 (FUN_008382A0, Moho::CFormation::Finalize)
-   */
   void CFormation::Finalize()
   {
     IFormationInstance* const previousInstance = mCurInstance;
@@ -302,9 +273,7 @@ namespace moho
     RRuleGameRulesImpl* const gamerules = session->mRules;
 
     // Every live participant that is not dead, not being built and not
-    // attached. Each `push_back` is the binary's construct-a-`WeakPtr<IUnit>`,
-    // push, destroy-the-temporary sequence at 0x0083836D..0x008383B6, and the
-    // vector's destructor is the unlink-and-free at 0x00838464..0x008384A3.
+    // attached.
     gpg::fastvector_n<WeakPtr<IUnit>, 4> collectedUnits{};
     for (UserUnit* const unit : mParticipants) {
       IUnit* const iunitBridge = GetIUnitBridge(unit);
@@ -328,19 +297,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00838A80 (FUN_00838A80, Moho::CFormation::LuaFinalize)
-   *
-   * What it does:
-   * Lua-facing re-finalize: only fires once more than one formation script
-   * is available, advancing `mBestFormation` to the next script round-robin
-   * before calling `Finalize()` again, then resets `mTimeLeft` to force an
-   * immediate next tick.
-   *
-   * Invocation: sole caller is `Moho::CUIWorldView::HandleEvent` (0x008704B0,
-   * recovered in moho/ui/UiRuntimeTypes.cpp), from both the left-button-press
-   * and left-button-double-click arms (0x00870BEF, shared by the jump at
-   * 0x00870CC6) whenever a drag formation is already pending when the next
-   * left click arrives.
+   * Lua-facing re-finalize: only fires once more than one formation script is available, advancing `mBestFormation` to
+   * the next script round-robin before calling `Finalize()` again.
    */
   void CFormation::LuaFinalize()
   {
@@ -352,18 +310,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00838800 (FUN_00838800, Moho::CFormation::ProcessMouse)
-   *
-   * IDA signature:
-   * void __userpurge Moho::CFormation::ProcessMouse(
-   *     std::vector *a1@<eax>, Moho::CFormation *a2, char a3,
-   *     Wm3::Vector3f *mousePos, bool a5);
-   *
-   * What it does:
-   * `a1` is the caller's `WeakSet<UserUnit>`. When the trigger flag is clear,
-   * or the selection prunes down to no live entity, this drops the formation
-   * (`mReady = false`, `Reset()`); otherwise it marks the formation ready
-   * and forwards straight into `ChooseFormation()`/`Finalize()`.
+   * `a1` is the caller's `WeakSet<UserUnit>`. When the trigger flag is clear, or the selection prunes down to no live
+   * entity, this drops the formation (`mReady = false`, `Reset()`).
    */
   void CFormation::ProcessMouse(
     WeakSet<UserUnit>* const selection,

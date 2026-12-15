@@ -61,9 +61,6 @@ namespace
 namespace moho
 {
   /**
-   * Address: 0x0066BD00 (FUN_0066BD00, DeserializeActiveEffectsList_CEffectManagerImpl)
-   *
-   * What it does:
    * Reads owned `IEffect` pointers from archive until null terminator and
    * relinks each effect into `CEffectManagerImpl::mActiveEffects`.
    */
@@ -87,9 +84,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0066BC80 (FUN_0066BC80, SerializeActiveEffectsList_CEffectManagerImpl)
-   *
-   * What it does:
    * Writes `mActiveEffects` entries as owned tracked pointers, followed by a
    * null-pointer terminator.
    */
@@ -114,21 +108,11 @@ namespace moho
 
 namespace moho
 {
-  /**
-   * `gpg::SerSaveLoadHelper<CEffectManagerImpl>`, vtable 0x00E25E80.
-   *
-   * Address: 0x00BD4600 (FUN_00BD4600 -- constructs the global and registers its destructor.)
-   * Address: 0x00BFC060 (FUN_00BFC060 -- the global's destructor.)
-   * Address: 0x0066C160 (FUN_0066C160 -- `Init`.)
-   * Address: 0x0066BBD0 (FUN_0066BBD0 -- `Deserialize`, a forward to `MemberDeserialize`.)
-   * Address: 0x0066BBE0 (FUN_0066BBE0 -- `Serialize`, a forward to `MemberSerialize`.)
-   */
   struct CEffectManagerImplSerializer : gpg::SerSaveLoadHelper<CEffectManagerImpl>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010B3D2C -- process-global `CEffectManagerImplSerializer` singleton.
   moho::CEffectManagerImplSerializer gCEffectManagerImplSerializer;
 } // namespace

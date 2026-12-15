@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// FAF addition, not in the shipped binary.
+// Added in our engine implementation.
 //
 // The gal Effect / EffectTechnique / EffectVariable of the backends that have
 // no effect framework (Direct3D 12, Vulkan), shared by both. An
@@ -44,8 +44,8 @@ namespace gpg::gal::effects
     bool succeeded = false;
     std::vector<std::uint8_t> code;
     std::vector<ShaderInput> inputs; // vertex shaders, DXIL only
-    /// Engine addition (ren_UsedTextureTable): bit t for each texture register t (0..63) the code reads, from its
-    /// reflection; all bits when that couldn't be read.
+    /// Added in our engine implementation (ren_UsedTextureTable): bit t for each texture register t (0..63) the
+    /// code reads, from its reflection; all bits when that couldn't be read.
     std::uint64_t textureSlots = ~std::uint64_t{0};
     std::uint64_t key = 0; // identifies the code (cache key)
     std::string entryName; // the HLSL entry point (SPIR-V keeps it as the module's entry)
@@ -57,7 +57,7 @@ namespace gpg::gal::effects
   {
     std::int32_t vertex = -1;
     std::int32_t pixel = -1;
-    std::int32_t hull = -1; // engine addition: both set for a tessellated pass, else both -1
+    std::int32_t hull = -1; // Added in our engine implementation: both set for a tessellated pass, else both -1
     std::int32_t domain = -1;
   };
 
@@ -65,10 +65,8 @@ namespace gpg::gal::effects
   {
   public:
     /**
-     * Parses `translatedSource` (TranslateEffectSource output) and generates
-     * its HLSL. `originalSource`, the effect as the engine loaded it, supplies
-     * the Direct3D 9 pass states the D3D10 dialect lost (ApplyDirect3D9PassStates).
-     * Throws std::runtime_error when the source cannot be structured.
+     * Parses `translatedSource` (TranslateEffectSource output) and generates its HLSL. `originalSource`, the effect as
+     * the engine loaded it, supplies the Direct3D 9 pass states the D3D10 dialect lost (ApplyDirect3D9PassStates).
      */
     EffectProgram(
       std::string name,
@@ -108,12 +106,8 @@ namespace gpg::gal::effects
     void CompileAll();
 
     /**
-     * Engine addition (`ren_BackgroundShaders`): prepares every entry of `program` on the
-     * low-priority shader workers, so a draw neither opens a cache file nor runs the compiler
-     * in the frame that first uses it. Each cache open cost several ms (50% of a 330 ms zoom
-     * frame); a compile 15-300 ms (a 383 ms zoom frame with an empty cache). The workers read
-     * the cached entries first, then compile the rest and add them to the cache. The workers
-     * hold the program only weakly: an effect released meanwhile is skipped.
+     * Added in our engine implementation (`ren_BackgroundShaders`): prepares every entry of `program` on the
+     * low-priority shader workers.
      */
     static void PrepareInBackground(const std::shared_ptr<EffectProgram>& program);
 
@@ -175,7 +169,10 @@ namespace gpg::gal::effects
     virtual void UnbindPass() = 0;
   };
 
-  /** Engine addition: `ren_BackgroundShaders` (see EffectProgram::PrepareInBackground). */
+  /**
+   * Added in our engine implementation: `ren_BackgroundShaders` (see
+   * EffectProgram::PrepareInBackground).
+   */
   extern bool gBackgroundShaders;
 
   /** Keys the shader cache: FNV-1a, 64-bit. */
@@ -197,10 +194,8 @@ namespace gpg::gal::effects
   [[nodiscard]] const std::string& ShaderCacheDirectory();
 
   /**
-   * Engine addition: ShaderCompiler::CompileRaw through the shader cache directory, for the GPU-driven programs
-   * (ambient occlusion, dynamic lights, atmosphere ...). A program compiled once is read back on later runs, so
-   * turning such a feature on doesn't stall a frame on DXC. Keyed by the compiler, the source, the entry, the
-   * profile and the arguments.
+   * Added in our engine implementation: ShaderCompiler::CompileRaw through the shader cache directory, for the
+   * GPU-driven programs (ambient occlusion, dynamic lights, atmosphere ...).
    */
   [[nodiscard]] CompiledShader CompileRawCached(
     std::string_view hlsl,
@@ -231,9 +226,8 @@ namespace gpg::gal
     void OnLost() override;
 
     /**
-     * Engine addition: compiles every shader of technique `name` now and reports whether all of
-     * them compiled (false for an unknown technique). The effect's shaders share one source, so
-     * a technique that compiles shows the whole source does.
+     * Added in our engine implementation: compiles every shader of technique `name` now and reports whether all of them
+     * compiled (false for an unknown technique).
      */
     [[nodiscard]] bool TechniqueCompiles(const char* name);
 

@@ -11,11 +11,11 @@
 namespace gpg::core
 {
   /**
-   * Engine addition: a vector for many large elements, kept in fixed-size chunks. Growing adds a
-   * chunk: nothing is copied or moved, an element keeps its address, and at most one chunk is
-   * unused, where a doubling vector can leave half its memory unused and needs old and new at
-   * once while it grows. `clear` keeps the chunks and their elements' storage for reuse; an
-   * element still holds its old value until it is assigned again.
+   * Added in our engine implementation: a vector for many large elements, kept in fixed-size
+   * chunks. Growing adds a chunk: nothing is copied or moved, an element keeps its address, and
+   * at most one chunk is unused, where a doubling vector can leave half its memory unused and
+   * needs old and new at once while it grows. `clear` keeps the chunks and their elements'
+   * storage for reuse; an element still holds its old value until it is assigned again.
    */
   template <class T, std::size_t kChunkLog2 = 8>
   class ChunkedVector

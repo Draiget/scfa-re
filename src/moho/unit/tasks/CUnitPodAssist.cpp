@@ -113,10 +113,8 @@ namespace
       return false;
     }
 
-    // A neighbour that is already being reclaimed is not a candidate at all in
-    // the binary -- the whole selection block sits inside its `!BeingReclaimed`
-    // guard. Such a unit can still become the chosen target indirectly, by
-    // being some other candidate's focus entity.
+    // Such a unit can still become the chosen target indirectly, by being some
+    // other candidate's focus entity.
     if (candidateUnit->IsUnitState(moho::UNITSTATE_BeingReclaimed)) {
       return false;
     }
@@ -170,9 +168,7 @@ namespace
   }
 
   /**
-   * Sphere query over the owner's guard-scan radius, matching the binary's
-   * `COGrid::ForAllEntitiesIterator` call rather than an axis-aligned
-   * approximation of it.
+   * Sphere query over the owner's guard-scan radius.
    */
   void GatherNearbyAssistUnits(
     moho::Unit* const ownerUnit,
@@ -202,13 +198,8 @@ namespace moho
   gpg::RType* CUnitPodAssist::sType = nullptr;
 
   /**
-   * Address: 0x0061E5EA-0x0061E5F9, inlined into
-   * `CUnitPodAssistTypeInfo::NewRef` (0x0061E5B0) and its `CtrRef` sibling:
-   * the object is 0x3C bytes and only the dispatch lane at +0x30 and the
-   * assist link at +0x34 are written.
-   *
-   * What it does:
-   * Default-constructs one task for the reflection factory.
+   * `CUnitPodAssistTypeInfo::NewRef` and its `CtrRef` sibling: the object is 0x3C bytes and only the dispatch lane at
+   * +0x30 and the assist link at +0x34 are written. Default-constructs one task for the reflection factory.
    */
   CUnitPodAssist::CUnitPodAssist()
   {
@@ -216,9 +207,6 @@ namespace moho
     mAssistTarget = WeakPtr<Unit>{};
   }
 
-  /**
-   * Address: 0x0061D3B0 (FUN_0061D3B0, ??0CUnitPodAssist@Moho@@QAE@@Z)
-   */
   CUnitPodAssist::CUnitPodAssist(
     CCommandTask* const dispatchTask
   )
@@ -248,9 +236,6 @@ namespace moho
     mTaskState = TASKSTATE_Waiting;
   }
 
-  /**
-   * Address: 0x0061D7D0 (FUN_0061D7D0, Moho::CUnitPodAssist::operator new)
-   */
   CUnitPodAssist* CUnitPodAssist::Create(
     CCommandTask* const dispatchTask
   )
@@ -258,13 +243,6 @@ namespace moho
     return new (std::nothrow) CUnitPodAssist(dispatchTask);
   }
 
-  /**
-   * Address: 0x0061D4F0 (FUN_0061D4F0, ??1CUnitPodAssist@Moho@@QAE@@Z)
-   * Address: 0x0061D580 (FUN_0061D580, vtable-slot-2 scalar deleting
-   * destructor: tail-calls the body below then conditionally frees the
-   * object -- ordinary C++ `delete` semantics, not modeled as a separate
-   * function here)
-   */
   CUnitPodAssist::~CUnitPodAssist()
   {
     Kill();
@@ -275,16 +253,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x0061E020 (FUN_0061E020, Moho::CUnitPodAssist::TaskTick)
-   *
-   * IDA signature:
-   * int __thiscall Moho::CUnitPodAssist::TaskTick(Moho::CUnitPodAssist *this);
-   *
-   * What it does:
-   * Each tick, first tries to hand the pod some assist work; failing that,
-   * runs the four-step docking sequence that returns the pod to its host —
-   * claim a pickup slot, fly to the attach bone (leading the host's motion),
-   * and attach.
+   * Each tick, first tries to hand the pod some assist work; failing that, runs the four-step docking sequence that
+   * returns the pod to its host — claim a pickup slot, fly to the attach bone (leading the host's motion), and attach.
    */
   int CUnitPodAssist::Execute()
   {
@@ -362,10 +332,9 @@ namespace moho
 
       // Keep flying until the pod is on the bone (or has settled onto land).
       const moho::math::Vector3f& unitPos = unit->GetPosition();
-      // 0x0061E39C-0x0061E3F1: this inline sums `(dz*dz + dy*dy) + dx*dx`
-      // (unlike `DistanceSquared`'s x-first emission), and `fcompi 0.5, d` /
-      // `ja` only finishes on a strictly closer pod -- an unordered distance
-      // keeps flying.
+      // This inline sums `(dz*dz + dy*dy) + dx*dx`, and `fcompi 0.5, d` / `ja`
+      // only finishes on a strictly closer pod -- an unordered distance keeps
+      // flying.
       const float dx = attachPos.x - unitPos.x;
       const float dy = attachPos.y - unitPos.y;
       const float dz = attachPos.z - unitPos.z;
@@ -396,12 +365,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x0061D820 (FUN_0061D820, Moho::CUnitPodAssist::Kill)
-   *
-   * What it does:
-   * Stops active pod-assist motion/transport work, rebinds expired assist
-   * target weak-link to creator when needed, and returns this task to
-   * preparing state.
+   * Stops active pod-assist motion/transport work, rebinds expired assist target weak-link to creator when needed, and
+   * returns this task to preparing state.
    */
   void CUnitPodAssist::Kill()
   {
@@ -438,9 +403,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0061D9C0 (FUN_0061D9C0, Moho::CUnitPodAssist::HasNextCommand)
-   *
-   * What it does:
    * Returns true when owner command queue has at least two entries and the
    * next entry resolves to a live command object.
    */
@@ -455,12 +417,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x0061DA00 (FUN_0061DA00)
-   *
-   * What it does:
-   * For station-assist pod auto mode, scans nearby allied units in guard
-   * radius, chooses the nearest eligible assist target, then dispatches
-   * repair or reclaim follow-up work.
+   * For station-assist pod auto mode, scans nearby allied units in guard radius, chooses the nearest eligible assist
+   * target, then dispatches repair or reclaim follow-up work.
    */
   bool CUnitPodAssist::TryIssueNearbyAssistTask()
   {
@@ -515,9 +473,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0061DE50 (FUN_0061DE50)
-   *
-   * What it does:
    * For non-station pod assist lanes, evaluates current assist-target/focus
    * state and dispatches repair or reclaim follow-up work when possible.
    */
@@ -552,9 +507,9 @@ namespace moho
       return true;
     }
 
-    // 0x0061DEFF: a focus that is not a unit jumps straight to the Building test
-    // at 0x0061DF5E, past the Repairing test, so a host reclaiming a wreck while
-    // its Repairing bit is still set sends its pods to the reclaim below.
+    // A focus that is not a unit jumps straight to the Building test, past the
+    // Repairing test, so a host reclaiming a wreck while its Repairing bit is
+    // still set sends its pods to the reclaim below.
     if (
       (focusUnit != nullptr && assistTargetUnit->IsUnitState(UNITSTATE_Repairing)) ||
       assistTargetUnit->IsUnitState(UNITSTATE_Building)
@@ -574,12 +529,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x0061E970 (FUN_0061E970, Moho::CUnitPodAssist::MemberDeserialize)
-   *
-   * What it does:
-   * Reads CCommandTask base via cached `CCommandTask` RType, then reads
-   * `mDispatchTask` (raw owned ptr) and `mAssistTarget` (WeakPtr<Unit>)
-   * from the archive.
+   * Reads CCommandTask base via cached `CCommandTask` RType, then reads `mDispatchTask` (raw owned ptr) and
+   * `mAssistTarget` (WeakPtr<Unit>) from the archive.
    */
   void CUnitPodAssist::MemberDeserialize(
     gpg::ReadArchive* const archive
@@ -596,9 +547,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0061EA10 (FUN_0061EA10, Moho::CUnitPodAssist::MemberSerialize)
-   *
-   * What it does:
    * Writes CCommandTask base via cached RType, then writes `mDispatchTask`
    * as an UNOWNED raw pointer ref, then writes `mAssistTarget` weak ref.
    */
@@ -632,21 +580,11 @@ namespace gpg
 
 namespace moho
 {
-  /**
-   * `gpg::SerSaveLoadHelper<CUnitPodAssist>`, vtable 0x00E20838.
-   *
-   * Address: 0x00BD1590 (FUN_00BD1590 -- constructs the global and registers its destructor.)
-   * Address: 0x00BFA260 (FUN_00BFA260 -- the global's destructor.)
-   * Address: 0x0061E500 (FUN_0061E500 -- `Init`.)
-   * Address: 0x0061D720 (FUN_0061D720 -- `Deserialize`, a forward to `MemberDeserialize`.)
-   * Address: 0x0061D730 (FUN_0061D730 -- `Serialize`, a forward to `MemberSerialize`.)
-   */
   struct CUnitPodAssistSerializer : gpg::SerSaveLoadHelper<CUnitPodAssist>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010B1B34 -- process-global `CUnitPodAssistSerializer` singleton.
   moho::CUnitPodAssistSerializer gCUnitPodAssistSerializer;
 } // namespace

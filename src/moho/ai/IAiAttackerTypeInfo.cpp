@@ -13,9 +13,6 @@ using namespace moho;
 
 namespace
 {
-  /**
-   * Address: 0x00BF8280 (FUN_00BF8280, atexit destructor of the IAiAttackerTypeInfo object)
-   */
   [[nodiscard]] IAiAttackerTypeInfo* AcquireIAiAttackerTypeInfo()
   {
     static IAiAttackerTypeInfo sInstance;
@@ -23,9 +20,6 @@ namespace
   }
 
   /**
-   * Address: 0x005D5B10 (FUN_005D5B10)
-   *
-   * What it does:
    * Initializes the startup-owned `IAiAttackerTypeInfo` instance and
    * preregisters RTTI for `IAiAttacker`.
    */
@@ -38,22 +32,13 @@ namespace
 
 } // namespace
 
-/**
- * Address: 0x005D5BA0 (FUN_005D5BA0, scalar deleting thunk)
- */
 IAiAttackerTypeInfo::~IAiAttackerTypeInfo() = default;
 
-/**
- * Address: 0x005D5B90 (FUN_005D5B90, ?GetName@IAiAttackerTypeInfo@Moho@@UBEPBDXZ)
- */
 const char* IAiAttackerTypeInfo::GetName() const
 {
   return "IAiAttacker";
 }
 
-/**
- * Address: 0x005D5B70 (FUN_005D5B70, ?Init@IAiAttackerTypeInfo@Moho@@UAEXXZ)
- */
 void IAiAttackerTypeInfo::Init()
 {
   size_ = sizeof(IAiAttacker);
@@ -65,18 +50,8 @@ void IAiAttackerTypeInfo::Init()
 }
 
 /**
- * Address: 0x005DE870 (FUN_005DE870,
- *   Moho::IAiAttackerTypeInfo::AddBase_Broadcaster_EAiAttackerEvent)
- *
- * IDA signature:
- * void __stdcall Moho::IAiAttackerTypeInfo::AddBase_Broadcaster_EAiAttackerEvent(
- *     gpg::RType *a1);
- *
- * What it does:
- * Resolves and caches the `Broadcaster<EAiAttackerEvent>` reflected type,
- * then adds it as a base field of `typeInfo` at the subobject's offset.
- * Unlike the offset-0 AddBase helpers this base lives at +4 inside
- * `IAiAttacker`, which the emission spells as `a2.mOffset = 4`.
+ * Resolves and caches the `Broadcaster<EAiAttackerEvent>` reflected type, then adds it as a base field of `typeInfo` at
+ * the subobject's offset. Unlike the offset-0 AddBase helpers this base lives at +4 inside `IAiAttacker`.
  */
 void IAiAttackerTypeInfo::AddBase_Broadcaster_EAiAttackerEvent(
   gpg::RType* const typeInfo
@@ -96,9 +71,6 @@ void IAiAttackerTypeInfo::AddBase_Broadcaster_EAiAttackerEvent(
 }
 
 /**
- * Address: 0x00BCE7B0 (FUN_00BCE7B0, sub_BCE7B0)
- *
- * What it does:
  * Registers `IAiAttacker` type-info object and installs process-exit cleanup.
  */
 void moho::register_IAiAttackerTypeInfo()

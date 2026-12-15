@@ -27,9 +27,6 @@ namespace gpg
 namespace moho
 {
   /**
-   * Address: 0x0050FA90 (FUN_0050FA90)
-   *
-   * What it does:
    * Reflection type init for `RBeamBlueprint` (`sizeof = 0x84`) and fields:
    * `Length` (+0x28), `Lifetime` (+0x2C), `Thickness` (+0x30),
    * `UShift` (+0x34), `VShift` (+0x38), `TextureName` (+0x3C),
@@ -39,18 +36,13 @@ namespace moho
   struct RBeamBlueprint : public REffectBlueprint
   {
     /**
-     * What it does:
-     * Reads the owning rules and the blueprint id and hands back the rules'
-     * own `RBeamBlueprint` (owned by the rules, so the archive may not delete it).
-     * Inlined into `SerConstructHelper<RBeamBlueprint>::Construct` 0x00510340.
+     * Reads the owning rules and the blueprint id and hands back the rules' own `RBeamBlueprint` (owned by the rules,
+     * so the archive may not delete it). Inlined into `SerConstructHelper<RBeamBlueprint>::Construct`.
      */
     static void
     MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
 
     /**
-     * Address: 0x00510260 (FUN_00510260)
-     *
-     * What it does:
      * Saves the owning rules (unowned) and the blueprint id for
      * `MemberConstruct` to look the blueprint up by.
      */
@@ -62,18 +54,12 @@ namespace moho
     );
 
     /**
-     * Address: 0x0050EEF0 (FUN_0050EEF0, ??0RBeamBlueprint@Moho@@QAE@XZ)
-     *
-     * What it does:
      * Initializes base effect-blueprint ownership lanes and beam defaults:
      * length/lifetime/thickness, texture/color ramps, LOD cutoff, and blend mode.
      */
     RBeamBlueprint();
 
     /**
-     * Address: 0x0050EFD0 (FUN_0050EFD0, Moho::RBeamBlueprint::dtr core)
-     *
-     * What it does:
      * Releases beam texture string storage and resets base resource-id storage.
      */
     ~RBeamBlueprint() override;
@@ -92,27 +78,16 @@ namespace moho
     static gpg::RType* sType;
 
     /**
-     * Address: 0x0050EEB0 (FUN_0050EEB0)
-     * Mangled: ?GetClass@RBeamBlueprint@Moho@@UBEPAVRType@gpg@@XZ
-     *
-     * What it does:
      * Returns cached reflection descriptor for `RBeamBlueprint`.
      */
     [[nodiscard]] gpg::RType* GetClass() const override;
 
     /**
-     * Address: 0x0050EED0 (FUN_0050EED0)
-     * Mangled: ?GetDerivedObjectRef@RBeamBlueprint@Moho@@UAE?AVRRef@gpg@@XZ
-     *
-     * What it does:
      * Packs `{this, GetClass()}` as a reflection reference handle.
      */
     gpg::RRef GetDerivedObjectRef() override;
 
     /**
-     * Address: 0x0050EFA0 (FUN_0050EFA0)
-     *
-     * What it does:
      * Beam cast hook for effect-blueprint unions. Returns `this`.
      */
     [[nodiscard]] RBeamBlueprint* IsBeam() override;

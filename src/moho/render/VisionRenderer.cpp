@@ -52,48 +52,36 @@ namespace
 
   /**
    * Capacity, in whole `moho::math::Circle2f` instances, of the dynamic per-instance
-   * vertex buffer allocated by `VisionRenderer::Init` (`width_ = 12288` at
-   * 0x0081C1E6) and used as the batch size limit by `RenderFogOfWar`
-   * (`cmp eax, 3000h` at 0x0081C9DF) and the ring wrap point in
-   * `LockVisionInstanceRange` (`cmp ecx, 3000h` at 0x0081CCB6).
+   * vertex buffer allocated by `VisionRenderer::Init` and used as the batch size
+   * limit by `RenderFogOfWar` and the ring wrap point in `LockVisionInstanceRange`.
    */
   constexpr std::uint32_t kVisionInstanceRingCapacity = 0x3000u;
 
   /**
    * GAL lock flags the shipped ring allocator passes: 4 = `NoOverwrite` on the
-   * append path (`push 4` at 0x0081CCCD) and 1 = `Discard` on the wrap path
-   * (`push 1` at 0x0081CD15).
+   * append path and 1 = `Discard` on the wrap path.
    */
   constexpr auto kVisionRingAppendLock = gpg::gal::MohoD3DLockFlags::NoOverwrite;
   constexpr auto kVisionRingWrapLock = gpg::gal::MohoD3DLockFlags::Discard;
 
   /**
-   * Cached `"Vision_Total"` engine-stat slot (`sEngineStat_Vision_Total`,
-   * 0x010C77A8), resolved lazily on the first fog-of-war frame.
+   * Cached `"Vision_Total"` engine-stat slot (`sEngineStat_Vision_Total`),
+   * resolved lazily on the first fog-of-war frame.
    */
   moho::StatItem* sEngineStatVisionTotal = nullptr;
 
   /**
-   * Engine addition (`ren_GpuFog`): how many vision cylinders `VisionRenderer::Init` has written. The
-   * GPU path keeps its own copy of the cylinder and compares this count, not the vertex buffer's
-   * address: `Init` frees the old buffer, and the new one, written with the next map's heights, can
+   * Added in our engine implementation (`ren_GpuFog`): how many vision cylinders
+   * `VisionRenderer::Init` has written. The GPU path keeps its own copy of the cylinder and compares
+   * this count, not the vertex buffer's
    * be allocated at the same address. A copy with the previous map's heights misses the terrain
    * (fog everywhere) or meets it only in part.
    */
   std::atomic<std::uint64_t> sVisionCylinderGeneration{0U};
 
   /**
-   * Address: 0x0081CCB0 (FUN_0081CCB0, sub_81CCB0)
-   *
-   * IDA signature:
-   * bool __userpurge sub_81CCB0@<al>(int *a1@<ebx>, int a2@<edi>,
-   *         unsigned int a3@<esi>, _DWORD *a4);
-   *
-   * What it does:
-   * Sub-allocates `circleCount` instance slots from the vision renderer's
-   * dynamic vertex buffer, appending behind the ring cursor while the request
-   * fits and otherwise discarding the whole buffer and restarting at slot 0.
-   * Reports the mapped pointer and the slot the batch starts at.
+   * Sub-allocates `circleCount` instance slots from the vision renderer's dynamic vertex buffer, appending behind the
+   * ring cursor while the request fits and otherwise discarding the whole buffer and restarting at slot 0.
    */
   [[nodiscard]] bool LockVisionInstanceRange(
     moho::VisionRenderer& renderer,
@@ -136,12 +124,12 @@ namespace
   );
 
   /**
-   * Engine addition (`ren_GpuFog`): CastVision as one instanced draw of every vision emitter
-   * from a persistent structured buffer (VisionShader.h), with the pass' own depth/stencil
-   * state. The emitters are collected from the vision tree only when it changed
-   * (`VisionDB::EmitterStateVersion`), and only the blocks of the buffer that differ are
-   * uploaded; the per-frame interpolation and footprint test run in the vertex shader. The CPU
-   * walk this replaces interpolated and box-tested the tree every frame.
+   * Added in our engine implementation (`ren_GpuFog`): CastVision as one instanced draw of
+   * every vision emitter from a persistent structured buffer (VisionShader.h), with the pass'
+   * own depth/stencil state. The emitters are collected from the vision tree only when it
+   * changed (`VisionDB::EmitterStateVersion`), and only the blocks of the buffer that differ
+   * are uploaded; the per-frame interpolation and footprint test run in the vertex shader. The
+   * CPU walk this replaces interpolated and box-tested the tree every frame.
    */
   class GpuVisionCaster
   {
@@ -408,13 +396,6 @@ bool moho::REN_PrepareGpuVisionCaster()
 namespace moho
 {
   /**
-   * Address: 0x007D0460 (FUN_007D0460, func_GetVisionEffect)
-   *
-   * IDA signature:
-   * boost::shared_ptr_EffectD3D9 *__usercall func_GetVisionEffect@<eax>(
-   *         boost::shared_ptr_EffectD3D9 *a1@<esi>);
-   *
-   * What it does:
    * Resolves one `"vision"` D3D effect from device resources and returns its
    * base GAL effect handle.
    */
@@ -425,9 +406,6 @@ namespace moho
     return effect->GetBaseEffect();
   }
 
-  /**
-   * Address: 0x0081BF10 (FUN_0081BF10, Moho::VisionRenderer::VisionRenderer)
-   */
   VisionRenderer::VisionRenderer()
     : mIndexCount(0)
     , mVertexCount(0)
@@ -437,18 +415,11 @@ namespace moho
     , mFrame()
   {}
 
-  /**
-   * Address: 0x0081BF70 (FUN_0081BF70, Moho::VisionRenderer::dtr)
-   * Address: 0x0081BF90 (FUN_0081BF90, Moho::VisionRenderer::~VisionRenderer)
-   */
   VisionRenderer::~VisionRenderer()
   {
     ResetRenderResources();
   }
 
-  /**
-   * Address: 0x0081C550 (FUN_0081C550, sub_81C550)
-   */
   void VisionRenderer::ResetRenderResources() noexcept
   {
     mFrame.ResetTransientResources();
@@ -458,9 +429,6 @@ namespace moho
     mVertexCount = 0;
   }
 
-  /**
-   * Address: 0x0081C0C0 (FUN_0081C0C0, Moho::VisionRenderer::Init)
-   */
   void VisionRenderer::Init()
   {
     ResetRenderResources();
@@ -506,10 +474,8 @@ namespace moho
           const float cosValue = std::cos(angle);
           const float sinValue = std::sin(angle);
 
-          // Vertical extents come from the map's own height range, published
-          // by Sim::Create_exxt. The binary loads them here rather than using
-          // immediates: `movss xmm2, ds:patch_maxMapHeight` at 0x0081C38A and
-          // `movss xmm1, ds:patch_minMapHeight` at 0x0081C3C1.
+          // Vertical extents come from the map's own height range, published by
+          // Sim::Create_exxt.
           const float upperCapHeight = moho::patch_maxMapHeight;
           const float lowerCapHeight = moho::patch_minMapHeight;
 
@@ -574,18 +540,12 @@ namespace moho
 
       mGeometry.mIndexBuffer->Unlock();
     }
-    sVisionCylinderGeneration.fetch_add(1U, std::memory_order_release); // engine addition, see the counter
+    sVisionCylinderGeneration.fetch_add(
+      1U, std::memory_order_release
+    ); // Added in our engine implementation, see the counter
   }
 
   /**
-   * Address: 0x0081C660 (FUN_0081C660, func_ren_FogOfWar)
-   *
-   * IDA signature:
-   * HWND *__userpurge func_ren_FogOfWar@<eax>(Moho::CWldSession *a1@<ecx>,
-   *         Moho::VisionRenderer *a2, unsigned int idx, Moho::GeomCamera3 *cam,
-   *         float amt, int a6);
-   *
-   * What it does:
    * Renders one fog-of-war frame: gathers every visible vision circle whose
    * interpolated footprint overlaps the terrain area the camera frustum covers,
    * publishes the count as the `Vision_Total` engine stat, stencils the circles
@@ -603,11 +563,7 @@ namespace moho
 
   namespace
   {
-    /**
-     * Engine change: `CHeightField::ConvexIntersection` of a camera solid, kept for the last few
-     * solids and recomputed only when the solid's planes or the height field change (most frames
-     * the camera has not moved). The walk is the most expensive step of the fog pass.
-     */
+    /** Changed in our engine implementation: `CHeightField::ConvexIntersection` of a camera solid. */
     [[nodiscard]] moho::math::AxisAlignedBox3f TerrainFootprintOf(
       const CHeightField& field,
       const CGeomSolid3& solid
@@ -664,9 +620,7 @@ namespace moho
     const CHeightField* const heightField = session.GetSTIMap()->mHeightField.get();
 
     // Terrain footprint of the camera's far frustum solid, flattened to the XZ
-    // plane: the box the vision tree is queried with is axis-aligned, so the two
-    // axes are the unit basis vectors the shipped body caches in a guarded
-    // function-local static (`dword_1104458` guard at 0x0081C731).
+    // plane: the box the vision tree is queried with is axis-aligned.
     const moho::math::AxisAlignedBox3f terrainFootprint = TerrainFootprintOf(*heightField, camera.solid2);
 
     static const moho::math::Vector2f kUnitBoxAxes[2] = {
@@ -681,8 +635,9 @@ namespace moho
     footprintBox.Extent[0] = terrainFootprint.Max.x - footprintBox.Center.x;
     footprintBox.Extent[1] = terrainFootprint.Max.z - footprintBox.Center.y;
 
-    // Engine addition (`ren_GpuFog`): with the GPU path the tree is not walked here; the
-    // emitters are kept in a GPU buffer and the shader does the per-frame interpolation and test.
+    // Added in our engine implementation (`ren_GpuFog`): with the GPU path the tree is not walked
+    // here; the emitters are kept in a GPU buffer and the shader does the per-frame interpolation
+    // and test.
     GpuVisionCaster& gpuCaster = GpuVisionCaster::Get();
     const bool castOnGpu = gpuCaster.IsActive() && gpuCaster.Prepare(renderer, visionDb);
 
@@ -709,8 +664,8 @@ namespace moho
     viewMatrix->SetMatrix4x4(&camera.view);
     projMatrix->SetMatrix4x4(&camera.projection);
 
-    // Engine addition (`ren_GpuFog`): every emitter in one instanced draw, then the same
-    // composite pass.
+    // Added in our engine implementation (`ren_GpuFog`): every emitter in one instanced
+    // draw, then the same composite pass.
     if (castOnGpu) {
       gpuCaster.Cast(renderer, camera, footprintBox, interpolant);
       const auto width = static_cast<std::int32_t>(head.mWidth);
@@ -771,9 +726,6 @@ namespace moho
     const auto headHeight = static_cast<std::int32_t>(head.mHeight);
 
     renderer.mFrame.InitTransformedVerts(static_cast<float>(headWidth), static_cast<float>(headHeight));
-    // 0x0081CB59 constructs the name in place over `mFrame.mName`; "Vision" is
-    // short enough to stay in the string's inline buffer, so a plain assignment
-    // reproduces the resulting state without leaking.
     renderer.mFrame.mName = "Vision";
     renderer.mFrame.Render(headWidth, headHeight);
   }

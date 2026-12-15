@@ -56,49 +56,33 @@ namespace gpg::diag
   const char* CrashDumpPath();
 
   /**
-   * Writes the full crash report: build/process/system header, exception,
-   * registers, all-thread symbolised stacks, module list, registered
-   * sections, recent log lines. Crash-safe: one file handle, flushed per
-   * line; re-entering while a report is being written is a no-op.
+   * Writes the full crash report: build/process/system header, exception, registers, all-thread symbolised stacks,
+   * module list, registered sections, recent log lines.
    */
   bool WriteCrashReport(const CrashReportContext& context);
 
   /**
-   * Engine addition (issue #216): the report's build, process and system sections (commit, exe
+   * Added in our engine implementation (issue #216): the report's build, process and system sections (commit, exe
    * stamp, command line, OS, CPU model and flags, RAM) on their own, for the desync dump.
    */
   void WriteEnvironmentReport(std::FILE* sink);
 
-  /** Engine addition (issue #216): the report's loaded-module list on its own. */
+  /** Added in our engine implementation (issue #216): the report's loaded-module list on its own. */
   void WriteModuleList(std::FILE* sink);
 
   /**
-   * One fatal path end-to-end: write the report, write the minidump, show
-   * the crash-report dialog. The dialog appears only on the call that
-   * actually wrote the report - nested fatals (abort after terminate) stay
-   * silent so the user never sees two dialogs. Use for every non-SEH fatal
-   * path (engine Die, std::terminate, purecall, abort) so all of them leave
-   * the same visible, copyable record.
+   * One fatal path end-to-end: write the report, write the minidump, show the crash-report dialog. The dialog appears
+   * only on the call that actually wrote the report.
    */
   void HandleFatalPath(const CrashReportContext& context);
 
   /**
-   * Writes `<exe dir>\scfa_crash.dmp` via MiniDumpWriteDump. On by default;
-   * set SCFA_MINIDUMP=0 to disable. (Operator decision 2026-10-13: the dump
-   * is what answers the questions the text report cannot.)
+   * Writes `<exe dir>\scfa_crash.dmp` via MiniDumpWriteDump. On by default; set SCFA_MINIDUMP=0 to disable. (Operator
+   * decision 2026-10-13: the dump is what answers the questions the text report cannot.)
    */
   bool WriteCrashMinidump(_EXCEPTION_POINTERS* exceptionInfo);
 
-  /**
-   * Engine addition, debugging aid (default off): a sim Lua script error was just logged.
-   *
-   * With `SCFA_DUMP_ON_SIM_LUA_ERROR=<n>` (n >= 1) the first n errors whose text contains none
-   * of the `;`-separated substrings in `SCFA_DUMP_ON_SIM_LUA_ERROR_IGNORE` each write a
-   * full-memory minidump `<exe dir>\scfa_luaerr_<time>_<k>.dmp` and the error text (with its
-   * traceback) beside it as `.txt`; the run then continues. The heap at the moment a corrupted
-   * object first surfaces in Lua is usually the best evidence of what corrupted it. Without the
-   * variable this is one cached test.
-   */
+  /** Added in our engine implementation, debugging aid (default off): a sim Lua script error was just logged. */
   void NoteSimLuaError(const char* message);
 
   /**
@@ -108,19 +92,17 @@ namespace gpg::diag
   void CopyCrashReportToClipboard();
 
   /**
-   * Modal crash dialog built from an in-memory template (no resource
-   * dependency): read-only report text + Copy / Open folder / Close.
-   * Falls back to a message box when even that fails. Client only
-   * (CrashReportDialog.cpp).
+   * Modal crash dialog built from an in-memory template (no resource dependency): read-only report text + Copy / Open
+   * folder / Close. Falls back to a message box when even that fails. Client only (CrashReportDialog.cpp).
    */
   void ShowCrashReportDialog(const char* reportPath);
 
   /**
-   * Engine addition (dedicated-server plan WPR.12): the dialog the fatal path
-   * shows after writing the report and the minidump. CrashReportDialog.cpp sets
-   * it to ShowCrashReportDialog during static initialisation; a program without
-   * the client (headless, the game server) leaves it null and ends without a
-   * dialog.
+   * Added in our engine implementation (dedicated-server plan WPR.12): the
+   * dialog the fatal path shows after writing the report and the minidump.
+   * CrashReportDialog.cpp sets it to ShowCrashReportDialog during static
+   * initialisation; a program without the client (headless, the game server)
+   * leaves it null and ends without a dialog.
    */
   using CrashReportDialogHook = void (*)(const char* reportPath);
   extern CrashReportDialogHook sCrashReportDialog;

@@ -2,13 +2,13 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// FAF addition, not in the shipped binary.
+// Added in our engine implementation.
 //
-// Engine addition (`ren_Taa`): temporal anti-aliasing for the first world view on Direct3D 12 and Vulkan
-// (TemporalAAShader.h). `Jitter` hands the world passes a copy of the view's camera whose projection is moved by a
-// sub-pixel offset that changes every frame; the view's overlay (strategic icons) draws with the unmoved camera, so
-// it stays pixel-exact. `Resolve`, in the post passes, blends the frame with the reprojected
-// history and replaces FXAA while it runs. Off by default.
+// Added in our engine implementation (`ren_Taa`): temporal anti-aliasing for the first world view on Direct3D 12
+// and Vulkan (TemporalAAShader.h). `Jitter` hands the world passes a copy of the view's camera whose projection is
+// moved by a sub-pixel offset that changes every frame; the view's overlay (strategic icons) draws with the unmoved
+// camera, so it stays pixel-exact. `Resolve`, in the post passes, blends the frame with the reprojected history and
+// replaces FXAA while it runs. Off by default.
 
 #include <cstdint>
 
@@ -38,8 +38,7 @@ namespace moho
 
     /**
      * This frame's camera for the world passes: `camera` with its projection moved by this frame's offset and, with
-     * ren_RenderScale under 1, a smaller viewport. `allowScale` says the post passes will run; without them, or
-     * without history buffers, it is `camera` unchanged and nothing waits for a resolve.
+     * ren_RenderScale under 1, a smaller viewport.
      */
     [[nodiscard]] GeomCamera3* Jitter(const GeomCamera3& camera, bool allowScale);
 
@@ -78,8 +77,7 @@ namespace moho
 
     /**
      * Blends the frame (`copy`, the head's colour, also bound as the target) over the view at (`x`, `y`), `width` by
-     * `height`, with the history, and writes the result into the bound target. Reads the bound depth. False when it
-     * didn't (the caller then anti-aliases the frame another way).
+     * `height`, with the history, and writes the result into the bound target. Reads the bound depth.
      */
     [[nodiscard]] bool Resolve(gpg::gal::RenderTarget& copy, int x, int y, int width, int height);
 

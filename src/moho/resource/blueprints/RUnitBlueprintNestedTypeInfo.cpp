@@ -34,67 +34,36 @@ namespace
   [[nodiscard]] gpg::RType* CachedFloatType();
 
   /**
-   * Address: 0x00524780 (FUN_00524780)
-   *
    * Forward declaration; defined after the reflection class body. Inserts
    * `insertCount` copies of `*fillValue` at `insertPosition` into `storage`,
    * growing the underlying buffer geometrically when capacity is exhausted.
    * Returns the (possibly relocated) `start_` pointer of `storage`.
    */
 
-  // Addresses 0x00525FA0 (StdcallThunkA), 0x00527190 (CdeclThunkA),
-  // 0x005275C0 (StdcallThunkB), 0x005279C0 (CdeclThunkB), 0x00527B10
-  // (CdeclThunkC), and 0x00527C20 (CdeclThunkD) -- six calling-convention
-  // variant thunks formerly modeled here, all one-line forwards into
-  // CopyFloatRangeNullable -- are dead: zero data_refs and zero *incoming*
-  // call_edges for all six, and no source-level caller anywhere in
-  // src/**. CopyFloatRangeNullable itself is confirmed real and
-  // heavily used: its two compiled addresses (0x00527EE0/0x00527CD0) carry
-  // 8 real incoming call_edges total, two of which are NOT any of these six
-  // thunks -- FUN_005240D0 (recovered further below in this file) and
-  // Moho::CopyOccupyRects (0x005267A0, 8 real callers of its own).
+  // CopyFloatRangeNullable itself is confirmed real and heavily used: its two
+  // compiled addresses carry 8 real incoming call_edges total, two of which are
+  // NOT any of these six thunks.
 
   class VectorFloatReflectionType final : public gpg::RType, public gpg::RIndexed
   {
   public:
     /**
-     * Address: 0x00526340 (FUN_00526340, gpg::RVectorType_float::RVectorType_float)
-     *
-     * What it does:
      * Constructs and preregisters startup reflection RTTI for
      * `fa::vector<float>`.
      */
     VectorFloatReflectionType();
 
-    /**
-     * Address: 0x005266E0 (FUN_005266E0, gpg::RVectorType_float::dtr)
-     */
     ~VectorFloatReflectionType() override;
 
     /**
-     * Address: 0x005232C0 (FUN_005232C0, gpg::RVectorType_float::GetName)
-     *
-     * IDA signature:
-     * std::string::_Bxty *gpg::RVectorType_float::GetName();
-     *
-     * What it does:
      * Lazily builds `"vector<float>"` once from the reflected element type's
      * own name and caches it.
      */
     [[nodiscard]] const char* GetName() const override;
 
     /**
-     * Address: 0x00523380 (FUN_00523380, gpg::RVectorType_float::GetLexical)
-     *
-     * IDA signature:
-     * std::string *__thiscall gpg::RVectorType_float::GetLexical(
-     *     gpg::RType *this, std::string *dest, _DWORD *a3);
-     *
-     * What it does:
-     * Vtable slot override for `gpg::RVectorType<float>::GetLexical`. Returns
-     * base lexical text from the parent `gpg::RType::GetLexical` lane plus the
-     * reflected vector size formatted as ", size=%d". Mirrors the binary's
-     * `??_7?$RVectorType@M@gpg@@6B@` slot at `+0x04`.
+     * Vtable slot override for `gpg::RVectorType<float>::GetLexical`. Returns base lexical text from the parent
+     * `gpg::RType::GetLexical` lane plus the reflected vector size formatted as ", size=%d".
      */
     [[nodiscard]] fa::string GetLexical(const gpg::RRef& ref) const override;
 
@@ -104,12 +73,8 @@ namespace
     }
 
     /**
-     * Address: 0x00523360 (FUN_00523360, gpg::RVectorType_float::Init)
-     *
-     * What it does:
      * Sets reflected `vector<float>` metadata and installs typed archive
-     * callbacks. The `&SerLoad` address-take at line below is the FRAMEWORK
-     * DISPATCH bind site for FUN_00523C00 (`gpg::RVectorType_float::SerLoad`).
+     * callbacks.
      */
     void Init() override
     {
@@ -146,9 +111,6 @@ namespace
     }
 
     /**
-     * Address: 0x005241C0 (FUN_005241C0, gpg::RVectorType_float::SetCount)
-     *
-     * What it does:
      * Resizes one reflected `fa::vector<float>` lane and default-fills
      * appended elements with `0.0f`.
      */
@@ -167,23 +129,8 @@ namespace
 
   private:
     /**
-     * Address: 0x00523C00 (FUN_00523C00, gpg::RVectorType_float::SerLoad)
-     *
-     * IDA signature:
-     * void __cdecl gpg::RVectorType_float::SerLoad(int a1, _DWORD *a2);
-     *
-     * What it does:
-     * Reflected `SerLoad` callback for `fa::vector<float>`: reads the
-     * incoming element count from the archive, clears the destination, and
-     * loads each float with push_back -- the binary's emission either appends
-     * into spare capacity or routes a fill-insert through the geometric grow
-     * lane (`_Insert_n`, FUN_00524780, cited on fa::vector<T>::insert),
-     * which is exactly what push_back does.
-     *
-     * Bound at runtime by `gpg::RVectorType_float::Init` (FUN_00523360) which
-     * installs `&SerLoad` into the reflection vtable slot at offset +0x1C
-     * (caller address 0x52336E in the binary). The address-take is the
-     * source-level invocation that keeps the per-T body in the final binary.
+     * Reflected `SerLoad` callback for `fa::vector<float>`: reads the incoming element count from the archive, clears
+     * the destination, and loads each float with push_back, which is exactly what push_back does.
      */
     static void SerLoad(
       gpg::ReadArchive* archive,
@@ -204,8 +151,7 @@ namespace
       EnsureVectorFloatLoadCapacity(*storage, static_cast<std::size_t>(count));
 
       // Each archive read either writes into spare capacity or routes one
-      // fill-insert through the grow lane: both arms are push_back. That is
-      // the binary's SerLoad shape (FUN_00523C00) exactly.
+      // fill-insert through the grow lane: both arms are push_back.
       for (unsigned int i = 0u; i < count; ++i) {
         float value = 0.0f;
         archive->ReadFloat(&value);
@@ -214,9 +160,6 @@ namespace
     }
 
     /**
-     * Address: 0x00523D00 (FUN_00523D00, gpg::RVectorType_float::SerSave)
-     *
-     * What it does:
      * Writes the reflected float vector as an element count followed by each
      * float.
      */
@@ -245,9 +188,6 @@ namespace
   };
 
   /**
-   * Address: 0x00526340 (FUN_00526340, gpg::RVectorType_float::RVectorType_float)
-   *
-   * What it does:
    * Preregisters this descriptor under `typeid(fa::vector<float>)`.
    */
   VectorFloatReflectionType::VectorFloatReflectionType()
@@ -258,10 +198,6 @@ namespace
   VectorFloatReflectionType::~VectorFloatReflectionType() = default;
 
   /**
-   * Address: 0x005232C0 (FUN_005232C0, gpg::RVectorType_float::GetName)
-   * Address: 0x00BF3840 (FUN_00BF3840, atexit destructor of GetName's cached name)
-   *
-   * What it does:
    * Builds `vector<float>` once from the reflected `float` descriptor's name
    * and returns it.
    */
@@ -272,12 +208,8 @@ namespace
   }
 
   /**
-   * Address: 0x00523380 (FUN_00523380, gpg::RVectorType_float::GetLexical)
-   *
-   * What it does:
    * Vtable slot override that combines parent `gpg::RType::GetLexical` text
-   * with the reflected vector size as ", size=%d". Out-of-line definition
-   * binds the binary symbol to the `??_7?$RVectorType@M@gpg@@6B@ +0x04` slot.
+   * with the reflected vector size as ", size=%d".
    */
   fa::string VectorFloatReflectionType::GetLexical(
     const gpg::RRef& ref
@@ -288,9 +220,6 @@ namespace
   }
 
   /**
-   * Address: 0x005240D0 (FUN_005240D0)
-   *
-   * What it does:
    * Ensures one `fa::vector<float>` can hold at least `requiredCount`
    * elements before reflected load appends them.
    */
@@ -312,99 +241,66 @@ namespace
 
   SCFA_LAYOUT_ASSERT(sizeof(VectorFloatReflectionType) == 0x68, "VectorFloatReflectionType size must be 0x68");
 
-  /**
-   * Address: 0x00BF32C0 (FUN_00BF32C0, atexit destructor of the RUnitBlueprintGeneralTypeInfo object)
-   */
   [[nodiscard]] GeneralTypeInfo& AcquireRUnitBlueprintGeneralTypeInfo()
   {
     static GeneralTypeInfo sInstance;
     return sInstance;
   }
 
-  /**
-   * Address: 0x00BF3320 (FUN_00BF3320, atexit destructor of the RUnitBlueprintDisplayTypeInfo object)
-   */
   [[nodiscard]] DisplayTypeInfo& AcquireRUnitBlueprintDisplayTypeInfo()
   {
     static DisplayTypeInfo sInstance;
     return sInstance;
   }
 
-  /**
-   * Address: 0x00BF3380 (FUN_00BF3380, atexit destructor of the RUnitBlueprintPhysicsTypeInfo object)
-   */
   [[nodiscard]] PhysicsTypeInfo& AcquireRUnitBlueprintPhysicsTypeInfo()
   {
     static PhysicsTypeInfo sInstance;
     return sInstance;
   }
 
-  /**
-   * Address: 0x00BF33E0 (FUN_00BF33E0, atexit destructor of the RUnitBlueprintAirTypeInfo object)
-   */
   [[nodiscard]] AirTypeInfo& AcquireRUnitBlueprintAirTypeInfo()
   {
     static AirTypeInfo sInstance;
     return sInstance;
   }
 
-  /**
-   * Address: 0x00BF3440 (FUN_00BF3440, atexit destructor of the RUnitBlueprintTransportTypeInfo object)
-   */
   [[nodiscard]] TransportTypeInfo& AcquireRUnitBlueprintTransportTypeInfo()
   {
     static TransportTypeInfo sInstance;
     return sInstance;
   }
 
-  /**
-   * Address: 0x00BF34A0 (FUN_00BF34A0, atexit destructor of the RUnitBlueprintAITypeInfo object)
-   */
   [[nodiscard]] AITypeInfo& AcquireRUnitBlueprintAITypeInfo()
   {
     static AITypeInfo sInstance;
     return sInstance;
   }
 
-  /**
-   * Address: 0x00BF3560 (FUN_00BF3560, atexit destructor of the RUnitBlueprintDefenseTypeInfo object)
-   */
   [[nodiscard]] DefenseTypeInfo& AcquireRUnitBlueprintDefenseTypeInfo()
   {
     static DefenseTypeInfo sInstance;
     return sInstance;
   }
 
-  /**
-   * Address: 0x00BF35C0 (FUN_00BF35C0, atexit destructor of the RUnitBlueprintIntelTypeInfo object)
-   */
   [[nodiscard]] IntelTypeInfo& AcquireRUnitBlueprintIntelTypeInfo()
   {
     static IntelTypeInfo sInstance;
     return sInstance;
   }
 
-  /**
-   * Address: 0x00BF3620 (FUN_00BF3620, atexit destructor of the RUnitBlueprintEconomyTypeInfo object)
-   */
   [[nodiscard]] EconomyTypeInfo& AcquireRUnitBlueprintEconomyTypeInfo()
   {
     static EconomyTypeInfo sInstance;
     return sInstance;
   }
 
-  /**
-   * Address: 0x00BF3690 (FUN_00BF3690, atexit destructor of the RUnitBlueprintWeaponTypeInfo object)
-   */
   [[nodiscard]] WeaponTypeInfo& AcquireRUnitBlueprintWeaponTypeInfo()
   {
     static WeaponTypeInfo sInstance;
     return sInstance;
   }
 
-  /**
-   * Address: 0x00BF38D0 (FUN_00BF38D0, atexit destructor of the VectorFloatReflectionType object)
-   */
   [[nodiscard]] VectorFloatReflectionType& AcquireVectorFloatReflectionType()
   {
     static VectorFloatReflectionType sInstance;
@@ -412,9 +308,6 @@ namespace
   }
 
   /**
-   * Address: 0x00BC8D10 (FUN_00BC8D10, register_VectorFloatReflectionType)
-   *
-   * What it does:
    * Startup lane that constructs and preregisters `vector<float>` reflection
    * type metadata.
    */
@@ -472,32 +365,20 @@ namespace
 
 namespace moho
 {
-  /**
-   * Address: 0x00520530 (FUN_00520530, Moho::RUnitBlueprintGeneralTypeInfo::RUnitBlueprintGeneralTypeInfo)
-   */
   RUnitBlueprintGeneralTypeInfo::RUnitBlueprintGeneralTypeInfo()
     : gpg::RType()
   {
     gpg::PreRegisterRType(typeid(RUnitBlueprintGeneral), this);
   }
 
-  /**
-   * Address: 0x005205C0 (FUN_005205C0, scalar deleting destructor thunk)
-   */
   RUnitBlueprintGeneralTypeInfo::~RUnitBlueprintGeneralTypeInfo() = default;
 
-  /**
-   * Address: 0x005205B0 (FUN_005205B0)
-   */
   const char* RUnitBlueprintGeneralTypeInfo::GetName() const
   {
     return "RUnitBlueprintGeneral";
   }
 
   /**
-   * Address: 0x00520660 (FUN_00520660)
-   *
-   * What it does:
    * Registers `RUnitBlueprintGeneral` field descriptors and descriptions.
    */
   void RUnitBlueprintGeneralTypeInfo::AddFields(
@@ -546,9 +427,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00520590 (FUN_00520590)
-   *
-   * What it does:
    * Sets `RUnitBlueprintGeneral` size and publishes general field metadata.
    */
   void RUnitBlueprintGeneralTypeInfo::Init()
@@ -559,32 +437,20 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x00520730 (FUN_00520730, Moho::RUnitBlueprintDisplayTypeInfo::RUnitBlueprintDisplayTypeInfo)
-   */
   RUnitBlueprintDisplayTypeInfo::RUnitBlueprintDisplayTypeInfo()
     : gpg::RType()
   {
     gpg::PreRegisterRType(typeid(RUnitBlueprintDisplay), this);
   }
 
-  /**
-   * Address: 0x005207C0 (FUN_005207C0, scalar deleting destructor thunk)
-   */
   RUnitBlueprintDisplayTypeInfo::~RUnitBlueprintDisplayTypeInfo() = default;
 
-  /**
-   * Address: 0x005207B0 (FUN_005207B0)
-   */
   const char* RUnitBlueprintDisplayTypeInfo::GetName() const
   {
     return "RUnitBlueprintDisplay";
   }
 
   /**
-   * Address: 0x00520860 (FUN_00520860)
-   *
-   * What it does:
    * Registers `RUnitBlueprintDisplay` field descriptors and descriptions.
    */
   void RUnitBlueprintDisplayTypeInfo::AddFields(
@@ -619,9 +485,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00520790 (FUN_00520790)
-   *
-   * What it does:
    * Sets `RUnitBlueprintDisplay` size and publishes display field metadata.
    */
   void RUnitBlueprintDisplayTypeInfo::Init()
@@ -632,32 +495,20 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x00520910 (FUN_00520910, Moho::RUnitBlueprintPhysicsTypeInfo::RUnitBlueprintPhysicsTypeInfo)
-   */
   RUnitBlueprintPhysicsTypeInfo::RUnitBlueprintPhysicsTypeInfo()
     : gpg::RType()
   {
     gpg::PreRegisterRType(typeid(RUnitBlueprintPhysics), this);
   }
 
-  /**
-   * Address: 0x005209A0 (FUN_005209A0, scalar deleting destructor thunk)
-   */
   RUnitBlueprintPhysicsTypeInfo::~RUnitBlueprintPhysicsTypeInfo() = default;
 
-  /**
-   * Address: 0x00520990 (FUN_00520990)
-   */
   const char* RUnitBlueprintPhysicsTypeInfo::GetName() const
   {
     return "RUnitBlueprintPhysics";
   }
 
   /**
-   * Address: 0x005253A0 (FUN_005253A0, gpg::RType::AddField_ERuleBPUnitMovementType)
-   *
-   * What it does:
    * Appends a reflected movement-type field descriptor at the requested offset.
    */
   gpg::RField* RUnitBlueprintPhysicsTypeInfo::AddFieldMovementType(
@@ -676,9 +527,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00525520 (FUN_00525520, gpg::RType::AddField_vector_float)
-   *
-   * What it does:
    * Appends a reflected `vector<float>` field descriptor.
    */
   gpg::RField* RUnitBlueprintPhysicsTypeInfo::AddFieldVectorFloat(
@@ -702,9 +550,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00520A40 (FUN_00520A40)
-   *
-   * What it does:
    * Registers `RUnitBlueprintPhysics` field descriptors and descriptions.
    */
   void RUnitBlueprintPhysicsTypeInfo::AddFields(
@@ -897,9 +742,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00520970 (FUN_00520970)
-   *
-   * What it does:
    * Sets `RUnitBlueprintPhysics` size and publishes physics field metadata.
    */
   void RUnitBlueprintPhysicsTypeInfo::Init()
@@ -909,32 +751,20 @@ namespace moho
     AddFields(this);
     Finish();
   }
-  /**
-   * Address: 0x00520E10 (FUN_00520E10, Moho::RUnitBlueprintAirTypeInfo::RUnitBlueprintAirTypeInfo)
-   */
   RUnitBlueprintAirTypeInfo::RUnitBlueprintAirTypeInfo()
     : gpg::RType()
   {
     gpg::PreRegisterRType(typeid(RUnitBlueprintAir), this);
   }
 
-  /**
-   * Address: 0x00520EA0 (FUN_00520EA0, scalar deleting destructor thunk)
-   */
   RUnitBlueprintAirTypeInfo::~RUnitBlueprintAirTypeInfo() = default;
 
-  /**
-   * Address: 0x00520E90 (FUN_00520E90)
-   */
   const char* RUnitBlueprintAirTypeInfo::GetName() const
   {
     return "RUnitBlueprintAir";
   }
 
   /**
-   * Address: 0x00520F40 (FUN_00520F40)
-   *
-   * What it does:
    * Registers `RUnitBlueprintAir` field descriptors and descriptions.
    */
   void RUnitBlueprintAirTypeInfo::AddFields(
@@ -1122,9 +952,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00520E70 (FUN_00520E70)
-   *
-   * What it does:
    * Sets `RUnitBlueprintAir` size and publishes air field metadata.
    */
   void RUnitBlueprintAirTypeInfo::Init()
@@ -1135,32 +962,20 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x00521300 (FUN_00521300, Moho::RUnitBlueprintTransportTypeInfo::RUnitBlueprintTransportTypeInfo)
-   */
   RUnitBlueprintTransportTypeInfo::RUnitBlueprintTransportTypeInfo()
     : gpg::RType()
   {
     gpg::PreRegisterRType(typeid(RUnitBlueprintTransport), this);
   }
 
-  /**
-   * Address: 0x00521390 (FUN_00521390, scalar deleting destructor thunk)
-   */
   RUnitBlueprintTransportTypeInfo::~RUnitBlueprintTransportTypeInfo() = default;
 
-  /**
-   * Address: 0x00521380 (FUN_00521380)
-   */
   const char* RUnitBlueprintTransportTypeInfo::GetName() const
   {
     return "RUnitBlueprintTransport";
   }
 
   /**
-   * Address: 0x00521430 (FUN_00521430)
-   *
-   * What it does:
    * Registers `RUnitBlueprintTransport` field descriptors and descriptions.
    */
   void RUnitBlueprintTransportTypeInfo::AddFields(
@@ -1230,9 +1045,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00521360 (FUN_00521360)
-   *
-   * What it does:
    * Sets `RUnitBlueprintTransport` size and publishes transport field metadata.
    */
   void RUnitBlueprintTransportTypeInfo::Init()
@@ -1243,32 +1055,20 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x00521530 (FUN_00521530, Moho::RUnitBlueprintAITypeInfo::RUnitBlueprintAITypeInfo)
-   */
   RUnitBlueprintAITypeInfo::RUnitBlueprintAITypeInfo()
     : gpg::RType()
   {
     gpg::PreRegisterRType(typeid(RUnitBlueprintAI), this);
   }
 
-  /**
-   * Address: 0x005215C0 (FUN_005215C0, scalar deleting destructor thunk)
-   */
   RUnitBlueprintAITypeInfo::~RUnitBlueprintAITypeInfo() = default;
 
-  /**
-   * Address: 0x005215B0 (FUN_005215B0)
-   */
   const char* RUnitBlueprintAITypeInfo::GetName() const
   {
     return "RUnitBlueprintAI";
   }
 
   /**
-   * Address: 0x00521660 (FUN_00521660)
-   *
-   * What it does:
    * Registers `RUnitBlueprintAI` field descriptors and descriptions.
    */
   void RUnitBlueprintAITypeInfo::AddFields(
@@ -1357,9 +1157,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00521590 (FUN_00521590)
-   *
-   * What it does:
    * Sets `RUnitBlueprintAI` size and publishes AI field metadata.
    */
   void RUnitBlueprintAITypeInfo::Init()
@@ -1370,32 +1167,20 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x00521980 (FUN_00521980, Moho::RUnitBlueprintDefenseTypeInfo::RUnitBlueprintDefenseTypeInfo)
-   */
   RUnitBlueprintDefenseTypeInfo::RUnitBlueprintDefenseTypeInfo()
     : gpg::RType()
   {
     gpg::PreRegisterRType(typeid(RUnitBlueprintDefense), this);
   }
 
-  /**
-   * Address: 0x00521A10 (FUN_00521A10, scalar deleting destructor thunk)
-   */
   RUnitBlueprintDefenseTypeInfo::~RUnitBlueprintDefenseTypeInfo() = default;
 
-  /**
-   * Address: 0x00521A00 (FUN_00521A00)
-   */
   const char* RUnitBlueprintDefenseTypeInfo::GetName() const
   {
     return "RUnitBlueprintDefense";
   }
 
   /**
-   * Address: 0x00521AB0 (FUN_00521AB0)
-   *
-   * What it does:
    * Registers `RUnitBlueprintDefense` field descriptors and descriptions.
    */
   void RUnitBlueprintDefenseTypeInfo::AddFields(
@@ -1443,9 +1228,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x005219E0 (FUN_005219E0)
-   *
-   * What it does:
    * Sets `RUnitBlueprintDefense` size and publishes defense field metadata.
    */
   void RUnitBlueprintDefenseTypeInfo::Init()
@@ -1455,32 +1237,20 @@ namespace moho
     AddFields(this);
     Finish();
   }
-  /**
-   * Address: 0x00521B80 (FUN_00521B80, Moho::RUnitBlueprintIntelTypeInfo::RUnitBlueprintIntelTypeInfo)
-   */
   RUnitBlueprintIntelTypeInfo::RUnitBlueprintIntelTypeInfo()
     : gpg::RType()
   {
     gpg::PreRegisterRType(typeid(RUnitBlueprintIntel), this);
   }
 
-  /**
-   * Address: 0x00521C10 (FUN_00521C10, scalar deleting destructor thunk)
-   */
   RUnitBlueprintIntelTypeInfo::~RUnitBlueprintIntelTypeInfo() = default;
 
-  /**
-   * Address: 0x00521C00 (FUN_00521C00)
-   */
   const char* RUnitBlueprintIntelTypeInfo::GetName() const
   {
     return "RUnitBlueprintIntel";
   }
 
   /**
-   * Address: 0x00525620 (FUN_00525620, gpg::RType::AddFieldSMinMaxUint)
-   *
-   * What it does:
    * Appends a reflected `SMinMax<uint32_t>` field descriptor.
    */
   gpg::RField* RUnitBlueprintIntelTypeInfo::AddFieldSMinMaxUInt(
@@ -1499,9 +1269,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00521CB0 (FUN_00521CB0)
-   *
-   * What it does:
    * Registers `RUnitBlueprintIntel` field descriptors and descriptions.
    */
   void RUnitBlueprintIntelTypeInfo::AddFields(
@@ -1563,9 +1330,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00521BE0 (FUN_00521BE0)
-   *
-   * What it does:
    * Sets `RUnitBlueprintIntel` size and publishes intel field metadata.
    */
   void RUnitBlueprintIntelTypeInfo::Init()
@@ -1576,32 +1340,20 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x00521E10 (FUN_00521E10, Moho::RUnitBlueprintEconomyTypeInfo::RUnitBlueprintEconomyTypeInfo)
-   */
   RUnitBlueprintEconomyTypeInfo::RUnitBlueprintEconomyTypeInfo()
     : gpg::RType()
   {
     gpg::PreRegisterRType(typeid(RUnitBlueprintEconomy), this);
   }
 
-  /**
-   * Address: 0x00521EA0 (FUN_00521EA0, scalar deleting destructor thunk)
-   */
   RUnitBlueprintEconomyTypeInfo::~RUnitBlueprintEconomyTypeInfo() = default;
 
-  /**
-   * Address: 0x00521E90 (FUN_00521E90)
-   */
   const char* RUnitBlueprintEconomyTypeInfo::GetName() const
   {
     return "RUnitBlueprintEconomy";
   }
 
   /**
-   * Address: 0x00521F40 (FUN_00521F40)
-   *
-   * What it does:
    * Registers `RUnitBlueprintEconomy` field descriptors and descriptions.
    */
   void RUnitBlueprintEconomyTypeInfo::AddFields(
@@ -1682,9 +1434,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00521E70 (FUN_00521E70)
-   *
-   * What it does:
    * Sets `RUnitBlueprintEconomy` size and publishes economy field metadata.
    */
   void RUnitBlueprintEconomyTypeInfo::Init()
@@ -1694,32 +1443,20 @@ namespace moho
     AddFields(this);
     Finish();
   }
-  /**
-   * Address: 0x00522210 (FUN_00522210, Moho::RUnitBlueprintWeaponTypeInfo::RUnitBlueprintWeaponTypeInfo)
-   */
   RUnitBlueprintWeaponTypeInfo::RUnitBlueprintWeaponTypeInfo()
     : gpg::RType()
   {
     gpg::PreRegisterRType(typeid(RUnitBlueprintWeapon), this);
   }
 
-  /**
-   * Address: 0x005222A0 (FUN_005222A0, scalar deleting destructor thunk)
-   */
   RUnitBlueprintWeaponTypeInfo::~RUnitBlueprintWeaponTypeInfo() = default;
 
-  /**
-   * Address: 0x00522290 (FUN_00522290)
-   */
   const char* RUnitBlueprintWeaponTypeInfo::GetName() const
   {
     return "RUnitBlueprintWeapon";
   }
 
   /**
-   * Address: 0x00522340 (FUN_00522340)
-   *
-   * What it does:
    * Registers `RUnitBlueprintWeapon` field descriptors and descriptions.
    */
   void RUnitBlueprintWeaponTypeInfo::AddFields(
@@ -2042,9 +1779,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00522270 (FUN_00522270)
-   *
-   * What it does:
    * Sets `RUnitBlueprintWeapon` size and publishes weapon field metadata.
    */
   void RUnitBlueprintWeaponTypeInfo::Init()
@@ -2055,81 +1789,51 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x00BC8A90 (FUN_00BC8A90, register_RUnitBlueprintGeneralTypeInfo)
-   */
   void register_RUnitBlueprintGeneralTypeInfo()
   {
     (void)AcquireRUnitBlueprintGeneralTypeInfo();
   }
 
-  /**
-   * Address: 0x00BC8AB0 (FUN_00BC8AB0, register_RUnitBlueprintDisplayTypeInfo)
-   */
   void register_RUnitBlueprintDisplayTypeInfo()
   {
     (void)AcquireRUnitBlueprintDisplayTypeInfo();
   }
 
-  /**
-   * Address: 0x00BC8AD0 (FUN_00BC8AD0, register_RUnitBlueprintPhysicsTypeInfo)
-   */
   void register_RUnitBlueprintPhysicsTypeInfo()
   {
     (void)AcquireRUnitBlueprintPhysicsTypeInfo();
   }
 
-  /**
-   * Address: 0x00BC8AF0 (FUN_00BC8AF0, register_RUnitBlueprintAirTypeInfo)
-   */
   void register_RUnitBlueprintAirTypeInfo()
   {
     (void)AcquireRUnitBlueprintAirTypeInfo();
   }
 
-  /**
-   * Address: 0x00BC8B10 (FUN_00BC8B10, register_RUnitBlueprintTransportTypeInfo)
-   */
   void register_RUnitBlueprintTransportTypeInfo()
   {
     (void)AcquireRUnitBlueprintTransportTypeInfo();
   }
 
-  /**
-   * Address: 0x00BC8B30 (FUN_00BC8B30, register_RUnitBlueprintAITypeInfo)
-   */
   void register_RUnitBlueprintAITypeInfo()
   {
     (void)AcquireRUnitBlueprintAITypeInfo();
   }
 
-  /**
-   * Address: 0x00BC8B70 (FUN_00BC8B70, register_RUnitBlueprintDefenseTypeInfo)
-   */
   void register_RUnitBlueprintDefenseTypeInfo()
   {
     (void)AcquireRUnitBlueprintDefenseTypeInfo();
   }
 
-  /**
-   * Address: 0x00BC8B90 (FUN_00BC8B90, register_RUnitBlueprintIntelTypeInfo)
-   */
   void register_RUnitBlueprintIntelTypeInfo()
   {
     (void)AcquireRUnitBlueprintIntelTypeInfo();
   }
 
-  /**
-   * Address: 0x00BC8BB0 (FUN_00BC8BB0, register_RUnitBlueprintEconomyTypeInfo)
-   */
   void register_RUnitBlueprintEconomyTypeInfo()
   {
     (void)AcquireRUnitBlueprintEconomyTypeInfo();
   }
 
-  /**
-   * Address: 0x00BC8BF0 (FUN_00BC8BF0, register_RUnitBlueprintWeaponTypeInfo)
-   */
   void register_RUnitBlueprintWeaponTypeInfo()
   {
     (void)AcquireRUnitBlueprintWeaponTypeInfo();

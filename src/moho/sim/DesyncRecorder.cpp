@@ -575,10 +575,8 @@ namespace moho
       return std::filesystem::current_path(error);
     }
 
-    /// Whether a dump and a telemetry record report this console variable: every `sim_` and `lua_`
-    /// one, and every engine switch docs/SWITCHES.md lists, whatever its area (render, UI, net,
-    /// memory...). The build reads the names from that file (SCFA_ENGINE_SWITCHES); `telemetry_*`
-    /// is never among them, as it holds the endpoints and the token.
+    /// Whether a dump and a telemetry record report this console variable: every `sim_` and `lua_` one, and every
+    /// engine switch docs/SWITCHES.md lists, whatever its area (render, UI, net, memory...).
     [[nodiscard]] bool ReportedSwitch(
       const std::string& name
     )
@@ -672,9 +670,8 @@ namespace moho
       );
     }
 
-    /// Recorder thread: one beat's `StateTap` records as sync-log-style text (the lines
-    /// tools/cmd/desync-diff compares), each float with its bits. `armies` maps an army index to its
-    /// `"player" [army]` line.
+    /// Recorder thread: one beat's `StateTap` records as sync-log-style text (the lines tools/cmd/desync-diff
+    /// compares), each float with its bits. `armies` maps an army index to its `"player" [army]` line.
     [[nodiscard]] std::string DescribeState(
       const SStateBeat& beat,
       const std::map<int, std::string>& armies

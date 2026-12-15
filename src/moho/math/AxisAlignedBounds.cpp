@@ -7,16 +7,9 @@
 
 #include "gpg/core/utils/Global.h"
 
-// Engine helpers around moho::math::AxisAlignedBox3f, recovered from the binary.
+// Engine helpers around moho::math::AxisAlignedBox3f.
 namespace moho
 {
-  /**
-   * Address: 0x004FE2D0 (FUN_004FE2D0, Wm3::AxisAlignedBox3f box constructor)
-   *
-   * What it does:
-   * The retail box constructor:
-   * fits all eight vertices, then rebuilds min/max from center and extents.
-   */
   moho::math::AxisAlignedBox3f AxisAlignedBoundsFromBox(
     const moho::math::Box3f& box
   ) noexcept
@@ -37,9 +30,6 @@ namespace moho
   template <class T>
   [[nodiscard]] const T& Empty();
 
-  /**
-   * Address: 0x00472BB0 (FUN_00472BB0, Moho::Empty<Wm3::AxisAlignedBox3<float>>)
-   */
   template <>
   const moho::math::AxisAlignedBox3f& Empty<moho::math::AxisAlignedBox3f>()
   {
@@ -53,15 +43,9 @@ namespace moho
 
   namespace
   {
-    // Smallest positive normal float; matches `1.1754944e-38` literal used by
-    // the binary at FUN_00473DF0 to gate near-degenerate ray directions.
+    // Smallest positive normal float.
     constexpr float kRaySlabMinDirMagnitude = std::numeric_limits<float>::min();
 
-    /**
-     * Per-axis slab clip lane lifted from FUN_00473DF0. Mirrors the binary's
-     * branchy behavior: pick the entry/exit ordering by direction sign so the
-     * caller never has to do an `fabs(dir)` swap.
-     */
     void ClipAxis(
       const float origin,
       const float direction,
@@ -71,7 +55,6 @@ namespace moho
       float& tExit
     ) noexcept
     {
-      // 0x00473E0D..0x00473E17 `fld FLT_MIN; fcompi; jb skip`: an
       // unordered (NaN) direction skips the axis as well.
       if (!(std::fabs(direction) >= kRaySlabMinDirMagnitude)) {
         return;
@@ -81,9 +64,8 @@ namespace moho
       float t0 = (boxMin - origin) * invDir;
       float t1 = (boxMax - origin) * invDir;
 
-      // The exit bound keeps its old value only when the candidate is
-      // strictly greater (0x00473E5A `ja keep`, 0x00473E73 `jbe store`),
-      // so an unordered candidate is stored.
+      // The exit bound keeps its old value only when the candidate is strictly
+      // greater, so an unordered candidate is stored.
       if (direction <= 0.0f) {
         if (t1 > tEnter) {
           tEnter = t1;
@@ -99,16 +81,8 @@ namespace moho
   } // namespace
 
   /**
-   * Address: 0x00473DF0 (FUN_00473DF0, sub_473DF0)
-   *
-   * IDA signature:
-   * BOOL __fastcall sub_473DF0(float* a1@<ecx>, Wm3::AxisAlignedBox3f* a2@<edx>);
-   *
-   * What it does:
-   * Slab-clip a ray against an axis-aligned box. The ray state holds origin
-   * + direction + a running `[tEnter, tExit]` interval; each axis with a
-   * non-degenerate direction component contributes a slab and trims the
-   * interval. Returns true when the interval is still non-empty.
+   * Slab-clip a ray against an axis-aligned box. The ray state holds origin + direction + a running `[tEnter, tExit]`
+   * interval; each axis with a non-degenerate direction component contributes a slab and trims the interval.
    */
   bool RayBoxSlabClip(
     RaySlabState& state,

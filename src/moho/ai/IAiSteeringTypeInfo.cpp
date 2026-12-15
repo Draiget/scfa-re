@@ -13,9 +13,6 @@ using namespace moho;
 
 namespace
 {
-  /**
-   * Address: 0x00BF80D0 (FUN_00BF80D0, atexit destructor of the IAiSteeringTypeInfo object)
-   */
   [[nodiscard]] IAiSteeringTypeInfo* AcquireIAiSteeringTypeInfo()
   {
     static IAiSteeringTypeInfo sInstance;
@@ -23,9 +20,6 @@ namespace
   }
 
   /**
-   * Address: 0x005D1FD0 (FUN_005D1FD0)
-   *
-   * What it does:
    * Initializes the startup-owned `IAiSteeringTypeInfo` instance and
    * preregisters RTTI for `IAiSteering`.
    */
@@ -47,22 +41,13 @@ namespace
   [[maybe_unused]] IAiSteeringTypeInfoBootstrap gIAiSteeringTypeInfoBootstrap;
 } // namespace
 
-/**
- * Address: 0x005D2060 (FUN_005D2060, scalar deleting thunk)
- */
 IAiSteeringTypeInfo::~IAiSteeringTypeInfo() = default;
 
-/**
- * Address: 0x005D2050 (FUN_005D2050, ?GetName@IAiSteeringTypeInfo@Moho@@UBEPBDXZ)
- */
 const char* IAiSteeringTypeInfo::GetName() const
 {
   return "IAiSteering";
 }
 
-/**
- * Address: 0x005D2030 (FUN_005D2030, ?Init@IAiSteeringTypeInfo@Moho@@UAEXXZ)
- */
 void IAiSteeringTypeInfo::Init()
 {
   size_ = sizeof(IAiSteering);
@@ -71,9 +56,6 @@ void IAiSteeringTypeInfo::Init()
 }
 
 /**
- * Address: 0x00BCE460 (FUN_00BCE460, register_IAiSteeringTypeInfo)
- *
- * What it does:
  * Registers the `IAiSteering` RTTI type-info object and installs process-exit
  * cleanup.
  */

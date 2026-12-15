@@ -12,49 +12,33 @@
 namespace gpg::gal
 {
   /**
-   * FAF addition: the gal texture format of four 32-bit floats per texel
-   * (`D3DFMT_A32B32G32R32F`, which the D3D9 backend's format table pairs with
-   * 18). The skinning palette texture uses it.
+   * Added in our engine implementation: the gal texture format of four 32-bit
+   * floats per texel (`D3DFMT_A32B32G32R32F`, which the D3D9 backend's format
+   * table pairs with 18). The skinning palette texture uses it.
    */
   inline constexpr std::uint32_t kTextureFormatFloat4 = 18u;
 
-  /**
-   * VFTABLE: 0x00D42190
-   * COL:     0x00E50428
-   */
   class TextureContext
   {
   public:
     /**
-     * Address: 0x008E7C80 (FUN_008E7C80)
-     *
-     * What it does:
      * Initializes texture-context metadata and string/control lanes to zero.
      */
     TextureContext();
 
     /**
-     * Address: 0x008E7A40 (FUN_008E7A40, gpg::gal::TextureContext::Copy)
-     *
-     * What it does:
      * Copy-constructs one texture-context payload, cloning the location string
      * lane and incrementing shared-data ownership.
      */
     TextureContext(const TextureContext& other);
 
     /**
-     * Address: 0x008E7D60 (FUN_008E7D60, ??0TextureContext@gal@gpg@@QAE@PBDIHH@Z)
-     *
-     * What it does:
      * Initializes archive-backed texture source metadata from one location
      * string plus explicit format and dimensions.
      */
     TextureContext(const char* location, std::uint32_t format, std::uint32_t width, std::uint32_t height);
 
     /**
-     * Address: 0x008E7DF0 (FUN_008E7DF0)
-     *
-     * What it does:
      * Initializes archive-backed texture source metadata from one location
      * string, one retained shared data buffer view, and explicit format/dimensions.
      */
@@ -67,18 +51,11 @@ namespace gpg::gal
     );
 
     /**
-     * Address: 0x00903B60 (FUN_00903B60)
-     *
-     * What it does:
      * Copies texture-context payload fields and shared-count ownership lanes.
      */
     void AssignFrom(const TextureContext& other);
 
     /**
-     * Address: 0x008E7CC0 (FUN_008E7CC0, __imp_??1TextureContext@gal@gpg@@UAE@XZ)
-     * Address: 0x008E7AE0 (FUN_008E7AE0, scalar deleting destructor thunk)
-     *
-     * What it does:
      * Releases texture payload shared-count ownership and tears down object state.
      */
     virtual ~TextureContext();

@@ -11,18 +11,12 @@
 
 namespace
 {
-  /**
-   * Address: 0x00C028E0 (FUN_00C028E0, atexit destructor of the CDecalHandleTypeInfo object)
-   */
   [[nodiscard]] moho::CDecalHandleTypeInfo& AcquireCDecalHandleTypeInfo()
   {
     static moho::CDecalHandleTypeInfo sInstance;
     return sInstance;
   }
 
-  /**
-   * Address: 0x0077C7F0 (FUN_0077C7F0, Moho::CDecalHandle::operator new)
-   */
   gpg::RRef NewRef_CDecalHandle()
   {
     gpg::RRef out{};
@@ -31,9 +25,6 @@ namespace
     return out;
   }
 
-  /**
-   * Address: 0x0077C890 (FUN_0077C890)
-   */
   gpg::RRef CtrRef_CDecalHandle(
     void* const objectStorage
   )
@@ -46,9 +37,6 @@ namespace
     return out;
   }
 
-  /**
-   * Address: 0x0077C870 (FUN_0077C870)
-   */
   void Delete_CDecalHandle(
     void* const objectStorage
   )
@@ -56,9 +44,6 @@ namespace
     delete static_cast<moho::CDecalHandle*>(objectStorage);
   }
 
-  /**
-   * Address: 0x0077C900 (FUN_0077C900)
-   */
   void Dtr_CDecalHandle(
     void* const objectStorage
   )
@@ -67,9 +52,6 @@ namespace
   }
 
   /**
-   * Address: 0x0077AB70 (FUN_0077AB70)
-   *
-   * What it does:
    * Binds `CDecalHandle` new/construct/delete/destruct callback lanes into
    * the reflected type callback slots.
    */
@@ -87,51 +69,28 @@ namespace
 
 namespace moho
 {
-  /**
-   * Address: 0x00779E40 (FUN_00779E40, Moho::CDecalHandleTypeInfo::CDecalHandleTypeInfo)
-   */
   CDecalHandleTypeInfo::CDecalHandleTypeInfo()
     : gpg::RType()
   {
     gpg::PreRegisterRType(typeid(CDecalHandle), this);
   }
 
-  /**
-   * Address: 0x00779EF0 (FUN_00779EF0, Moho::CDecalHandleTypeInfo::dtr)
-   */
   CDecalHandleTypeInfo::~CDecalHandleTypeInfo() = default;
 
   /**
-   * Address: 0x00BDD8C0 (FUN_00BDD8C0, register_CDecalHandleTypeInfo)
-   *
-   * IDA signature:
-   * void __cdecl register_CDecalHandleTypeInfo();
-   *
-   * What it does:
-   * Constructs the process-wide `CDecalHandleTypeInfo` singleton, whose
-   * constructor pre-registers `typeid(CDecalHandle)`. This is CRT dynamic
-   * initializer #3557 in the shipped binary.
-   *
-   * Without it nothing ever constructs the descriptor, so
-   * `RPointerType<CDecalHandle>::GetPointeeType` throws "Attempting to lookup
-   * the RType for ... before it is registered" during REF_RegisterAllTypes.
+   * Constructs the process-wide `CDecalHandleTypeInfo` singleton, whose constructor pre-registers
+   * `typeid(CDecalHandle)`.
    */
   void register_CDecalHandleTypeInfo()
   {
     (void)AcquireCDecalHandleTypeInfo();
   }
 
-  /**
-   * Address: 0x00779EE0 (FUN_00779EE0, Moho::CDecalHandleTypeInfo::GetName)
-   */
   const char* CDecalHandleTypeInfo::GetName() const
   {
     return "CDecalHandle";
   }
 
-  /**
-   * Address: 0x00779EA0 (FUN_00779EA0, Moho::CDecalHandleTypeInfo::Init)
-   */
   void CDecalHandleTypeInfo::Init()
   {
     size_ = sizeof(CDecalHandle);
@@ -141,9 +100,6 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x0077D8B0 (FUN_0077D8B0, Moho::CDecalHandleTypeInfo::AddBase_CScriptObject)
-   */
   void CDecalHandleTypeInfo::AddBase_CScriptObject(
     gpg::RType* const typeInfo
   )

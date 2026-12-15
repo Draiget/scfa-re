@@ -15,8 +15,8 @@ namespace
   constexpr const char* kUnitLuaClassName = "Unit";
   constexpr const char* kGlobalLuaClassName = "<global>";
 
-  // `IsSpeedThroughBusyCommandType` (0x00552C10, func_UnitStateIsBusy) lives
-  // in moho/command/SSTICommandVariableData.cpp next to the command type it
+  // `IsSpeedThroughBusyCommandType` (func_UnitStateIsBusy) lives in
+  // moho/command/SSTICommandVariableData.cpp next to the command type it
   // classifies; the formation code calls it too.
 
   [[maybe_unused]] [[nodiscard]] gpg::RRef MakeUnitStateRef(
@@ -93,9 +93,6 @@ namespace
   }
 
   /**
-   * Address: 0x00593970 (FUN_00593970, func_GetUnitOpt)
-   *
-   * What it does:
    * Converts one Lua object to `Unit*` without throwing Lua conversion errors.
    */
   [[nodiscard]] Unit* GetUnitOptional(

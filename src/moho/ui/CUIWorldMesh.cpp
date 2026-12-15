@@ -25,9 +25,6 @@ namespace moho
   namespace
   {
     /**
-     * Address: 0x0086D790 (FUN_0086D790)
-     *
-     * What it does:
      * Returns the lazily cached reflection descriptor for `CUIWorldMesh`.
      */
     [[nodiscard]] gpg::RType* CachedCUIWorldMeshTypeBridge()
@@ -50,9 +47,6 @@ namespace moho
   gpg::RType* CUIWorldMesh::sType = nullptr;
 
   /**
-   * Address: 0x0086ADC0 (FUN_0086ADC0, Moho::CUIWorldMesh::GetClass)
-   *
-   * What it does:
    * Returns cached reflection descriptor for `CUIWorldMesh`.
    */
   gpg::RType* CUIWorldMesh::GetClass() const
@@ -61,9 +55,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0086ADE0 (FUN_0086ADE0, Moho::CUIWorldMesh::GetDerivedObjectRef)
-   *
-   * What it does:
    * Packs `{this, GetClass()}` as a reflection reference handle.
    */
   gpg::RRef CUIWorldMesh::GetDerivedObjectRef()
@@ -72,16 +63,13 @@ namespace moho
   }
 
   /**
-   * Address: 0x0086B1E0 (FUN_0086B1E0, ??0CUIWorldMesh@Moho@@QAE@@Z)
-   * Mangled: ??0CUIWorldMesh@Moho@@QAE@@Z
-   *
-   * What it does:
    * Initializes one script-visible world-mesh owner and binds the provided
    * Lua object.
    */
   namespace
   {
-    /// Engine addition (CUIWorldMesh::DestroyAllOf): every live world mesh. Main thread only, as the UI.
+    /// Added in our engine implementation (CUIWorldMesh::DestroyAllOf): every live world mesh. Main
+    /// thread only, as the UI.
     std::set<CUIWorldMesh*>& LiveWorldMeshes()
     {
       static auto* const live = new std::set<CUIWorldMesh*>();
@@ -121,10 +109,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0086B250 (FUN_0086B250, ??1CUIWorldMesh@Moho@@QAE@@Z)
-   * Deleting thunk: 0x0086B230 (FUN_0086B230, Moho::CUIWorldMesh::dtr)
-   *
-   * What it does:
    * Releases the owned mesh-instance lane when the mesh renderer runtime is
    * still available, then tears down base script-object storage.
    */
@@ -138,9 +122,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0086B2C0 (FUN_0086B2C0, Moho::CUIWorldMesh::SetMesh)
-   *
-   * What it does:
    * Resolves one world-mesh descriptor table and updates the owned mesh
    * instance from either direct model/material lanes or unit blueprint data.
    */
@@ -174,7 +155,7 @@ namespace moho
         return;
       }
 
-      // 0x0086B616: the shared `GetModel` lane, same as every other model consumer.
+      // The shared `GetModel` lane, same as every other model consumer.
       const std::shared_ptr<RScmResource> modelResource = GetModel(LuaStringOrEmpty(meshNameObject), nullptr);
       const fa::string textureName(LuaStringOrEmpty(textureNameObject));
       const fa::string shaderName(LuaStringOrEmpty(shaderNameObject));
@@ -251,16 +232,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x0086AF80 (FUN_0086AF80)
-   *
-   * What it does:
-   * Refreshes the owned mesh instance's interpolated lanes and copies its
-   * current world-space bounding sphere into `outSphere`.
-   *
-   * The binary reads the instance through `[this + 0x34]` (0x0086AF81), skips
-   * everything when it is null (0x0086AF86), then copies the 16 bytes at
-   * `[instance + 0xE0]` -- `MeshInstance::sphere` -- into the caller's storage
-   * and returns that storage. There is no null check on the output pointer.
+   * Refreshes the owned mesh instance's interpolated lanes and copies its current world-space bounding sphere into
+   * `outSphere`. There is no null check on the output pointer.
    */
   moho::math::Sphere3f& CUIWorldMesh::GetWorldSphere(
     moho::math::Sphere3f& outSphere
@@ -274,15 +247,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x0086AFC0 (FUN_0086AFC0)
-   *
-   * What it does:
-   * Refreshes the owned mesh instance's interpolated lanes and copies its
-   * current world-space axis-aligned bounds into `outBounds`.
-   *
-   * Same shape as GetWorldSphere: `[this + 0x34]` at 0x0086AFC1, the null skip
-   * at 0x0086AFC6, then the six bound floats starting at `[instance + 0xF0]`
-   * (0x0086AFCE) -- `MeshInstance::xMin` through `zMax`.
+   * Refreshes the owned mesh instance's interpolated lanes and copies its current world-space axis-aligned bounds into
+   * `outBounds`.
    */
   moho::math::AxisAlignedBox3f& CUIWorldMesh::GetWorldBounds(
     moho::math::AxisAlignedBox3f& outBounds

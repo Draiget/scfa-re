@@ -16,14 +16,8 @@ namespace gpg::gal
     }
 
     /**
-     * Address: 0x008F8130 (FUN_008F8130)
-     *
-     * What it does:
-     * Builds a 32x32 ARGB cursor icon from the cursor texture: locks level 0
-     * read-only (flags 2), copies the rows bottom-up with red and blue
-     * swapped, and unlocks through the by-value `Unlock` (slot 4). The texture
-     * handle arrives by value; its release on the way out is the parameter's
-     * destruction.
+     * Builds a 32x32 ARGB cursor icon from the cursor texture: locks level 0 read-only (flags 2), copies the rows
+     * bottom-up with red and blue swapped, and unlocks through the by-value `Unlock` (slot 4).
      */
     HICON BuildCursorIcon(
       const int hotspotX,
@@ -85,9 +79,6 @@ namespace gpg::gal
   } // namespace
 
   /**
-   * Address: 0x008F8100 (FUN_008F8100)
-   *
-   * What it does:
    * Applies the non-deleting destructor body lanes for `CursorD3D10`.
    */
   void DestroyCursorD3D10Body(
@@ -98,9 +89,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008F8090 (FUN_008F8090)
-   *
-   * What it does:
    * Initializes one cursor wrapper and clears retained cursor/icon handle lanes.
    */
   CursorD3D10::CursorD3D10()
@@ -108,21 +96,12 @@ namespace gpg::gal
     , cursorIcon_(nullptr)
   {}
 
-  /**
-   * Address: 0x008F8360 (FUN_008F8360)
-   *
-   * What it does:
-   * Owns the deleting-destructor path and delegates body lanes to `FUN_008F8100`.
-   */
   CursorD3D10::~CursorD3D10()
   {
     DestroyCursorD3D10Body(this);
   }
 
   /**
-   * Address: 0x008F80D0 (FUN_008F80D0)
-   *
-   * What it does:
    * Restores the previous native cursor, destroys retained icon state, and
    * clears both cursor/icon handle lanes.
    */
@@ -138,11 +117,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008F83B0 (FUN_008F83B0)
-   *
-   * CursorContext const *
-   *
-   * What it does:
    * Resets prior cursor/icon state, builds one icon from caller cursor context,
    * applies it as the active native cursor, and stores the returned prior cursor.
    */
@@ -158,9 +132,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008F8430 (FUN_008F8430)
-   *
-   * What it does:
    * Validates icon initialization state and applies the retained icon as
    * current native cursor.
    */
@@ -174,13 +145,7 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008F84F0 (FUN_008F84F0)
-   *
    * bool
-   *
-   * What it does:
-   * Validates icon initialization state and drives native show/hide cursor
-   * count loops until the binary stop conditions are reached.
    */
   int CursorD3D10::ShowCursor(
     const bool show

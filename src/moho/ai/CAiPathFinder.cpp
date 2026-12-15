@@ -44,9 +44,6 @@ namespace moho
   {
   public:
     /**
-     * Address: 0x00764070 (FUN_00764070, Moho::RBroadcasterRType_NavPath::dtr)
-     *
-     * What it does:
      * Tears down one broadcaster-navpath type-info descriptor and releases
      * inherited `gpg::RType` reflection storage lanes.
      */
@@ -55,9 +52,6 @@ namespace moho
     [[nodiscard]] const char* GetName() const override;
 
     /**
-     * Address: 0x00763660 (FUN_00763660, Moho::RBroadcasterRType_NavPath::Init)
-     *
-     * What it does:
      * Records the broadcaster byte-size (8) and version, then installs the
      * listener-ring (de)serialize callbacks.
      */
@@ -68,9 +62,6 @@ namespace moho
   {
   public:
     /**
-     * Address: 0x007640D0 (FUN_007640D0, Moho::RListenerRType_NavPath::dtr)
-     *
-     * What it does:
      * Tears down one listener-navpath type-info descriptor and releases
      * inherited `gpg::RType` reflection storage lanes.
      */
@@ -79,12 +70,8 @@ namespace moho
     [[nodiscard]] const char* GetName() const override;
 
     /**
-     * Address: 0x00763720 (FUN_00763720, Moho::RListenerRType_NavPath::Init)
-     *
-     * What it does:
-     * Records the reflected listener byte-size (12 = `sizeof(moho::Listener)`).
-     * Unlike the broadcaster, a single listener carries no custom ring
-     * (de)serialize callbacks, so `Init` only stamps `size_`.
+     * Records the reflected listener byte-size (12 = `sizeof(moho::Listener)`). Unlike the broadcaster, a single
+     * listener carries no custom ring (de)serialize callbacks, so `Init` only stamps `size_`.
      */
     void Init() override;
   };
@@ -97,9 +84,6 @@ namespace
   using PathCellVector = fa::vector<moho::HPathCell>;
 
   /**
-   * Address: 0x005A9CA0 (FUN_005A9CA0)
-   *
-   * What it does:
    * Copies one packed `HPathCell` lane into destination storage.
    */
   [[nodiscard]] moho::HPathCell* CopyPackedPathCell(
@@ -116,9 +100,6 @@ namespace
   }
 
   /**
-   * Address: 0x005A9D20 (FUN_005A9D20)
-   *
-   * What it does:
    * Returns the owner-unit alt-footprint mode flag byte.
    */
   [[nodiscard]] std::uint8_t ReadUnitAltFootprintFlag(
@@ -129,9 +110,6 @@ namespace
   }
 
   /**
-   * Address: 0x005AA580 (FUN_005AA580)
-   *
-   * What it does:
    * Returns whether one path-finder currently has an active queued-path flag.
    */
   [[nodiscard]] std::uint8_t ReadPathFinderQueuedFlag(
@@ -142,9 +120,6 @@ namespace
   }
 
   /**
-   * Address: 0x005AD1E0 (FUN_005AD1E0)
-   *
-   * What it does:
    * Stores one raw search-mode lane into the path-finder search-type field.
    */
   [[nodiscard]] moho::CAiPathFinder* SetPathFinderSearchModeRaw(
@@ -161,9 +136,6 @@ namespace
   }
 
   /**
-   * Address: 0x005AD1F0 (FUN_005AD1F0)
-   *
-   * What it does:
    * Stores one goal-boundary probe mode flag byte onto a path-finder.
    */
   [[nodiscard]] moho::CAiPathFinder* SetPathFinderGoalBoundaryProbeFlag(
@@ -175,7 +147,7 @@ namespace
       return nullptr;
     }
 
-    moho::PATH_AheadFinderWrite(*pathFinder); // engine addition (sim_ParallelPath)
+    moho::PATH_AheadFinderWrite(*pathFinder); // Added in our engine implementation (sim_ParallelPath)
     pathFinder->mUseGoalBoundaryProbe = enabled;
     return pathFinder;
   }
@@ -347,14 +319,8 @@ namespace
 namespace
 {
   /**
-   * Address: 0x00763940 (FUN_00763940)
-   *
-   * What it does:
-   * Serializes the broadcaster's `Listener<const SNavPath&>` ring as a
-   * null-terminated sequence of unowned tracked pointers: walk from
-   * the front of the ring back to the head, writing each listener
-   * (via `RRef_Listener_NavPath` + `WriteRawPointer`), then write one
-   * null-listener terminator. Bound as `serSaveFunc_`; `version` is unused.
+   * Serializes the broadcaster's `Listener<const SNavPath&>` ring as a null-terminated sequence of unowned tracked
+   * pointers: walk from the front of the ring back to the head.
    */
   void WriteNavPathListeners(
     gpg::WriteArchive* const archive,
@@ -378,10 +344,6 @@ namespace
 } // namespace
 
 /**
- * Address: 0x007635C0 (FUN_007635C0, Moho::RBroadcasterRType_NavPath::GetName)
- * Address: 0x00C017D0 (FUN_00C017D0, atexit destructor of GetName's cached name)
- *
- * What it does:
  * Builds the reflected lexical type label `Broadcaster<NavPath>` once from
  * runtime RTTI metadata and returns it.
  */
@@ -392,15 +354,8 @@ const char* moho::RBroadcasterRType_NavPath::GetName() const
 }
 
 /**
- * Address: 0x00763660 (FUN_00763660, Moho::RBroadcasterRType_NavPath::Init)
- *
- * What it does:
  * Records the broadcaster byte-size (8 = `sizeof(moho::Broadcaster)`) and
- * version 1, then installs the listener-ring (de)serialize callbacks. The
- * typed ring (de)serializers are stored into the type-erased
- * `serLoadFunc_`/`serSaveFunc_` slots exactly as the binary stores the raw
- * function addresses (`this[7]`/`this[5]`); the calling convention is identical
- * (the object pointer occupies the generic `int` object lane).
+ * version 1, then installs the listener-ring (de)serialize callbacks.
  */
 void moho::RBroadcasterRType_NavPath::Init()
 {
@@ -414,18 +369,12 @@ void moho::RBroadcasterRType_NavPath::Init()
 }
 
 /**
- * Address: 0x00764070 (FUN_00764070, Moho::RBroadcasterRType_NavPath::dtr)
- *
- * What it does:
  * Tears down one broadcaster-navpath type-info descriptor and releases
  * inherited `gpg::RType` reflection storage lanes.
  */
 moho::RBroadcasterRType_NavPath::~RBroadcasterRType_NavPath() = default;
 
 /**
- * Address: 0x00763F50 (FUN_00763F50, preregister_RBroadcasterRType_NavPath)
- *
- * What it does:
  * Constructs/preregisters RTTI metadata for `Broadcaster<NavPath const&>`.
  */
 [[nodiscard]] gpg::RType* preregister_RBroadcasterRType_NavPath()
@@ -436,13 +385,8 @@ moho::RBroadcasterRType_NavPath::~RBroadcasterRType_NavPath() = default;
 }
 
 /**
- * Address: 0x00763680 (FUN_00763680, Moho::RListenerRType_NavPath::GetName)
- * Address: 0x00C017A0 (FUN_00C017A0, atexit destructor of GetName's cached name)
- *
- * What it does:
- * Builds the reflected lexical type label `Listener<NavPath>` once from
- * runtime RTTI metadata (the wrapped value type's own `GetName()`) and
- * returns it.
+ * Builds the reflected lexical type label `Listener<NavPath>` once from runtime RTTI metadata (the wrapped value type's
+ * own `GetName()`) and returns it.
  */
 const char* moho::RListenerRType_NavPath::GetName() const
 {
@@ -451,9 +395,6 @@ const char* moho::RListenerRType_NavPath::GetName() const
 }
 
 /**
- * Address: 0x00763720 (FUN_00763720, Moho::RListenerRType_NavPath::Init)
- *
- * What it does:
  * Stamps the reflected listener byte-size (12). No custom ring (de)serialize
  * callbacks are installed — a single listener is not a serialized ring.
  */
@@ -466,18 +407,12 @@ void moho::RListenerRType_NavPath::Init()
 }
 
 /**
- * Address: 0x007640D0 (FUN_007640D0, Moho::RListenerRType_NavPath::dtr)
- *
- * What it does:
  * Tears down one listener-navpath type-info descriptor and releases
  * inherited `gpg::RType` reflection storage lanes.
  */
 moho::RListenerRType_NavPath::~RListenerRType_NavPath() = default;
 
 /**
- * Address: 0x00763FB0 (FUN_00763FB0, preregister_RListenerRType_NavPath)
- *
- * What it does:
  * Constructs/preregisters RTTI metadata for
  * `moho::Listener<const moho::SNavPath&>`.
  */
@@ -492,9 +427,6 @@ moho::RListenerRType_NavPath::~RListenerRType_NavPath() = default;
 
 gpg::RType* CAiPathFinder::sType = nullptr;
 
-/**
- * Address: 0x005A9EC0 (FUN_005A9EC0)
- */
 CAiPathFinder::CAiPathFinder()
   : IPathTraveler()
   , mGoalBoundaryFits(0)
@@ -524,27 +456,21 @@ CAiPathFinder::CAiPathFinder()
   , mMaxFootprintSpan(1)
 {}
 
-/**
- * Address: 0x005AA000 (FUN_005AA000)
- */
 CAiPathFinder::~CAiPathFinder()
 {
-  // Engine addition (sim_ParallelPath): a search running ahead reads its finder until it ends, so the finder is not
-  // freed before then. Outside the armies phase this returns at once.
+  // Added in our engine implementation (sim_ParallelPath): a search running ahead reads its finder until it ends,
+  // so the finder is not freed before then. Outside the armies phase this returns at once.
   PATH_AheadFinderWrite(*this, true);
   // The `IPathTraveler` node and the `Broadcaster` base unlink in their own
-  // destructors (0x005AA033, 0x005AA04E). Only self-linking them here, as this
-  // body used to, left a deleted path finder threaded on the path queue.
+  // destructors. Only self-linking them here, as this body used to, left a
+  // deleted path finder threaded on the path queue.
 }
 
-/**
- * Address: 0x005AA060 (FUN_005AA060)
- */
 void CAiPathFinder::SetUnit(
   Unit* const unit
 )
 {
-  PATH_AheadFinderWrite(*this, true); // engine addition (sim_ParallelPath)
+  PATH_AheadFinderWrite(*this, true); // Added in our engine implementation (sim_ParallelPath)
   mUnit = unit;
   mFootprint = nullptr;
   mAltFootprint = nullptr;
@@ -582,23 +508,20 @@ void CAiPathFinder::SetUnit(
   UpdatePlayableRectGate();
 }
 
-/**
- * Address: 0x005AA120 (FUN_005AA120)
- */
 void CAiPathFinder::SetGoal(
   const SAiNavigatorGoal& goal
 )
 {
-  PATH_AheadFinderWrite(*this); // engine addition (sim_ParallelPath)
+  PATH_AheadFinderWrite(*this); // Added in our engine implementation (sim_ParallelPath)
   mGoal = goal;
 
-  // 0x005AA134..0x005AA215: walk the goal rectangle's border cells (bounds
-  // inclusive, a degenerate one-cell-wide goal included) and record whether
-  // the unit's footprint fits on any of them -- the same occupancy test
-  // CanTraverseCell applies, with the structure-ignoring copy in probe mode.
-  // The previous body tested the playable-rect bound (IsInBounds) instead and
-  // stored the answer inverted, which changed when the search may stop on a
-  // reachable border cell (replay 26935800 beat 533: one cell too far).
+  // Walk the goal rectangle's border cells (bounds inclusive, a degenerate
+  // one-cell-wide goal included) and record whether the unit's footprint fits
+  // on any of them -- the same occupancy test CanTraverseCell applies, with the
+  // structure-ignoring copy in probe mode. The previous body tested the
+  // playable-rect bound (IsInBounds) instead and stored the answer inverted,
+  // which changed when the search may stop on a reachable border cell (replay
+  // 26935800 beat 533: one cell too far).
   SFootprint footprint = mUnit->GetFootprint();
   if (mUseGoalBoundaryProbe != 0u) {
     footprint.mFlags = static_cast<EFootprintFlags>(
@@ -631,12 +554,9 @@ void CAiPathFinder::SetGoal(
   mGoalBoundaryFits = 0;
 }
 
-/**
- * Address: 0x005AA220 (FUN_005AA220)
- */
 bool CAiPathFinder::RunDirectProbe()
 {
-  PATH_AheadFinderWrite(*this); // engine addition (sim_ParallelPath)
+  PATH_AheadFinderWrite(*this); // Added in our engine implementation (sim_ParallelPath)
   if (mGoalBoundaryFits == 0u) {
     return false;
   }
@@ -654,8 +574,8 @@ bool CAiPathFinder::RunDirectProbe()
   }
   UpdatePlayableRectGate();
 
-  // 0x005AA2F0: run the query synchronously against scratch search state rather
-  // than queueing it, so the answer is available before this call returns.
+  // Run the query synchronously against scratch search state rather than
+  // queueing it, so the answer is available before this call returns.
   if (auto* const queue = static_cast<PathQueue*>(mPathQueueProxy); queue != nullptr) {
     queue->WorkImmediate(budget, *this);
   }
@@ -663,13 +583,11 @@ bool CAiPathFinder::RunDirectProbe()
   return mHasPathResult != 0u;
 }
 
-/**
- * Address: 0x005AA310 (FUN_005AA310)
- */
 void CAiPathFinder::QueueSearch()
 {
-  PATH_AheadFinderWrite(*this); // engine addition (sim_ParallelPath)
-  // Engine addition (sim_ParallelPath): once queued and set up, the search may run ahead on a sim worker.
+  PATH_AheadFinderWrite(*this); // Added in our engine implementation (sim_ParallelPath)
+  // Added in our engine implementation (sim_ParallelPath): once queued and set up, the search may run
+  // ahead on a sim worker.
   struct SQueuedAhead
   {
     CAiPathFinder& mFinder;
@@ -678,17 +596,14 @@ void CAiPathFinder::QueueSearch()
       PATH_AheadQueued(mFinder);
     }
   } queuedAhead{*this};
-  // 0x005AA318: the very first thing the binary does is move this traveler
-  // onto the army path queue's pending ring; `PathQueue::Work` (run from
-  // `CArmyImpl::OnTick`) only ever services travelers linked there.
   static_cast<PathQueue*>(mPathQueueProxy)->QueueTraveler(*this);
   mIsQueuedOnPathQueue = 1;
   mUseWholeMap = mUnit->ArmyRef->UseWholeMap() ? 1u : 0u;
   UpdatePlayableRectGate();
   mHasPathResult = 0;
 
-  // 0x005AA3E8..0x005AA47A: the search runs its per-cell footprint-fit test
-  // only when the unit currently fits at its own footprint-adjusted cell.
+  // The search runs its per-cell footprint-fit test only when the unit
+  // currently fits at its own footprint-adjusted cell.
   const SFootprint& footprint = mUnit->GetFootprint();
   const moho::math::Vector3f& position = mUnit->GetPosition();
   SOCellPos anchorCell{};
@@ -704,9 +619,9 @@ void CAiPathFinder::QueueSearch()
     return;
   }
 
-  // 0x005AA483..0x005AA531: remember a 17x17-cell window around the unit
-  // (clipped to the height field) as a recently searched rect; `ShouldSearchRect`
-  // lets the level-0 expansion walk inside it, the cluster graph covers the rest.
+  // Remember a 17x17-cell window around the unit (clipped to the height field) as
+  // a recently searched rect; `ShouldSearchRect` lets the level-0 expansion walk
+  // inside it, the cluster graph covers the rest.
   const CHeightField* const field = mSim->mMapData->mHeightField.get();
   const int cellX = static_cast<int>(anchorCell.x);
   const int cellZ = static_cast<int>(anchorCell.z);
@@ -718,9 +633,6 @@ void CAiPathFinder::QueueSearch()
   PushRectHistory(searchWindow);
 }
 
-/**
- * Address: 0x005A9D30 (FUN_005A9D30)
- */
 const SFootprint* CAiPathFinder::GetFootprint() const
 {
   if (mUnit && ReadUnitAltFootprintFlag(mUnit) != 0u && mAltFootprint) {
@@ -730,20 +642,8 @@ const SFootprint* CAiPathFinder::GetFootprint() const
 }
 
 /**
- * Address: 0x005AA710 (FUN_005AA710, Moho::CAiPathFinder::CanTraverseCell)
- *
- * IDA signature:
- * bool __thiscall Moho::CAiPathFinder::CanTraverseCell(
- *   Moho::CAiPathFinder* this, Moho::SOCellPos* cellPos);  // decompiled as "Func2"
- *
- * What it does:
- * Occupation-based traversability test for one candidate cell. In goal-boundary
- * probe mode it evaluates a structure-ignoring copy of the unit footprint so
- * the probe can cross static structures. Otherwise it optionally checks the
- * plain footprint fit (when an occupancy mask is present) and then, for
- * non-idle searches, whether a mobile unit already blocks the cell
- * (`COGrid::UnitIsBlocked`). Leader searches use blocker mode 2, all others
- * mode 1; idle (`AIPATHSEARCH_None`) searches never consult the occupation grid.
+ * Occupation-based traversability test for one candidate cell. In goal-boundary probe mode it evaluates a
+ * structure-ignoring copy of the unit footprint so the probe can cross static structures.
  */
 bool CAiPathFinder::CanTraverseCell(
   const SOCellPos& cellPos
@@ -787,9 +687,6 @@ bool CAiPathFinder::CanTraverseCell(
   return std::to_underlying(OCCUPY_FootprintFits(*mOGrid, cell, probeFootprint, caps)) != 0u;
 }
 
-/**
- * Address: 0x005AA680 (FUN_005AA680)
- */
 bool CAiPathFinder::IsInBounds(
   const SOCellPos& fromCell,
   const SOCellPos& toCell,
@@ -803,9 +700,6 @@ bool CAiPathFinder::IsInBounds(
   return SearchInBounds(toCell);
 }
 
-/**
- * Address: 0x005AA590 (FUN_005AA590)
- */
 float CAiPathFinder::GetHeuristicCost(
   const SOCellPos& cellPos
 ) const
@@ -813,9 +707,6 @@ float CAiPathFinder::GetHeuristicCost(
   return SearchHeuristic(cellPos);
 }
 
-/**
- * Address: 0x005AA850 (FUN_005AA850)
- */
 void CAiPathFinder::GetAnchorCell(
   HPathCell* const outCell
 ) const
@@ -826,9 +717,6 @@ void CAiPathFinder::GetAnchorCell(
   (void)CopyPackedPathCell(outCell, &mAnchorCell);
 }
 
-/**
- * Address: 0x005AA960 (FUN_005AA960)
- */
 bool CAiPathFinder::IsGoalCandidateCell(
   const SOCellPos& cellPos
 ) const
@@ -836,9 +724,6 @@ bool CAiPathFinder::IsGoalCandidateCell(
   return SearchIsGoalCell(cellPos);
 }
 
-/**
- * Address: 0x005AA9A0 (FUN_005AA9A0)
- */
 void CAiPathFinder::OnPathAccepted(
   const SNavPath& path
 )
@@ -849,9 +734,6 @@ void CAiPathFinder::OnPathAccepted(
   BroadcastEvent(path);
 }
 
-/**
- * Address: 0x005AA860 (FUN_005AA860)
- */
 bool CAiPathFinder::ShouldSearchRect(
   const gpg::Rect2i& rect
 ) const
@@ -859,11 +741,7 @@ bool CAiPathFinder::ShouldSearchRect(
   return SearchWantsRect(rect);
 }
 
-/**
- * Engine addition (flow-field pathing, FlowField.h). A search whose goal border the footprint fits nowhere
- * (`mGoalBoundaryFits == 0`) hands back its closest approach after a capped search, and a goal-boundary probe
- * ignores structures: both keep the original A*, as nothing would share their field.
- */
+/** Added in our engine implementation (flow-field pathing, FlowField.h). */
 bool CAiPathFinder::GetFlowFieldKey(
   SFlowFieldKey& outKey
 ) const
@@ -894,8 +772,8 @@ bool CAiPathFinder::GetFlowFieldKey(
 }
 
 /**
- * Engine addition (flow-field pathing): the footprint-fit test of `CanTraverseCell` (0x005AA710) as it runs with an
- * occupancy mask, without the mobile-unit test: what a cell is for every unit of this footprint, now and later.
+ * Added in our engine implementation (flow-field pathing): the footprint-fit test of `CanTraverseCell` as it runs with
+ * an occupancy mask, without the mobile-unit test: what a cell is for every unit of this footprint, now and later.
  */
 bool CAiPathFinder::CanTraverseCellStatic(
   const SOCellPos& cellPos
@@ -910,7 +788,7 @@ bool CAiPathFinder::CanTraverseCellStatic(
 }
 
 /**
- * Engine addition (flow-field pathing): `ShouldSearchRect` (0x005AA860) from its goal arm on, so a field searches
+ * Added in our engine implementation (flow-field pathing): `ShouldSearchRect` from its goal arm on, so a field searches
  * finely only around the goal, whoever's search started it.
  */
 bool CAiPathFinder::ShouldSearchGoalRect(
@@ -927,18 +805,12 @@ bool CAiPathFinder::ShouldSearchGoalRect(
   return !RectInsideRect(rect, GoalInnerRect(mGoal));
 }
 
-/**
- * Address: 0x005AA9E0 (FUN_005AA9E0)
- */
 void CAiPathFinder::OnPathSearchCancelled()
 {
   mHasPathResult = 0;
   mIsQueuedOnPathQueue = 0;
 }
 
-/**
- * Address: 0x005AA9F0 (FUN_005AA9F0)
- */
 void CAiPathFinder::OnPathRejected(
   const SNavPath& path
 )
@@ -950,28 +822,20 @@ void CAiPathFinder::OnPathRejected(
 }
 
 /**
- * Address: 0x005AAA30 (FUN_005AAA30)
- *
- * What it does:
- * The expansion cap `PathQueue` gives this traveler. A goal whose border the
- * footprint cannot occupy anywhere is unreachable, so its search is capped by
- * `path_UnreachableTimeoutSearchSteps` (default 1000) and then hands back the
- * closest approach; a reachable goal uses the army's per-layer pathcap.
+ * The expansion cap `PathQueue` gives this traveler. A goal whose border the footprint cannot occupy anywhere is
+ * unreachable.
  */
 std::int32_t CAiPathFinder::GetPathcap() const
 {
-  // 0x005AAA30..0x005AAA34 / 0x005AAA7C..0x005AAA9A: `mGoalBoundaryFits == 0`
-  // reads the sim con-var at 0x010AEDCC (`path_UnreachableTimeoutSearchSteps`,
-  // registered by 0x00BCCCA0). This used to return the army's
-  // `GetPathcapBoth()` instead, so an unreachable search ran far past the
-  // binary's 1000 expansions and its partial path (OnPathRejected) was never
-  // delivered on the retail tick (replay 26935800 beat 6531, unit 0x0050000e).
+  // `mGoalBoundaryFits == 0` reads the sim con-var
+  // (`path_UnreachableTimeoutSearchSteps`). This used to return the army's
+  // `GetPathcapBoth()` instead.
   if (mGoalBoundaryFits == 0u) {
     return ReadSimConVar(mSim, gSimConVar_path_UnreachableTimeoutSearchSteps);
   }
 
-  // 0x005AAA36..0x005AAA7A: tail calls through the army's vtable
-  // (+0xD0 land, +0xD4 sea, +0xD8 both), keyed on the motion type.
+  // Tail calls through the army's vtable (+0xD0 land, +0xD4 sea, +0xD8 both),
+  // keyed on the motion type.
   if (mPathLayerSelector == 1) {
     return mUnit->ArmyRef->GetPathcapLand();
   }
@@ -981,9 +845,6 @@ std::int32_t CAiPathFinder::GetPathcap() const
   return mUnit->ArmyRef->GetPathcapBoth();
 }
 
-/**
- * Address: 0x005A9D50 (FUN_005A9D50)
- */
 void CAiPathFinder::GetResultCell(
   HPathCell* const outCell
 ) const
@@ -994,9 +855,6 @@ void CAiPathFinder::GetResultCell(
   (void)CopyPackedPathCell(outCell, &mResultCell);
 }
 
-/**
- * Address: 0x005ABED0 (FUN_005ABED0, Moho::CAiPathFinder::MemberDeserialize)
- */
 void CAiPathFinder::MemberDeserialize(
   gpg::ReadArchive* const archive,
   const int
@@ -1073,9 +931,6 @@ void CAiPathFinder::MemberDeserialize(
   }
 }
 
-/**
- * Address: 0x005AC150 (FUN_005AC150, Moho::CAiPathFinder::MemberSerialize)
- */
 void CAiPathFinder::MemberSerialize(
   gpg::WriteArchive* const archive,
   const int
@@ -1135,21 +990,18 @@ void CAiPathFinder::MemberSerialize(
  */
 void CAiPathFinder::ClearRectHistory()
 {
-  PATH_AheadFinderWrite(*this, true); // engine addition (sim_ParallelPath)
+  PATH_AheadFinderWrite(*this, true); // Added in our engine implementation (sim_ParallelPath)
   mRecentSearchRects.clear();
 }
 
-/**
- * Inlined block from FUN_005AA310: retain the three most recent rectangles.
- */
 void CAiPathFinder::PushRectHistory(
   const gpg::Rect2i& rect
 )
 {
-  PATH_AheadFinderWrite(*this, true); // engine addition (sim_ParallelPath)
-  // Original +0x70 test removes the oldest entry before pushing at the front;
-  // 0x005AA4E0..0x005AA531 push the window unconditionally, empty or not
-  // (`RectHistoryIntersects` rejects empty entries when they are read).
+  PATH_AheadFinderWrite(*this, true); // Added in our engine implementation (sim_ParallelPath)
+  // Original +0x70 test removes the oldest entry before pushing at the front,
+  // empty or not (`RectHistoryIntersects` rejects empty entries when they are
+  // read).
   if (mRecentSearchRects.size() > 2) {
     mRecentSearchRects.pop_back();
   }
@@ -1158,7 +1010,7 @@ void CAiPathFinder::PushRectHistory(
 
 void CAiPathFinder::UpdatePlayableRectGate()
 {
-  PATH_AheadFinderWrite(*this); // engine addition (sim_ParallelPath)
+  PATH_AheadFinderWrite(*this); // Added in our engine implementation (sim_ParallelPath)
   if (!mUnit || !mSim || !mSim->mMapData || !GetFootprint()) {
     mInsidePlayableRect = 0;
     return;
@@ -1202,23 +1054,11 @@ GPG_PREREGISTER_INIT(
 
 namespace moho
 {
-  /**
-   * `gpg::SerSaveLoadHelper<CAiPathFinder>`, vtable 0x00E1C40C.
-   *
-   * Address: 0x00BCCD70 (FUN_00BCCD70 -- constructs the global and registers its destructor.)
-   * Address: 0x00BF7240 (FUN_00BF7240 -- the global's destructor.)
-   * Address: 0x005AAC80 (FUN_005AAC80 -- an unreferenced copy of the global's destructor.)
-   * Address: 0x005AACB0 (FUN_005AACB0 -- an unreferenced copy of the global's destructor.)
-   * Address: 0x005AB210 (FUN_005AB210 -- `Init`.)
-   * Address: 0x005AAC30 (FUN_005AAC30 -- `Deserialize`, a forward to `MemberDeserialize`.)
-   * Address: 0x005AAC40 (FUN_005AAC40 -- `Serialize`, a forward to `MemberSerialize`.)
-   */
   struct CAiPathFinderSerializer : gpg::SerSaveLoadHelper<CAiPathFinder>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010AED04 -- process-global `CAiPathFinderSerializer` singleton.
   moho::CAiPathFinderSerializer gCAiPathFinderSerializer;
 } // namespace

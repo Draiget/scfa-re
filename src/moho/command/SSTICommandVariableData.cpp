@@ -49,8 +49,6 @@ namespace
 
 } // namespace
 
-// Address: 0x005528C0 (FUN_005528C0, preregister_SSTICommandVariableDataTypeInfo)
-//
 // Constructs/preregisters RTTI metadata for `SSTICommandVariableData`. Must be
 // defined in namespace `moho`: the GPG_PREREGISTER_INIT thunk at the bottom of
 // this file references `moho::preregister_...`. When b3ed371f's lane cleanup
@@ -72,9 +70,6 @@ namespace moho
   gpg::RType* SSTICommandVariableData::sType = nullptr;
 
   /**
-   * Address: 0x00552A00 (FUN_00552A00, Moho::SSTICommandVariableData::SSTICommandVariableData)
-   *
-   * What it does:
    * Initializes variable-command payload lanes to an empty/default state
    * (`UNITCOMMAND_None`, no targets, empty vectors, and unset count limits).
    */
@@ -99,9 +94,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006ECAD0 (FUN_006ECAD0, Moho::SSTICommandVariableData::SSTICommandVariableData)
-   *
-   * What it does:
    * Copy-constructs the full command-variable payload including target lanes
    * and variable cell vector storage.
    */
@@ -120,9 +112,6 @@ namespace moho
   {}
 
   /**
-   * Address: 0x00552A70 (FUN_00552A70, Moho::SSTICommandVariableData::SSTICommandVariableData)
-   *
-   * What it does:
    * Initializes variable command payload lanes from one issue payload lane.
    */
   SSTICommandVariableData::SSTICommandVariableData(
@@ -146,17 +135,11 @@ namespace moho
   }
 
   /**
-   * Address: 0x005603E0 (FUN_005603E0, Moho::SSTICommandVariableData::~SSTICommandVariableData)
-   *
-   * What it does:
    * Releases command payload vectors (`mCells`, `mEntIds`) and restores their
    * inline-storage lanes.
    */
   SSTICommandVariableData::~SSTICommandVariableData() = default;
 
-  /**
-   * Address: 0x00554760 (FUN_00554760, Moho::SSTICommandVariableData::MemberDeserialize)
-   */
   void SSTICommandVariableData::MemberDeserialize(
     gpg::ReadArchive* const archive
   )
@@ -189,9 +172,6 @@ namespace moho
     archive->ReadUInt(&v23);
   }
 
-  /**
-   * Address: 0x005548A0 (FUN_005548A0, Moho::SSTICommandVariableData::MemberSerialize)
-   */
   void SSTICommandVariableData::MemberSerialize(
     gpg::WriteArchive* const archive
   ) const
@@ -225,14 +205,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00552C10 (FUN_00552C10, func_UnitStateIsBusy)
-   *
-   * What it does:
-   * Returns whether `commandType` is one of the movement/engagement command
-   * families that keep a unit's navigation busy (see the header). Called
-   * out-of-line from `CAiFormationInstance::FindSlotFor` (0x0059AA20) and
-   * `Unit::MotionTick`, and inlined into `CAiFormationInstance::Update`
-   * (0x0059AE80, the seven-way command-type compare at 0x0059B3xx).
+   * Returns whether `commandType` is one of the movement/engagement command families that keep a unit's navigation busy
+   * (see the header).
    */
   bool IsSpeedThroughBusyCommandType(
     const EUnitCommandType commandType
@@ -266,21 +240,11 @@ GPG_PREREGISTER_INIT(
 
 namespace moho
 {
-  /**
-   * `gpg::SerSaveLoadHelper<SSTICommandVariableData>`, vtable 0x00E17B3C.
-   *
-   * Address: 0x00BC9D00 (FUN_00BC9D00 -- constructs the global and registers its destructor.)
-   * Address: 0x00BF4A80 (FUN_00BF4A80 -- the global's destructor.)
-   * Address: 0x00553260 (FUN_00553260 -- `Init`.)
-   * Address: 0x00552B20 (FUN_00552B20 -- `Deserialize`, a forward to `MemberDeserialize`.)
-   * Address: 0x00552B30 (FUN_00552B30 -- `Serialize`, a forward to `MemberSerialize`.)
-   */
   struct SSTICommandVariableDataSerializer : gpg::SerSaveLoadHelper<SSTICommandVariableData>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010AC554 -- process-global `SSTICommandVariableDataSerializer` singleton.
   moho::SSTICommandVariableDataSerializer gSSTICommandVariableDataSerializer;
 } // namespace

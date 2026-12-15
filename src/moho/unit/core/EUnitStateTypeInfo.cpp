@@ -10,40 +10,11 @@
 namespace
 {
   /**
-   * Address: 0x00BCA520 (FUN_00BCA520, dynamic initializer for the global
-   * `PrimitiveSerHelper<EUnitState,int>` singleton)
-   *
-   * What it does:
    * Default-constructs the `gpg::SerHelperBase` base and binds the
    * load/save callback fields (vtable slot 0 `Init()` dispatched later by
    * `gpg::SerHelperBase::InitNewHelpers`). This is an independent `__xc_a`
    * static initializer, separate from `EUnitStateTypeInfo`'s own
    * initializer below.
-   *
-   * Demangled: gpg::PrimitiveSerHelper<enum Moho::EUnitState,int>
-   *
-   * Real ctor confirmed via the callgraph index's `vtable_writers` table
-   * (`class_name='?$PrimitiveSerHelper@W4EUnitState@Moho@@H@gpg'`):
-   * `FUN_00BCA520` (real, `__xc_a`-reachable; no dead duplicate found for
-   * this instantiation). `Init()` confirmed at `FUN_0055C9A0` via the RTTI
-   * vftable dump (`vftable@0xE1875C` slot 0) -- previously mis-cited in
-   * `ArchiveSerialization.cpp` as a generic
-   * `InstallSerSaveLoadHelperCallbacksByTypeName(helper, "Moho::EUnitState")`
-   * dispatch; the real body does a direct `typeid`/`sType`-cache lookup and
-   * hardcoded callback install, matching this template's `Init()` exactly
-   * (same mis-citation family already caught this session for
-   * ESTITargetType/EResourceType/EUnitCommandType/CAniPose/CAniPoseBone).
-   * `Deserialize`/`Serialize` at 0x0055D450/0x0055D470 already matched this
-   * template's generic bodies exactly (no fabricated null-check).
-   *
-   * `~PrimitiveSerHelper()`'s compiler-emitted static-destructor
-   * registration for this instantiation is `FUN_00BF5270` (atexit target
-   * pushed by the real ctor above); `FUN_0055BFC0`/`FUN_0055BFF0` are dead,
-   * zero-xref duplicate-emission twins of that exact body
-   * (function_sha256-confirmed), formerly modeled in
-   * `moho/containers/LegacyContainerFillLanes.cpp` as
-   * `gGlobalIntrusiveSentinelLaneJ` and its two reset thunks; removed in
-   * favor of this citation.
    */
   gpg::PrimitiveSerHelper<moho::EUnitState, int> gEUnitStatePrimitiveSerializer;
 } // namespace
@@ -51,13 +22,8 @@ namespace
 namespace moho
 {
   /**
-   * Address: 0x0055BB10 (FUN_0055BB10, static-init lane)
-   * Address: 0x00BF5260 (FUN_00BF5260, atexit destructor of the EUnitStateTypeInfo object; registered by 0x00BCA500)
-   *
-   * What it does:
-   * Constructs the static descriptor on first call; the constructor is what
-   * performs the `PreRegisterRType`, so one construction is the whole
-   * registration.
+   * Constructs the static descriptor on first call; the constructor is what performs the `PreRegisterRType`, so one
+   * construction is the whole registration.
    */
   gpg::REnumType* preregister_EUnitStateTypeInfo()
   {
@@ -66,9 +32,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0055BB10 (FUN_0055BB10, Moho::EUnitStateTypeInfo::EUnitStateTypeInfo)
-   *
-   * What it does:
    * Preregisters the enum type descriptor for `EUnitState` with the reflection registry.
    */
   EUnitStateTypeInfo::EUnitStateTypeInfo()
@@ -77,22 +40,13 @@ namespace moho
     gpg::PreRegisterRType(typeid(EUnitState), this);
   }
 
-  /**
-   * Address: 0x0055BBA0 (FUN_0055BBA0, Moho::EUnitStateTypeInfo::dtr)
-   */
   EUnitStateTypeInfo::~EUnitStateTypeInfo() = default;
 
-  /**
-   * Address: 0x0055BB90 (FUN_0055BB90, Moho::EUnitStateTypeInfo::GetName)
-   */
   const char* EUnitStateTypeInfo::GetName() const
   {
     return "EUnitState";
   }
 
-  /**
-   * Address: 0x0055BB70 (FUN_0055BB70, Moho::EUnitStateTypeInfo::Init)
-   */
   void EUnitStateTypeInfo::Init()
   {
     size_ = sizeof(EUnitState);
@@ -101,9 +55,6 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x0055BBD0 (FUN_0055BBD0, Moho::EUnitStateTypeInfo::AddEnums)
-   */
   void EUnitStateTypeInfo::AddEnums()
   {
     mPrefix = "UNITSTATE_";

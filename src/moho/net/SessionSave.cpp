@@ -1,7 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// Engine addition, not in the binary (multiplayer saves, issue #575). See SessionSave.h and
-// docs/MULTIPLAYER_SAVES.md.
+// Added in our engine implementation (multiplayer saves, issue #575). See
+// SessionSave.h and docs/MULTIPLAYER_SAVES.md.
 
 #include "SessionSave.h"
 
@@ -1881,11 +1881,8 @@ namespace moho
 
   namespace
   {
-    /// Puts the launch's command sources back in the saved game's numbering (issue #580). Each saved player is found
-    /// in the new lobby by name (or by the name now in their open seat); a player who was connected at the save must
-    /// be there. A dropped player's seat nobody took keeps its saved number with no client behind it, so the saved
-    /// army stays in the game and gets no orders. Every player's game does the same from the same save and lobby, so
-    /// they agree. The clients' source sets, the local source, each army's sources and the focus army follow.
+    /// Puts the launch's command sources back in the saved game's numbering (issue #580). Each saved player is found in
+    /// the new lobby by name (or by the name now in their open seat).
     void RenumberSourcesAsSaved(
       SWldSessionInfo& sessionInfo,
       LaunchInfoBase& launchInfo,
@@ -2056,9 +2053,9 @@ namespace moho
       }
 
       // Each player has to send orders as the command source the saved sim gave them: the launch numbers sources by
-      // army slot (LaunchInfoBuilder, as CMatchLobby::AssignCommandSource 0x007C4F60), so the lobby puts everyone back
-      // in their saved slot. A game server's match seats them (anySeats); a lobby is checked by name below, so that a
-      // dropped player's seat left empty (issue #580) can keep its saved number.
+      // army slot (LaunchInfoBuilder), so the lobby puts everyone back in their saved slot. A game server's match
+      // seats them (anySeats); a lobby is checked by name below, so that a dropped player's seat left empty (issue
+      // #580) can keep its saved number.
       fa::vector<SSTICommandSource>& sources = launchInfo->mCommandSources.mSrcs;
       if (armed.anySeats) {
         for (const SMultiplayerSavePlayer& player : save.info.players) {

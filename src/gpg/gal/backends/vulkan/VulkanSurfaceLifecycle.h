@@ -1,7 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// FAF addition: when DeviceVulkan::TestCooperativeLevel lets go of a head's window surface and takes the next, and
-// what it answers the engine, apart from the Vulkan calls that carry it out, so that
+// Added in our engine implementation: when DeviceVulkan::TestCooperativeLevel lets go of a head's window surface
+// and takes the next, and what it answers the engine, apart from the Vulkan calls that carry it out, so that
 // tests/vulkan/SurfaceLifecycleTests.cpp checks it without a device or a window. A desktop window keeps its surface
 // while the program runs; an Android activity's goes when the activity goes to the back, comes again when it is in
 // front, and can change its size in place (VulkanSurface.h).
@@ -40,9 +40,8 @@ namespace gpg::gal::vulkan
     static constexpr std::uint64_t kRefusalLimitMs = 5000U;
 
     /**
-     * Whether a head lets go of the surface it has: it went (`lost`: an acquire, a present or a surface query
-     * answered VK_ERROR_SURFACE_LOST_KHR, or the swap chain could not be made again for it), or the platform says
-     * the window's surface is no longer the one it has (`current` false).
+     * Whether a head lets go of the surface it has: it went (`lost`: an acquire, a present or a surface query answered
+     * VK_ERROR_SURFACE_LOST_KHR, or the swap chain could not be made again for it).
      */
     [[nodiscard]] static bool Releases(
       const bool lost,
@@ -78,8 +77,7 @@ namespace gpg::gal::vulkan
 
     /**
      * Records head `head`'s attempt to take its next surface, which came to `outcome` at `nowMs` (a steady clock's
-     * milliseconds), with `newSize` as NewSize says. A surface that refuses warns once and ends the program once
-     * it has refused for kRefusalLimitMs; any other outcome ends a run of refusals.
+     * milliseconds), with `newSize` as NewSize says.
      */
     [[nodiscard]] Verdict Attempted(
       const std::size_t head,
@@ -106,10 +104,8 @@ namespace gpg::gal::vulkan
     }
 
     /**
-     * TestCooperativeLevel's answer once every head without a surface was tried: 2 while one has none, as
-     * Direct3D 9 answers when the display is taken from it, and Paint draws nothing; 1 once every head has one
-     * and a head took a new size since the last answer (NewSize), for Paint's InitContext, which lays out anew;
-     * else 0. A new size waits through answers of 2.
+     * TestCooperativeLevel's answer once every head without a surface was tried: 2 while one has none, as Direct3D 9
+     * answers when the display is taken from it, and Paint draws nothing.
      */
     [[nodiscard]] int Answer(
       const bool everyHeadHasSurface

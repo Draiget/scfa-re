@@ -1,7 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// Engine addition (issue #480): TouchInput's gestures (src/platform/touch/TouchInput.h), as what reaches the game. Each
-// test has a fixture of its own.
+// Added in our engine implementation (issue #480): TouchInput's gestures (src/platform/touch/TouchInput.h), as what
+// reaches the game. Each test has a fixture of its own.
 
 #include <array>
 #include <cmath>

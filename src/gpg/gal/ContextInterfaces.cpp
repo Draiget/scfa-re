@@ -36,15 +36,8 @@ namespace gpg::gal
   namespace
   {
     /**
-     * Address: 0x0093F650 (FUN_0093F650, effect-macro key-range search lane)
-     *
-     * What it does:
-     * Scans one contiguous `[first,last)` effect-macro range and returns
-     * the first entry whose key text exactly matches `needleKey`; returns
-     * `last` when no exact key match exists. The needle is a free
-     * `fa::string`, matching the binary shape used by
-     * `EffectContext::DefineMacro` where a temporary key string sits on
-     * the caller stack before any `EffectMacro` is constructed.
+     * Scans one contiguous `[first,last)` effect-macro range and returns the first entry whose key text exactly matches
+     * `needleKey`; returns `last` when no exact key match exists. The needle is a free `fa::string`.
      */
     EffectMacro** FindEffectMacroByKeyInRange(
       EffectMacro** const outPosition,
@@ -78,9 +71,7 @@ namespace gpg::gal
     }
 
     /**
-     * Throws `gpg::gal::Error(file, line, message)`. Used by
-     * `EffectContext::DefineMacro` to preserve the binary's
-     * `Effect.cpp:76 "duplicate effect macro definition"` throw site.
+     * Throws `gpg::gal::Error(file, line, message)`.
      */
     [[noreturn]] void ThrowEffectContextError(
       const char* const file,
@@ -100,27 +91,17 @@ namespace gpg::gal
   } // namespace
 
   /**
-   * Address: 0x008F56A0 (FUN_008F56A0, gpg::gal::VertexBuffer::VertexBuffer)
-   *
-   * What it does:
    * Installs the abstract vertex-buffer vtable.
    */
   VertexBuffer::VertexBuffer() = default;
 
   /**
-   * Address: 0x008F5690
-   *
-   * What it does:
-   * Reinstalls the abstract vertex-buffer vtable (`mov [ecx], 0x00D42F08;
-   * ret`). Both backend destructors inline it; this out-of-line copy is for
-   * their unwind paths, and IDA never boxed it as a function.
+   * Reinstalls the abstract vertex-buffer vtable. Both backend destructors
+   * inline it.
    */
   VertexBuffer::~VertexBuffer() = default;
 
   /**
-   * Address: 0x009405F0 (FUN_009405F0)
-   *
-   * What it does:
    * Initializes index-buffer context metadata lanes to zero.
    */
   IndexBufferContext::IndexBufferContext()
@@ -130,9 +111,6 @@ namespace gpg::gal
   {}
 
   /**
-   * Address: 0x00940610 (FUN_00940610)
-   *
-   * What it does:
    * Initializes index-buffer size/format/type lanes from explicit payload values.
    */
   IndexBufferContext::IndexBufferContext(
@@ -146,9 +124,6 @@ namespace gpg::gal
   {}
 
   /**
-   * Address: 0x008F4BF0 (FUN_008F4BF0)
-   *
-   * What it does:
    * Copies index-buffer metadata payload lanes from another context.
    */
   IndexBufferContext& IndexBufferContext::AssignFrom(
@@ -162,9 +137,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00940850 (FUN_00940850)
-   *
-   * What it does:
    * Initializes vertex-buffer context metadata lanes to zero.
    */
   VertexBufferContext::VertexBufferContext()
@@ -175,9 +147,6 @@ namespace gpg::gal
   {}
 
   /**
-   * Address: 0x00940870 (FUN_00940870)
-   *
-   * What it does:
    * Initializes vertex-buffer count/stride/type/usage lanes from explicit payload values.
    */
   VertexBufferContext::VertexBufferContext(
@@ -193,9 +162,6 @@ namespace gpg::gal
   {}
 
   /**
-   * Address: 0x008F5710 (FUN_008F5710)
-   *
-   * What it does:
    * Copies vertex-buffer metadata payload lanes from another context.
    */
   VertexBufferContext& VertexBufferContext::AssignFrom(
@@ -210,12 +176,8 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008E7C50 (FUN_008E7C50, func_CreateTexture)
-   *
-   * What it does:
-   * Creates one texture on the active device through its slot 10
-   * (`[vtbl+0x28]`). Callers: `RD3DTextureResource` (0x0043DAA0) and
-   * `CD3DDynamicTextureSheet` (0x0043E8E0, 0x00442940).
+   * Creates one texture on the active device through its slot 10 (`[vtbl+0x28]`). Callers: `RD3DTextureResource` and
+   * `CD3DDynamicTextureSheet`.
    */
   std::shared_ptr<Texture> Texture::Create(
     const TextureContext& context
@@ -225,9 +187,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008E7C80 (FUN_008E7C80)
-   *
-   * What it does:
    * Initializes texture-context metadata and string/control lanes to zero.
    */
   TextureContext::TextureContext()
@@ -245,9 +204,6 @@ namespace gpg::gal
   {}
 
   /**
-   * Address: 0x008E7D60 (FUN_008E7D60, ??0TextureContext@gal@gpg@@QAE@PBDIHH@Z)
-   *
-   * What it does:
    * Initializes archive-backed texture source metadata from one location
    * string plus explicit format and dimensions.
    */
@@ -274,12 +230,8 @@ namespace gpg::gal
   {}
 
   /**
-   * Address: 0x008E7DF0 (FUN_008E7DF0)
-   *
-   * What it does:
-   * Initializes archive-backed texture source metadata from one location
-   * string, one retained shared data buffer view, and explicit
-   * format/dimension payload lanes.
+   * Initializes archive-backed texture source metadata from one location string, one retained shared data buffer view,
+   * and explicit format/dimension payload lanes.
    */
   TextureContext::TextureContext(
     const char* const location,
@@ -305,9 +257,6 @@ namespace gpg::gal
   {}
 
   /**
-   * Address: 0x008E7A40 (FUN_008E7A40, gpg::gal::TextureContext::Copy)
-   *
-   * What it does:
    * Copy-constructs one texture-context payload, including location string
    * data and shared-data ownership lanes.
    */
@@ -331,26 +280,17 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008E7EA0 (FUN_008E7EA0)
-   *
-   * What it does:
    * Installs the abstract depth-stencil-target vtable.
    */
   DepthStencilTarget::DepthStencilTarget() = default;
 
   /**
-   * Address: 0x008E7E90 (FUN_008E7E90)
-   *
-   * What it does:
    * Reinstalls the abstract depth-stencil-target vtable; the body the
    * derived constructors' unwind funclets call.
    */
   DepthStencilTarget::~DepthStencilTarget() = default;
 
   /**
-   * Address: 0x00903B60 (FUN_00903B60)
-   *
-   * What it does:
    * Copies texture-context payload fields and shared-count ownership lanes.
    */
   void TextureContext::AssignFrom(
@@ -371,9 +311,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008E6550 (FUN_008E6550)
-   *
-   * What it does:
    * Initializes cube render-target context dimensions/format lanes to zero.
    */
   CubeRenderTargetContext::CubeRenderTargetContext()
@@ -382,9 +319,6 @@ namespace gpg::gal
   {}
 
   /**
-   * Address: 0x008E6570 (FUN_008E6570)
-   *
-   * What it does:
    * Initializes cube render-target context with explicit dimension and format.
    */
   CubeRenderTargetContext::CubeRenderTargetContext(
@@ -396,9 +330,6 @@ namespace gpg::gal
   {}
 
   /**
-   * Address: 0x00941250 (FUN_00941250)
-   *
-   * What it does:
    * Copies cube render-target dimension/format lanes from another context.
    */
   CubeRenderTargetContext& CubeRenderTargetContext::AssignFrom(
@@ -411,9 +342,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x0093EF90 (FUN_0093EF90)
-   *
-   * What it does:
    * Initializes depth-stencil context dimensions/format/flag lanes to zero.
    */
   DepthStencilTargetContext::DepthStencilTargetContext()
@@ -424,9 +352,6 @@ namespace gpg::gal
   {}
 
   /**
-   * Address: 0x0093EFB0 (FUN_0093EFB0)
-   *
-   * What it does:
    * Initializes depth-stencil context with explicit dimensions, format, and flag.
    */
   DepthStencilTargetContext::DepthStencilTargetContext(
@@ -442,9 +367,6 @@ namespace gpg::gal
   {}
 
   /**
-   * Address: 0x008E79C0 (FUN_008E79C0)
-   *
-   * What it does:
    * Initializes render-target context dimensions/format lanes to zero.
    */
   RenderTargetContext::RenderTargetContext()
@@ -454,9 +376,6 @@ namespace gpg::gal
   {}
 
   /**
-   * Address: 0x008E79E0 (FUN_008E79E0)
-   *
-   * What it does:
    * Initializes render-target context with explicit width, height, and
    * format lanes.
    */
@@ -471,9 +390,6 @@ namespace gpg::gal
   {}
 
   /**
-   * Address: 0x00442050 (FUN_00442050, sub_442050)
-   *
-   * What it does:
    * Copies render-target width/height/format lanes from another context.
    */
   RenderTargetContext::RenderTargetContext(
@@ -485,31 +401,17 @@ namespace gpg::gal
   {}
 
   /**
-   * Address: 0x008E6590 (FUN_008E6590)
-   * Address: 0x008E65A0 (FUN_008E65A0, scalar deleting destructor thunk)
-   *
-   * What it does:
-   * Non-deleting destructor body resets vtable ownership for the
-   * cube-render-target context base lane. Scalar-delete thunk reuses this
-   * body then releases storage when requested.
+   * Non-deleting destructor body resets vtable ownership for the cube-render-target context base lane. Scalar-delete
+   * thunk reuses this body then releases storage when requested.
    */
   CubeRenderTargetContext::~CubeRenderTargetContext() = default;
 
   /**
-   * Address: 0x0093EFE0 (FUN_0093EFE0, ??1DepthStencilTargetContext@gal@gpg@@QAE@@Z)
-   * Address: 0x0093EFF0 (FUN_0093EFF0, scalar deleting destructor thunk)
-   *
-   * What it does:
-   * Destructor body: sets vtable to `gpg::gal::DepthStencilTargetContext::`vftable``
-   * before member subobject teardown. Defaulted because this class owns no
-   * non-trivial member resources directly.
+   * Defaulted because this class owns no non-trivial member resources directly.
    */
   DepthStencilTargetContext::~DepthStencilTargetContext() = default;
 
   /**
-   * Address: 0x0093F010 (FUN_0093F010)
-   *
-   * What it does:
    * Creates one depth/stencil target on the active device through its
    * slot 13 (`[vtbl+0x34]`).
    */
@@ -521,19 +423,12 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008E69B0 (FUN_008E69B0, gpg::gal::DeviceContext::~DeviceContext)
-   * Address: 0x00430570 (FUN_00430570, scalar deleting destructor thunk)
-   *
-   * What it does:
    * Tears down one device-context base lane; deleting-thunk dispatch uses
    * the same canonical destructor body.
    */
   DeviceContext::~DeviceContext() = default;
 
   /**
-   * Address: 0x0093F060 (FUN_0093F060)
-   *
-   * What it does:
    * Stores the topology, the vertex count and the first vertex.
    */
   DrawContext::DrawContext(
@@ -547,18 +442,11 @@ namespace gpg::gal
   {}
 
   /**
-   * Address: 0x0093F080 (FUN_0093F080, gpg::gal::DrawContext::~DrawContext)
-   * Address: 0x0093F140 (FUN_0093F140, scalar deleting destructor)
-   *
-   * What it does:
    * Restores the DrawContext vtable.
    */
   DrawContext::~DrawContext() = default;
 
   /**
-   * Address: 0x0093F090 (FUN_0093F090)
-   *
-   * What it does:
    * Zeroes every field.
    */
   DrawIndexedContext::DrawIndexedContext()
@@ -571,9 +459,6 @@ namespace gpg::gal
   {}
 
   /**
-   * Address: 0x0093F0B0 (FUN_0093F0B0)
-   *
-   * What it does:
    * A draw whose minimum vertex index is zero.
    */
   DrawIndexedContext::DrawIndexedContext(
@@ -592,9 +477,6 @@ namespace gpg::gal
   {}
 
   /**
-   * Address: 0x0093F0F0 (FUN_0093F0F0)
-   *
-   * What it does:
    * A draw with an explicit minimum vertex index.
    */
   DrawIndexedContext::DrawIndexedContext(
@@ -614,18 +496,11 @@ namespace gpg::gal
   {}
 
   /**
-   * Address: 0x0093F130 (FUN_0093F130, gpg::gal::DrawIndexedContext::~DrawIndexedContext)
-   * Address: 0x0093F160 (FUN_0093F160, scalar deleting destructor)
-   *
-   * What it does:
    * Restores the DrawIndexedContext vtable.
    */
   DrawIndexedContext::~DrawIndexedContext() = default;
 
   /**
-   * Address: 0x0093F180 (FUN_0093F180)
-   *
-   * What it does:
    * Converts `count` vertices (or indices) into a primitive count for
    * `topology`, throwing when the count cannot form whole primitives.
    */
@@ -663,9 +538,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x0093F470 (FUN_0093F470)
-   *
-   * What it does:
    * The number of primitives `vertexCount_` vertices make in this topology.
    */
   std::uint32_t DrawContext::GetPrimitiveCount() const
@@ -674,9 +546,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x0093F490 (FUN_0093F490)
-   *
-   * What it does:
    * The number of primitives `indexCount_` indices make in this topology.
    */
   std::uint32_t DrawIndexedContext::GetPrimitiveCount() const
@@ -685,9 +554,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x0093FBE0 (FUN_0093FBE0, gpg::gal::EffectContext::EffectContext)
-   *
-   * What it does:
    * Initializes effect source/cache string lanes, source-buffer ownership
    * metadata, and macro vector storage to their default empty state.
    */
@@ -697,9 +563,6 @@ namespace gpg::gal
   {}
 
   /**
-   * Address: 0x008FE7E0 (FUN_008FE7E0, gpg::gal::EffectContext::EffectContext)
-   *
-   * What it does:
    * Copies effect-context source/cache paths, source-buffer ownership lanes,
    * and effect-macro vector storage from one source context.
    */
@@ -715,12 +578,8 @@ namespace gpg::gal
   {}
 
   /**
-   * Address: 0x00942CF0 (FUN_00942CF0, gpg::gal::EffectContext::operator=)
-   *
-   * What it does:
-   * Assigns every lane from `other` behind a self-check. The paths are
-   * whole-string assigns and the source buffer is a shared-owner copy, so the
-   * two contexts end up sharing one buffer.
+   * Assigns every lane from `other` behind a self-check. The paths are whole-string assigns and the source buffer is a
+   * shared-owner copy, so the two contexts end up sharing one buffer.
    */
   EffectContext& EffectContext::operator=(
     const EffectContext& other
@@ -740,9 +599,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x0093FD90 (FUN_0093FD90, gpg::gal::EffectContext::EffectContext)
-   *
-   * What it does:
    * Initializes one effect context from explicit cache/path/source-buffer
    * payload and copies the effect-macro vector lane.
    */
@@ -762,30 +618,12 @@ namespace gpg::gal
   {}
 
   /**
-   * Address: 0x0093F950 (FUN_0093F950, gpg::gal::EffectContext::~EffectContext)
-   * Address: 0x008FE8B0 (FUN_008FE8B0, scalar deleting destructor thunk owner)
-   *
-   * What it does:
    * Releases effect-macro vector storage, decrements source-buffer shared
    * count ownership, and resets both path string lanes to empty state.
    */
   EffectContext::~EffectContext() = default;
 
-  /**
-   * Address: 0x009402D0 (FUN_009402D0, gpg::gal::EffectContext::DefineMacro)
-   * Mangled: ?DefineMacro@EffectContext@gal@gpg@@QAEXPBD0@Z
-   *
-   * IDA signature:
-   * int __thiscall gpg::gal::EffectContext::DefineMacro(
-   *     gpg::gal::EffectContext *this, char *name, char *value);
-   *
-   * What it does:
-   * Looks up `name` in this context's effect-macro vector lane; throws
-   * `gpg::gal::Error("duplicate effect macro definition")` from
-   * `Effect.cpp:76` when a macro with the same key already exists, and
-   * otherwise appends a freshly-constructed `EffectMacro{name, value}` to
-   * the back of the macro vector.
-   */
+  /** Looks up `name` in this context's effect-macro vector lane. */
   void EffectContext::DefineMacro(
     const char* const name,
     const char* const value
@@ -794,11 +632,6 @@ namespace gpg::gal
     const char* const nameText = (name != nullptr) ? name : "";
     const char* const valueText = (value != nullptr) ? value : "";
 
-    // The binary constructs a scratch `std::string` from `name`, uses
-    // it as the lookup needle, then drops it before either throwing
-    // the duplicate error or appending the new macro. Mirror that
-    // lifetime so the heap/SSO behavior matches the original
-    // function exactly.
     bool isDuplicate = false;
     {
       const fa::string needleKey(nameText, static_cast<unsigned int>(std::strlen(nameText)));
@@ -815,26 +648,16 @@ namespace gpg::gal
     }
 
     const EffectMacro newMacro(nameText, valueText);
-    // `fa::vector<EffectMacro>::push_back` (0x00940230, cited on Vector.h);
-    // its capacity-full path is the single-value `insert` 0x009401C0.
+    // `fa::vector<EffectMacro>::push_back`; its capacity-full path is the
+    // single-value `insert`.
     mMacros.push_back(newMacro);
   }
 
-  /**
-   * Address: 0x00940630 (FUN_00940630)
-   * Address: 0x00940640 (FUN_00940640, scalar deleting destructor thunk)
-   *
-   * What it does:
-   * Restores index-buffer context vftable ownership and services deleting-destructor teardown.
-   */
   IndexBufferContext::~IndexBufferContext() = default;
 
   /**
-   * Address: 0x00940660 (FUN_00940660, func_DeviceCreateIndexBuffer)
-   *
-   * What it does:
    * Creates one index buffer on the active device through its slot 16
-   * (`[vtbl+0x40]`). Caller: `CD3DIndexSheet::CreateBuffer` (0x0043F737).
+   * (`[vtbl+0x40]`). Caller: `CD3DIndexSheet::CreateBuffer`.
    */
   std::shared_ptr<IndexBuffer> IndexBuffer::Create(
     const IndexBufferContext& context
@@ -844,11 +667,8 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008E77B0 (FUN_008E77B0, gpg::gal::OutputContextInit)
-   *
-   * What it does:
-   * Initializes one output context with empty target handles; `face` is
-   * left uninitialized, as the binary leaves it.
+   * Initializes one output context with empty target handles; `face` is left
+   * uninitialized.
    */
   OutputContext::OutputContext()
     : cubeTarget()
@@ -857,12 +677,8 @@ namespace gpg::gal
   {}
 
   /**
-   * Address: 0x008E77D0 (FUN_008E77D0, gpg::gal::OutputContext::OutputContext)
-   *
-   * What it does:
-   * Binds a 2D colour target and its depth/stencil target: copies the two
-   * by-value handles into +0x10 and +0x18, retaining each, and leaves the
-   * cube handle at +0x04 empty.
+   * Binds a 2D colour target and its depth/stencil target: copies the two by-value handles into +0x10 and +0x18,
+   * retaining each, and leaves the cube handle at +0x04 empty.
    */
   OutputContext::OutputContext(
     const std::shared_ptr<RenderTarget> surface,
@@ -874,9 +690,6 @@ namespace gpg::gal
   {}
 
   /**
-   * Address: 0x008E78C0 (FUN_008E78C0)
-   *
-   * What it does:
    * Binds face `face` of a cube target plus its depth/stencil target,
    * leaving the 2D surface handle empty.
    */
@@ -892,9 +705,6 @@ namespace gpg::gal
   {}
 
   /**
-   * Address: 0x00430160 (FUN_00430160)
-   *
-   * What it does:
    * Copies one output context, retaining every target handle.
    */
   OutputContext::OutputContext(
@@ -907,10 +717,6 @@ namespace gpg::gal
   {}
 
   /**
-   * Address: 0x008E76D0 (FUN_008E76D0, gpg::gal::OutputContext::~OutputContext)
-   * Address: 0x008E8250 (FUN_008E8250, scalar/vector deleting-destructor thunk owner)
-   *
-   * What it does:
    * Releases the depth/stencil, surface and cube-target handles in reverse
    * declaration order.
    */
@@ -946,20 +752,11 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008E7A00 (FUN_008E7A00, ??1RenderTargetContext@gal@gpg@@QAE@@Z)
-   * Address: 0x00442080 (FUN_00442080, scalar deleting destructor thunk)
-   *
-   * What it does:
-   * Destructor body: sets vtable to `gpg::gal::RenderTargetContext::`vftable``
-   * before member subobject teardown. Defaulted because this class owns no
-   * non-trivial member resources directly.
+   * Defaulted because this class owns no non-trivial member resources directly.
    */
   RenderTargetContext::~RenderTargetContext() = default;
 
   /**
-   * Address: 0x008E7A10 (FUN_008E7A10)
-   *
-   * What it does:
    * Creates one render target on the active device through its slot 11
    * (`[vtbl+0x2C]`).
    */
@@ -971,10 +768,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008E7CC0 (FUN_008E7CC0, __imp_??1TextureContext@gal@gpg@@UAE@XZ)
-   * Address: 0x008E7AE0 (FUN_008E7AE0, scalar deleting destructor thunk)
-   *
-   * What it does:
    * Releases texture payload shared-count ownership before string/member teardown.
    */
   TextureContext::~TextureContext() = default;
@@ -999,21 +792,11 @@ namespace gpg::gal
     return dataBuffer_.Size();
   }
 
-  /**
-   * Address: 0x009408A0 (FUN_009408A0)
-   * Address: 0x009408B0 (FUN_009408B0, scalar deleting destructor thunk)
-   *
-   * What it does:
-   * Restores vertex-buffer context vftable ownership and services deleting-destructor teardown.
-   */
   VertexBufferContext::~VertexBufferContext() = default;
 
   /**
-   * Address: 0x009408D0 (FUN_009408D0, func_CreateVertexBuffer)
-   *
-   * What it does:
    * Creates one vertex buffer on the active device through its slot 15
-   * (`[vtbl+0x3C]`). Caller: `CD3DVertexStream::CreateBuffer` (0x0043FC20).
+   * (`[vtbl+0x3C]`). Caller: `CD3DVertexStream::CreateBuffer`.
    */
   std::shared_ptr<VertexBuffer> VertexBuffer::Create(
     const VertexBufferContext& context
@@ -1023,12 +806,8 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00940900 (FUN_00940900)
-   *
-   * What it does:
    * Creates gal vertex format `formatCode` on the active device through its
-   * slot 14 (`[vtbl+0x38]`). Caller: `CD3DVertexFormat`'s constructor
-   * (0x0043CFE6).
+   * slot 14 (`[vtbl+0x38]`). Caller: `CD3DVertexFormat`'s constructor.
    */
   std::shared_ptr<VertexFormat> VertexFormat::Create(
     const std::uint32_t formatCode

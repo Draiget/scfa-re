@@ -33,12 +33,10 @@ namespace moho
   // ============================================================================
   // SCA file format header
   // ============================================================================
-  // Binary evidence from LoadScaFile (0x0053A4D0):
-  //   +0x00: magic              (uint32_t)
-  //   +0x04: version            (uint32_t, checked < 5 for rotation fixup)
-  //   +0x08: boneCount          (uint32_t)
-  //   +0x10: keysPerBone        (uint32_t)
-  //   +0x1C: animDataOffset     (uint32_t, byte offset from header start to anim data)
+  // Binary evidence from LoadScaFile: +0x00: magic              (uint32_t) +0x04:
+  // version            (uint32_t, checked < 5 for rotation fixup) +0x08: boneCount
+  // (uint32_t) +0x10: keysPerBone        (uint32_t) +0x1C: animDataOffset
+  // (uint32_t, byte offset from header start to anim data)
 
   struct SScaHeader
   {
@@ -63,7 +61,6 @@ namespace moho
   // ============================================================================
   // Each key stores position (3 floats) + rotation quaternion (4 floats).
   // In version < 5, the quaternion layout needs a rotation fixup:
-  //   original: [w, x, y, z] -> fixed: [x, w, y, z]
   // (The fixup swaps the first component into position.)
 
   struct SScaAnimKey
@@ -95,9 +92,9 @@ namespace moho
   /**
    * Holds one loaded SCA (SupCom Animation) file in memory.
    *
-   * Binary evidence from LoadScaFile (0x0053A4D0):
-   *   - mFilename at +0x00 (fa::string, ctor call at `ecx = edi`)
-   *   - mMem at +0x1C (MemBuffer<char>, operator= call at `lea ecx, [edi+1Ch]`)
+   * Binary evidence from LoadScaFile:
+   * - mFilename at +0x00 (fa::string)
+   * - mMem at +0x1C (MemBuffer<char>)
    *   - mStart at +0x2C (char*, raw pointer into loaded data)
    *   - mEnd at +0x30 (char*, pointer to animation data section)
    */
@@ -105,18 +102,13 @@ namespace moho
   {
   public:
     /**
-     * What it does:
-     * Reads the animation path and hands back the shared resource for it
-     * (`GetScaResource`). Inlined into `SerConstructHelper<RScaResource>::Construct`
-     * 0x0053A8C0.
+     * Reads the animation path and hands back the shared resource for it (`GetScaResource`). Inlined into
+     * `SerConstructHelper<RScaResource>::Construct`.
      */
     static void
     MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
 
     /**
-     * Address: 0x0053A770 (FUN_0053A770)
-     *
-     * What it does:
      * Saves the resource's file name as a mounted path.
      */
     void MemberSaveConstructArgs(
@@ -129,42 +121,20 @@ namespace moho
     static gpg::RType* sType;
 
     /**
-     * Address: 0x0053A4D0 (FUN_0053A4D0)
-     *
-     * IDA signature:
-     * char __userpurge Moho::RScaResource::LoadScaFile@<al>(
-     *   Moho::RScaResource *res@<edi>, const char *filename);
-     *
-     * What it does:
-     * Reads an SCA animation file from disk via DISK_ReadFile, copies the
-     * buffer into the resource, and applies a quaternion rotation fixup for
-     * files with version < 5. Returns true on success, false if the file
-     * could not be loaded.
+     * Reads an SCA animation file from disk via DISK_ReadFile, copies the buffer into the resource, and applies a
+     * quaternion rotation fixup for files with version < 5.
      */
     bool LoadScaFile(const char* filename);
 
     /**
-     * Default-constructs an empty resource (empty SSO filename, null mem
-     * buffer, null start/end pointers). Matches the inline default-init
-     * sequence emitted at 0x0053AAD0 (`Moho::CScaResourceFactory::Load`).
+     * Default-constructs an empty resource (empty SSO filename, null mem buffer, null start/end pointers). Matches the
+     * inline default-init sequence emitted (`moho::CScaResourceFactory::Load`).
      */
     RScaResource() noexcept = default;
 
     /**
-     * Address: 0x0053A440 (FUN_0053A440)
-     *
-     * IDA signature:
-     * void __stdcall sub_53A440(int a1);
-     *
-     * What it does:
-     * Compiler-emitted defaulted destructor body. Releases the held
-     * `MemBuffer<char>` shared-count control lane at +0x20 and tears down
-     * the embedded `fa::string mFilename` (freeing the heap buffer
-     * when the string is not in SSO mode and zeroing the SSO marker).
-     * The trailing `mStart`/`mEnd` raw pointers do not need destruction.
-     * Invoked from `boost::detail::sp_counted_impl_p<RScaResource>::dispose`
-     * (`FUN_0053B3D0`) via `delete countedImpl->px` in
-     * `DisposeSpCountedImplPointee<moho::RScaResource>`.
+     * Releases the held `MemBuffer<char>` shared-count control lane at +0x20 and tears down the embedded
+     * `fa::string mFilename` (freeing the heap buffer when the string is not in SSO mode and zeroing the SSO marker).
      */
     ~RScaResource() noexcept = default;
 
@@ -188,23 +158,9 @@ namespace moho
   class CScaResourceFactory final : public ResourceFactory<RScaResource>
   {
   public:
-    /**
-     * Address: 0x0053A9E0 (FUN_0053A9E0, Moho::CScaResourceFactory::CScaResourceFactory)
-     *
-     * What it does:
-     * Out-of-line copy of the constructor (`this` folded to the static
-     * factory): the attaching template constructor, then this vftable
-     * (0x00E1646C).
-     */
     CScaResourceFactory() = default;
 
     /**
-     * Address: 0x0053AAD0 (FUN_0053AAD0)
-     * Vtable slot 4 of ??_7CScaResourceFactory@Moho@@6B@ (0x00E1646C), the
-     * only slot it overrides; the template's own vftable (0x00E1648C) holds
-     * `_purecall` there.
-     *
-     * What it does:
      * Default-constructs an `RScaResource`, parses the SCA file via
      * `LoadScaFile`, and returns nothing on failure.
      */
@@ -212,24 +168,14 @@ namespace moho
   };
 
   /**
-   * Address: 0x0053B100 (FUN_0053B100)
-   *
-   * What it does:
    * Returns the animation at `path` through the resource manager, as an
    * owning handle (empty when it cannot be loaded).
    */
   [[nodiscard]] std::shared_ptr<RScaResource> GetScaResource(gpg::StrArg path);
 
   /**
-   * Address: 0x00BC9280 (FUN_00BC9280)
-   *
-   * IDA signature:
-   * void __cdecl sub_BC9280();
-   *
-   * What it does:
-   * Resolves `RScaResource`'s reflected type and registers it as the `"anims"`
-   * prefetch kind, the sibling of the `"models"`, `"d3d_textures"` and
-   * `"batch_textures"` registrations.
+   * Resolves `RScaResource`'s reflected type and registers it as the `"anims"` prefetch kind, the sibling of the
+   * `"models"`, `"d3d_textures"` and `"batch_textures"` registrations.
    */
   void register_RScaResourceAnimPrefetchType();
 } // namespace moho

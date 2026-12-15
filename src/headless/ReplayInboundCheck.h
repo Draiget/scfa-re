@@ -14,14 +14,14 @@
 #include "remote/ViewFrames.h"
 #include "remote/client/RemoteClientManager.h"
 
-// Engine addition, server mode (plan WP5.10): headless's `--inbound-check`, with `--view-frames
-// --view-ids`. Every command of the replay is sent once more as its client would send it to a
-// server that renumbers ids: decoded, its ids rewritten into the view ids of the issuing source's
-// army (only ids that view was given; remote/ViewIdMap.h), translated back by the server's
-// `CInboundIdTranslator` (remote/InboundIds.h) and marshalled. The bytes must equal the same
-// message decoded and marshalled with no ids touched. A command naming a renumbered id its view
-// was never given cannot be sent in view ids at all; it is counted, with the first few named, and
-// the translator drops it as the server would.
+// Added in our engine implementation, server mode (plan WP5.10): headless's `--inbound-check`,
+// with `--view-frames --view-ids`. Every command of the replay is sent once more as its client
+// would send it to a server that renumbers ids: decoded, its ids rewritten into the view ids of
+// the issuing source's army (only ids that view was given; remote/ViewIdMap.h), translated back by
+// the server's `CInboundIdTranslator` (remote/InboundIds.h) and marshalled. The bytes must equal
+// the same message decoded and marshalled with no ids touched. A command naming a renumbered id
+// its view was never given cannot be sent in view ids at all; it is counted, with the first few
+// named, and the translator drops it as the server would.
 //
 // It also audits the Lua arguments of every `LuaSimCallback` (plan WPR.19): a number, or a string
 // of digits, that names an entity the sim has is an id the client put into a payload. Per callback

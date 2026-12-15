@@ -65,29 +65,17 @@ namespace moho
     PPS_8 = 8,
   };
 
-  /**
-   * Address: 0x0062F6B0 (FUN_0062F6B0, CPathPointTypeInfo::Init size evidence)
-   */
   struct CPathPoint
   {
     static gpg::RType* sType;
 
     /**
-     * Address: 0x0062F9F0 (FUN_0062F9F0, Moho::CPathPoint::MemberDeserialize)
-     *
-     * What it does:
      * Loads path-point position/direction vectors and state enum lanes from a
      * read archive payload.
      */
     void MemberDeserialize(gpg::ReadArchive* archive);
 
     /**
-     * Address: 0x0062FAA0 (FUN_0062FAA0, Moho::CPathPoint::MemberSerialize)
-     *
-     * IDA signature:
-     * void __usercall Moho::CPathPoint::MemberSerialize(Moho::CPathPoint *a1@<eax>, BinaryWriteArchive *a2@<ebx>);
-     *
-     * What it does:
      * Saves path-point position/direction vectors and state enum lanes into
      * a write archive payload.
      */
@@ -106,9 +94,6 @@ namespace moho
   struct SteeringParams
   {
     /**
-     * Address: 0x006990E0 (FUN_006990E0, ??0struct_SteeringParams@@QAE@@Z)
-     *
-     * What it does:
      * Builds steering scalar/vector lanes from unit physics + attributes and a
      * source/destination/forward snapshot.
      */
@@ -175,9 +160,6 @@ namespace moho
   SCFA_LAYOUT_ASSERT(sizeof(SteeringParams) == 0x40, "SteeringParams size must be 0x40");
 
   /**
-   * Address: 0x00698FF0 (FUN_00698FF0)
-   *
-   * What it does:
    * Builds one temporary `SteeringParams` snapshot from a transform origin,
    * destination vector, and transform-derived XZ forward lane.
    */
@@ -189,9 +171,6 @@ namespace moho
   ) noexcept;
 
   /**
-   * Address: 0x006992C0 (FUN_006992C0)
-   *
-   * What it does:
    * Rotates one XZ direction toward a target direction by at most the supplied
    * max turn angle, preserving source length semantics.
    */
@@ -205,9 +184,6 @@ namespace moho
   ) noexcept;
 
   /**
-   * Address: 0x00699940 (FUN_00699940)
-   *
-   * What it does:
    * Converts one XZ direction lane into a yaw-only quaternion orientation.
    */
   moho::math::Quaternionf* BuildHeadingQuaternionFromDirection2D(
@@ -215,33 +191,21 @@ namespace moho
     moho::math::Quaternionf* outOrientation
   ) noexcept;
 
-  /**
-   * Address: 0x00596790 (FUN_00596790, SCollisionInfoTypeInfo::Init size evidence)
-   */
   struct SCollisionInfo
   {
-    // The unit on collision course. The binary reads it with `WeakPtr<Unit>`'s
-    // decode 0x0057D540 and writes it with its `Set` 0x0057D4F0
-    // (`PredictCollisionForSteerings` 0x00597BE5 / 0x00597CA9), and the
-    // serializer names the `WeakPtr<Unit>` type. It was an `SCollisionLink`
-    // look-alike read through a `WeakPtr<IUnit>` cast.
+    // The unit on collision course. It was an `SCollisionLink` look-alike read
+    // through a `WeakPtr<IUnit>` cast.
     WeakPtr<Unit> mUnit;           // +0x00
     moho::math::Vector3f mPos;     // +0x08
     ECollisionType mCollisionType; // +0x14
     std::int32_t mTickGate;        // +0x18 (used as sim-tick gate when mCollisionType == COLLISIONTYPE_1)
 
     /**
-     * Address: 0x005984E0 (FUN_005984E0, Moho::SCollisionInfo::MemberDeserialize)
-     *
-     * What it does:
      * Loads weak-unit link, collision position/type, and tick-gate state.
      */
     void MemberDeserialize(gpg::ReadArchive* archive);
 
     /**
-     * Address: 0x005985A0 (FUN_005985A0, Moho::SCollisionInfo::MemberSerialize)
-     *
-     * What it does:
      * Saves weak-unit link, collision position/type, and tick-gate state.
      */
     void MemberSerialize(gpg::WriteArchive* archive) const;
@@ -257,9 +221,6 @@ namespace moho
   SCFA_LAYOUT_ASSERT(offsetof(SCollisionInfo, mTickGate) == 0x18, "SCollisionInfo::mTickGate offset must be 0x18");
 
   /**
-   * Address: 0x00596560 (FUN_00596560, sub_596560)
-   *
-   * What it does:
    * Clears collision link/position/state values for steering collision info.
    */
   void ResetCollisionInfo(SCollisionInfo& info);
@@ -277,17 +238,11 @@ namespace moho
     EPathPointState mState;      // +0x24
 
     /**
-     * Address: 0x005B5530 (FUN_005B5530, Moho::SContinueInfo::MemberDeserialize)
-     *
-     * What it does:
      * Loads continuation vectors/state from archive lanes.
      */
     void MemberDeserialize(gpg::ReadArchive* archive);
 
     /**
-     * Address: 0x005B5610 (FUN_005B5610, Moho::SContinueInfo::MemberSerialize)
-     *
-     * What it does:
      * Saves continuation vectors/state into archive lanes.
      */
     void MemberSerialize(gpg::WriteArchive* archive) const;
@@ -307,70 +262,43 @@ namespace moho
   class CAiPathSpline
   {
   public:
-    /**
-     * Address: 0x005B2550 (FUN_005B2550)
-     */
     CAiPathSpline();
 
-    /**
-     * Address: 0x005D45D0 (FUN_005D45D0, ??1CAiPathSpline@Moho@@QAE@@Z)
-     */
     ~CAiPathSpline();
 
     /**
-     * Address: 0x005B26C0 (FUN_005B26C0, Moho::CAiPathSpline::Update)
-     *
-     * What it does:
      * Rebuilds/extends local steering path nodes from the current unit state.
      */
     int Update(Unit* unit, int updateMode);
 
     /**
-     * Address: 0x005B2FF0 (FUN_005B2FF0, Moho::CAiPathSpline::Generate)
-     *
-     * What it does:
      * Generates a path spline toward a target destination vector.
      */
     void Generate(Unit* unit, const moho::math::Vector3f& destination, int pathType, bool allowContinuation);
 
     /**
-     * Address: 0x005B5FB0 (FUN_005B5FB0, Moho::CAiPathSpline::MemberDeserialize)
-     *
-     * What it does:
      * Loads path-spline node/state payload, tracks prebuilt node pointers, and
      * restores continuation lanes from archive data.
      */
     void MemberDeserialize(gpg::ReadArchive* archive);
 
     /**
-     * Address: 0x005B60E0 (FUN_005B60E0, Moho::CAiPathSpline::MemberSerialize)
-     *
-     * What it does:
      * Saves path-spline node/state payload and pre-created node pointers into
      * the write archive.
      */
     void MemberSerialize(gpg::WriteArchive* archive) const;
 
     /**
-     * Alias of FUN_005B2550 (non-canonical helper lane).
-     *
-     * What it does:
      * Releases heap-backed node storage and restores inline buffer ownership.
      */
     void ResetNodesToInline();
 
     /**
-     * Alias of FUN_005965E0 (non-canonical helper lane).
-     *
-     * What it does:
      * Returns node pointer for an index if it is within `mNodeCount`; otherwise null.
      */
     [[nodiscard]]
     CPathPoint* TryGetNode(std::uint32_t index);
 
-    /**
-     * Alias of FUN_005965E0 (non-canonical helper lane).
-     */
     [[nodiscard]]
     const CPathPoint* TryGetNode(std::uint32_t index) const;
 
@@ -408,23 +336,14 @@ namespace moho
   {
   public:
     /**
-     * Address: 0x00596730 (FUN_00596730, ctor)
-     *
-     * What it does:
      * Preregisters `SCollisionInfo` RTTI so lookup resolves to this type helper.
      */
     SCollisionInfoTypeInfo();
 
     ~SCollisionInfoTypeInfo() override;
 
-    /**
-     * Address: 0x005967B0 (FUN_005967B0, Moho::SCollisionInfoTypeInfo::GetName)
-     */
     [[nodiscard]] const char* GetName() const override;
 
-    /**
-     * Address: 0x00596790 (FUN_00596790, SCollisionInfoTypeInfo::Init)
-     */
     void Init() override;
   };
 
@@ -432,26 +351,14 @@ namespace moho
   {
   public:
     /**
-     * Address: 0x00596600 (FUN_00596600, ctor)
-     *
-     * What it does:
      * Preregisters `ECollisionType` RTTI so lookup resolves to this enum helper.
      */
     ECollisionTypeTypeInfo();
 
-    /**
-     * Address: 0x00596690 (FUN_00596690, scalar deleting destructor, vtable slot 2)
-     */
     ~ECollisionTypeTypeInfo() override;
 
-    /**
-     * Address: 0x00596680 (FUN_00596680, Moho::ECollisionTypeTypeInfo::GetName)
-     */
     [[nodiscard]] const char* GetName() const override;
 
-    /**
-     * Address: 0x00596660 (FUN_00596660, Moho::ECollisionTypeTypeInfo::Init)
-     */
     void Init() override;
   };
 
@@ -461,16 +368,10 @@ namespace moho
     ~CPathPointTypeInfo() override;
     [[nodiscard]] const char* GetName() const override;
 
-    /**
-     * Address: 0x0062F6B0 (FUN_0062F6B0, CPathPointTypeInfo::Init)
-     */
     void Init() override;
   };
 
   /**
-   * Address: 0x0062F520 (FUN_0062F520, EPathPointStateTypeInfo prereg lane)
-   *
-   * What it does:
    * Owns the reflected enum descriptor for `EPathPointState`.
    */
   class EPathPointStateTypeInfo final : public gpg::REnumType
@@ -481,63 +382,30 @@ namespace moho
     void Init() override;
   };
 
-  /**
-   * VFTABLE: 0x00E2107C
-   *
-   * Demangled: gpg::SerSaveLoadHelper<struct Moho::CPathPoint>
-   *
-   * Per-instantiation addresses (one compiler-emitted body per `T`; see the
-   * template's class-level comment in Reflection.h for the general shape):
-   *  - ctor / compiler dynamic-initializer (`register_CPathPointSerializer`):
-   *    0x00BD2140 (__xc_a-reachable; dead zero-xref COMDAT duplicate:
-   *    0x0062F8E0)
-   *  - dtor: 0x00BFA880 (no recovered mangled name; body confirmed via raw
-   *    asm to just call `ResetLinks()`, same as every other instantiation's
-   *    real destructor; dead zero-xref duplicates of this unlink/self-link
-   *    sequence: 0x0062F7E0, 0x0062F810)
-   *  - Init(): 0x0062F910
-   *  - Deserialize(): 0x0062F790
-   *  - Serialize(): 0x0062F7A0
-   */
   struct CPathPointSerializer : gpg::SerSaveLoadHelper<CPathPoint>
   {};
 
   /**
-   * Address: 0x00BD20C0 (FUN_00BD20C0, register_EPathPointStateTypeInfo)
-   *
-   * What it does:
    * Constructs and preregisters `EPathPointState` type-info.
    */
   void register_EPathPointStateTypeInfo();
 
   /**
-   * Address: 0x00BCBDB0 (FUN_00BCBDB0, register_SCollisionInfoTypeInfo)
-   *
-   * What it does:
    * Constructs/preregisters `SCollisionInfo` type-info.
    */
   void register_SCollisionInfoTypeInfo();
 
   /**
-   * Address: 0x00BCBD50 (FUN_00BCBD50, register_ECollisionTypeTypeInfo)
-   *
-   * What it does:
    * Constructs/preregisters `ECollisionType` enum type-info.
    */
   void register_ECollisionTypeTypeInfo();
 
   /**
-   * Address: 0x00BD2120 (FUN_00BD2120, register_CPathPointTypeInfo)
-   *
-   * What it does:
    * Constructs and preregisters `CPathPoint` type-info.
    */
   void register_CPathPointTypeInfo();
 
   /**
-   * Address: 0x00BCD390 (FUN_00BCD390, register_FastVectorCPathPointType)
-   *
-   * What it does:
    * Constructs/preregisters startup RTTI metadata for
    * `gpg::fastvector<CPathPoint>`.
    */

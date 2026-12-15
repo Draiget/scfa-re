@@ -1470,8 +1470,7 @@ namespace scfa::editor
     }
     CheckPathing(input);
     // The build check: each structure the save places, rated by the sim's flatness rule for its blueprint
-    // (OCCUPY_CheckEdgeFlatness 0x00564F80 for a flattened skirt, else OCCUPY_CheckAreaFlatness 0x005651F0) against
-    // its MaxGroundVariation: ground the game wouldn't let it be built on.
+    // against its MaxGroundVariation: ground the game wouldn't let it be built on.
     if (moho::CWldMap* const map = mDocument.Map(); map != nullptr && map->mTerrainRes != nullptr) {
       const moho::CHeightField* const field = map->mTerrainRes->GetHeightField();
       moho::RRuleGameRules* const rules = moho::RULE_PeekKept();

@@ -24,72 +24,48 @@
 namespace
 {
 
-  /**
-   * Address: 0x00BFB6A0 (FUN_00BFB6A0, atexit destructor of the RDebugGridTypeInfo object)
-   */
   [[nodiscard]] moho::RDebugGridTypeInfo& GetRDebugGridTypeInfo()
   {
     static moho::RDebugGridTypeInfo sInstance;
     return sInstance;
   }
 
-  /**
-   * Address: 0x00BFB6B0 (FUN_00BFB6B0, atexit destructor of the RDebugRadarTypeInfo object)
-   */
   [[nodiscard]] moho::RDebugRadarTypeInfo& GetRDebugRadarTypeInfo()
   {
     static moho::RDebugRadarTypeInfo sInstance;
     return sInstance;
   }
 
-  /**
-   * Address: 0x00BFB6E0 (FUN_00BFB6E0, atexit destructor of the RDebugNavPathTypeInfo object)
-   */
   [[nodiscard]] moho::RDebugNavPathTypeInfo& GetRDebugNavPathTypeInfo()
   {
     static moho::RDebugNavPathTypeInfo sInstance;
     return sInstance;
   }
 
-  /**
-   * Address: 0x00BFB6F0 (FUN_00BFB6F0, atexit destructor of the RDebugNavWaypointsTypeInfo object)
-   */
   [[nodiscard]] moho::RDebugNavWaypointsTypeInfo& GetRDebugNavWaypointsTypeInfo()
   {
     static moho::RDebugNavWaypointsTypeInfo sInstance;
     return sInstance;
   }
 
-  /**
-   * Address: 0x00BFB700 (FUN_00BFB700, atexit destructor of the RDebugNavSteeringTypeInfo object)
-   */
   [[nodiscard]] moho::RDebugNavSteeringTypeInfo& GetRDebugNavSteeringTypeInfo()
   {
     static moho::RDebugNavSteeringTypeInfo sInstance;
     return sInstance;
   }
 
-  /**
-   * Address: 0x00BFB760 (FUN_00BFB760, atexit destructor of the RDebugOverlayClassTypeInfo object)
-   */
   [[nodiscard]] moho::RDebugOverlayClassTypeInfo& GetRDebugOverlayClassTypeInfo()
   {
     static moho::RDebugOverlayClassTypeInfo sInstance;
     return sInstance;
   }
 
-  /**
-   * Address: 0x00BFB7C0 (FUN_00BFB7C0, atexit destructor of the RDebugOverlayTypeInfo object)
-   */
   [[nodiscard]] moho::RDebugOverlayTypeInfo& GetRDebugOverlayTypeInfo()
   {
     static moho::RDebugOverlayTypeInfo sInstance;
     return sInstance;
   }
 
-  /**
-   * Address: 0x00BFB850 (FUN_00BFB850, atexit destructor of the RDebugWeaponsTypeInfo object)
-   */
   [[nodiscard]] moho::RDebugWeaponsTypeInfo& GetRDebugWeaponsTypeInfo()
   {
     static moho::RDebugWeaponsTypeInfo sInstance;
@@ -99,9 +75,6 @@ namespace
 
 namespace moho
 {
-  /**
-   * Address: 0x0064C3C0 (FUN_0064C3C0, Moho::RDebugOverlayClass::RDebugOverlayClass)
-   */
   RDebugOverlayClass::RDebugOverlayClass()
     : gpg::RType()
     , mOverlayClassPad0064(0)
@@ -110,26 +83,16 @@ namespace moho
     , mOverlayDescription()
   {}
 
-  /**
-   * Address: 0x0064C170 (FUN_0064C170, ?GetClass@RDebugOverlayClass@Moho@@UBEPAVRType@gpg@@XZ)
-   */
   gpg::RType* RDebugOverlayClass::GetClass() const
   {
     return gpg::RTypeOf<moho::RDebugOverlayClass>();
   }
 
-  /**
-   * Address: 0x0064C190 (FUN_0064C190, ?GetDerivedObjectRef@RDebugOverlayClass@Moho@@UAE?AVRRef@gpg@@XZ)
-   */
   gpg::RRef RDebugOverlayClass::GetDerivedObjectRef()
   {
     return gpg::MakeSelfRef(this);
   }
 
-  /**
-   * Address: 0x0064C400 (FUN_0064C400, non-deleting destructor body)
-   * Thunk entry: 0x0064C4D0 (FUN_0064C4D0, scalar deleting destructor)
-   */
   RDebugOverlayClass::~RDebugOverlayClass()
   {
     mOverlayDescription.assign_owned("");
@@ -138,17 +101,9 @@ namespace moho
     bases_ = {};
   }
 
-  // Addresses 0x0064C4C0/0x0064D170/0x0064D9D0/0x00650670/0x00650880
-  // ("ThunkA" through "ThunkE", five compiled duplicates of the same
-  // one-line dtor-call formerly modeled here) are dead: zero data_refs/
-  // call_edges for all five, and no source-level caller anywhere in
-  // src/**. RDebugOverlayClass::~RDebugOverlayClass above (0x0064C400,
-  // with a separate scalar-deleting-destructor bridge at 0x0064C4D0, not
-  // one of these five) is the real, C++-guaranteed destructor.
+  // RDebugOverlayClass::~RDebugOverlayClass above (not one of these five) is
+  // the real, C++-guaranteed destructor.
 
-  /**
-   * Address: 0x00651920 (FUN_00651920)
-   */
   void RDebugOverlayClass::RegisterOverlayClass(
     const char* const overlayDescription,
     const char* const overlayToken
@@ -156,20 +111,10 @@ namespace moho
   {
     mOverlayToken = overlayToken ? overlayToken : "";
     mOverlayDescription = overlayDescription ? overlayDescription : "";
-    // 0x006519A4: unlink, then link before the head (appends).
     mOverlayClassLink.ListLinkBefore(&GetDbgOverlays());
   }
 
   /**
-   * Address: 0x00651760 (FUN_00651760, GetDbgOverlays)
-   * Address: 0x00651F20 (FUN_00651F20, the static's constructor out of line:
-   *   self-link the head; zero callers)
-   * Address: 0x00BFB730 (FUN_00BFB730, the static's `atexit` destructor:
-   *   unlink and self-link the head; formerly `cleanup_sDBGOverlays`)
-   * Address: 0x006517A0 (FUN_006517A0, byte-identical copy of that
-   *   destructor; zero callers)
-   *
-   * What it does:
    * Returns the registry of debug-overlay classes (`sDBGOverlays`).
    */
   TDatList<RDebugOverlayClass, void>& GetDbgOverlays()
@@ -179,9 +124,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0064D060 (FUN_0064D060, register_RDebugGridTypeInfo)
-   *
-   * What it does:
    * Constructs and registers the `RDebugGridTypeInfo` reflection object.
    */
   gpg::RType* register_RDebugGridTypeInfo()
@@ -192,9 +134,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0064D8C0 (FUN_0064D8C0, register_RDebugRadarTypeInfo)
-   *
-   * What it does:
    * Constructs and registers the `RDebugRadarTypeInfo` reflection object.
    */
   gpg::RType* register_RDebugRadarTypeInfo()
@@ -205,9 +144,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00650560 (FUN_00650560, register_RDebugNavPathTypeInfo)
-   *
-   * What it does:
    * Constructs and registers the `RDebugNavPathTypeInfo` reflection object.
    */
   gpg::RType* register_RDebugNavPathTypeInfo()
@@ -218,9 +154,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00650770 (FUN_00650770, register_RDebugNavWaypointsTypeInfo)
-   *
-   * What it does:
    * Constructs and registers the `RDebugNavWaypointsTypeInfo` reflection object.
    */
   gpg::RType* register_RDebugNavWaypointsTypeInfo()
@@ -231,9 +164,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00650970 (FUN_00650970, register_RDebugNavSteeringTypeInfo)
-   *
-   * What it does:
    * Constructs and registers the `RDebugNavSteeringTypeInfo` reflection object.
    */
   gpg::RType* register_RDebugNavSteeringTypeInfo()
@@ -244,9 +174,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006517D0 (FUN_006517D0, register_RDebugOverlayClassTypeInfo)
-   *
-   * What it does:
    * Constructs and registers the `RDebugOverlayClassTypeInfo` reflection object.
    */
   gpg::RType* register_RDebugOverlayClassTypeInfo()
@@ -257,9 +184,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006519D0 (FUN_006519D0, register_RDebugOverlayTypeInfo)
-   *
-   * What it does:
    * Constructs and registers the `RDebugOverlayTypeInfo` reflection object.
    */
   gpg::RType* register_RDebugOverlayTypeInfo()
@@ -270,9 +194,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00652CD0 (FUN_00652CD0, register_RDebugWeaponsTypeInfo)
-   *
-   * What it does:
    * Constructs and registers the `RDebugWeaponsTypeInfo` reflection object.
    */
   gpg::RType* register_RDebugWeaponsTypeInfo()
@@ -283,9 +204,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00BD3BC0 (FUN_00BD3BC0, register_RDebugGridTypeInfoStartup)
-   *
-   * What it does:
    * Registers `RDebugGridTypeInfo`.
    */
   void register_RDebugGridTypeInfoStartup()
@@ -294,9 +212,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00BD3BE0 (FUN_00BD3BE0, register_RDebugRadarTypeInfoStartup)
-   *
-   * What it does:
    * Registers `RDebugRadarTypeInfo`.
    */
   void register_RDebugRadarTypeInfoStartup()
@@ -305,9 +220,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00BD3C70 (FUN_00BD3C70, register_RDebugNavPathTypeInfoStartup)
-   *
-   * What it does:
    * Registers `RDebugNavPathTypeInfo`.
    */
   void register_RDebugNavPathTypeInfoStartup()
@@ -316,9 +228,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00BD3C90 (FUN_00BD3C90, register_RDebugNavWaypointsTypeInfoStartup)
-   *
-   * What it does:
    * Registers `RDebugNavWaypointsTypeInfo`.
    */
   void register_RDebugNavWaypointsTypeInfoStartup()
@@ -327,9 +236,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00BD3CB0 (FUN_00BD3CB0, register_RDebugNavSteeringTypeInfoStartup)
-   *
-   * What it does:
    * Registers `RDebugNavSteeringTypeInfo`.
    */
   void register_RDebugNavSteeringTypeInfoStartup()
@@ -338,9 +244,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00BD3D40 (FUN_00BD3D40, register_RDebugOverlayClassTypeInfoStartup)
-   *
-   * What it does:
    * Registers `RDebugOverlayClassTypeInfo`.
    */
   void register_RDebugOverlayClassTypeInfoStartup()
@@ -349,9 +252,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00BD3D60 (FUN_00BD3D60, register_RDebugOverlayTypeInfoStartup)
-   *
-   * What it does:
    * Registers `RDebugOverlayTypeInfo`.
    */
   void register_RDebugOverlayTypeInfoStartup()
@@ -360,9 +260,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00BD3E60 (FUN_00BD3E60, register_RDebugWeaponsTypeInfoStartup)
-   *
-   * What it does:
    * Registers `RDebugWeaponsTypeInfo`.
    */
   void register_RDebugWeaponsTypeInfoStartup()

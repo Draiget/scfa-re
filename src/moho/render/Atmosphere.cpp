@@ -24,7 +24,7 @@
 
 namespace moho
 {
-  // Engine addition (ren_Atmosphere): see Atmosphere.h.
+  // Added in our engine implementation (ren_Atmosphere): see Atmosphere.h.
   int ren_Atmosphere = 0;
   float ren_AtmosphereDensity = 0.012f;
   float ren_AtmosphereFogHeight = 8.0f;
@@ -137,7 +137,7 @@ namespace moho
 
   } // namespace
 
-  // Defined in moho/app/WxRuntimeTypes.cpp (0x007FA170).
+  // Defined in moho/app/WxRuntimeTypes.cpp.
   [[nodiscard]] IWldTerrainRes* REN_GetTerrainRes();
   [[nodiscard]] int REN_GetGameTick();
   [[nodiscard]] float REN_GetSimDeltaSeconds();

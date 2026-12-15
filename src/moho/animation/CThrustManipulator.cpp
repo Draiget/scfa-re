@@ -36,15 +36,14 @@
 
 namespace
 {
-  /// The four constructor defaults, read straight out of the constant pool:
-  /// 0x00E4F9B8, 0x00E4F744, 0x00DFEC20 and 0x00E4F9B4.
+  /// The four constructor defaults.
   constexpr float kThrustCapMin = -100.0f;
   constexpr float kThrustCapMax = 100.0f;
   constexpr float kThrustDefaultTurnForceMult = 1.0f;
   constexpr float kThrustDefaultTurnSpeed = 0.30000001f;
 
   /// World up, the reference `targetNormal` the rest orientation is measured
-  /// against (stored to the stack at 0x0064A70B-0x0064A71D as `{0, 1, 0}`).
+  /// against.
   constexpr moho::math::Vector3f kWorldUp{0.0f, 1.0f, 0.0f};
 
   /// Fraction of the way the thrust direction eases toward its target each
@@ -52,20 +51,11 @@ namespace
   /// radians rather than blending.
   ///
   /// Every reflected descriptor below is one process-global filled on first
-  /// use, exactly as the binary does it: a plain pointer plus a null test, no
-  /// guard variable. `moho::math::Vector3f` is 0x010C6330 and `moho::math::Quaternionf` is
-  /// 0x010C6D38; `IAniManipulator`, `WeakPtr<Unit>` and `CThrustManipulator`
-  /// each own theirs as a class static (0x010C738C, 0x010C6FB0, 0x010C73E0).
+  /// use, no guard variable.
 
   /**
-   * The watched-bone lookup both the constructor (0x0064A654-0x0064A683) and
-   * `ManipulatorUpdate` (0x0064A82F-0x0064A85E) inline: take the first watched
-   * binding's bone index and resolve it against the owner actor's pose.
-   *
-   * The binary range-checks the index and leaves the pointer null when it is
-   * out of range, but then dereferences it anyway (`xor edi, edi` falls
-   * straight into `movss xmm2, [edi+0x24]`). The null returns here stop short
-   * of that read; every other branch is the binary's.
+   * The watched-bone lookup both the constructor and `ManipulatorUpdate` inline: take the first watched binding's bone
+   * index and resolve it against the owner actor's pose. The null returns here stop short of that read.
    */
   [[nodiscard]] moho::CAniPoseBone* ResolveWatchedThrustBone(
     moho::IAniManipulator* const manipulator
@@ -96,12 +86,8 @@ namespace
 
 namespace moho
 {
-  /// Binary global 0x010C73E0.
   gpg::RType* CThrustManipulator::sType = nullptr;
 
-  /**
-   * Address: 0x0064A3E0 (FUN_0064A3E0, ??0CThrustManipulator@Moho@@QAE@XZ)
-   */
   CThrustManipulator::CThrustManipulator()
     : mUnit()
     , mLabel()
@@ -111,15 +97,11 @@ namespace moho
     , mTurnForceMult(kThrustDefaultTurnForceMult)
     , mTurnSpeed(kThrustDefaultTurnSpeed)
   {
-    // `mThrustBoneIndex`, `mRestDirection` and `mOrientation` are left alone
-    // on purpose: 0x0064A3E0 writes +0x80/+0x84, the string lanes, +0xA8 and
-    // +0xAC through +0xC8, and touches nothing else. Reflection only ever
-    // builds an instance through this path to deserialize into it.
+    // `mThrustBoneIndex`, the string lanes, +0xA8 and +0xAC through +0xC8, and
+    // touches nothing else. Reflection only ever builds an instance through
+    // this path to deserialize into it.
   }
 
-  /**
-   * Address: 0x0064A4A0 (FUN_0064A4A0, ??0CThrustManipulator@Moho@@QAE@@Z)
-   */
   CThrustManipulator::CThrustManipulator(
     const char* const label,
     Unit* const unit,
@@ -153,41 +135,27 @@ namespace moho
     (void)BuildTiltShortestArcDelta(kWorldUp, &mOrientation, mRestDirection);
   }
 
-  /**
-   * Address: 0x0064A190 (FUN_0064A190)
-   */
   gpg::RType* CThrustManipulator::GetClass() const
   {
     return gpg::RTypeOf<moho::CThrustManipulator>();
   }
 
-  /**
-   * Address: 0x0064A1B0 (FUN_0064A1B0, ?GetDerivedObjectRef@CThrustManipulator@Moho@@UAE?AVRRef@gpg@@XZ)
-   */
   gpg::RRef CThrustManipulator::GetDerivedObjectRef()
   {
     return gpg::MakeSelfRef(this);
   }
 
   /**
-   * Address: 0x0064A800 (FUN_0064A800, Moho::CThrustManipulator::MoveManipulator)
-   *
-   * VFTable SLOT: 1
-   *
-   * This was a free `UpdateCThrustManipulatorRuntime` over the runtime view,
-   * carrying `[[maybe_unused]]` because nothing could call it -- it is the
-   * class's only overridden virtual, and leaving it off the class left slot 1
-   * of 0xE231CC resolving to `IAniManipulator::ManipulatorUpdate`, whose whole
-   * body is `return false`. Thrust nozzles never swivelled.
+   * This was a free `UpdateCThrustManipulatorRuntime` over the runtime view, carrying `[[maybe_unused]]` because
+   * nothing could call it -- it is the class's only overridden virtual.
    */
   bool CThrustManipulator::ManipulatorUpdate()
   {
 #if SCFA_ARCH_64BIT
-    mSteadyValid = false; // engine addition (sim_PoseSteadySkip)
+    mSteadyValid = false; // Added in our engine implementation (sim_PoseSteadySkip)
 #endif
-    // 0x0064A820..0x0064A829: the only early-out is `IsDead` (Unit vtable
-    // +0x28, the same slot CAimManipulator's 0x00630E42 tests), not
-    // `IsBeingBuilt` (+0x34).
+    // The only early-out is `IsDead` (Unit vtable +0x28), not `IsBeingBuilt`
+    // (+0x34).
     Unit* const unit = mUnit.GetObjectPtr();
     if (unit == nullptr || unit->IsDead()) {
       return false;
@@ -206,7 +174,8 @@ namespace moho
     const moho::math::Quaternionf blendedOrientation =
       NextThrustOrientation(*unit, boneWorldTransform.pos_, compositeTransform.orient_);
 #if SCFA_ARCH_64BIT
-    // Engine addition (sim_PoseSteadySkip): what this update read from the pose.
+    // Added in our engine implementation (sim_PoseSteadySkip): what this update
+    // read from the pose.
     mSteadyBoneWorldPos = boneWorldTransform.pos_;
     mSteadyCompositeOrient = compositeTransform.orient_;
     mSteadyValid = true;
@@ -218,9 +187,8 @@ namespace moho
   }
 
   /**
-   * 0x0064A86C..0x0064AAF4 of `ManipulatorUpdate` (0x0064A800) without its stores: the orientation (+0xD8) the
-   * update stores and turns the watched bone by. Its own function (engine refactor) so that `EvaluatePoseStep`
-   * predicts the turn with the same instructions. `unit.UnitMotion` is set.
+   * Its own function (engine refactor) so that `EvaluatePoseStep` predicts the turn with the same
+   * instructions. `unit.UnitMotion` is set.
    */
   moho::math::Quaternionf CThrustManipulator::NextThrustOrientation(
     const Unit& unit,
@@ -256,12 +224,9 @@ namespace moho
     const moho::math::Quaternionf inverseComposite = ConjugateQuat(compositeOrient);
     (void)MultQuadVec(&localDesired, &desiredDirection, &inverseComposite);
 
-    // Deliberately not `std::clamp`: the binary raises to `mCapMin` and then
-    // lowers to `mCapMax` as two independent comparisons per lane
-    // (0x0064AA2F and 0x0064AA74 for x), which keeps defined behaviour if a
-    // Lua caller ever passes an inverted pair. `std::clamp` with `lo > hi` is
-    // undefined. Not `std::max` either: the raise is `min > v ? min : v`, so a
-    // NaN or a `-0` lane equal to a `+0` cap keeps its own value.
+    // `std::clamp` with `lo > hi` is undefined. Not `std::max` either: the
+    // raise is `min > v ? min: v`, so a NaN or a `-0` lane equal to a `+0` cap
+    // keeps its own value.
     const auto capLane = [](const float value, const float capMin, const float capMax) noexcept {
       const float raised = (capMin > value) ? capMin : value;
       return (capMax > raised) ? raised : capMax;
@@ -275,24 +240,14 @@ namespace moho
     (void)BuildTiltShortestArcDelta(localDesired, &targetOrientation, mRestDirection);
 
     moho::math::Quaternionf blendedOrientation{};
-    // 0x0064AAD8..0x0064AAF4: the freshly built tilt goes in `ebx` (the
-    // helper's first operand) and `&mOrientation` is the stack operand, so the
-    // step is `mOrientation * clamp(goal * conj(mOrientation))`, and a rejected
-    // clamp snaps to the goal rather than freezing at `mOrientation`.
     bool noStep = false;
     (void)BlendOrientationDeltaByMaxAngle(targetOrientation, mOrientation, mTurnSpeed, &noStep, &blendedOrientation);
     return blendedOrientation;
   }
 
   /**
-   * Engine addition (sim_PoseSteadySkip), not in the binary. Without a live unit (0x0064A829), the watched bone or
-   * the unit's motion the update returns before any write. Otherwise it turns the watched bone by the orientation it
-   * stores (0x0064AAF9..): only the update, the constructor and the loader write that orientation, so a steady step
-   * turns the bone as the last update did. The turn reads the unit's motion (force, yaw torque) and transform as they
-   * are now, and two values from the pose (the thrust bone's world position, the watched bone's composite
-   * orientation); when the actor's step is otherwise steady, the bones reach this manipulator as they did in its
-   * last update, so those are the values that update read. Steady when the turn from them gives the stored
-   * orientation, bit for bit. A thrust bone other than the watched one (a corrupt save) is `kPoseWriteUnknown`.
+   * Without a live unit, the watched bone or the unit's motion the update returns before any write. Otherwise it turns
+   * the watched bone by the orientation it stores: only the update.
    */
   std::uint8_t CThrustManipulator::EvaluatePoseStep(
     bool& outSteady
@@ -319,9 +274,6 @@ namespace moho
     return kPoseWriteTurn;
   }
 
-  /**
-   * Address: 0x0064B6E0 (FUN_0064B6E0, Moho::CThrustManipulator::MemberDeserialize)
-   */
   void CThrustManipulator::MemberDeserialize(
     gpg::ReadArchive* const archive
   )
@@ -344,9 +296,6 @@ namespace moho
     archive->Read(gpg::RTypeOf<moho::math::Quaternionf>(), &mOrientation, owner);
   }
 
-  /**
-   * Address: 0x0064B890 (FUN_0064B890, Moho::CThrustManipulator::MemberSerialize)
-   */
   void CThrustManipulator::MemberSerialize(
     gpg::WriteArchive* const archive
   ) const
@@ -370,39 +319,17 @@ namespace moho
   }
 
   /**
-   * VFTABLE: 0x00E23224
-   *
-   * Demangled: gpg::SerSaveLoadHelper<class Moho::CThrustManipulator>
-   *
-   * Per-instantiation addresses (one compiler-emitted body per `T`; see the
-   * template's class-level comment in Reflection.h for the general shape):
-   *  - ctor / compiler dynamic-initializer (`register_CThrustManipulatorSerializer`):
-   *    0x00BD37A0 (__xc_a-reachable; exactly one xref on the real
-   *    `??_7CThrustManipulatorSerializer@Moho@@6B@` vtable). Dead zero-xref
-   *    duplicate ctor that installs a distinct byte-identical copy of the
-   *    template's own vtable instead: 0x0064B120 (already `skip`).
-   *  - dtor: 0x00BFB420 (`??1CThrustManipulatorSerializer@Moho@@QAE@@Z`;
-   *    exactly one xref, from the real ctor's atexit push)
-   *  - Init(): 0x0064B150 -- and this is what made `CThrustManipulator::sType`
-   *    load bearing. The body reads and fills 0x010C73E0, then stores the two
-   *    callbacks at `+0x1C`/`+0x14` of *that* descriptor. While the class was
-   *    an empty stub it had no `sType` of its own, so `T::sType` resolved to
-   *    the inherited `IAniManipulator::sType` (0x010C738C) and the template
-   *    bound this class's load/save callbacks onto the base's reflected type,
-   *    where `IAniManipulator`'s own serializer had already put its own.
-   *  - Deserialize(): 0x0064A330 (tail-calls `MemberDeserialize` at 0x0064B6E0)
-   *  - Serialize(): 0x0064A340 (tail-calls `MemberSerialize` at 0x0064B890)
+   * - While the class was an empty stub it had no `sType` of its own, so `T::sType`
+   *   resolved to the inherited `IAniManipulator::sType` and the template bound
+   *   this class's load/save callbacks onto the base's reflected type, where
+   *   `IAniManipulator`'s own serializer had already put its own.
    */
   struct CThrustManipulatorSerializer : gpg::SerSaveLoadHelper<CThrustManipulator>
   {};
 
   /**
-   * Address: 0x0064B300 (FUN_0064B300, ?AddBase_IAniManipulator@CThrustManipulatorTypeInfo@Moho@@SGXPAVRType@gpg@@@Z)
-   *
-   * What it does:
-   * Registers `IAniManipulator` as a zero-offset base of the thrust-manipulator
-   * type, resolving the base descriptor through the cached RTTI lookup on first
-   * use. Called from `CThrustManipulatorTypeInfo::Init` (0x0064A230).
+   * Registers `IAniManipulator` as a zero-offset base of the thrust-manipulator type, resolving the base descriptor
+   * through the cached RTTI lookup on first use. Called from `CThrustManipulatorTypeInfo::Init`.
    */
   void AddBaseIAniManipulatorToCThrustManipulatorTypeInfo(
     gpg::RType* const typeInfo
@@ -417,16 +344,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x0064ABC0 (FUN_0064ABC0, cfunc_CreateThrustControllerL)
-   *
-   * IDA signature:
-   * int __thiscall cfunc_CreateThrustControllerL(LuaPlus::LuaState *this);
-   *
-   * What it does:
-   * Reads `(unit, label, thrustBone)`, requires the unit to have a skeleton,
-   * resolves the thrust bone via `CAniActor::ResolveBoneIndex`, constructs one
-   * thrust manipulator bound to that unit, and pushes the manipulator's Lua
-   * userdata as the return value.
+   * Reads `(unit, label, thrustBone)`, requires the unit to have a skeleton, resolves the thrust bone via
+   * `CAniActor::ResolveBoneIndex`, constructs one thrust manipulator bound to that unit.
    */
   int cfunc_CreateThrustControllerL(
     LuaPlus::LuaState* const state
@@ -452,11 +371,12 @@ namespace moho
     LuaPlus::LuaStackObject boneArg(state, 3);
     const int boneIndex = actor->ResolveBoneIndex(boneArg);
 
-    // Plain `new`: the allocation at 0x0064ACAF and the constructor call at
-    // 0x0064ACCF are twenty bytes apart with only MSVC8's own null test
-    // between them, so unlike `CStorageManipulator` there is no argument
-    // evaluation to sequence in the gap.
-    CThrustManipulator* const manipulator = [&] { // engine addition: made in the unit's part block (sim_UnitParts)
+    // Plain `new`: the allocation and the constructor call are twenty bytes
+    // apart with only MSVC8's own null test between them, so unlike
+    // `CStorageManipulator` there is no argument evaluation to sequence in the
+    // gap.
+    CThrustManipulator* const manipulator =
+      [&] { // Added in our engine implementation: made in the unit's part block (sim_UnitParts)
       const SUnitPartScope partScope(unit);
       return new CThrustManipulator(label, unit, boneIndex);
     }();
@@ -465,21 +385,11 @@ namespace moho
   }
 
   /**
-   * Address: 0x0064AB40 (FUN_0064AB40, cfunc_CreateThrustController)
-   *
-   * IDA signature:
-   * int __cdecl cfunc_CreateThrustController(lua_State *a1);
-   *
-   * What it does:
    * Unwraps the raw Lua callback context and forwards to
    * `cfunc_CreateThrustControllerL`.
    */
-  // The parameter is deliberately NOT `lua_State* const`: MSVC encodes a
-  // top-level pointer-parameter const in the decorated name (`QAUlua_State@@`
-  // instead of `PAUlua_State@@`), and no header declares this thunk, so the
-  // `const` form emitted a symbol that `ManipulatorLuaFunctionThunks.cpp`'s
-  // own `int cfunc_CreateThrustController(lua_State*)` declaration could never
-  // resolve against.
+  // The parameter is deliberately NOT `lua_State* const`: MSVC encodes a top-level pointer-parameter const in the
+  // decorated name (`QAUlua_State@@` instead of `PAUlua_State@@`), and no header declares this thunk.
   int cfunc_CreateThrustController(
     lua_State* luaContext
   )
@@ -494,75 +404,43 @@ namespace moho
   {
   public:
     /**
-     * Address: 0x0064A1D0 (FUN_0064A1D0, ctor lane)
-     *
-     * What it does:
      * Preregisters the `CThrustManipulator` RTTI descriptor during startup.
-     * In the binary this constructor body is inlined into the `.CRT$XCL`
-     * provider wrapper (`register_CThrustManipulatorTypeInfo`, 0x00BD3780)
-     * that constructs the file-scope singleton, rather than being emitted as
-     * a standalone `__thiscall` symbol.
      */
     CThrustManipulatorTypeInfo();
 
     /**
-     * Address: 0x0064A280 (FUN_0064A280, Moho::CThrustManipulatorTypeInfo::dtr)
-     *
-     * What it does:
-     * Frees the `RType` base's two `fa::vector<RField>` storage lanes and
-     * restores the `gpg::RObject` vftable. Defaulted in source: the
-     * compiler-generated `~RType()` reproduces this behavior, matching every
-     * other manipulator TypeInfo dtor in this family.
+     * Defaulted in source: the compiler-generated `~RType()` reproduces this
+     * behavior, matching every other manipulator TypeInfo dtor in this family.
      */
     ~CThrustManipulatorTypeInfo() override = default;
 
-    /**
-     * Address: 0x0064A270 (FUN_0064A270, Moho::CThrustManipulatorTypeInfo::GetName)
-     */
     [[nodiscard]] const char* GetName() const override;
 
     /**
-     * Address: 0x0064A230 (FUN_0064A230, Moho::CThrustManipulatorTypeInfo::Init)
-     *
-     * What it does:
      * Sets `size_` to 0xE8, binds the four lifecycle callbacks below, registers
      * `IAniManipulator` as the reflected base, then finalizes the descriptor.
      */
     void Init() override;
 
     /**
-     * Address: 0x0064B1E0 (FUN_0064B1E0, Moho::CThrustManipulatorTypeInfo::NewRef)
-     *
-     * What it does:
      * Builds one default-constructed thrust manipulator on the heap and wraps
      * it in a reflected reference.
      */
     [[nodiscard]] static gpg::RRef NewRef();
 
     /**
-     * Address: 0x0064B280 (FUN_0064B280, Moho::CThrustManipulatorTypeInfo::CtrRef)
-     *
-     * What it does:
-     * Default-constructs one thrust manipulator into caller-owned storage and
-     * wraps it in a reflected reference. Null storage yields a null reference:
-     * MSVC8 compiles `new (p) T` as `if (p) T::T(p)`, and 0x0064B2A3's
-     * `xor eax, eax` / `cmp esi, eax` / `je` is that test.
+     * Default-constructs one thrust manipulator into caller-owned storage and wraps it in a reflected reference. Null
+     * storage yields a null reference: MSVC8 compiles `new (p) T` as `if (p) T::T(p)`.
      */
     [[nodiscard]] static gpg::RRef CtrRef(void* objectStorage);
 
     /**
-     * Address: 0x0064B260 (FUN_0064B260, Moho::CThrustManipulatorTypeInfo::Delete)
-     *
-     * What it does:
      * `delete` on the reflected object. The null test plus `push 1` through
      * vtable slot 0 is exactly what `delete p` compiles to.
      */
     static void Delete(void* objectStorage);
 
     /**
-     * Address: 0x0064B2F0 (FUN_0064B2F0, Moho::CThrustManipulatorTypeInfo::Destruct)
-     *
-     * What it does:
      * Destroys in place without freeing -- `push 0` through the same slot, and
      * no null test, which is what `p->~T()` compiles to.
      */
@@ -571,25 +449,16 @@ namespace moho
 
   SCFA_LAYOUT_ASSERT(sizeof(CThrustManipulatorTypeInfo) == 0x64, "CThrustManipulatorTypeInfo size must be 0x64");
 
-  /**
-   * Address: 0x0064A1D0 (FUN_0064A1D0, ctor lane)
-   */
   CThrustManipulatorTypeInfo::CThrustManipulatorTypeInfo()
   {
     gpg::PreRegisterRType(typeid(CThrustManipulator), this);
   }
 
-  /**
-   * Address: 0x0064A270 (FUN_0064A270, Moho::CThrustManipulatorTypeInfo::GetName)
-   */
   const char* CThrustManipulatorTypeInfo::GetName() const
   {
     return "CThrustManipulator";
   }
 
-  /**
-   * Address: 0x0064B1E0 (FUN_0064B1E0, Moho::CThrustManipulatorTypeInfo::NewRef)
-   */
   gpg::RRef CThrustManipulatorTypeInfo::NewRef()
   {
     gpg::RRef reflected{};
@@ -597,9 +466,6 @@ namespace moho
     return reflected;
   }
 
-  /**
-   * Address: 0x0064B280 (FUN_0064B280, Moho::CThrustManipulatorTypeInfo::CtrRef)
-   */
   gpg::RRef CThrustManipulatorTypeInfo::CtrRef(
     void* const objectStorage
   )
@@ -612,9 +478,6 @@ namespace moho
     return reflected;
   }
 
-  /**
-   * Address: 0x0064B260 (FUN_0064B260, Moho::CThrustManipulatorTypeInfo::Delete)
-   */
   void CThrustManipulatorTypeInfo::Delete(
     void* const objectStorage
   )
@@ -622,9 +485,6 @@ namespace moho
     delete static_cast<CThrustManipulator*>(objectStorage);
   }
 
-  /**
-   * Address: 0x0064B2F0 (FUN_0064B2F0, Moho::CThrustManipulatorTypeInfo::Destruct)
-   */
   void CThrustManipulatorTypeInfo::Destruct(
     void* const objectStorage
   )
@@ -632,9 +492,6 @@ namespace moho
     static_cast<CThrustManipulator*>(objectStorage)->~CThrustManipulator();
   }
 
-  /**
-   * Address: 0x0064A230 (FUN_0064A230, Moho::CThrustManipulatorTypeInfo::Init)
-   */
   void CThrustManipulatorTypeInfo::Init()
   {
     size_ = sizeof(CThrustManipulator);
@@ -647,21 +504,10 @@ namespace moho
 
 namespace
 {
-  // Address: 0x00BD37A0 (dynamic initializer for the global
-  // `CThrustManipulatorSerializer` singleton, __xc_a-reachable) -- MSVC's own
-  // compiler-generated dynamic initializer for this global runs the real
-  // `gpg::SerSaveLoadHelper<CThrustManipulator>` ctor (calls
-  // `gpg::SerHelperBase::SerHelperBase`, binds `mLoadCallback`/`mSaveCallback`
-  // to the template's `Deserialize`/`Serialize`, installs the vtable) and
-  // registers the real mangled destructor
-  // (`??1CThrustManipulatorSerializer@Moho@@QAE@@Z`, 0x00BFB420) via
-  // `atexit`. See the Doxygen comment on the alias above for the full
-  // per-instantiation address list.
+  // See the Doxygen comment on the alias above for the full per-instantiation
+  // address list.
   moho::CThrustManipulatorSerializer gCThrustManipulatorSerializer;
 
-  /**
-   * Address: 0x00BFB3C0 (FUN_00BFB3C0, atexit destructor of the moho::CThrustManipulatorTypeInfo object)
-   */
   [[nodiscard]] moho::CThrustManipulatorTypeInfo* AcquireCThrustManipulatorTypeInfo()
   {
     static moho::CThrustManipulatorTypeInfo sInstance;
@@ -673,13 +519,8 @@ namespace
 namespace moho
 {
   /**
-   * Address: 0x00BD3780 (FUN_00BD3780, register_CThrustManipulatorTypeInfo)
-   *
-   * What it does:
-   * Constructs the startup-owned `CThrustManipulatorTypeInfo` singleton and
-   * installs process-exit cleanup. Dispatched from `.CRT$XCL` (`__xc_a`); the
-   * binary has exactly one call site and no reentry guard, matching the
-   * guarded-singleton idiom used throughout this manipulator family.
+   * Constructs the startup-owned `CThrustManipulatorTypeInfo` singleton and installs process-exit cleanup. Dispatched
+   * from `.CRT$XCL` (`__xc_a`), matching the guarded-singleton idiom used throughout this manipulator family.
    */
   void register_CThrustManipulatorTypeInfo()
   {

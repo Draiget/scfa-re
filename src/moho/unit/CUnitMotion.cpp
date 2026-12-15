@@ -104,8 +104,8 @@ namespace moho
     constexpr float kRollHackAxisScale = 4.0f;
     constexpr float kWaterSnapSurfaceBias = 0.25f;
     constexpr float kCommonMoveNearStopSpeedScale = 0.080000006f;
-    // Loaded from 0x00E4F9D0 (0x3BA3D70B): one ulp above the float nearest
-    // 0.005, as kCommonMoveNearStopSpeedScale (0x00E4F91C, 0x3DA3D70B) is for 0.08.
+    // Loaded (0x3BA3D70B): one ulp above the float nearest 0.005, as
+    // kCommonMoveNearStopSpeedScale (0x3DA3D70B) is for 0.08.
     constexpr float kMotionStoppingSpeedScale = 0x1.47ae16p-8f;
     constexpr float kCommonMoveSlavedArcEnterRadians = 0.017453292f;
     constexpr float kCommonMoveSlavedArcExitRadians = 0.0087266462f;
@@ -140,12 +140,8 @@ namespace moho
     constexpr float kHoverWobbleRetain = 0.98000002f;
 
     /**
-     * Uniform sample in `[lower, upper)` drawn straight from the simulation's
-     * Mersenne twister, as CalcMoveHover inlines it under 24-bit x87 precision
-     * (0x006C2D02..0x006C2D39): `fild` the word (+2^32 when it loads negative),
-     * `(upper - lower) * word` rounded to single once, times 2^-32, plus
-     * `lower`. Forming it in double with an inexact 2^-32 literal lands one float
-     * away often enough to drift a hovering unit's wobble within a few ticks.
+     * Uniform sample in `[lower, upper)` drawn straight from the simulation's Mersenne twister, as CalcMoveHover
+     * inlines it under 24-bit x87 precision: `fild` the word (+2^32 when it loads negative).
      */
     [[nodiscard]] float RandomInRange(
       moho::CMersenneTwister& twister,
@@ -153,7 +149,7 @@ namespace moho
       const float upper
     ) noexcept
     {
-      constexpr float kInvTwoTo32 = 2.3283064365386963e-10f; // 0x2F800000 at 0x00E4F7B0
+      constexpr float kInvTwoTo32 = 2.3283064365386963e-10f; // 0x2F800000
       return lower + fa::MulTwisterWord(upper - lower, twister.NextUInt32()) * kInvTwoTo32;
     }
 
@@ -187,11 +183,8 @@ namespace moho
       "Down",
       "Hover",
     };
-    // The binary keeps four name tables back to back -- horz at 0x00F58350,
-    // vert at 0x00F58360, turn at 0x00F58374, motion state at 0x00F58380. The
-    // turn table's only readers are the callback paths FAF patched out of
-    // SetMotionTurnEvent (0x006B8FB0) and CalcMoveAir (0x006BFF2C), so it has
-    // no source counterpart.
+    // The turn table's only readers are the callback paths FAF patched out of
+    // SetMotionTurnEvent and CalcMoveAir, so it has no source counterpart.
     constexpr std::size_t kUnitMotionScriptStateNameCount =
       sizeof(kUnitMotionScriptStateNames) / sizeof(kUnitMotionScriptStateNames[0]);
     constexpr std::size_t kUnitMotionScriptHorzEventNameCount =
@@ -203,23 +196,13 @@ namespace moho
 
     // The candidate slots hold weak references to the *entities* the collision
     // grid returned, not to units: `ProcessSurfaceCollisionFromLastMove` builds
-    // each node straight from `CollisionResult::sourceEntity`
-    // (0x006B9260 `mov ecx, [ebx+edi+4]` -> 0x006B9268 `call sub_5A6DB0`, whose
-    // only adjustment is `add ecx, 4` -- Entity's `WeakObject` base, RTTI
-    // mdisp=4). A candidate may therefore be a Prop as easily as a Unit, which
-    // is why the consumer dispatches `Entity::IsUnit()` rather than casting.
+    // each node straight from `CollisionResult::sourceEntity` (Entity's
+    // `WeakObject` base, RTTI mdisp=4). A candidate may therefore be a Prop as
+    // easily as a Unit, which is why the consumer dispatches `Entity::IsUnit()`
+    // rather than casting.
     /**
-     * Address: 0x00672B50 (FUN_00672B50, sub_672B50)
-     *
-     * IDA signature:
-     * int __usercall sub_672B50@<eax>(Wm3::Quaternionf *transform@<ecx>, Wm3::Box3f *outBox@<esi>, Vector3f
-     * *halfExtents);
-     *
-     * What it does:
-     * Builds one oriented bounding box centred on `transform.pos_`, whose axes
-     * are the orthonormal basis expanded from `transform.orient_` and whose
-     * per-axis extents are `halfExtents`. File-static in the binary (no mangled
-     * name); recovered here in its only caller's translation unit.
+     * Builds one oriented bounding box centred on `transform.pos_`, whose axes are the orthonormal basis expanded from
+     * `transform.orient_` and whose per-axis extents are `halfExtents`.
      */
     moho::math::Box3f* BuildOrientedBoxFromTransform(
       const VTransform& transform,
@@ -236,9 +219,6 @@ namespace moho
     }
 
     /**
-     * Address: 0x0069A2A0 (FUN_0069A2A0, func_VecSetLength)
-     *
-     * What it does:
      * Projects one vector onto one axis vector and returns the projected
      * component; returns zero when the axis has zero length.
      */
@@ -248,24 +228,17 @@ namespace moho
     ) noexcept
     {
       const float axisLengthSquared = (axis.x * axis.x) + (axis.y * axis.y) + (axis.z * axis.z);
-      // 0x0069A2CE: `comiss lenSq, 0; jbe -> zero`, so NaN also yields zero.
       if (!(axisLengthSquared > 0.0f)) {
         return {};
       }
 
-      // 0x0069A2E4..0x0069A2FD: dot summed (y + z) + x.
       const float scale = (((vector.y * axis.y) + (vector.z * axis.z)) + (vector.x * axis.x)) / axisLengthSquared;
       return moho::math::Vector3f{axis.x * scale, axis.y * scale, axis.z * scale};
     }
 
     /**
-     * Address: 0x006B6FE0 (FUN_006B6FE0, sub_6B6FE0)
-     *
-     * What it does:
-     * Applies one world-space impulse into body linear velocity using inverse
-     * mass scaling. A zero mass does not scale the impulse by `FLT_MAX`: the
-     * inlined `VecScaleByReciprocalOrSetMax` (0x006B701A) replaces all three
-     * lanes with `FLT_MAX`, and those are what get added to the velocity.
+     * Applies one world-space impulse into body linear velocity using inverse mass scaling. A zero mass does not scale
+     * the impulse by `FLT_MAX`: the inlined `VecScaleByReciprocalOrSetMax` replaces all three lanes with `FLT_MAX`.
      */
     void ApplyImpulseToBodyVelocity(
       SPhysBody& body,
@@ -287,15 +260,10 @@ namespace moho
       constexpr float kBallisticAngularRangeScale = 0.2f;
       constexpr float kBallisticAngularRangeMax = 2.0f;
       const float range = inverseInertiaAxis * kBallisticAngularRangeScale;
-      // 0x006B8C65/0x006B8C81/0x006B8C9D: `comiss range, 2.0; jbe keep` -- a
-      // NaN range is kept, not replaced by the cap.
       return (range > kBallisticAngularRangeMax) ? kBallisticAngularRangeMax : range;
     }
 
     /**
-     * Address: 0x005BE040 (FUN_005BE040, Moho::ScaleRandomUInt32ToRange)
-     *
-     * What it does:
      * Samples one 32-bit MT lane and returns the high half of
      * `range * random`, preserving VC8 multiply-high range scaling behavior.
      */
@@ -308,14 +276,6 @@ namespace moho
       return static_cast<std::uint32_t>((static_cast<std::uint64_t>(range) * randomValue) >> 32u);
     }
 
-    /**
-     * Address: 0x005BE060 (FUN_005BE060, Moho::CUnitMotion::RandomUniformIntRange)
-     *
-     * What it does:
-     * Samples one 32-bit MT value and scales it into the half-open integer
-     * range `[minValue, maxValue)` using the binary's high-half multiply
-     * trick.
-     */
     [[nodiscard]] int RandomUniformIntRange(
       const int minValue,
       const int maxValue,
@@ -395,8 +355,8 @@ namespace moho
       }
 
       const float alignment = (params.mForwardXZ.y * targetZ) + (params.mForwardXZ.x * targetX);
-      // 0x006C2568 `comiss 0.9999, dot / jbe skip`: only a dot strictly below
-      // the threshold turns, so an unordered (NaN) dot counts as aligned.
+      // `comiss 0.9999, dot / jbe skip`: only a dot strictly below the
+      // threshold turns, so an unordered (NaN) dot counts as aligned.
       return !(kCommonMoveHeadingAlignedDot > alignment);
     }
 
@@ -434,11 +394,9 @@ namespace moho
         targetPosition.z - unitPosition.z,
       };
       moho::math::Vector3f normalizedTarget{};
-      (void)NormalizeVectorInto(&normalizedTarget, toTarget); // FUN_0044F7E0
+      (void)NormalizeVectorInto(&normalizedTarget, toTarget);
 
       const moho::math::Vector3f forward = moho::QuatForwardAxis(unit->GetTransform().orient_);
-      // 0x006C2421 `comiss cross, 0; jbe`: only an ordered `cross > 0` takes
-      // the positive arc, so a NaN cross turns the negative way.
       const float signedRadians = ((normalizedTarget.z * forward.x) - (forward.z * normalizedTarget.x)) > 0.0f
         ? attackAngleDegrees * kCommonMoveSlavedArcEnterRadians
         : attackAngleDegrees * -kCommonMoveSlavedArcEnterRadians;
@@ -447,12 +405,6 @@ namespace moho
       moho::math::Quaternionf rotation{};
       (void)EulerRollToQuat(&yawAxis, &rotation, signedRadians);
       moho::math::Vector3f rotated{};
-      // Ground truth for this call site's enclosing function
-      // (0x006C1E20, CalcMoveCommon, FUN_006C1E20.c) rotates via
-      // Moho::MultQuadVec(&v87, &v86, &a2), not moho::math::MultiplyQuaternionVector,
-      // even though `rotation` (EulerRollToQuat's own output) is genuinely
-      // .w-scalar -- the engine's rotate-vector call site doesn't care what
-      // convention produced its quaternion argument.
       MultQuadVec(&rotated, &normalizedTarget, &rotation);
       return moho::math::Vector3f{
         unitPosition.x + rotated.x,
@@ -474,10 +426,6 @@ namespace moho
       return begin != nullptr && begin != end && begin->HasValue();
     }
 
-    // Ground truth for this helper's callers (0x006BD7B0 CalcWingedOrientation,
-    // FUN_006BD7B0.c; 0x006C1610 SnapToGround, FUN_006C1610.c) all rotate via
-    // Moho::MultQuadVec, not the generic moho::math::MultiplyQuaternionVector -- same
-    // quaternion-convention mismatch as the other orient_-consuming sites.
     [[nodiscard]] moho::math::Vector3f RotateByQuaternion(
       const moho::math::Vector3f& vector,
       const moho::math::Quaternionf& quaternion
@@ -489,12 +437,8 @@ namespace moho
     }
 
     /**
-     * Address: 0x0062B160 (FUN_0062B160)
-     *
-     * What it does:
-     * Samples terrain elevation under a snap point, optionally clamping to the
-     * map water floor for hover-path callers, then adds the unit's
-     * `DistanceToOccupiedRect` adjustment when an owning unit is supplied.
+     * Samples terrain elevation under a snap point, optionally clamping to the map water floor for hover-path callers,
+     * then adds the unit's `DistanceToOccupiedRect` adjustment when an owning unit is supplied.
      */
     [[nodiscard]] float SampleSnapElevation(
       Unit* const unit,
@@ -506,7 +450,8 @@ namespace moho
       const CHeightField* const heightField = map.GetHeightField();
       float sampledElevation = heightField ? heightField->GetElevation(samplePoint.x, samplePoint.z) : samplePoint.y;
 
-      // Engine addition (water bodies): the level at the sample point.
+      // Added in our engine implementation (water bodies): the level at the
+      // sample point.
       const float waterElevation = map.GetWaterElevationAt(samplePoint.x, samplePoint.z);
       if (includeWaterFloor && waterElevation > sampledElevation) {
         sampledElevation = waterElevation;
@@ -696,10 +641,6 @@ namespace moho
   } // namespace
 
   /**
-   * Address: 0x006B78E0 (FUN_006B78E0, Moho::CUnitMotion::CUnitMotion)
-   * Mangled: ??0CUnitMotion@Moho@@QAE@XZ
-   *
-   * What it does:
    * Initializes default runtime motion state, transform lanes, and inline
    * raised-platform weak-pointer vector storage.
    */
@@ -777,21 +718,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x006B7B60 (FUN_006B7B60, ??0CUnitMotion@Moho@@QAE@PAVUnit@1@@Z)
-   * Mangled: ??0CUnitMotion@Moho@@QAE@PAVUnit@1@@Z
-   *
-   * IDA signature:
-   * Moho::CUnitMotion *__stdcall Moho::CUnitMotion::CUnitMotion(
-   *     Moho::CUnitMotion *this, Moho::Unit *unit);
-   *
-   * What it does:
-   * The gameplay constructor, used by `Unit`'s own gameplay constructor for any
-   * blueprint with a real motion type. Starts from the same defaults as the
-   * deserialization constructor, then binds the unit, seeds the target position
-   * and facing from its spawn pose, sizes its physics body from the blueprint's
-   * density and inertia tensor, primes fuel, samples ground/water elevation
-   * under the spawn point, and gives aircraft a small random cruise offset so a
-   * formation does not fly at one exact altitude.
+   * The gameplay constructor, used by `Unit`'s own gameplay constructor for any blueprint with a real motion type.
+   * Starts from the same defaults as the deserialization constructor, then binds the unit.
    */
   CUnitMotion::CUnitMotion(
     Unit* const unit
@@ -803,7 +731,7 @@ namespace moho
     mTargetPosition = unit->GetPosition();
 
     // Facing: the world-space forward axis of the spawn orientation, i.e. (0,0,1)
-    // rotated by the quaternion, written out in the expanded form the binary uses.
+    // rotated by the quaternion.
     const VTransform& spawnTransform = unit->GetTransform();
     const float qx = spawnTransform.orient_.X();
     const float qy = spawnTransform.orient_.Y();
@@ -849,7 +777,8 @@ namespace moho
 
     const STIMap* const map = mUnit->SimulationRef->mMapData;
     float surfaceElevation = map->mHeightField.get()->GetElevation(mPos.x, mPos.z);
-    const float waterElevation = map->GetWaterElevationAt(mPos.x, mPos.z); // engine addition: per position
+    const float waterElevation =
+      map->GetWaterElevationAt(mPos.x, mPos.z); // Added in our engine implementation: per position
     if (waterElevation > surfaceElevation) {
       surfaceElevation = waterElevation;
     }
@@ -870,10 +799,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006BA280 (FUN_006BA280, Moho::CUnitMotion::MemberConstruct)
-   * Mangled: ?MemberConstruct@CUnitMotion@Moho@@CAXAAVReadArchive@gpg@@HABVRRef@4@AAVSerConstructResult@4@@Z
-   *
-   * What it does:
    * Allocates one `CUnitMotion`, default-constructs it, and returns it as an
    * unowned reflected construct result.
    */
@@ -888,10 +813,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006B8320 (FUN_006B8320, Moho::CUnitMotion::~CUnitMotion)
-   * Mangled: ??1CUnitMotion@Moho@@QAE@XZ
-   *
-   * What it does:
    * Releases owned economy-request registration and raised-platform weak
    * pointer runtime storage.
    */
@@ -900,14 +821,9 @@ namespace moho
     DestroyEconomyRequestPointer(mEconomyRequest);
     mRaisedPlatformCandidates.ResetStorageToInline();
 
-    // The binary lane performs a second economy-request null-check after
-    // raised-platform cleanup; keep the same no-op-safe shape.
     DestroyEconomyRequestPointer(mEconomyRequest);
   }
 
-  /**
-   * Address: 0x006BACE0 (FUN_006BACE0, Moho::CUnitMotion::MemberDeserialize)
-   */
   void CUnitMotion::MemberDeserialize(
     gpg::ReadArchive* const archive
   )
@@ -986,16 +902,13 @@ namespace moho
 
     ReadTypedValue(*archive, mRepairConsumption, ownerRef);
 
-    // Engine addition (replay keyframes): rebuilt only while moving, and read by the first move after
-    // a stop, so a keyframe of a unit at rest has to keep it.
+    // Added in our engine implementation (replay keyframes): rebuilt only while moving, and read by
+    // the first move after a stop, so a keyframe of a unit at rest has to keep it.
     if (gSimExactArchive.load(std::memory_order_relaxed)) {
       archive->Read(gpg::LookupRType(typeid(gpg::fastvector<WeakPtr<Entity>>)), &mRaisedPlatformCandidates, ownerRef);
     }
   }
 
-  /**
-   * Address: 0x006BB460 (FUN_006BB460, Moho::CUnitMotion::MemberSerialize)
-   */
   void CUnitMotion::MemberSerialize(
     gpg::WriteArchive* const archive
   ) const
@@ -1072,17 +985,14 @@ namespace moho
 
     WriteTypedValue(*archive, mRepairConsumption, ownerRef);
 
-    // Engine addition (replay keyframes): see MemberDeserialize.
+    // Added in our engine implementation (replay keyframes): see
+    // MemberDeserialize.
     if (gSimExactArchive.load(std::memory_order_relaxed)) {
       archive->Write(gpg::LookupRType(typeid(gpg::fastvector<WeakPtr<Entity>>)), &mRaisedPlatformCandidates, ownerRef);
     }
   }
 
   /**
-   * Address: 0x006B83F0 (FUN_006B83F0)
-   * Mangled: ?ReCalcCurTargetElevation@CUnitMotion@Moho@@AAEXABV?$Vector3@M@Wm3@@@Z
-   *
-   * What it does:
    * Samples map elevation at one target point and clamps upward to water level
    * when water is enabled.
    */
@@ -1099,7 +1009,7 @@ namespace moho
     }
 
     const float targetWaterElevation =
-      mapData->GetWaterElevationAt(targetPosition.x, targetPosition.z); // engine addition
+      mapData->GetWaterElevationAt(targetPosition.x, targetPosition.z); // Added in our engine implementation
     if (targetWaterElevation > targetElevation) {
       targetElevation = targetWaterElevation;
     }
@@ -1108,10 +1018,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006B8460 (FUN_006B8460)
-   * Mangled: ?Stop@CUnitMotion@Moho@@QAEXPBV?$Vector3@M@Wm3@@@Z
-   *
-   * What it does:
    * Arms stop mode, optionally retargets to a hold position, and clears active
    * path waypoint pointers/state.
    */
@@ -1134,8 +1040,6 @@ namespace moho
     } else if (mAlwaysUseTopSpeed == 0u) {
       mTargetPosition = unit->GetPosition();
     } else {
-      // 0x006B84D7 calls NormalizeVectorInto (0x0044F7E0), which only zeroes
-      // a zero-length velocity -- not `moho::math::Vector3f::Normalize`'s 1e-6 tolerance.
       moho::math::Vector3f normalizedVelocity{};
       (void)NormalizeVectorInto(&normalizedVelocity, mVelocity);
       mTargetPosition = unit->GetPosition() + (normalizedVelocity * kStopLookAheadDistance);
@@ -1147,10 +1051,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006B8590 (FUN_006B8590)
-   * Mangled: ?SetFacing@CUnitMotion@Moho@@QAEXABV?$Vector3@M@Wm3@@@Z
-   *
-   * What it does:
    * Copies and normalizes one requested facing vector into formation-facing.
    */
   void CUnitMotion::SetFacing(
@@ -1162,10 +1062,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006B88F0 (FUN_006B88F0)
-   * Mangled: ?SetTarget@CUnitMotion@Moho@@QAEXABV?$Vector3@M@Wm3@@@Z
-   *
-   * What it does:
    * Sets target position with a zero steering vector and no forced layer.
    */
   void CUnitMotion::SetTarget(
@@ -1177,13 +1073,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x006B85E0 (FUN_006B85E0)
-   * Mangled: ?SetTarget@CUnitMotion@Moho@@QAEXABV?$Vector3@M@Wm3@@0W4ELayer@2@@Z
-   *
-   * What it does:
-   * Writes target/steering state, clamps target inside map bounds, clears
-   * vertical transition unit-state bits for air blueprints, and resets local
-   * reservation rect ownership.
+   * Writes target/steering state, clamps target inside map bounds, clears vertical transition unit-state bits for air
+   * blueprints, and resets local reservation rect ownership.
    */
   void CUnitMotion::SetTarget(
     const moho::math::Vector3f& target,
@@ -1273,10 +1164,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006B8920 (FUN_006B8920, ?SetNewTargetLayer@CUnitMotion@Moho@@QAEXW4ELayer@2@@Z)
-   * Mangled: ?SetNewTargetLayer@CUnitMotion@Moho@@QAEXW4ELayer@2@@Z
-   *
-   * What it does:
    * Applies sub<->water vertical-transition side effects and writes one new
    * target layer lane.
    */
@@ -1316,10 +1203,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006B92E0 (FUN_006B92E0, ?MoveTo@CUnitMotion@Moho@@AAEXAAVVTransform@2@M@Z)
-   * Mangled: ?MoveTo@CUnitMotion@Moho@@AAEXAAVVTransform@2@M@Z
-   *
-   * What it does:
    * Normalizes one pending orientation quaternion, warns on invalid move
    * payload lanes, writes pending transform, and emits one sim move log line.
    */
@@ -1328,7 +1211,6 @@ namespace moho
     const float timeStep
   )
   {
-    // 0x006B92E4 calls the engine normalization lane, also used by physics.
     NormalizeQuatInPlace(&transform.orient_);
 
     const float pendingVelocityScale = 1.0f / timeStep;
@@ -1343,12 +1225,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x006B93D0 (FUN_006B93D0, ?Warp@CUnitMotion@Moho@@QAEXABVVTransform@2@@Z)
-   *
-   * What it does:
-   * Writes immediate transform warp through owning unit/entity lanes, updates
-   * current target/elevation collision paths, and forces land-collision
-   * processing when the owner is on land layer.
+   * Writes immediate transform warp through owning unit/entity lanes, updates current target/elevation collision paths,
+   * and forces land-collision processing when the owner is on land layer.
    */
   void CUnitMotion::Warp(
     const VTransform& transform
@@ -1366,9 +1244,9 @@ namespace moho
     const moho::math::Vector3f zeroSteering{};
     SetTarget(transform.pos_, zeroSteering, LAYER_None);
     ReCalcCurTargetElevation(transform.pos_);
-    // Binary calls ProcessSurfaceCollisionFromLastMove here (FUN_006B93D0 asm
-    // 0x6B9431), immediately resolving surface collisions against the newly
-    // warped position and rebuilding the raised-platform candidate list.
+    // Binary calls ProcessSurfaceCollisionFromLastMove here, immediately
+    // resolving surface collisions against the newly warped position and
+    // rebuilding the raised-platform candidate list.
     ProcessSurfaceCollisionFromLastMove();
 
     if (mUnit->mVarDat.mLayerMask == LAYER_Land) {
@@ -1377,10 +1255,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006B9460 (FUN_006B9460)
-   * Mangled: ?SetImmediateVelocity@CUnitMotion@Moho@@QAEXABV?$Vector3@M@Wm3@@ABV?$Quaternion@M@4@@Z
-   *
-   * What it does:
    * Resolves owner physics-body state and overwrites velocity/orientation lanes.
    */
   void CUnitMotion::SetImmediateVelocity(
@@ -1399,9 +1273,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006B89B0 (FUN_006B89B0, ?AddRecoilImpulse@CUnitMotion@Moho@@QAEXABV?$Vector3@M@Wm3@@@Z)
-   *
-   * What it does:
    * Projects requested recoil impulse onto current unit forward lane and adds
    * a damped residual into `mRecoilImpulse`.
    */
@@ -1430,13 +1301,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x006B8AC0 (FUN_006B8AC0, ?AddImpulse@CUnitMotion@Moho@@QAEXABV?$Vector3@M@Wm3@@_N@Z)
-   * Mangled: ?AddImpulse@CUnitMotion@Moho@@QAEXABV?$Vector3@M@Wm3@@_N@Z
-   *
-   * What it does:
-   * Applies one impulse into owner motion lanes; airborne units update body
-   * velocity directly, while non-air units blend steering state and can force
-   * one ballistic transition with randomized angular impulse.
+   * Applies one impulse into owner motion lanes; airborne units update body velocity directly, while non-air units
+   * blend steering state and can force one ballistic transition with randomized angular impulse.
    */
   void CUnitMotion::AddImpulse(
     const moho::math::Vector3f& impulse,
@@ -1481,10 +1347,6 @@ namespace moho
         random->FRand(-zRange, zRange) / body->mInvInertiaTensor.z,
       };
 
-      // Ground truth (FUN_006B8AC0.c) rotates via
-      // Moho::MultQuadVec(&v42, &v41, &v6->mOrientation), not the generic
-      // moho::math::MultiplyQuaternionVector -- same quaternion-convention mismatch
-      // as the other mOrientation/orient_-consuming sites.
       MultQuadVec(&mTorque, &localAngularImpulse, &body->mOrientation);
 
       unit->SetCurrentLayer(LAYER_Air);
@@ -1523,10 +1385,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006B8F30 (FUN_006B8F30)
-   * Mangled: ?SetMotionHorzEvent@CUnitMotion@Moho@@AAEXW4EUnitMotionHorzEvent@2@@Z
-   *
-   * What it does:
    * Updates horizontal-motion event lane, emits callback, and refreshes intel
    * when entering the stopped event.
    */
@@ -1551,10 +1409,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006B8F70 (FUN_006B8F70)
-   * Mangled: ?SetMotionVertEvent@CUnitMotion@Moho@@AAEXW4EUnitMotionVertEvent@2@@Z
-   *
-   * What it does:
    * Updates vertical-motion event lane and emits change callback text.
    */
   void CUnitMotion::SetMotionVertEvent(
@@ -1573,31 +1427,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x006B8FB0 (FUN_006B8FB0)
-   * Mangled: ?SetMotionTurnEvent@CUnitMotion@Moho@@AAEXW4EUnitMotionTurnEvent@2@@Z
-   *
-   * What it does:
-   * Stores the new turn event and, when it actually changed, reports it to the
-   * unit's script as `OnMotionTurnEventChange(new, old)`.
-   *
-   * 2025.7.1 hot-patches this body out, exactly as it does the air-landing
-   * ground gate: the eight bytes at 0x006B8FB9 hold `E9 22 00 00 00` followed
-   * by three `90`s, which is a five-byte jump straight to the epilogue plus
-   * padding, overwriting `74 25` (the "unchanged" early-out) AND the six-byte
-   * store `89 81 84 00 00 00`. The `cmp` at 0x006B8FB7 still runs and its
-   * result is discarded. The unpatched sibling `SetMotionState` (0x006B8FF0)
-   * has the identical shape against field +0x78, which is what pins the
-   * store's position and width.
-   *
-   * The code after the jump -- the `OnMotionTurnEventChange(new, old)` script
-   * callback -- is unreachable in every FAF build (2025.7.1, bin/external,
-   * the installed ForgedAlliance.exe and its Trim/Trim_original copies all
-   * carry the patch), and so is the inlined copy in CalcMoveAir (0x006BFF2C,
-   * `E9 24 00 00 00` over the `mov [ebp+84h], 0` store and the call). FAF's
-   * Unit.lua defines the handler as an empty function with the note "it was a
-   * cycle eater, so we killed it". The shipped engine therefore never stores
-   * a turn event and never calls the script, and this follows the shipped
-   * bytes: `mTurnEvent` keeps its constructed value (Straight).
+   * Stores the new turn event and, when it actually changed, reports it to the unit's script as
+   * `OnMotionTurnEventChange(new, old)`.
    */
   void CUnitMotion::SetMotionTurnEvent(
     const EUnitMotionTurnEvent event
@@ -1607,10 +1438,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006B8FF0 (FUN_006B8FF0)
-   * Mangled: ?SetMotionState@CUnitMotion@Moho@@AAEXW4EUnitMotionState@2@@Z
-   *
-   * What it does:
    * Updates motion-state lane and emits `OnMotionStateChange` callback text.
    */
   void CUnitMotion::SetMotionState(
@@ -1629,10 +1456,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006B94A0 (FUN_006B94A0, ?NotifyAttached@CUnitMotion@Moho@@QAEXABUSEntAttachInfo@2@@Z)
-   * Mangled: ?NotifyAttached@CUnitMotion@Moho@@QAEXABUSEntAttachInfo@2@@Z
-   *
-   * What it does:
    * Switches motion state to attached and normalizes horizontal/vertical event
    * lanes to stopped/top with callback side effects.
    */
@@ -1651,13 +1474,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x006B9570 (FUN_006B9570, ?NotifyDetached@CUnitMotion@Moho@@QAEXPAVEntity@2@_N@Z)
-   * Mangled: ?NotifyDetached@CUnitMotion@Moho@@QAEXPAVEntity@2@_N@Z
-   *
-   * What it does:
-   * Computes one detach-forward impulse from parent orientation, retargets unit
-   * motion, updates motion/layer script callbacks, and re-enables surface
-   * collision processing.
+   * Computes one detach-forward impulse from parent orientation, retargets unit motion, updates motion/layer script
+   * callbacks, and re-enables surface collision processing.
    */
   void CUnitMotion::NotifyDetached(
     Entity* const detachedFromEntity,
@@ -1716,10 +1534,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006B9730 (FUN_006B9730)
-   * Mangled: ?AtTarget@CUnitMotion@Moho@@QBE_NXZ
-   *
-   * What it does:
    * Returns true when target-layer criteria and planar-distance tolerance checks
    * report that this motion already reached its target.
    */
@@ -1767,10 +1581,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006B9840 (FUN_006B9840, ?IsMoving@CUnitMotion@Moho@@QBE_NXZ)
-   * Mangled: ?IsMoving@CUnitMotion@Moho@@QBE_NXZ
-   *
-   * What it does:
    * Returns true from physics-body speed for flying units, otherwise from
    * spline waypoint presence.
    */
@@ -1789,9 +1599,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006A4C40 (FUN_006A4C40)
-   *
-   * What it does:
    * Copies current velocity into caller-provided output storage.
    */
   moho::math::Vector3f* CUnitMotion::GetVelocity(
@@ -1807,10 +1614,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006B98C0 (FUN_006B98C0, ?IsOnValidLayer@CUnitMotion@Moho@@QBE_NXZ)
-   * Mangled: ?IsOnValidLayer@CUnitMotion@Moho@@QBE_NXZ
-   *
-   * What it does:
    * Validates the owner unit's current layer against blueprint motion type.
    */
   bool CUnitMotion::IsOnValidLayer() const
@@ -1833,10 +1636,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006BC8E0 (FUN_006BC8E0, ?GetElevation@CUnitMotion@Moho@@ABEMXZ)
-   * Mangled: ?GetElevation@CUnitMotion@Moho@@ABEMXZ
-   *
-   * What it does:
    * Resolves current air-path elevation from carrier-mode and relative-height
    * lanes using the owner's elevation attribute.
    */
@@ -1853,7 +1652,6 @@ namespace moho
       return ownerElevation * kCarrierRelativeHeightScale;
     }
 
-    // 0x006BC909 `comiss` + `jbe`: NaN takes this path.
     if (!(mHeight > mUnit->GetPosition().y)) {
       return ownerElevation * kCarrierRelativeHeightScale;
     }
@@ -1862,10 +1660,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006BC950 (FUN_006BC950, ?CalcWingedLift@CUnitMotion@Moho@@ABEMMM@Z)
-   * Mangled: ?CalcWingedLift@CUnitMotion@Moho@@ABEMMM@Z
-   *
-   * What it does:
    * Converts wing-factor input into vertical lift with carrier/elevation-aware
    * low-lift bias and max-lift clamp behavior.
    */
@@ -1877,13 +1671,12 @@ namespace moho
     const float targetElevation = GetElevation();
     const float lift = (wingFactor - 0.5f) * mUnit->GetBlueprint()->Air.LiftFactor;
 
-    // 0x006BC9DD `comiss` + `jbe`: NaN takes the low-lift path.
     if (!(lift > 0.0f)) {
       const float halfTargetElevation = targetElevation * 0.5f;
       if (halfTargetElevation > mCurElevation) {
         return halfTargetElevation - mCurElevation;
       }
-    } else if (!(maxLift > lift)) { // 0x006BC9ED `comiss` + `ja`
+    } else if (!(maxLift > lift)) {
       return maxLift;
     }
 
@@ -1891,10 +1684,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006BC820 (FUN_006BC820, ?ShouldHoverInsteadOfLand@CUnitMotion@Moho@@ABE_NXZ)
-   * Mangled: ?ShouldHoverInsteadOfLand@CUnitMotion@Moho@@ABE_NXZ
-   *
-   * What it does:
    * Returns true when transport-hover constraints require remaining airborne
    * rather than landing.
    */
@@ -1918,9 +1707,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006C2BC0 (FUN_006C2BC0, ?CalcMoveHover@CUnitMotion@Moho@@AAEXAAVVTransform@2@PAM@Z)
-   *
-   * What it does:
    * See the header.
    */
   void CUnitMotion::CalcMoveHover(
@@ -1937,11 +1723,9 @@ namespace moho
     }
 
     // Lean into acceleration. The lean is a low-pass of the current
-    // acceleration lane scaled by how much bank the blueprint asks for per
-    // unit of thrust; the y lane is deliberately driven to zero, so a hovering
-    // hull pitches and rolls but never bobs from this term.
-    // The y lane is not a literal zero: 0x006C2C55 forms it as
-    // `bankPerAcceleration * 0.0f`, which keeps its sign (and a NaN).
+    // acceleration lane scaled by how much bank the blueprint asks for per unit
+    // of thrust; the y lane is deliberately driven to zero, so a hovering hull
+    // pitches and rolls but never bobs from this term.
     const float bankPerAcceleration = physics.BankingSlope / physics.MaxAcceleration;
     const moho::math::Vector3f bankTarget{
       mVector44.x * kHoverTiltLeadTicks * bankPerAcceleration,
@@ -1988,10 +1772,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006C3180 (FUN_006C3180, ?CalcMoveLand@CUnitMotion@Moho@@AAEXAAVVTransform@2@PAM@Z)
-   * Mangled: ?CalcMoveLand@CUnitMotion@Moho@@AAEXAAVVTransform@2@PAM@Z
-   *
-   * What it does:
    * Runs one land move step via `CalcMoveCommon`, applies forced or deferred
    * ground snap/raised-platform resolution, and updates common motion events.
    */
@@ -2020,10 +1800,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006C3480 (FUN_006C3480, ?CalcMoveWater@CUnitMotion@Moho@@AAEXAAVVTransform@2@PAM@Z)
-   * Mangled: ?CalcMoveWater@CUnitMotion@Moho@@AAEXAAVVTransform@2@PAM@Z
-   *
-   * What it does:
    * Runs one water move step through `CalcMoveCommon`, applies dive/surface
    * transitions and water snap, and updates common horizontal motion events.
    */
@@ -2049,9 +1825,8 @@ namespace moho
       }
     }
 
-    // 0x006C3527..0x006C3553: the settling test reads the roll-hack vector
-    // (+0x68), not the velocity, so a stopped hull keeps snapping while its
-    // roll still settles.
+    // The settling test reads the roll-hack vector (+0x68), not the velocity,
+    // so a stopped hull keeps snapping while its roll still settles.
     const float speedSq = (mVector68.x * mVector68.x) + (mVector68.y * mVector68.y) + (mVector68.z * mVector68.z);
     if (moveSucceeded || transitionUpdated || speedSq > 0.000001f) {
       transform = SnapToWater(transform);
@@ -2061,18 +1836,13 @@ namespace moho
   }
 
   /**
-   * Address: 0x006C0290 (FUN_006C0290, Moho::CUnitMotion::CalcMoveBallistic)
-   * Mangled: ?CalcMoveBallistic@CUnitMotion@Moho@@AAEXAAVVTransform@2@PAM@Z
-   *
-   * What it does: see header.
+   * see header.
    */
   void CUnitMotion::CalcMoveBallistic(
     VTransform& transform,
     float* const outMoveDistance
   )
   {
-    // 0x006C02F0 loads 0x00E4F950 = 0x3C23D70B, one ulp above the float
-    // nearest 0.01.
     constexpr float kGravityTickScale = 0x1.47ae16p-7f;
     constexpr float kSpinIntegrationDt = 0.1f;
     constexpr float kUprightMinCosine = 0.667f;
@@ -2109,13 +1879,9 @@ namespace moho
       transform.orient_ = physBody->mOrientation;
     }
 
-    // A "forward"-axis-from-orientation / small-yaw-rotate / quaternion-
-    // combine block sits here in the binary (0x6C0415-0x6C06F8), computed
-    // from unit->GetTransform().orient_ and a lazily-initialized -0.1 rad
-    // yaw quaternion. Its result is unconditionally overwritten (by
-    // hitResult below) before any read, with no other consumer anywhere in
-    // this function - confirmed dead and elided here; nothing observable
-    // depends on it.
+    // Its result is unconditionally overwritten (by hitResult below) before any
+    // read, with no other consumer anywhere in this function - confirmed dead
+    // and elided here; nothing observable depends on it.
 
     STIMap* const mapData = unit->SimulationRef->mMapData;
 
@@ -2148,7 +1914,8 @@ namespace moho
       hitResult.v1 = surfaceHit.v1;
     }
 
-    // Engine addition (water bodies): the level where the unit is; a hit point takes its own below.
+    // Added in our engine implementation (water bodies): the level where the unit is; a hit point
+    // takes its own below.
     const float waterElevation = mapData->GetWaterElevationAt(currentPos.x, currentPos.z);
     const float groundElevationAtCurrentPos = mapData->GetHeightField()->GetElevation(currentPos.x, currentPos.z);
 
@@ -2198,7 +1965,7 @@ namespace moho
       if (!unit->IsDead()) {
         const SFootprint& footprint = unit->GetFootprint();
         SOCellPos cellPos{};
-        // 0x006C09EB / 0x006C0A11: `fld; fistp` -- rounded, then the low word.
+        // `fld; fistp` -- rounded, then the low word.
         cellPos.x =
           static_cast<std::int16_t>(fa::RoundToInt(currentPos.x - (footprint.mSizeX * kFootprintHalfExtentScale)));
         cellPos.z =
@@ -2269,10 +2036,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006C2A40 (FUN_006C2A40, ?ProcessCommonMotionState@CUnitMotion@Moho@@AAEX_N@Z)
-   * Mangled: ?ProcessCommonMotionState@CUnitMotion@Moho@@AAEX_N@Z
-   *
-   * What it does:
    * Updates horizontal movement event state from move-success and speed/target
    * proximity checks.
    */
@@ -2288,7 +2051,6 @@ namespace moho
     }
 
     Unit* const unit = mUnit;
-    // 0x006C2A98..0x006C2AC3: (z*z + y*y) + x*x.
     const float speed =
       std::sqrt(((mVelocity.z * mVelocity.z) + (mVelocity.y * mVelocity.y)) + (mVelocity.x * mVelocity.x));
 
@@ -2313,10 +2075,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006C2F00 (FUN_006C2F00, ?FindIntersectingRaisedPlatform@CUnitMotion@Moho@@AAEXAAVVTransform@2@@Z)
-   * Mangled: ?FindIntersectingRaisedPlatform@CUnitMotion@Moho@@AAEXAAVVTransform@2@@Z
-   *
-   * What it does:
    * Scans nearby weak unit candidates and keeps the closest alive unit whose
    * blueprint defines raised platforms.
    */
@@ -2336,21 +2094,15 @@ namespace moho
     float nearestDistanceSq = gpg::pInf;
 
     for (const WeakPtr<Entity>& candidate : candidates) {
-      // The slot holds an Entity. Recover the unit through the virtual
-      // downcast the binary uses -- Entity's vtable slot 4 (0x006C2F97
-      // `mov edx, [ecx]` / 0x006C2F99 `mov eax, [edx+10h]` / 0x006C2F9C
-      // `call eax`), which is `Entity::IsUnit` (Entity vftable@0xE274F4 slot 4
-      // = sub_5BDB10, the base returning null). Props collide here too on the
-      // staggered beat, and this null return is what filters them out;
-      // casting the slot straight to `Unit*` instead type-confuses every
-      // non-unit candidate and reads its blueprint through the wrong vtable.
+      // The slot holds an Entity. Props collide here too on the staggered beat,
+      // and this null return is what filters them out; casting the slot
+      // straight to `Unit*` instead type-confuses every non-unit candidate and
+      // reads its blueprint through the wrong vtable.
       Entity* const candidateEntity = candidate.GetObjectPtr();
       if (candidateEntity == nullptr) {
         continue;
       }
 
-      // 0x006C2FAA: `call [vtbl+30h]` (IsMobile) -- mobile candidates are
-      // skipped; a dying structure still counts.
       Unit* const platformUnit = candidateEntity->IsUnit();
       if (platformUnit == nullptr || platformUnit->IsMobile()) {
         continue;
@@ -2365,7 +2117,6 @@ namespace moho
       const float deltaX = ownerPosition.x - platformPosition.x;
       const float deltaY = ownerPosition.y - platformPosition.y;
       const float deltaZ = ownerPosition.z - platformPosition.z;
-      // 0x006C3012..0x006C3027: (x*x + z*z) + y*y.
       const float distanceSq = ((deltaX * deltaX) + (deltaZ * deltaZ)) + (deltaY * deltaY);
       if (distanceSq < nearestDistanceSq) {
         nearestDistanceSq = distanceSq;
@@ -2375,8 +2126,8 @@ namespace moho
   }
 
   /**
-   * Engine addition (sim_MotionPrepass): the first half of `ProcessSurfaceCollisionFromLastMove` (0x006B9020), split
-   * out so a sim worker can build the same query ahead of the unit's turn.
+   * Added in our engine implementation (sim_MotionPrepass): the first half of `ProcessSurfaceCollisionFromLastMove`,
+   * split out so a sim worker can build the same query ahead of the unit's turn.
    */
   bool CUnitMotion::SurfaceCollisionQuery(
     moho::math::Box3f& box,
@@ -2385,9 +2136,9 @@ namespace moho
   {
     // Staggered prop-inclusion cadence: larger footprints also collide against
     // props, but only on the beat where the unit id and sim tick agree mod 5
-    // (asm 0x6B9177-0x6B91CE). Cheap footprint gate first (0.2 = dword_E4F8A8).
-    constexpr float kHalfExtentScale = 0.5f;            // flt_E4F724
-    constexpr float kPropScanFootprintThreshold = 0.2f; // dword_E4F8A8
+    // (asm 0x6B9177-0x6B91CE). Cheap footprint gate first.
+    constexpr float kHalfExtentScale = 0.5f;
+    constexpr float kPropScanFootprintThreshold = 0.2f;
     constexpr std::uint32_t kPropScanTickPeriod = 5u;
 
     const RUnitBlueprint* const blueprint = mUnit->GetBlueprint();
@@ -2423,13 +2174,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006B9020 (FUN_006B9020, ?ProcessSurfaceCollisionFromLastMove@CUnitMotion@Moho@@AAEXXZ)
-   * Mangled: ?ProcessSurfaceCollisionFromLastMove@CUnitMotion@Moho@@AAEXXZ
-   *
-   * IDA signature:
-   * void __thiscall Moho::CUnitMotion::ProcessSurfaceCollisionFromLastMove(Moho::CUnitMotion *this);
-   *
-   * What it does:
    * Rebuilds the raised-platform candidate list and resolves surface collisions
    * after the owner unit's last move (see header).
    */
@@ -2437,7 +2181,7 @@ namespace moho
   {
     // Clear the previous raised-platform candidate lane: unlink every weak node
     // from its owner chain, release escaped heap storage, and rebind to inline
-    // storage (asm 0x6B9055-0x6B908A; sub_61CA70 + delete[] + reset-to-inline).
+    // storage (asm 0x6B9055-0x6B908A).
     auto& candidates = mRaisedPlatformCandidates;
     candidates.ResetStorageToInline();
 
@@ -2451,8 +2195,8 @@ namespace moho
     gpg::core::FastVectorN<CollisionResult, 10> hits{};
 #if SCFA_ARCH_64BIT
     MOTION_NoteQuery(*this);
-    // Engine addition (sim_MotionPrepass): the gather a sim worker ran before this stage, when nothing it read has
-    // changed since; else the gather runs here.
+    // Added in our engine implementation (sim_MotionPrepass): the gather a sim worker ran before this stage, when
+    // nothing it read has changed since; else the gather runs here.
     if (!MOTION_TakeSurfaceHits(*this, gatherFlags, box, hits))
 #endif
       sim->mOGrid->CollectEntitiesInBox(hits, gatherFlags, box);
@@ -2464,23 +2208,18 @@ namespace moho
     // Resolve the physical collisions, then record every hit unit as a weak
     // raised-platform candidate (asm 0x6B9211-0x6B92B6). The push mirrors
     // Unit::mBlipsInRange: construct WeakPtr<Unit>(entity) and push_back it
-    // through the FastVectorN weak-element grow lane (sub_5A6DB0 + sub_61C5E0).
+    // through the FastVectorN weak-element grow lane.
     Sim::DoCollisionsFor(sim, mUnit, &hits);
 
     for (const CollisionResult& hit : hits) {
-      // The node binds to the entity's own weak-link head (sub_5A6DB0's
-      // `add ecx, 4`); it is NOT narrowed to a unit here -- see
-      // FindIntersectingRaisedPlatform, which does the `Entity::IsUnit`
-      // dispatch when the list is consumed.
+      // The node binds to the entity's own weak-link head; it is NOT narrowed
+      // to a unit here -- see FindIntersectingRaisedPlatform, which does the
+      // `Entity::IsUnit` dispatch when the list is consumed.
       candidates.push_back(WeakPtr<Entity>(hit.sourceEntity));
     }
   }
 
   /**
-   * Address: 0x006C3220 (FUN_006C3220, ?HandleDivingAndSurfacing@CUnitMotion@Moho@@AAE_NXZ)
-   * Mangled: ?HandleDivingAndSurfacing@CUnitMotion@Moho@@AAE_NXZ
-   *
-   * What it does:
    * Applies per-tick dive/surface depth updates for moving up/down states and
    * finalizes the layer transition when the depth limit is reached.
    */
@@ -2514,8 +2253,8 @@ namespace moho
     const moho::math::Vector3f unitPosition = mUnit->GetPosition();
     const float terrainElevation =
       heightField ? heightField->GetElevation(unitPosition.x, unitPosition.z) : unitPosition.y;
-    const float waterElevation =
-      mapData ? mapData->GetWaterElevationAt(unitPosition.x, unitPosition.z) : kNoWaterElevation; // engine addition
+    const float waterElevation = mapData ? mapData->GetWaterElevationAt(unitPosition.x, unitPosition.z)
+                                         : kNoWaterElevation; // Added in our engine implementation
 
     float surfaceDepthLimit = (terrainElevation + kSurfaceClearance) - waterElevation;
     if (surfaceDepthLimit > 0.0f) {
@@ -2532,12 +2271,7 @@ namespace moho
     }
 
     const float minDiveSpeed = baseDiveSpeed * kDiveSpeedMinFactor;
-    // 0x006C336C..0x006C3380: `fld phase; fmul pi; fsin; fmul base; fst` --
-    // neither `phase * pi` nor the sine is stored, so only the product rounds
-    // to float (a denormal phase keeps its argument; difffuzz).
     const float curveDiveSpeed = fa::SinOfProductTimes(depthPhase, kPi, baseDiveSpeed);
-    // 0x006C3384..0x006C338F: `comiss min, curve; ja` keeps the minimum only
-    // when it is strictly greater, so a NaN curve speed is taken.
     mDivingSpeed = (minDiveSpeed > curveDiveSpeed) ? minDiveSpeed : curveDiveSpeed;
 
     if (movingUp) {
@@ -2577,9 +2311,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006C35C0 (FUN_006C35C0, ?UpdateCurrentLayer@CUnitMotion@Moho@@AAEXXZ)
-   *
-   * What it does:
    * See the header. Called once per motion tick after the move integrator has
    * written the new transform.
    */
@@ -2595,9 +2326,9 @@ namespace moho
     const float groundElevation =
       mapData->GetHeightField()->GetElevation(currentTransform.pos_.x, currentTransform.pos_.z);
 
-    // Maps without water are modelled as having their surface infinitely far
-    // below, so nothing ever counts as submerged.
-    // Engine addition (water bodies): the level where the unit is (-10000 without water).
+    // Maps without water are modelled as having their surface infinitely far below, so
+    // nothing ever counts as submerged. Added in our engine implementation (water
+    // bodies): the level where the unit is (-10000 without water).
     float waterSurface = mapData->GetWaterElevationAt(currentTransform.pos_.x, currentTransform.pos_.z);
 
     // Land-capable footprints sit on top of shallow water rather than in it,
@@ -2607,8 +2338,6 @@ namespace moho
       waterSurface += physics.LayerChangeOffsetHeight;
     }
 
-    // 0x006C36AF: `comiss ground, water; jbe under-water`, so an unordered
-    // (NaN) elevation takes the under-water path.
     if (!(groundElevation > waterSurface)) {
       // Now under water. Only a land unit needs reclassifying.
       if (waterSurface > groundElevation && currentLayer == LAYER_Land) {
@@ -2657,10 +2386,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006C3070 (FUN_006C3070, ?TransitionBetweenLayers@CUnitMotion@Moho@@AAEXAAVVTransform@2@@Z)
-   * Mangled: ?TransitionBetweenLayers@CUnitMotion@Moho@@AAEXAAVVTransform@2@@Z
-   *
-   * What it does:
    * Linearly blends position and shortest-path-normalized orientation between
    * cached layer-transition endpoints, then advances transition tick progress.
    */
@@ -2675,8 +2400,8 @@ namespace moho
     transform.pos_.x = mLastTrans.pos_.x + ((mCurTrans.pos_.x - mLastTrans.pos_.x) * transitionProgress);
     transform.pos_.y = mLastTrans.pos_.y + ((mCurTrans.pos_.y - mLastTrans.pos_.y) * transitionProgress);
     transform.pos_.z = mLastTrans.pos_.z + ((mCurTrans.pos_.z - mLastTrans.pos_.z) * transitionProgress);
-    // 0x006C3120: QuatLERP (0x004EBA80) with q1 = mCurTrans (eax, +0x13C) and
-    // q2 = mLastTrans (ecx, +0x120), i.e. last -> current.
+    // QuatLERP with q1 = mCurTrans (eax, +0x13C) and q2 = mLastTrans (ecx,
+    // +0x120), i.e. last -> current.
     (void)QuatLERP(&mCurTrans.orient_, &mLastTrans.orient_, &transform.orient_, transitionProgress);
 
     mLayerTransitionTicks += 1.0f;
@@ -2687,10 +2412,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006C1E20 (FUN_006C1E20, ?CalcMoveCommon@CUnitMotion@Moho@@AAE_NAAVVTransform@2@PAM@Z)
-   * Mangled: ?CalcMoveCommon@CUnitMotion@Moho@@AAE_NAAVVTransform@2@PAM@Z
-   *
-   * What it does:
    * Integrates one shared surface-move tick for land/water/hover motion,
    * including slaved-target facing, braking, waypoint snap, and collision rollback.
    */
@@ -2727,9 +2448,8 @@ namespace moho
       ) {
         const moho::math::Vector3f unitPosition = unit->GetPosition();
         const moho::math::Vector3f targetPosition = slavedTarget->GetTargetPosGun(false);
-        // 0x006C1F59..0x006C1F74: the unit heading is ToAngle (0x00565A30) on
-        // its orientation, left on the x87 stack and subtracted from the
-        // stored float target heading.
+        // The unit heading is ToAngle on its orientation, left on the x87 stack
+        // and subtracted from the stored float target heading.
         const moho::math::Quaternionf& orientation = unit->mVarDat.mCurTransform.orient_;
         const float headingY = ((orientation.z * orientation.x) + (orientation.w * orientation.y)) * 2.0f;
         const float headingX = 1.0f - (((orientation.y * orientation.y) + (orientation.x * orientation.x)) * 2.0f);
@@ -2772,9 +2492,10 @@ namespace moho
     }
 
     const moho::math::Vector3f originalPosition = transform.pos_;
-    // Engine addition (sim_MoveFitLazy): whether the unit fits where it stands is read only by the
-    // collision test at the end, which a unit that neither turns nor moves never reaches. The test
-    // reads the map and the occupancy grid, which nothing below writes before it, so it is made there.
+    // Added in our engine implementation (sim_MoveFitLazy): whether the unit fits where it stands is
+    // read only by the collision test at the end, which a unit that neither turns nor moves never
+    // reaches. The test reads the map and the occupancy grid, which nothing below writes before it, so
+    // it is made there.
     const bool lazyFit = sim_MoveFitLazy;
     bool initiallyFits = (!lazyFit || sim_MoveFitLazyCheck) && !UnitWontFitAt(originalPosition, unit);
 
@@ -2812,7 +2533,6 @@ namespace moho
 
       mVector44 = {};
       moho::math::Vector3f currentVelocity = unit->GetVelocity();
-      // 0x006C27A8..0x006C27DB: (y*y + z*z) + x*x.
       const float currentSpeedSq = ((currentVelocity.y * currentVelocity.y) + (currentVelocity.z * currentVelocity.z)) +
         (currentVelocity.x * currentVelocity.x);
       if (!rotated && currentSpeedSq < kCommonMoveVelocityStopThresholdSq) {
@@ -2836,7 +2556,7 @@ namespace moho
       currentVelocity.x = -currentVelocity.x;
       currentVelocity.y = -currentVelocity.y;
       currentVelocity.z = -currentVelocity.z;
-      (void)VecLimitLengthTo(&currentVelocity, brake); // 0x006C28D7 -> 0x005D1E70
+      (void)VecLimitLengthTo(&currentVelocity, brake);
 
       mVelocity = moho::math::Vector3f{
         currentVelocity.x + dampedVelocity.x,
@@ -2859,10 +2579,10 @@ namespace moho
             waypoint->mPosition.z + waypoint->mDirection.z,
           };
         }
-        // 0x006C222A..0x006C2289: a hovering unit on a waypoint always turns
-        // toward the steering target at its facing rate. Unlike the
-        // waypoint-less branch there is no "already aligned" early-out, so a
-        // fraction-of-a-degree correction still lands on the first tick.
+        // A hovering unit on a waypoint always turns toward the steering target
+        // at its facing rate. Unlike the waypoint-less branch there is no
+        // "already aligned" early-out, so a fraction-of-a-degree correction
+        // still lands on the first tick.
         const SteeringParams params = BuildSteeringParamsFromTransform(unit, transform, steeringTarget);
         moho::math::Vector2f direction{};
         (void)RotateDirectionTowardTargetLimited(
@@ -2923,10 +2643,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006BCA10 (FUN_006BCA10, ?CalcAirMovementDampingFactor@CUnitMotion@Moho@@AAEMABV?$Vector3@M@Wm3@@@Z)
-   * Mangled: ?CalcAirMovementDampingFactor@CUnitMotion@Moho@@AAEMABV?$Vector3@M@Wm3@@@Z
-   *
-   * What it does:
    * Returns air movement damping from control-vector speed, formation top-speed
    * cache, and air blueprint KMove/KMoveDamping coefficients.
    */
@@ -2968,11 +2684,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006BCB90 (FUN_006BCB90,
-   * ?CalcDesiredTargetElevation@CUnitMotion@Moho@@ABEMABVCAiTarget@2@ABV?$Vector3@M@Wm3@@@Z) Mangled:
-   * ?CalcDesiredTargetElevation@CUnitMotion@Moho@@ABEMABVCAiTarget@2@ABV?$Vector3@M@Wm3@@@Z
-   *
-   * What it does:
    * Samples desired target elevation from target entity state and map
    * elevation, then returns relative Y-offset from the owner unit position.
    */
@@ -2993,8 +2704,6 @@ namespace moho
       ownerPosition.y + offsetFromUnit.y,
       ownerPosition.z + offsetFromUnit.z,
     };
-    // 0x006BCBFA / 0x006BCC08 convert the sample point with `fistp`
-    // (round-to-nearest), not a truncating cast.
     const std::int32_t sampleX = static_cast<std::int32_t>(std::lrintf(samplePosition.x));
     const std::int32_t sampleZ = static_cast<std::int32_t>(std::lrintf(samplePosition.z));
 
@@ -3006,10 +2715,9 @@ namespace moho
       Entity* const targetEntity = target.GetEntity();
       targetEntity != nullptr && targetEntity->mVarDat.mLayerMask == LAYER_Air
     ) {
-      // 0x006BCC99..0x006BCCAC ask the raw `targetEntity` slot, not the
-      // resolved entity, whether it is a unit. A target seen through a recon
-      // blip therefore takes the gun-position arm even though `GetEntity`
-      // resolved it to the blip's source unit for the layer test above.
+      // A target seen through a recon blip therefore takes the gun-position arm
+      // even though `GetEntity` resolved it to the blip's source unit for the
+      // layer test above.
       float targetElevation = 0.0f;
       if (Unit* const targetUnit = target.targetEntity.GetObjectPtr()->IsUnit(); targetUnit != nullptr) {
         targetElevation = targetUnit->GetBlueprint()->Physics.Elevation + sampledElevation;
@@ -3037,9 +2745,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006BD7B0 (FUN_006BD7B0, Moho::CUnitMotion::CalcWingedOrientation)
-   *
-   * What it does:
    * Builds the winged-air force vector and orthogonal basis from the unit's
    * current motion inputs, then updates the accumulated wing orientation bias.
    */
@@ -3088,7 +2793,6 @@ namespace moho
       outForce.z = referenceVector.z * limitedSpeed;
 
       if (combatState <= kAirCombatStateNormalTurn) {
-        // 0x006BD998..0x006BD9AC sums the dot as (y + z) + x.
         const float alignment = ((primaryVector.y * referenceVector.y) + (primaryVector.z * referenceVector.z)) +
           (primaryVector.x * referenceVector.x);
 
@@ -3098,8 +2802,8 @@ namespace moho
         }
 
         if (isGuarding && isBelowStartTurnDistance) {
-          // 0x006BD9D1..0x006BD9DB: the 0.5 is a FLOOR -- `comiss ratio, 0.5`
-          // keeps 0.5 on `jbe` and takes the ratio only when it is larger.
+          // The 0.5 is a FLOOR -- `comiss ratio, 0.5` keeps 0.5 on `jbe` and
+          // takes the ratio only when it is larger.
           float guardScale = 0.5f;
           const float startTurnRatio = limitedSpeed / air.StartTurnDistance;
           if (startTurnRatio > guardScale) {
@@ -3116,12 +2820,9 @@ namespace moho
         outForce.z *= forceScale;
       }
 
-      // 0x006BDA00..0x006BDA22: only this arm replaces the vertical force with
-      // the wing lift.
+      // Only this arm replaces the vertical force with the wing lift.
       outForce.y = CalcWingedLift(controlVector.y, currentOrientationY);
     } else {
-      // 0x006BD8FE..0x006BD922 jumps straight to 0x006BDA2D: the force keeps
-      // the caller's steering vector untouched, vertical lane included.
       selectedVector = fallbackVector;
     }
 
@@ -3135,15 +2836,12 @@ namespace moho
     }
 
     const moho::math::Vector3f referenceVectorQuarterTurn = RotateByQuaternion(referenceVector, kQuatYawPos90);
-    // 0x006BDADB `comiss 0, dot` + `jbe`: NaN gives +1.
     const float turnSign =
       0.0f > ((referenceVectorQuarterTurn.z * selectedVector.z) + (referenceVectorQuarterTurn.y * selectedVector.y) +
               (referenceVectorQuarterTurn.x * selectedVector.x))
       ? -1.0f
       : 1.0f;
 
-    // 0x006BDB12 spills the first angle; 0x006BDB2A subtracts the second
-    // while it still has x87 precision, before the delta is stored as float.
     float turnDelta =
       fa::Atan2Difference(selectedPlanarVector.x, selectedPlanarVector.z, referenceVector.x, referenceVector.z);
     if (turnDelta <= 3.1415927f) {
@@ -3156,7 +2854,7 @@ namespace moho
 
     const float maxTurnSpeed = (combatState == kAirCombatStateCombatTurn) ? air.CombatTurnSpeed : air.TurnSpeed;
     const float maxTurnDelta = maxTurnSpeed * 0.1f;
-    // 0x006BDB8B `comiss max, delta` + `jbe`: NaN clamps to the maximum.
+    // `comiss max, delta` + `jbe`: NaN clamps to the maximum.
     if (!(maxTurnDelta > turnDelta)) {
       turnDelta = maxTurnDelta;
     }
@@ -3164,13 +2862,8 @@ namespace moho
       turnDelta = -maxTurnDelta;
     }
 
-    // 0x006BDBB5/0x006BDBBB: the clamped delta is scaled by 10.0 (dword_DFF31C)
-    // and then halved (flt_E4F724), so this is the half-angle of a ten-times
-    // exaggerated yaw. 0x006BDBE3 stores cos into lane 0 and 0x006BDBF6 stores
-    // sin into lane 2, with lanes 1 and 3 zeroed at 0x006BDC06/0x006BDC0C --
-    // the same {w, 0, y, 0} shape as `quat_45deg2`. The "zero" lanes are not
-    // literals: 0x006BDBE7 forms them as `sin * 0.0f`, so they carry the sign
-    // of the sine (-0.0f for a turn to the other side).
+    // The clamped delta is scaled by 10.0 and then halved, so this is the
+    // half-angle of a ten-times exaggerated yaw.
     const float halfTurnAngle = (turnDelta * 10.0f) * 0.5f;
     const float sinHalfTurn = fa::sin(halfTurnAngle);
     const float signedZeroLane = sinHalfTurn * 0.0f;
@@ -3181,13 +2874,8 @@ namespace moho
       signedZeroLane,
     };
 
-    // 0x006BDBFA/0x006BDC02 hand the rotate `[esp+0x2c]` and the fresh turn
-    // quaternion; `[esp+0x2c]` is `referenceVector`, the airframe's CURRENT
-    // heading (0x006BD800 fills it from the incoming vector, 0x006BD964 scales
-    // the same lanes into `outForce`, and 0x006BDB1E feeds them to the second
-    // atan2 as the angle being turned *from*). Only the result's x and z are
-    // written back over `selectedVector` (0x006BDC1B / 0x006BDC2A); its y is
-    // left alone.
+    // Only the result's x and z are written back over `selectedVector`; its y
+    // is left alone.
     //
     // Rotating `selectedVector` here instead - the direction the aircraft
     // wants to go - asked the airframe to point a full turn-rate step PAST its
@@ -3207,7 +2895,6 @@ namespace moho
     }
 
     float bankFactor = air.BankFactor;
-    // 0x006BDC75..0x006BDCA8 uses the unrotated horizontal target
     // direction, not the ten-times-yaw steering vector above. Banking from
     // that steering vector amplifies small approach corrections and also
     // introduces banking when only the requested elevation changes.
@@ -3221,7 +2908,6 @@ namespace moho
       bankFactor = air.BankFactor * 10.0f;
     }
 
-    // 0x006BDCD1 `comiss` + `jbe`: NaN and -0 give +0.
     if (!(forwardAlignment > 0.0f)) {
       forwardAlignment = 0.0f;
     }
@@ -3229,8 +2915,8 @@ namespace moho
     const float wingBlend = 1.0f - forwardAlignment;
     const float elevationScale = unit->IsUnitState(UNITSTATE_MovingDown) ? (mCurElevation / physics.Elevation) : 1.0f;
     const float wingOrientationBias = ((elevationScale * wingBlend) * bankFactor) * turnScale * turnSign;
-    // 0x006BDD34..0x006BDD4E: the vertical component is taken as a dot with
-    // world up, folded to `(z + x) * 0 + y` -- not a bare `.y` read.
+    // The vertical component is taken as a dot with world up, folded to
+    // `(z + x) * 0 + y` -- not a bare `.y` read.
     const float rotatedUpComponent =
       ((rotatedSelectedVector.z + rotatedSelectedVector.x) * 0.0f) + rotatedSelectedVector.y;
     const float wingProjectionScale = rotatedUpComponent * turnScale;
@@ -3242,21 +2928,15 @@ namespace moho
     };
 
     const moho::math::Vector3f wingAxis = RotateByQuaternion(rotatedSelectedVector, kQuatYawPos90);
-    // Lane by lane against 0x006BDD94..0x006BDDCD: `[eax]` (wingAxis.x) feeds
-    // the value that ends up in `vY.x` at 0x006BDE52, `[eax+4]` (wingAxis.y)
-    // the one that gets the `+1.0` (0x006BDDA8) and lands in `vY.y` at
-    // 0x006BDE5D, `[eax+8]` (wingAxis.z) the one in `vY.z` at 0x006BDE62 --
-    // and each subtracts the matching lane of `wingProjection`. The `+1.0` is
-    // world up, so putting it in `.x` rolls every winged aircraft a quarter
-    // turn and it flies on its side.
+    // The `+1.0` is world up, so putting it in `.x` rolls every winged aircraft
+    // a quarter turn and it flies on its side.
     moho::math::Vector3f wingUpVector{
       (wingOrientationBias * wingAxis.x) - wingProjection.x,
       (wingAxis.y * wingOrientationBias) + 1.0f - wingProjection.y,
       (wingOrientationBias * wingAxis.z) - wingProjection.z,
     };
 
-    // 0x006BDDCD..0x006BDE43 reduces squared lanes as z, y, x and tests
-    // length against zero. The generic normalizer uses x, y, z and 1e-6.
+    // The generic normalizer uses x, y, z and 1e-6.
     const float wingUpLength = std::sqrt(
       (wingUpVector.z * wingUpVector.z) + (wingUpVector.y * wingUpVector.y) + (wingUpVector.x * wingUpVector.x)
     );
@@ -3271,9 +2951,7 @@ namespace moho
   }
 
   /**
-   * Address: 0x006BDEE0 (FUN_006BDEE0, Moho::CUnitMotion::CalcCirclingOrientation)
-   *
-   * What it does: see header.
+   * see header.
    */
   void CUnitMotion::CalcCirclingOrientation(
     const SPhysBody& body,
@@ -3297,15 +2975,12 @@ namespace moho
       }
 
       const float maxElevationOffset = air.CirclingElevationChangeRatio * physics.AttackElevation;
-      // 0x006BDFB8..0x006BE02D inlines the same x87 range sampling as
-      // CRandomStream::FRand: round the range and word product, scale by
-      // exact 2^-32, then add the lower bound at simulation precision.
       mUnknownFloat94 = randomStream.FRand(-maxElevationOffset, maxElevationOffset);
       mUnknownFloat98 = randomStream.FRand(air.CirclingRadiusChangeMinRatio, air.CirclingRadiusChangeMaxRatio);
 
-      // 0x006BE02F..0x006BE08F: `(freq * 2) * 10` and `freq * 10`, each
-      // through the frndint + `cmovb -1` floor lane (FloorSecondsToTicks's
-      // shape), not round-half-away.
+      // `(freq * 2) * 10` and `freq * 10`, each through the frndint +
+      // `cmovb -1` floor lane (FloorSecondsToTicks's shape), not
+      // round-half-away.
       const auto maxChangeTicks =
         static_cast<std::int32_t>(FloorSecondsToTicks(air.CirclingFlightChangeFrequency * 2.0f));
       const auto minChangeTicks = static_cast<std::int32_t>(FloorSecondsToTicks(air.CirclingFlightChangeFrequency));
@@ -3367,9 +3042,7 @@ namespace moho
     const float aimX = steerOffset.x + targetX;
     const float aimZ = steerOffset.z + targetZ;
 
-    // 0x006BE340..0x006BE352 rounds the circling point to an integer
-    // height sample in both water modes. The dry-flight path calls the
-    // map's water-clamped integer sampler (0x006BE3AF -> 0x006BC400).
+    // The dry-flight path calls the map's water-clamped integer sampler.
     const std::int32_t sampleX = fa::RoundToInt(aimX);
     const std::int32_t sampleZ = fa::RoundToInt(aimZ);
     float terrainElevation;
@@ -3388,8 +3061,6 @@ namespace moho
       (outDesiredVelocity.z * outDesiredVelocity.z) + (outDesiredVelocity.y * outDesiredVelocity.y) +
       (outDesiredVelocity.x * outDesiredVelocity.x)
     );
-    // 0x006BE437 `comiss MaxAirspeed, length; jbe`: the length is kept only
-    // when it is (ordered) below the cap, so a NaN length clamps to the cap.
     const float desiredSpeed = (air.MaxAirspeed > desiredLength) ? desiredLength : air.MaxAirspeed;
     (void)VecSetLength(&outDesiredVelocity, desiredSpeed);
 
@@ -3397,25 +3068,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x006BE6B0 (FUN_006BE6B0, Moho::CUnitMotion::ComputeAirControl)
-   * Mangled:
-   * ?ComputeAirControl@CUnitMotion@Moho@@AAEXABUSPhysBody@2@ABV?$Vector3@M@Wm3@@111PAUSControlOutput@2@AAVCAiTarget@2@@Z
-   *
-   * What it does: see header.
-   *
-   * Rotating `mWorldImpulse` through `Moho::MultQuadVec` rather than the generic
-   * `Conjugate().Rotate()` was already right and is unchanged.
-   *
-   * The relative-orientation block is ordinary scalar-first. 0x006BE916 keeps
-   * `[ebx+2Ch]` (lane 0) and 0x006BE93A / 0x006BE950 / 0x006BE966 negate lanes
-   * 1-3, and the product that follows puts that conjugate on the LEFT. The
-   * shortest-arc test at 0x006BEA17/0x006BEA1A compares zero against the value
-   * bound for lane 0 - the scalar - so it reads `.w`.
-   *
-   * A prior revision recorded the first output lane as `.x` "the real/scalar
-   * lane in this engine's convention"; that convention does not exist in the
-   * binary - see `QuatToMatrix` (0x00452FD0) and `VMatrix4::Set` (0x004EE980),
-   * neither of which computes a `ww` term at all.
+   * see header. Rotating `mWorldImpulse` through `moho::MultQuadVec` rather than the generic `Conjugate().Rotate()` was
+   * already right and is unchanged. The relative-orientation block is ordinary scalar-first.
    */
   void CUnitMotion::ComputeAirControl(
     const SPhysBody& body,
@@ -3453,8 +3107,6 @@ namespace moho
        mUnit->IsUnitState(UNITSTATE_Building) || mUnit->IsUnitState(UNITSTATE_Repairing));
 
     if (wantsHoverFamily) {
-      // 0x006BE83D `cmp byte [edi+79h], 0 / jne` sends HoverOverAttack units
-      // straight to the hover branch, ahead of the target test at 0x006BE89D.
       const bool wantsCircling = !air.HoverOverAttack &&
         ((mUnit->GetFocusEntity() != nullptr &&
           (mUnit->IsUnitState(UNITSTATE_Building) || mUnit->IsUnitState(UNITSTATE_Repairing) ||
@@ -3479,14 +3131,8 @@ namespace moho
     moho::math::Quaternionf desiredOrientation{};
     MatrixColumnsToQuatCanonical(&axes.vX, &desiredOrientation);
 
-    // 0x006BE916..0x006BE966 conjugates `body.mOrientation` by keeping
-    // `[ebx+2Ch]` (lane 0) and negating lanes 1-3, then 0x006BE927..0x006BEA13
-    // multiplies with the conjugate as the LEFT operand: the scalar term is
-    // `D0*c0 - D1*c1 - D2*c2 - D3*c3` and the next lane is
-    // `D0*c1 + D1*c0 + D3*c2 - D2*c3`, whose cross-term signs are `c * D`.
     const moho::math::Quaternionf conjugateOrientation = ConjugateQuat(body.mOrientation);
     moho::math::Quaternionf relativeOrientation{};
-    // 0x006BE916..0x006BEA13 uses this grouping for the relative rotation.
     relativeOrientation.w =
       ((conjugateOrientation.w * desiredOrientation.w - conjugateOrientation.x * desiredOrientation.x) -
        conjugateOrientation.y * desiredOrientation.y) -
@@ -3503,9 +3149,7 @@ namespace moho
       ((conjugateOrientation.z * desiredOrientation.w + conjugateOrientation.w * desiredOrientation.z) +
        conjugateOrientation.x * desiredOrientation.y) -
       conjugateOrientation.y * desiredOrientation.x;
-    // Shortest-arc hemisphere flip. 0x006BEA17/0x006BEA1A compare zero against
-    // the value about to be stored in lane 0 - the scalar - and negate all
-    // four lanes when it is below zero.
+    // Shortest-arc hemisphere flip.
     if (relativeOrientation.w < 0.0f) {
       relativeOrientation = relativeOrientation * -1.0f;
     }
@@ -3588,10 +3232,7 @@ namespace moho
   }
 
   /**
-   * Address: 0x006BCDB0 (FUN_006BCDB0, Moho::CUnitMotion::ComputeAirCombatTactics)
-   * Mangled: ?ComputeAirCombatTactics@CUnitMotion@Moho@@AAEXABV?$Vector3@M@Wm3@@ABVCAiTarget@2@AAV34@@Z
-   *
-   * What it does: see header.
+   * see header.
    */
   void CUnitMotion::ComputeAirCombatTactics(
     const moho::math::Vector3f& currentHeading,
@@ -3634,7 +3275,6 @@ namespace moho
 
     const auto rollBreakOff = [&]() {
       mCombatState = ACS_BreakOff;
-      // 0x006BD235..0x006BD27C: inline ceil, then cvttss2si.
       const auto minTicks = fa::CeilToIntX87((breakOffDist / maxAirSpeed) * 10.0f);
       const auto maxTicks = fa::TruncateToInt(static_cast<float>(minTicks) * air.RandomBreakOffDistanceMult);
       mCombatStateTimeoutTick =
@@ -3651,7 +3291,7 @@ namespace moho
     moho::math::Vector3f horzTargetDirNorm{};
     bool isHeadingAlignedWithTarget = false;
     if (!skipDecision) {
-      // 0x006BD06F: NormalizeVectorInto (0x0044F7E0), zero only at length 0.
+      // NormalizeVectorInto, zero only at length 0.
       const moho::math::Vector3f horzTargetDirDenorm{targetDirNorm.x, 0.0f, targetDirNorm.z};
       (void)NormalizeVectorInto(&horzTargetDirNorm, horzTargetDirDenorm);
 
@@ -3682,8 +3322,7 @@ namespace moho
         }
 
         if (!triggerBreakOff) {
-          const auto sustainedTurnThresholdTicks =
-            fa::FloorToIntX87(air.SustainedTurnThreshold * 10.0f); // 0x006BD1A0..0x006BD1C4
+          const auto sustainedTurnThresholdTicks = fa::FloorToIntX87(air.SustainedTurnThreshold * 10.0f);
           if (mSustainedTurnTicks > sustainedTurnThresholdTicks) {
             triggerBreakOff = true;
           }
@@ -3704,9 +3343,6 @@ namespace moho
           if (timeoutActive || combatState == ACS_NormalTurn) {
             const float fullHeadingDot = (targetDirNorm.x * currentHeading.x) + (currentHeading.z * targetDirNorm.z) +
               (currentHeading.y * targetDirNorm.y);
-            // 0x006BD3F7..0x006BD3FD: `comiss 0, dot; jbe` re-rolls only on an
-            // ordered `0 > dot`; a NaN dot skips the two draws at 0x006BD425 /
-            // 0x006BD467 rather than falling through to the state-range test.
             if (!(fullHeadingDot < 0.0f)) {
               rollNewTurn = false;
             } else if (combatState < ACS_NormalTurn || combatState > ACS_Realign) {
@@ -3731,11 +3367,6 @@ namespace moho
               // rebuilt lane by lane, because the lane was declared a plain
               // (x,y,z,w) `moho::Vector4f` over the w-first quaternion words it
               // actually stores; it is a `moho::math::Quaternionf` now.
-              //
-              // 0x006BD2F4..0x006BD373 expands only the forward axis inline,
-              // pairing the products before the `*2` (`QuatForwardAxis`); no
-              // `VAxes3` (0x004EC590) call, whose pre-doubled products round
-              // differently once one is denormal.
               const moho::math::Quaternionf& targetOrientation = rawTargetEntity->mVarDat.mCurTransform.orient_;
               const moho::math::Vector3f targetForward = moho::QuatForwardAxis(targetOrientation);
               const float facingDot = (targetForward.x * currentHeading.x) + (targetForward.z * currentHeading.z) +
@@ -3784,8 +3415,8 @@ namespace moho
       float speedLimit = maxAirSpeed;
       if (mCombatState == ACS_NormalTurn && CAiTargetEntityIsAirLayer(target)) {
         Entity* const rawEntity2 = target.targetEntity.GetObjectPtr();
-        // 0x006BD5F2..0x006BD5F9: `Vector3::Compare` answers non-zero when the
-        // positions DIFFER, so a moving air target is chased at up to its range.
+        // `Vector3::Compare` answers non-zero when the positions DIFFER, so a
+        // moving air target is chased at up to its range.
         if (rawEntity2->mVarDat.mCurTransform.pos_ != rawEntity2->mVarDat.mLastTransform.pos_) {
           speedLimit = (air.MinAirspeed > targetDist) ? air.MinAirspeed : targetDist;
         }
@@ -3846,10 +3477,7 @@ namespace moho
   }
 
   /**
-   * Address: 0x006BEE50 (FUN_006BEE50, Moho::CUnitMotion::CalcMoveAir)
-   * Mangled: ?CalcMoveAir@CUnitMotion@Moho@@AAEXAAVVTransform@2@PAM@Z
-   *
-   * What it does: see header.
+   * see header.
    */
   void CUnitMotion::CalcMoveAir(
     VTransform& outTransform,
@@ -3872,50 +3500,33 @@ namespace moho
     // Horizontal (Y=0) forward heading extracted from the incoming
     // orientation - used both as the phase-1 fallback formation vector and
     // as the "current heading" reference for combat tactics / turn events.
-    //
-    // 0x006BEED6..0x006BEF6F normalizes it inline with a `len > 0` test
-    // (`fldz` / `fcomip`), the NormalizeVectorInto (0x0044F7E0) shape -- not
-    // `moho::math::Vector3f::Normalize`'s 1e-6 tolerance, which would zero a nearly vertical nose.
     moho::math::Vector3f headingVector = VAxes3(outTransform.orient_).vZ;
     headingVector.y = 0.0f;
     (void)NormalizeVectorInto(&headingVector, headingVector);
 
-    // 0x006BEF75..0x006BEFC5: the planar length of the entity's per-tick
-    // velocity, taken before anything moves this tick. It is what the
-    // horizontal motion event compares against the formation top speed.
+    // The planar length of the entity's per-tick velocity, taken before
+    // anything moves this tick. It is what the horizontal motion event compares
+    // against the formation top speed.
     moho::math::Vector3f entityVelocity = unit->GetVelocity();
     entityVelocity.y = 0.0f;
     const float groundSpeed = std::sqrt((entityVelocity.x * entityVelocity.x) + (entityVelocity.z * entityVelocity.z));
 
-    // 0x006BEFCF..0x006BF02D inlines SetTransform here on every air tick.
     // Carry the committed, renormalized orientation back into the cached body.
     physBody->SetTransform(outTransform);
 
-    // 0x006BF20D-0x006BF24A zeroes all six floats of the local SControlOutput
-    // before either branch runs, and the shared tail integrates from *this*
-    // local (force at frame 0x94/0x98/0x9C, torque at 0xA0) - never from
-    // `mForce`/`mTorque`. That distinction matters: `ComputeAirControl`
-    // writes `out->torque` as the inertia-scaled, world-space torque, while it
-    // stashes the raw body-local torque in `mTorque` for
-    // `CalcMoveBallistic`. Feeding `mTorque` to the angular integrator
-    // spins the airframe on an unscaled body-local axis.
+    // That distinction matters: `ComputeAirControl` writes `out->torque` as the
+    // inertia-scaled, world-space torque, while it stashes the raw body-local
+    // torque in `mTorque` for `CalcMoveBallistic`. Feeding `mTorque` to the
+    // angular integrator spins the airframe on an unscaled body-local axis.
     SControlOutput control{};
 
-    // Fliers that cannot fly in water measure their elevation against the
-    // water surface, not the sea bed. 0x006BF041 `cmp byte [ecx+36Ah], 0`
-    // tests `Air.FlyInWater` (Air at blueprint+0x368, FlyInWater at +0x02);
-    // only when it is clear does the binary fall through to
-    //   0x006BF074  80 BF 34 15 00 00 00     cmp    byte [edi+1534h], 0
-    //   0x006BF083  F3 0F 10 8F 38 15 00 00  movss  xmm1, [edi+1538h]
-    //   0x006BF08B  0F 2F C8 / 76 03         comiss xmm1, xmm0 / jbe
-    //   0x006BF091  0F 28 C1                 movaps xmm0, xmm1
-    // i.e. clamp the sample up to `mWaterElevation` when water is enabled and
-    // stands above the terrain. Without it `mCurElevation` reads too large over
+    // Fliers that cannot fly in water measure their elevation against the water
+    // surface, not the sea bed. Without it `mCurElevation` reads too large over
     // water, so `(mCurElevation - mNewElevation) < 0.1f` never holds and a
     // flier never settles there.
     float sampleElevation = mapData->GetHeightField()->GetElevation(outTransform.pos_.x, outTransform.pos_.z);
     const float sampleWaterElevation =
-      mapData->GetWaterElevationAt(outTransform.pos_.x, outTransform.pos_.z); // engine addition
+      mapData->GetWaterElevationAt(outTransform.pos_.x, outTransform.pos_.z); // Added in our engine implementation
     if (air.FlyInWater == 0u && sampleWaterElevation > sampleElevation) {
       sampleElevation = sampleWaterElevation;
     }
@@ -3929,21 +3540,18 @@ namespace moho
                                                     : std::min(horizontalDistance, unit->mInfoCache.mFormationTopSpeed);
     (void)VecSetLength(&desiredVelocity, topSpeedTarget);
 
-    // The fourth vector `ComputeAirControl` takes, and the one this recovery
-    // had no local for at all: the frame's `{a1.y, a1.z, var_AC}` triple, handed
-    // over in EAX at 0x006BFE15. It is whatever this beat decided the airframe
-    // should fall back to when it is too slow or too close to steer -- the
-    // formation vector on the near/landing path, and a snapshot of the raw
-    // steering vector on the far path.
+    // The fourth vector `ComputeAirControl` takes. It is whatever this beat
+    // decided the airframe should fall back to when it is too slow or too close
+    // to steer -- the formation vector on the near/landing path, and a snapshot
+    // of the raw steering vector on the far path.
     moho::math::Vector3f fallbackVector{};
 
     bool enteredLandingPhase = false;
 
-    // 0x006BF150 `mov ecx,[ebp+0]` / `cmp [ecx+120h], esi` -- the guard reads
-    // the UNIT's layer, not the motion's. Unit's Entity base sits at +0x08 and
-    // Entity::mCurrentLayer at +0x118, so +0x120 from a Unit* is that field.
+    // Unit's Entity base sits at +0x08 and Entity::mCurrentLayer at +0x118, so
+    // +0x120 from a Unit* is that field.
     if (!unit->IsDead() || (unit->mVarDat.mLayerMask != LAYER_Air && !ShouldHoverInsteadOfLand())) {
-      // 0x006BF3CF `comiss` + `jbe`: a NaN distance (a NaN target) takes the landing path.
+      // `comiss` + `jbe`: a NaN distance (a NaN target) takes the landing path.
       if (!(horizontalDistance > air.StartTurnDistance) || mCarrierEvent == kCarrierEventDescendToDeck) {
         enteredLandingPhase = (mLayer != LAYER_None && mLayer != LAYER_Air);
         const auto autoLandTicks = static_cast<std::int32_t>(air.AutoLandTime * 10.0f);
@@ -3969,9 +3577,9 @@ namespace moho
                 enteredLandingPhase = true;
                 const float landElevation =
                   mapData->GetHeightField()->GetElevation(mTargetPosition.x, mTargetPosition.z);
-                const float waterElevation =
-                  mapData->GetWaterElevationAt(mTargetPosition.x, mTargetPosition.z); // engine addition
-                // 0x006BF64A `comiss` + `jbe`: NaN gives water.
+                const float waterElevation = mapData->GetWaterElevationAt(
+                  mTargetPosition.x, mTargetPosition.z
+                ); // Added in our engine implementation
                 mLayer = (landElevation > waterElevation) ? LAYER_Land : LAYER_Water;
               } else {
                 mPreparationTick = static_cast<std::int32_t>(curTick);
@@ -3995,32 +3603,27 @@ namespace moho
           }
         }
 
-        // Formation-vector selection, 0x006BF685..0x006BF732. The chosen vector
-        // is what this branch leaves in `fallbackVector`: a live formation
-        // vector if the unit has one (which is also stored back into
-        // `mFormationVec`), else the stored lane normalized, else the phase-1
-        // heading. `GetFormationVector` returns by value straight into the
-        // local -- `lea ebx, [esp+a1.y]` at 0x006BF688 is its return slot.
+        // The chosen vector is what this branch leaves in `fallbackVector`: a
+        // live formation vector if the unit has one (which is also stored back
+        // into `mFormationVec`), else the stored lane normalized, else the
+        // phase-1 heading. `GetFormationVector` returns by value straight into
+        // the local.
         fallbackVector = unit->GetFormationVector();
         if (fallbackVector != moho::math::Vector3f::ZERO) {
           mFormationVec = fallbackVector;
         } else if (mFormationVec != moho::math::Vector3f::ZERO) {
-          // 0x006BF6ED normalizes into a scratch (esi) from the member (edi);
-          // `mFormationVec` itself is left alone. The callee is
-          // NormalizeVectorInto (0x0044F7E0): zero only at length 0.
+          // The callee is NormalizeVectorInto: zero only at length 0.
           (void)NormalizeVectorInto(&fallbackVector, mFormationVec);
         } else {
           fallbackVector = headingVector;
         }
 
         if (enteredLandingPhase) {
-          // 0x006BF740: `or dword ptr [eax+4A0h], 400h` -- bit 10 of the LOW
-          // state dword, UNITSTATE_MovingDown. Not BlockCommandQueue (42),
-          // which lives in the high dword and which this function never
-          // writes at all. Setting it here stopped
+          // Not BlockCommandQueue (42), which lives in the high dword and which
+          // this function never writes at all. Setting it here stopped
           // IAiCommandDispatchImpl::TaskTick from dispatching anything to the
-          // aircraft -- 0x00598F99 tests state 42 and bails -- so it could
-          // never be given a move order and never left the ground.
+          // aircraft -- so it could never be given a move order and never left
+          // the ground.
           SIM_SharedWrite(
             unit->mUnitVarDat.mUnitStates, unit->mUnitVarDat.mUnitStates | (1ull << UNITSTATE_MovingDown)
           );
@@ -4037,20 +3640,18 @@ namespace moho
           }
         } else {
           mNewElevation = GetElevation();
-          // 0x006BF7E3: `and [eax+4A0h], 0FFFFF7FFh` clears low bit 11,
           // UNITSTATE_MovingUp.
           SIM_SharedWrite(unit->mUnitVarDat.mUnitStates, unit->mUnitVarDat.mUnitStates & ~(1ull << UNITSTATE_MovingUp));
         }
       } else {
-        // 0x006BF3E9..0x006BF409: too far to be landing, so the fallback is a
-        // snapshot of the steering vector taken here -- before the look-ahead
-        // shaping below narrows it and before the elevation term fills in y.
+        // Too far to be landing, so the fallback is a snapshot of the steering
+        // vector taken here -- before the look-ahead shaping below narrows it
+        // and before the elevation term fills in y.
         fallbackVector = desiredVelocity;
 
         mNewElevation = GetElevation();
-        // 0x006BF422 / 0x006BF43B clear low bits 11 and 10 -- MovingUp then
-        // MovingDown. Something far from its target is neither climbing to
-        // reach it nor descending onto it.
+        // Something far from its target is neither climbing to reach it nor
+        // descending onto it.
         SIM_SharedWrite(unit->mUnitVarDat.mUnitStates, unit->mUnitVarDat.mUnitStates & ~(1ull << UNITSTATE_MovingUp));
         SIM_SharedWrite(unit->mUnitVarDat.mUnitStates, unit->mUnitVarDat.mUnitStates & ~(1ull << UNITSTATE_MovingDown));
         if (unit->IsUnitState(UNITSTATE_CannotFindPlaceToLand)) {
@@ -4072,7 +3673,6 @@ namespace moho
 
       if (liftClearance > air.LiftFactor && lookAheadSpeed > 1.0f) {
         const float halfSpeed = lookAheadSpeed * 0.5f;
-        // 0x006BF8C5 re-reads the con-var instead of reusing the first value.
         const float airLookAheadMult2 = ReadSimConVar(sim, gSimConVar_AirLookAheadMult);
         const float lookAhead2 =
           mapData->LookAheadForMaxTerrain(outTransform.pos_, air.FlyInWater != 0, halfSpeed * airLookAheadMult2) * 1.5f;
@@ -4096,16 +3696,6 @@ namespace moho
       // These are MINIMUM descent rates, not maximums -- both arms store the
       // constant when the computed value compares *greater* than it:
       //
-      //   0x006BFA5F  movss  xmm1, [esp+28h]          ; desiredVelocity.y
-      //   0x006BFA65  comiss xmm1, xmm0               ; xmm0 = [0x00E4F754] = -3.0
-      //   0x006BFA68  jbe    ...                      ; y <= -3.0 -> leave alone
-      //   0x006BFA6A  movss  [esp+28h], xmm0          ; else y = -3.0
-      //
-      //   0x006BFA78  mulss  xmm0, [0x00E4F724]       ; * 0.5
-      //   0x006BFA88  comiss xmm0, xmm1               ; xmm1 = [0x00E4F9D4] = -0.25
-      //   0x006BFA8B  jbe    0x006BFA6A               ; t <= -0.25 -> store t
-      //   0x006BFA8D  movss  [esp+28h], xmm1          ; else y = -0.25
-      //
       // So each is `min`, and the constants were read out of the PE. With
       // `max` the sense inverted twice over: a shallow descent was slowed to
       // the floor value instead of being pushed down to it, and a steep one
@@ -4128,7 +3718,6 @@ namespace moho
             mReservation = gpg::Rect2i{};
             unit->FreeOgridRect();
             unit->SetCurrentLayer(mLayer);
-            // 0x006BFB5C / 0x006BFB75: low bits 11 and 10 again -- it has
             // arrived, so it is neither climbing nor descending.
             SIM_SharedWrite(
               unit->mUnitVarDat.mUnitStates, unit->mUnitVarDat.mUnitStates & ~(1ull << UNITSTATE_MovingUp)
@@ -4149,7 +3738,6 @@ namespace moho
           }
         } else {
           if (mVertEvent == UMVE_Bottom || mVertEvent == UMVE_Hover) {
-            // 0x006BFC53: `or [eax+4A0h], 800h` -- low bit 11,
             // UNITSTATE_MovingUp. Coming off a deck or out of a hover is a
             // climb.
             SIM_SharedWrite(
@@ -4186,38 +3774,26 @@ namespace moho
         mCombatState = ACS_None;
       }
 
-      // Argument order read off the pushes at 0x006BFDEC..0x006BFE19. Stack
-      // args, lowest address first, are `this`, the body, `desiredVelocity`,
-      // its normalization, and `headingVector`; the fallback lane travels in
-      // EAX. So the desired direction is the *primary* vector and the nose is
-      // the *reference* -- which is what makes the airframe steer. Handing the
+      // Stack args, lowest address first, are `this`, the body,
+      // `desiredVelocity`, its normalization, and `headingVector`. So the
+      // desired direction is the *primary* vector and the nose is the
+      // *reference* -- which is what makes the airframe steer. Handing the
       // heading to both slots, as this did, told CalcWingedOrientation the
       // aircraft already pointed where it wanted to: `selectedVector` came back
       // as the current heading, `vZ` with it, the turn delta collapsed to zero,
       // and nothing ever asked the airframe to rotate.
       //
-      // 0x006BFE03 forms the normalization with NormalizeVectorInto
-      // (0x0044F7E0), which normalizes any non-zero length. The old
-      // `NormalizeOrZero` zeroed everything up to |v| = 0.001, so a flier
-      // settled almost on its goal steered with no primary direction at all.
+      // , which normalizes any non-zero length. The old `NormalizeOrZero`
+      // zeroed everything up to |v| = 0.001, so a flier settled almost on its
+      // goal steered with no primary direction at all.
       moho::math::Vector3f desiredVelocityNorm{};
       (void)NormalizeVectorInto(&desiredVelocityNorm, desiredVelocity);
       ComputeAirControl(
         *physBody, fallbackVector, desiredVelocity, desiredVelocityNorm, headingVector, &control, combatTarget
       );
 
-      // Turn-sharpness classification, 0x006BFE28-0x006BFF22. The thresholds
-      // and their senses are read off the two compares; both constants come
-      // from the PE:
-      //
-      //   0x006BFEEB  movss  xmm1, [0x00E4F724]   ; = 0.5
-      //   0x006BFEF3  comiss xmm1, xmm0           ; 0.5 vs dot
-      //   0x006BFEF8  jbe    0x6BFF06             ;   0.5 <= dot -> next test
-      //   0x006BFEFA  mov    eax, 2               ;   dot <  0.5 -> SharpTurn
-      //   0x006BFF06  comiss xmm0, [0x00E4F99C]   ; dot vs 0.95
-      //   0x006BFF0D  jbe    0x6BFF18             ;   dot <= 0.95 -> Turn
-      //   0x006BFF0F  xor    eax, eax             ;   dot >  0.95 -> Straight
-      //   0x006BFF18  mov    eax, 1               ; Turn
+      // The thresholds and their senses are read off the two compares; both
+      // constants come from the PE:
       //
       // What was here read `> 0.5 -> Straight`, `> -0.05 -> Right`, else
       // `Left`, which inverts the 0.5 test, invents -0.05 (no such constant is
@@ -4225,7 +3801,7 @@ namespace moho
       // reported "SharpTurn" for an aircraft flying straight at its goal and
       // "Straight" for one pointing away from it.
       if (horizontalDistance > air.StartTurnDistance) {
-        // 0x006BFE5E: NormalizeVectorInto (0x0044F7E0), zero only at length 0.
+        // NormalizeVectorInto, zero only at length 0.
         moho::math::Vector3f flatDesired{desiredVelocity.x, 0.0f, desiredVelocity.z};
         (void)NormalizeVectorInto(&flatDesired, flatDesired);
         if (
@@ -4243,10 +3819,10 @@ namespace moho
           }
         }
       } else {
-        // 0x006BFE2F `jbe 0x6BFF24` -- inside StartTurnDistance the event is
-        // reset to Straight. MSVC inlined this one call (0x006BFF24-0x006BFF50,
-        // folding `table[0]` into the literal `push 0xF58374`); FAF's patch at
-        // 0x006BFF2C skips it just as it skips the out-of-line body.
+        // `jbe 0x6BFF24` -- inside StartTurnDistance the event is reset to
+        // Straight. MSVC inlined this one call (folding `table[0]` into the
+        // literal `push 0xF58374`); FAF's patch skips it just as it skips the
+        // out-of-line body.
         SetMotionTurnEvent(UMTE_Straight);
       }
 
@@ -4255,7 +3831,6 @@ namespace moho
       } else if (unit->IsUnitState(UNITSTATE_MovingUp)) {
         SetMotionVertEvent(UMVE_Up);
       } else if (mVertEvent != UMVE_Hover) {
-        // 0x006BFFB9 is `xor eax, eax`, not a literal 1: the event is UMVE_Top.
         // Level flight has no vertical event, and the UMVE_Hover guard just above
         // is what keeps a deliberate hover from being cleared by it.
         SetMotionVertEvent(UMVE_Top);
@@ -4277,13 +3852,10 @@ namespace moho
       }
     } else {
       // ---- Dead / not-flying: force LAYER_Air + UMS_Ballistic tumble -------
-      // 0x006BF16D `mov eax,[edx+120h]` then 0x006BF178 `mov [edx+118h], esi`
-      // with edx advanced to the Entity subobject at +0x08 -- both halves are
-      // `unit->mVarDat.mLayerMask`, not the motion's `mLayer`. An exhaustive scan
-      // for writes to `mLayer` ([ebp+0x74]) finds exactly three, all in the
-      // preparation block, so this branch never touches it. Writing `mLayer`
-      // here both fabricated that write and dropped the real one, and `mLayer`
-      // is one half of the landing arrival test.
+      // An exhaustive scan for writes to `mLayer` finds exactly three, all in the
+      // preparation block, so this branch never touches it. Writing `mLayer` here
+      // both fabricated that write and dropped the real one, and `mLayer` is one
+      // half of the landing arrival test.
       const ELayer previousLayer = unit->mVarDat.mLayerMask;
       unit->mVarDat.mLayerMask = LAYER_Air;
       if (previousLayer != LAYER_Air) {
@@ -4305,13 +3877,8 @@ namespace moho
       // Random per-axis torque impulse: a uniform draw in +-h, h being the
       // axis' inverse inertia clamped to [0.25, 4.0], divided back by that
       // inverse inertia, rotated by the current orientation, and stashed as
-      // mTorque for CalcMoveBallistic's later impulse step. 0x006BF2AD..
-      // 0x006BF389 inlines `CRandomStream::FRand(-h, h)` (0x0051B5C0) once
-      // per axis, x first.
+      // mTorque for CalcMoveBallistic's later impulse step.
       CRandomStream& randomStream = *sim->mRngState;
-      // 0x006BF23E..0x006BF2A7 (z, y, x): `comiss v, 4.0; jbe keep` then
-      // `comiss t, 0.25; jbe floor` -- a NaN inverse inertia passes the cap
-      // and is then floored to 0.25.
       const auto clampAxis = [](const float invInertia) {
         const float capped = (invInertia > 4.0f) ? 4.0f : invInertia;
         return (capped > 0.25f) ? capped : 0.25f;
@@ -4328,45 +3895,23 @@ namespace moho
     }
 
     // ---- Shared tail: physics integration + layer + writeback ----
-    // 0x006C0073-0x006C0186: both branches land here, and the dead/ballistic
-    // one arrives with `control` still zeroed - it contributes no force and no
-    // torque this beat, having handed its tumble to `mTorque` for
-    // `CalcMoveBallistic` to pick up on the next.
-    //
-    // 0x006C0073-0x006C0093 copies the pre-integration velocity into
-    // `mPreviousVelocity` (+0xB4) every beat, not just on the landing return.
+    // Both branches land here, and the dead/ballistic one arrives with
+    // `control` still zeroed - it contributes no force and no torque this beat,
+    // having handed its tumble to `mTorque` for `CalcMoveBallistic` to pick up
+    // on the next.
     mPreviousVelocity = physBody->mVelocity;
 
     physBody->IntegrateFreefallStep(control.force, kFixedIntegrationDt, control.torque);
 
-    // No terrain collision for a flier: every FAF build, 2025.7.1 included,
-    // hot-patches it out of this tail, and FAF's scripts depend on that.
+    // No terrain collision for a flier: every FAF build, 2025.7.1 included, hot-patches it out of this tail, and FAF's
+    // scripts depend on that.
     //
-    // The GPG build called HandleGroundCollision (0x006BC460) here, and
-    // latched the landing layer when it reported contact inside 0.5 of the
-    // goal during the landing phase. The six patched bytes were
-    // `push ebp / call 0x006BC460` (the callee ends `ret 4`); what they fed
-    // survives, unreachable, right behind the patch:
+    // (`SPhysBody::IntegrateAngularImpulse`, not this one.)
     //
-    //   0x006C018B  EB 2E 90 90 90 90        jmp 0x006C01BB   ; FAF
-    //   0x006C0191  84 C0                    test  al, al      ; ground hit
-    //   0x006C0195  80 7C 24 17 00           cmp   byte [esp+17h], 0  ; landing phase
-    //   0x006C019C  F3 0F 10 05 24 F7 E4 00  movss xmm0, [0x00E4F724]  ; 0.5
-    //   0x006C01A4  0F 2F 44 24 44           comiss xmm0, [esp+44h]    ; distance
-    //   0x006C01B4  E8 37 AE FB FF           call  Entity::SetCurrentLayer(mLayer)
-    //
-    // Nothing else in the image references 0x006BC460 -- no rel32 call or jump
-    // and no pointer in any section, FAF's `.exxt` included -- so the shipped
-    // engine never runs it. (The call at 0x006C0186 is the tail of the freefall
-    // step above, `SPhysBody::IntegrateAngularImpulse`, not this one.)
-    //
-    // Restoring the GPG call is not neutral. FAF's Cybran build drones
-    // (URA0001O/URA0002O/URA0003O, `Air.CanFly = true`) call
-    // `SetCollisionShape('None')` in OnCreate, and HandleGroundCollision reads
-    // `CollisionExtents` unguarded through Entity::GetTerrainCollisionGeom
-    // (0x0067AA57). URA0001O cruises at Elevation 2 on a 1x1 footprint, right
-    // on HandleGroundCollision's `2 * max(SizeX, SizeZ)` early-out, so the sim
-    // thread crashed on the first tick it sat at or below 2.0.
+    // Air.CanFly = true`) call `SetCollisionShape('None')` in OnCreate, and HandleGroundCollision reads
+    // `CollisionExtents` unguarded through Entity::GetTerrainCollisionGeom. URA0001O cruises at Elevation 2 on a 1x1
+    // footprint, right on HandleGroundCollision's `2 * max(SizeX, SizeZ)` early-out, so the sim thread crashed on the
+    // first tick it sat at or below 2.0.
     if (mVertEvent != UMVE_Hover) {
       const ELayer previousLayer2 = unit->mVarDat.mLayerMask;
       unit->mVarDat.mLayerMask = LAYER_Air;
@@ -4387,15 +3932,13 @@ namespace moho
   }
 
   /**
-   * Address: 0x006B9D10 (FUN_006B9D10, Moho::CUnitMotion::MotionTick)
-   * Mangled: ?MotionTick@CUnitMotion@Moho@@QAE?AW4ETaskStatus@2@XZ
-   *
-   * What it does: see header.
+   * see header.
    */
   ETaskStatus CUnitMotion::MotionTick()
   {
 #if SCFA_ARCH_64BIT
-    // Engine addition (sim_MotionSleep): a unit at rest takes the short step, which makes the same writes.
+    // Added in our engine implementation (sim_MotionSleep): a unit at rest takes the short step, which
+    // makes the same writes.
     if ((sim_MotionSleep || sim_MotionSleepCheck) && !tMotionSleepFullStep) {
       SStationaryStep step;
       if (CheckStationaryStep(step) == 0) {
@@ -4438,11 +3981,11 @@ namespace moho
 
     ProcessFuelLevels();
 
-    // 0x006B9D10: one shared out-lane, seeded to 1.0 before the state switch.
-    // The CalcMove* steps only overwrite it when the unit actually moved, so an
-    // idle unit still hands MoveTo a whole-tick fraction. MoveTo divides by it
-    // to derive the transform interpolation rate; a zero here (the previous
-    // per-case `= 0.0f` seed) produced an infinite rate and NaN-poisoned every
+    // One shared out-lane, seeded to 1.0 before the state switch. The CalcMove*
+    // steps only overwrite it when the unit actually moved, so an idle unit
+    // still hands MoveTo a whole-tick fraction. MoveTo divides by it to derive
+    // the transform interpolation rate; a zero here (the previous per-case
+    // `= 0.0f` seed) produced an infinite rate and NaN-poisoned every
     // interpolated user-side transform.
     float moveTimeFraction = 1.0f;
 
@@ -4528,11 +4071,8 @@ namespace moho
 
 #if SCFA_ARCH_64BIT
   /**
-   * Engine addition (sim_MotionSleep). Every input MotionTick's default land/water path reads, as a guard; the
-   * number returned names the first that fails (design: tmp/claude/sim2/motion-sleep/design.md). With all of them
-   * met the full step goes: no surface collision, the preparation tick, ProcessFuelLevels returns at once, the
-   * default case, no layer or terrain update, CalcMoveLand/CalcMoveWater -> CalcMoveCommon -> its at-rest return
-   * (mUnknownBool91, mVector44, mPos, mVelocity), no snap, no event, then MoveTo with the current transform.
+   * Every input MotionTick's default land/water path reads, as a guard; the number returned names the first that fails
+   * (design: tmp/claude/sim2/motion-sleep/design.md).
    */
   int CUnitMotion::CheckStationaryStep(
     SStationaryStep& out
@@ -4633,7 +4173,7 @@ namespace moho
       }
     }
 
-    // CalcMoveCommon's at-rest test, with its own sum order (0x006C27A8..0x006C27DB).
+    // CalcMoveCommon's at-rest test, with its own sum order.
     const float speedSq = ((mVelocity.y * mVelocity.y) + (mVelocity.z * mVelocity.z)) + (mVelocity.x * mVelocity.x);
     if (!(speedSq < kCommonMoveVelocityStopThresholdSq)) {
       return 15;
@@ -4774,11 +4314,6 @@ namespace moho
 #endif
 
   /**
-   * Address: 0x006BE480 (FUN_006BE480,
-   * ?CalcHoverOrientation@CUnitMotion@Moho@@AAEXABUSPhysBody@2@ABV?$Vector3@M@Wm3@@AAVVAxes3@2@@Z) Mangled:
-   * ?CalcHoverOrientation@CUnitMotion@Moho@@AAEXABUSPhysBody@2@ABV?$Vector3@M@Wm3@@AAVVAxes3@2@@Z
-   *
-   * What it does:
    * Builds hover-control axes from body velocity delta, gravity compensation,
    * and blueprint bank-factor/elevation scaling.
    */
@@ -4807,7 +4342,6 @@ namespace moho
       const float forwardZ =
         1.0f - (((body.mOrientation.x * body.mOrientation.x) + (body.mOrientation.y * body.mOrientation.y)) * 2.0f);
 
-      // 0x006BE583..0x006BE5A0 and 0x006BE5B3..0x006BE5CD reduce
       // both the squared length and projection in z, y, x order.
       const float forwardLengthSq = (forwardZ * forwardZ) + (forwardY * forwardY) + (forwardX * forwardX);
       if (forwardLengthSq > 0.0f) {
@@ -4833,9 +4367,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006C1350 (FUN_006C1350, ?CalcRollHack@CUnitMotion@Moho@@AAE?AV?$Vector3@M@Wm3@@XZ)
-   *
-   * What it does:
    * Applies roll recoil damping/integration and derives one smoothed tilt axis
    * from current dive state plus unit-facing orientation.
    */
@@ -4864,9 +4395,9 @@ namespace moho
     float rollTargetY = 0.0f;
     float rollTargetZ = 0.0f;
 
-    // 0x006C1474: MovingUp (state 11) is tested first and pitches against the
-    // nose, `(-0.0 - vZ) * diving * 4` (0x006C14A2..0x006C14E0, the y lane is
-    // -0.0 * diving * 4); MovingDown (state 10, 0x006C14F2) pitches along it.
+    // MovingUp (state 11) is tested first and pitches against the nose,
+    // `(-0.0 - vZ) * diving * 4` (the y lane is -0.0 * diving * 4); MovingDown
+    // (state 10) pitches along it.
     if (mUnit->IsUnitState(UNITSTATE_MovingUp)) {
       const VAxes3 axes(mUnit->mVarDat.mCurTransform.orient_);
       rollTargetX = ((-0.0f - axes.vZ.x) * mDivingSpeed) * kRollHackAxisScale;
@@ -4892,10 +4423,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006C1CB0 (FUN_006C1CB0, ?SnapToWater@CUnitMotion@Moho@@AAE?AVVTransform@2@ABV32@@Z)
-   * Mangled: ?SnapToWater@CUnitMotion@Moho@@AAE?AVVTransform@2@ABV32@@Z
-   *
-   * What it does:
    * Snaps one transform onto water/terrain elevation while incorporating roll
    * hack tilt and submerged-elevation carry behavior.
    */
@@ -4919,7 +4446,7 @@ namespace moho
     }
 
     float waterElevation =
-      mapData->GetWaterElevationAt(snapped.pos_.x, snapped.pos_.z); // engine addition: per position
+      mapData->GetWaterElevationAt(snapped.pos_.x, snapped.pos_.z); // Added in our engine implementation: per position
     if (footprintElevation > terrainElevation) {
       waterElevation += footprintElevation - terrainElevation;
     }
@@ -4933,8 +4460,6 @@ namespace moho
     snapped.pos_.y = snappedElevation;
 
     if (mSubElevation < 0.0f) {
-      // 0x006C1DC6: `comiss snapped, water; jbe keep-snapped` -- NaN keeps
-      // the snapped elevation.
       const float clampedElevation = (snappedElevation > waterElevation) ? waterElevation : snappedElevation;
       snapped.pos_.y = clampedElevation;
       mSubElevation = clampedElevation - waterElevation;
@@ -4945,13 +4470,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x006C1610 (FUN_006C1610, ?SnapToGround@CUnitMotion@Moho@@AAE?AVVTransform@2@ABV32@@Z)
-   * Mangled: ?SnapToGround@CUnitMotion@Moho@@AAE?AVVTransform@2@ABV32@@Z
-   *
-   * What it does:
-   * Samples four terrain/raised-platform points under one oriented footprint,
-   * recenters Y to their average, applies stand/sink correction, then tilts
-   * orientation to the recovered ground normal.
+   * Samples four terrain/raised-platform points under one oriented footprint, recenters Y to their average, applies
+   * stand/sink correction, then tilts orientation to the ground normal.
    */
   VTransform CUnitMotion::SnapToGround(
     const VTransform& sourceTransform
@@ -4979,21 +4499,14 @@ namespace moho
     moho::math::Vector3f backLeft = snapped.pos_ + RotateByQuaternion({-halfSizeX, 0.0f, -halfSizeZ}, snapped.orient_);
     moho::math::Vector3f backRight = snapped.pos_ + RotateByQuaternion({halfSizeX, 0.0f, -halfSizeZ}, snapped.orient_);
 
-    // Each corner adds the height of the raised platform the unit stands on:
-    // 0x006C1840/0x006C18E7.. pass `[this+0x114]` (mRaisedPlatformUnit) as the
-    // DistanceToOccupiedRect owner -- never the moving unit itself, which made
-    // a unit rolling off a factory deck drop straight to the terrain.
     const bool hoverMotion = blueprint->Physics.MotionType == RULEUMT_Hover;
     frontRight.y = SampleSnapElevation(mRaisedPlatformUnit.GetObjectPtr(), frontRight, *mapData, hoverMotion);
     frontLeft.y = SampleSnapElevation(mRaisedPlatformUnit.GetObjectPtr(), frontLeft, *mapData, hoverMotion);
     backLeft.y = SampleSnapElevation(mRaisedPlatformUnit.GetObjectPtr(), backLeft, *mapData, hoverMotion);
     backRight.y = SampleSnapElevation(mRaisedPlatformUnit.GetObjectPtr(), backRight, *mapData, hoverMotion);
 
-    // 0x006C1A39..0x006C1A5E accumulates the four samples in REVERSE call
-    // order (((backRight + backLeft) + frontLeft) + frontRight) before scaling
-    // by 0.25. A forward-order sum rounds differently and lands the rest Y one
-    // ULP off on sloped ground (replay 26935800 beat 50: snap average 0x427DAFC9
-    // retail vs 0x427DAFC8 forward-order, rest Y 0x427DAF22 vs 0x427DAF21).
+    // A forward-order sum rounds differently and lands the rest Y one ULP off on
+    // sloped ground (rest Y 0x427DAF22 vs 0x427DAF21).
     snapped.pos_.y = (((backRight.y + backLeft.y) + frontLeft.y) + frontRight.y) * 0.25f;
 
     moho::math::Vector3f surfaceNormal{};
@@ -5015,10 +4528,10 @@ namespace moho
       const float centerElevation =
         heightField ? heightField->GetElevation(snapped.pos_.x, snapped.pos_.z) : snapped.pos_.y;
 
-      // 0x006C1B69..0x006C1BC2: every pick is `comiss a, b` + `ja`/`jbe`,
-      // which on a tie or NaN keeps the operand std::min/std::max return
-      // for their FIRST argument -- hence the argument order below. The
-      // final min keeps the centre sample, the final max the corner max.
+      // Every pick is `comiss a, b` + `ja`/`jbe`, which on a tie or NaN keeps
+      // the operand std::min/std::max return for their FIRST argument -- hence
+      // the argument order below. The final min keeps the centre sample, the
+      // final max the corner max.
       float minElevation = std::min(backRight.y, backLeft.y);
       minElevation = std::min(minElevation, std::min(frontLeft.y, frontRight.y));
       minElevation = std::min(centerElevation, minElevation);
@@ -5034,10 +4547,10 @@ namespace moho
       snapped.pos_.y += std::as_const(*unit).GetAttributes().spawnElevationOffset;
       CUnitMotion* const unitMotion = unit->UnitMotion;
       if (unitMotion != nullptr) {
-        // 0x006C1C15..0x006C1C5F: the tilt offset is added to the normal first
-        // and the wobble offset to that sum -- `(tilt + n) + wobble`. Summing
-        // the two offsets first rounds differently and drifts a hovering
-        // unit's orientation by an ULP (replay 26935800 beat 500, ual0105).
+        // The tilt offset is added to the normal first and the wobble offset to
+        // that sum -- `(tilt + n) + wobble`. Summing the two offsets first
+        // rounds differently and drifts a hovering unit's orientation by an ULP
+        // (replay 26935800 beat 500, ual0105).
         surfaceNormal.x = (unitMotion->mBodyTiltOffset.x + surfaceNormal.x) + unitMotion->mWobbleOffset.x;
         surfaceNormal.y = (unitMotion->mBodyTiltOffset.y + surfaceNormal.y) + unitMotion->mWobbleOffset.y;
         surfaceNormal.z = (unitMotion->mBodyTiltOffset.z + surfaceNormal.z) + unitMotion->mWobbleOffset.z;
@@ -5049,12 +4562,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x006B9940 (FUN_006B9940, ?ProcessFuelLevels@CUnitMotion@Moho@@AAEXXZ)
-   *
-   * What it does:
-   * Ticks fuel consumption/refueling state, drives refuel callbacks, and
-   * manages the per-motion maintenance economy request lane used for
-   * staging-platform repair while refueling.
+   * Ticks fuel consumption/refueling state, drives refuel callbacks, and manages the per-motion maintenance economy
+   * request lane used for staging-platform repair while refueling.
    */
   void CUnitMotion::ProcessFuelLevels()
   {
@@ -5140,36 +4649,16 @@ namespace moho
 
 namespace moho
 {
-  /**
-   * `gpg::SerConstructHelper<CUnitMotion>`, vtable 0x00E2ACD8.
-   *
-   * Address: 0x00BD7240 (FUN_00BD7240 -- constructs the global and registers its destructor.)
-   * Address: 0x00BFE070 (FUN_00BFE070 -- the global's destructor.)
-   * Address: 0x006BA7F0 (FUN_006BA7F0 -- `Init`.)
-   * Address: 0x006BA270 (FUN_006BA270 -- `Construct`, a forward to `MemberConstruct`.)
-   * Address: 0x006BAC40 (FUN_006BAC40 -- `Delete`.)
-   */
   struct CUnitMotionConstruct : gpg::SerConstructHelper<CUnitMotion>
   {};
 
-  /**
-   * `gpg::SerSaveLoadHelper<CUnitMotion>`, vtable 0x00E2ACE8.
-   *
-   * Address: 0x00BD7280 (FUN_00BD7280 -- constructs the global and registers its destructor.)
-   * Address: 0x00BFE0A0 (FUN_00BFE0A0 -- the global's destructor.)
-   * Address: 0x006BA870 (FUN_006BA870 -- `Init`.)
-   * Address: 0x006BA2E0 (FUN_006BA2E0 -- `Deserialize`, a forward to `MemberDeserialize`.)
-   * Address: 0x006BA2F0 (FUN_006BA2F0 -- `Serialize`, a forward to `MemberSerialize`.)
-   */
   struct CUnitMotionSerializer : gpg::SerSaveLoadHelper<CUnitMotion>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010B5E70 -- process-global `CUnitMotionConstruct` singleton.
   moho::CUnitMotionConstruct gCUnitMotionConstruct;
 
-  // Address: 0x010B60C0 -- process-global `CUnitMotionSerializer` singleton.
   moho::CUnitMotionSerializer gCUnitMotionSerializer;
 } // namespace

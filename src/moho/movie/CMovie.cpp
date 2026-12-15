@@ -60,9 +60,6 @@ namespace moho
   } // namespace
 
   /**
-   * Address: 0x00873C40 (FUN_00873C40)
-   *
-   * What it does:
    * Destroys one previous Sofdec playback handle when present and stores the
    * replacement handle into the same slot.
    */
@@ -82,18 +79,11 @@ namespace moho
   }
 
   /**
-   * Address: 0x00873BE0 (FUN_00873BE0, ??0IMovie@Moho@@QAE@XZ)
-   * Address: 0x00874980 (FUN_00874980, IMovie ctor lane)
-   *
-   * What it does:
    * Initializes one movie-playback base interface object.
    */
   IMovie::IMovie() = default;
 
   /**
-   * Address: 0x00873CA0 (FUN_00873CA0, Moho::CMovie::CMovie)
-   *
-   * What it does:
    * Initializes movie state and links this object into the D3D device-event
    * listener ring when a device is already active.
    */
@@ -105,63 +95,40 @@ namespace moho
   }
 
   /**
-   * Address: 0x00873D80 (FUN_00873D80, ??1CMovie@Moho@@QAE@@Z)
-   * Address: 0x00874960 (FUN_00874960, vtable-slot-2 scalar deleting
-   * destructor: tail-calls the body below then conditionally frees the
-   * object -- ordinary C++ `delete` semantics, not modeled as a separate
-   * function here)
-   * Mangled: ??1CMovie@Moho@@QAE@@Z
-   *
-   * IDA signature:
-   * Moho::TDatListItem_Listener *__stdcall Moho::CMovie::~CMovie(Moho::CMovie *this);
-   *
-   * What it does:
-   * Unlinks this movie from the active D3D device-event listener ring, tears
-   * down live playback and owned buffers/strings, then runs base listener and
-   * IMovie subobject teardown.
+   * Unlinks this movie from the active D3D device-event listener ring, tears down live playback and owned
+   * buffers/strings, then runs base listener and IMovie subobject teardown.
    */
   CMovie::~CMovie()
   {
-    // [0x00873DB1-0x00873DD5] While a device is active, unlink this listener
-    // from the live device-event ring. The redundant D3D_GetDevice() call
-    // mirrors the binary (its result is unused; intrusive unlink is
-    // self-contained and does not need the ring head).
     if (D3D_GetDevice() != nullptr) {
       (void)D3D_GetDevice();
       ListUnlink();
     }
 
-    // [0x00873DDA] Tear down active Sofdec playback + texture-sheet owner lane.
+    // Tear down active Sofdec playback + texture-sheet owner lane.
     Dispose();
 
-    // [0x00873DDF-0x00873DF4] Destroy any remaining Sofdec playback handle.
     if (mPly != nullptr) {
       ::mwPlyDestroy(mPly);
     }
     mPly = nullptr;
 
-    // Member subobject teardown, in binary (reverse-declaration) order:
-    // [0x00873DFA] free subtitle-text heap buffer (base +0x60).
+    // Member subobject teardown, in binary (reverse-declaration) order: free
+    // subtitle-text heap buffer (base +0x60).
     mSubtitleText.tidy(true, 0U);
-    // [0x00873E1A] free movie-name heap buffer (base +0x44).
+    // free movie-name heap buffer (base +0x44).
     mMovieName.tidy(true, 0U);
-    // [0x00873E3A] release Sofdec work-buffer shared owner (+0x2C).
+    // release Sofdec work-buffer shared owner (+0x2C).
     mWorkbuffer.reset();
-    // [0x00873E70] release subtitle mem-buffer shared owner (+0x1C).
+    // release subtitle mem-buffer shared owner (+0x1C).
     mSubtitleBuffer.Reset();
-    // [0x00873EA6] release movie texture-sheet shared owner (+0x14). Already
-    // null after Dispose(), so this matches the skipped binary block.
+    // release movie texture-sheet shared owner (+0x14). Already null after
+    // Dispose(), so this matches the skipped binary block.
     mTextureSheet.reset();
 
-    // [0x00873EDF-0x00873EF9] is the `Listener<SD3DDeviceEvent const&>` base's
-    // `~DListItem`, after this body: a no-op when the conditional unlink
-    // above already ran, the real unlink when no device was present.
   }
 
   /**
-   * Address: 0x00874CD0 (FUN_00874CD0, ??2CMovie@Moho@@QAE@@Z)
-   *
-   * What it does:
    * Allocates one `CMovie`, constructs it with constructor-failure cleanup,
    * writes the result into caller output storage, and returns that storage.
    */
@@ -185,9 +152,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00873F10 (FUN_00873F10, Moho::CMovie::CreateTexture)
-   *
-   * What it does:
    * Creates one dynamic texture sheet for movie playback and validates that a
    * backing texture handle exists.
    */
@@ -207,8 +171,8 @@ namespace moho
     }
 
     if (textureReady) {
-      // Engine addition: a new texture holds no frame, after a device reset or a resize too, and
-      // mwPlyGetCurFrm hands out only a frame the texture lacks.
+      // Added in our engine implementation: a new texture holds no frame, after a device reset
+      // or a resize too, and mwPlyGetCurFrm hands out only a frame the texture lacks.
       ForgetUploadedMovieFrame(mPly);
       return true;
     }
@@ -218,13 +182,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00874060 (FUN_00874060, Moho::CMovie::OpenMovie)
-   *
-   * What it does:
-   * Resolves and opens a Sofdec .sfd movie: reads a 5000-byte header, parses and
-   * validates the SFD header, records frame count/rate, allocates the Sofdec work
-   * buffer, creates the player, waits out the prepare status loop, builds the
-   * movie texture, allocates the subtitle buffer, and uploads the first frame.
+   * Resolves and opens a Sofdec .sfd movie: reads a 5000-byte header, parses and validates the SFD header, records
+   * frame count/rate, allocates the Sofdec work buffer, creates the player, waits out the prepare status loop.
    */
   bool CMovie::OpenMovie(
     const char* const path
@@ -358,9 +317,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00874530 (FUN_00874530, Moho::CMovie::Dispose)
-   *
-   * What it does:
    * Tears down one active Sofdec playback handle, clears the movie texture
    * sheet shared-owner lane, and marks playback inactive.
    */
@@ -376,9 +332,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00874590 (FUN_00874590, Moho::CMovie::PlayMovie)
-   *
-   * What it does:
    * Logs one movie-start debug line and unpauses playback for active handles.
    */
   bool CMovie::PlayMovie()
@@ -391,9 +344,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x008745D0 (FUN_008745D0, Moho::CMovie::Stop)
-   *
-   * What it does:
    * Pauses one active Sofdec playback handle.
    */
   bool CMovie::Stop()
@@ -405,9 +355,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x008745F0 (FUN_008745F0)
-   *
-   * What it does:
    * Restarts playback from the retained movie-name lane and unpauses output.
    */
   void CMovie::StartMoviePlaybackFromName()
@@ -421,9 +368,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00874660 (FUN_00874660)
-   *
-   * What it does:
    * Runs one per-frame movie playback tick, including frame upload and
    * subtitle refresh lanes.
    */
@@ -455,9 +399,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00874750 (FUN_00874750, Moho::CMovie::Func10)
-   *
-   * What it does:
    * Copies the movie texture shared-handle pair into caller output storage and
    * increments the shared owner refcount.
    */
@@ -470,9 +411,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00874780 (FUN_00874780, Moho::CMovie::GetWidth)
-   *
-   * What it does:
    * Returns one cached movie frame width lane.
    */
   std::int32_t CMovie::GetWidth() const
@@ -481,9 +419,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00874790 (FUN_00874790, Moho::CMovie::GetHeight)
-   *
-   * What it does:
    * Returns one cached movie frame height lane.
    */
   std::int32_t CMovie::GetHeight() const
@@ -492,15 +427,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00874630 (FUN_00874630) - vtable slot 6
-   *
-   * IDA signature:
-   * char __thiscall Moho::CMovie::Func4(_BYTE *this);
-   *
-   * What it does:
-   * Reports whether a movie is loaded and playable. That is exactly the
-   * playback-enabled lane, which OpenMovie raises only once the player, the
-   * texture sheet and the subtitle buffer are all in place.
+   * Reports whether a movie is loaded and playable. That is exactly the playback-enabled lane, which OpenMovie raises
+   * only once the player, the texture sheet and the subtitle buffer are all in place.
    */
   bool CMovie::IsLoaded()
   {
@@ -508,12 +436,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00874640 (FUN_00874640) - vtable slot 7
-   *
-   * IDA signature:
-   * bool __thiscall Moho::CMovie::Func5(Moho::CMovie *this);
-   *
-   * What it does:
    * Reports whether the Sofdec player has reached playback-end status.
    */
   bool CMovie::HasPlaybackFinished()
@@ -522,12 +444,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00874870 (FUN_00874870) - vtable slot 11
-   *
-   * IDA signature:
-   * int __thiscall Moho::CMovie::Func7(Moho::CMovie *this);
-   *
-   * What it does:
    * Returns the frame count read out of the SFD header.
    */
   std::int32_t CMovie::GetFrameCount()
@@ -536,15 +452,7 @@ namespace moho
   }
 
   /**
-   * Address: 0x00874880 (FUN_00874880) - vtable slot 12
-   *
-   * IDA signature:
-   * double __thiscall Moho::CMovie::Func8(Moho::CMovie *this);
-   *
-   * What it does:
-   * Returns the frame rate read out of the SFD header. The decompiler reports
-   * a double only because the value comes back on the x87 stack; the load is
-   * `fld dword ptr [ecx+40h]`, so both field and result are single precision.
+   * Returns the frame rate read out of the SFD header.
    */
   float CMovie::GetFrameRate()
   {
@@ -552,14 +460,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00874740 (FUN_00874740, Moho::CMovie::Func9) - vtable slot 13
-   *
-   * IDA signature:
-   * char *__thiscall Moho::CMovie::Func9(Moho::CMovie *this);
-   *
-   * What it does:
-   * Hands out the subtitle string lane itself - `lea eax, [ecx+60h]`, not a
-   * copy - which UpdatePlaybackFrame refreshes on every tick.
+   * Hands out the subtitle string lane itself, not a copy - which
+   * UpdatePlaybackFrame refreshes on every tick.
    */
   const fa::string* CMovie::GetSubtitleText()
   {
@@ -567,16 +469,14 @@ namespace moho
   }
 
   /**
-   * Address: 0x008747A0 (FUN_008747A0)
-   *
-   * What it does:
    * Transfers one decoded Sofdec frame into the movie output texture and
    * releases the current frame slot.
    */
   void CMovie::UploadCurrentFrameToTexture()
   {
-    // Engine addition (ren_MovieUploadOnce): with the switch off, the layer forgets the copied frame
-    // and hands out the current one on every frame drawn, the path before the switch.
+    // Added in our engine implementation (ren_MovieUploadOnce): with the switch off, the layer
+    // forgets the copied frame and hands out the current one on every frame drawn, the path before
+    // the switch.
     if (!ren_MovieUploadOnce) {
       ForgetUploadedMovieFrame(mPly);
     }
@@ -606,11 +506,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00874890 (FUN_00874890)
-   *
-   * SD3DDeviceEvent const &
-   *
-   * What it does:
    * Handles one movie texture lifecycle event lane from the D3D listener path:
    * release-on-exit and rebuild-and-clear-on-init.
    */

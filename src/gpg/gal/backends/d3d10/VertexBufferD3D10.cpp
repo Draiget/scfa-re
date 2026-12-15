@@ -6,9 +6,6 @@ namespace gpg::gal
 {
 
   /**
-   * Address: 0x0094D990 (FUN_0094D990)
-   *
-   * What it does:
    * Initializes one empty D3D10 vertex-buffer wrapper with default context and
    * cleared native/staging/lock tracking lanes.
    */
@@ -23,11 +20,6 @@ namespace gpg::gal
   {}
 
   /**
-   * Address: 0x0094DB50 (FUN_0094DB50)
-   *
-   * VertexBufferContext const *,void *,void *,void *
-   *
-   * What it does:
    * Initializes one D3D10 vertex-buffer wrapper from context + native/staging handles.
    */
   VertexBufferD3D10::VertexBufferD3D10(
@@ -58,12 +50,8 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x0094DA80 (FUN_0094DA80)
-   * Address: 0x0094DB30 (FUN_0094DB30, slot 0: the scalar deleting destructor)
-   *
-   * What it does:
-   * Releases the device buffers and resets the context, then the
-   * `VertexBuffer` base destructor runs (inlined, 0x0094DAC3).
+   * Releases the device buffers and resets the context, then the `VertexBuffer`
+   * base destructor runs (inlined).
    */
   VertexBufferD3D10::~VertexBufferD3D10()
   {
@@ -71,9 +59,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x0094D9F0 (FUN_0094D9F0)
-   *
-   * What it does:
    * Returns the context the buffer was created from.
    */
   VertexBufferContext* VertexBufferD3D10::GetContext()
@@ -82,13 +67,8 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x0094DC00 (FUN_0094DC00)
-   *
-   * std::uint32_t,std::uint32_t,unsigned int
-   *
-   * What it does:
-   * Maps the staging buffer with recovered map-flag conversion and returns
-   * mapped pointer plus caller byte offset.
+   * std::uint32_t,std::uint32_t,unsigned int Maps the staging buffer with map-flag conversion and returns mapped
+   * pointer plus caller byte offset.
    */
   void* VertexBufferD3D10::Lock(
     const unsigned int offset,
@@ -127,9 +107,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x0094DE30 (FUN_0094DE30)
-   *
-   * What it does:
    * Unmaps the staging lane and dispatches one native copy from staging to GPU buffer.
    */
   void VertexBufferD3D10::Unlock()
@@ -150,9 +127,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x0094DA00 (FUN_0094DA00)
-   *
-   * What it does:
    * Releases retained D3D10 buffer/device lanes and resets context metadata.
    */
   void VertexBufferD3D10::DestroyState()
@@ -171,9 +145,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x0094DF90 (FUN_0094DF90)
-   *
-   * What it does:
    * Validates and returns the retained native vertex-buffer handle lane.
    */
   ID3D10Buffer* VertexBufferD3D10::GetNativeBufferOrThrow()

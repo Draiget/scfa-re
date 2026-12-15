@@ -1,6 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// FAF addition, not in the shipped binary: see VulkanSurface.h.
+// Added in our engine implementation: see VulkanSurface.h.
 
 #include <chrono>
 #include "platform/EnvNames.h"
@@ -220,12 +220,7 @@ namespace gpg::gal::vulkan
   {
     using Clock = std::chrono::steady_clock;
 
-    /**
-     * Diagnostics: SCFA_GAL_SURFACE_LOSS=<seconds> lets each surface go after that many seconds, and the window has
-     * none for a second after it: the route an Android activity's surface takes when the activity goes to the back
-     * and comes again (DeviceVulkan::TestCooperativeLevel). Zero without it, which leaves the surface alone. One
-     * clock serves every window.
-     */
+    /** Diagnostics: SCFA_GAL_SURFACE_LOSS=<seconds> lets each surface go after that many seconds. */
     [[nodiscard]] Clock::duration SurfaceLifetime() noexcept
     {
       static const Clock::duration lifetime = [] {

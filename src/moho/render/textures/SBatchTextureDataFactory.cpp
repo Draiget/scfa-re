@@ -14,9 +14,6 @@
 
 namespace moho
 {
-  /**
-   * Address: 0x00447DD0 (FUN_00447DD0, Moho::SBatchTextureDataFactory::LoadImpl)
-   */
   std::shared_ptr<SBatchTextureData> SBatchTextureDataFactory::LoadImpl(
     const gpg::StrArg path
   )
@@ -55,12 +52,10 @@ namespace moho
     return decodedData;
   }
 
-  /**
-   * Address: 0x0044A6C0 (FUN_0044A6C0)
-   */
   void register_SBatchTextureDataPrefetchType()
   {
-    // Engine change: by type_info, resolved at first use (static-init order, see RES_RegisterPrefetchType).
+    // Changed in our engine implementation: by type_info, resolved at first use (static-init order, see
+    // RES_RegisterPrefetchType).
     if (SBatchTextureData::sType != nullptr) {
       RES_RegisterPrefetchType("batch_textures", SBatchTextureData::sType);
     } else {
@@ -68,9 +63,6 @@ namespace moho
     }
   }
 
-  /**
-   * Address: 0x00BC4440 (FUN_00BC4440, register_PrefetchType_batch_textures)
-   */
   void register_PrefetchType_batch_textures()
   {
     register_SBatchTextureDataPrefetchType();
@@ -80,13 +72,8 @@ namespace moho
 namespace
 {
   /**
-   * Address: 0x00BC4420 (FUN_00BC4420, dynamic initializer for `sBatchTextureDataFactory`)
-   * Address: 0x00BEF4E0 (FUN_00BEF4E0, dynamic atexit destructor for `sBatchTextureDataFactory`)
-   *
-   * What it does:
-   * The process-lifetime batch-texture factory; constructing it attaches it
-   * to the resource manager. Defined ahead of the bootstrap below, as
-   * 0x00BC4420 precedes the prefetch key's initializer 0x00BC4440.
+   * The process-lifetime batch-texture factory; constructing it attaches it to
+   * the resource manager. Defined ahead of the bootstrap below.
    */
   moho::SBatchTextureDataFactory sBatchTextureDataFactory;
 

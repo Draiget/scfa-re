@@ -172,9 +172,8 @@ namespace
   // wraps as an upvalue: this wrapper, the engine's own lobby hook, a UI mod or two.
   constexpr int kWrapperDepth = 4;
 
-  // Pushes the upvalue called `name` of the function at the absolute or upvalue index
-  // `function`, or of a function it holds as an upvalue, `depth` levels down. False with
-  // nothing pushed if not found.
+  // Pushes the upvalue called `name` of the function at the absolute or upvalue index `function`, or of a function it
+  // holds as an upvalue, `depth` levels down. False with nothing pushed if not found.
   [[nodiscard]] bool PushUpvalueNamed(
     lua_State* const state,
     const int function,
@@ -205,9 +204,8 @@ namespace
     }
   }
 
-  // Pushes the script's file-local GUI, an upvalue of its SetSlotInfo, which is found
-  // under whatever wraps it (the function at the absolute or upvalue index `function`).
-  // False with nothing pushed if not found.
+  // Pushes the script's file-local GUI, an upvalue of its SetSlotInfo, which is found under whatever wraps it (the
+  // function at the absolute or upvalue index `function`). False with nothing pushed if not found.
   [[nodiscard]] bool PushLobbyGui(
     lua_State* const state,
     const int function
@@ -254,9 +252,8 @@ namespace
     lua_settop(state, top);
   }
 
-  // Stands in for the lobby script's SetSlotInfo(slotNum, playerInfo): the script's
-  // function is upvalue 1. It sets the name's colour by the slot's state, so a style
-  // goes on after it, over the host, player and local colours.
+  // Stands in for the lobby script's SetSlotInfo(slotNum, playerInfo): the script's function is upvalue 1. It sets the
+  // name's colour by the slot's state, so a style goes on after it, over the host, player and local colours.
   int SetSlotInfoWithStyle(
     lua_State* const state
   )

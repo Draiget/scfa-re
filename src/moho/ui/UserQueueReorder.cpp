@@ -21,11 +21,8 @@ namespace moho
   namespace
   {
     /**
-     * Order types whose whole payload the client keeps in the order's helper, so a copy is the
-     * same order: the type, both targets, the cells, the blueprint and the counts. Left out: orders
-     * that carry a Lua payload (`Script`), patrols (the sim chains new patrol legs onto the running
-     * patrol, `CUnitCommandQueue::AddCommandToQueue`), formation orders (their shape comes from the
-     * whole group; see also BuildOrderCopy), transport and factory orders.
+     * Order types whose whole payload the client keeps in the order's helper, so a copy is the same order: the type,
+     * both targets, the cells, the blueprint and the counts.
      */
     [[nodiscard]] bool CanCopyOrderType(
       const EUnitCommandType type
@@ -46,9 +43,8 @@ namespace moho
       }
     }
 
-    /// A local edit the sim hasn't confirmed yet that leaves the replicated payload stale (a drag
-    /// just released, a type change) or the order on its way out (a delete). Unit and count-up
-    /// edits leave the payload as it is.
+    /// A local edit the sim hasn't confirmed yet that leaves the replicated payload stale (a drag just released, a type
+    /// change) or the order on its way out (a delete). Unit and count-up edits leave the payload as it is.
     [[nodiscard]] bool HasPendingPayloadEdit(
       UserCommandIssueHelper& helper
     )
@@ -65,10 +61,8 @@ namespace moho
     }
 
     /**
-     * Rebuilds the issue payload of `helper`'s order - the inverse of what `ISSUE_Command`
-     * publishes from a payload (`InitializePublishedCommandDescriptorFromIssueData`,
-     * `SSTICommandVariableData(const SSTICommandIssueData&)`). Refused while a payload edit is
-     * still waiting for the sim (`HasPendingPayloadEdit`).
+     * Rebuilds the issue payload of `helper`'s order - the inverse of what `ISSUE_Command` publishes from a payload
+     * (`InitializePublishedCommandDescriptorFromIssueData`, `SSTICommandVariableData(const SSTICommandIssueData&)`).
      */
     [[nodiscard]] bool BuildOrderCopy(
       UserCommandIssueHelper& helper,

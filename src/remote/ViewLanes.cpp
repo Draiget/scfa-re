@@ -365,7 +365,7 @@ namespace scfa::remote
         beatGrid.source = grid;
         beatGrid.key = static_cast<std::uint16_t>(index * 2u + kind);
         // The view army's grids and those of every army that counts it as an ally
-        // (`UserArmy::CanSeeCell`, 0x008B17F0).
+        // (`UserArmy::CanSeeCell`).
         beatGrid.receivers = 0u;
         for (std::size_t view = 0; view < armyCount && view < 32u; ++view) {
           if (view == index || army->mVarDat.mAllies.Contains(static_cast<unsigned int>(view))) {

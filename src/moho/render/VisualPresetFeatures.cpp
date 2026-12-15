@@ -1,8 +1,9 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// Engine addition (issue #553): the Visual preset entry of Options > Video, and the water and shadow entries that
-// were Lua blocks of data/scfa/lua/options/options.lua, in the render feature registry (RenderFeatures.h). As
-// registry entries their defaults are the engine's: the starting preset for the graphics card (VisualPreset.h).
+// Added in our engine implementation (issue #553): the Visual preset entry of Options > Video, and the water and
+// shadow entries that were Lua blocks of data/scfa/lua/options/options.lua, in the render feature registry
+// (RenderFeatures.h). As registry entries their defaults are the engine's: the starting preset for the graphics
+// card (VisualPreset.h).
 //
 // The moved entries keep their option keys and number keys, so saved profiles still select the same state; the
 // state's `value` is what the console variable takes (ren_WaterCaustics is a strength, not the index of the state).

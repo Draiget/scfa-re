@@ -20,10 +20,8 @@
 namespace
 {
   /**
-   * Ordering of `CAniSkel::mBoneNameToIndex`: by bone name (`strcmp`), then
-   * by bone index. Stateless, so the binary inlines it at every comparison
-   * of the `fa::sort` instantiation in `CAniSkel::CAniSkel` and pushes a
-   * dead null predicate argument through the sort family.
+   * Ordering of `CAniSkel::mBoneNameToIndex`: by bone name (`strcmp`), then by
+   * bone index.
    */
   [[nodiscard]] bool BoneNameIndexLess(
     const moho::SAniSkelBoneNameIndex& lhs,
@@ -47,7 +45,7 @@ namespace
    * three rows is unused padding), followed by rest-position, hierarchy links,
    * and local offset/scale lanes.
    *
-   * Field offsets are byte-verified against the CAniSkel ctor (FUN_0054A0A0).
+   * Field offsets are byte-verified against the CAniSkel ctor.
    */
   struct SScmBoneRecord
   {
@@ -125,9 +123,6 @@ namespace
   }
 
   /**
-   * Address: 0x0054E5A0 (FUN_0054E5A0)
-   *
-   * What it does:
    * Builds the shared-pointer control lane for the process-global default
    * animation skeleton and binds the no-delete deleter.
    */
@@ -151,22 +146,8 @@ namespace moho
   gpg::RType* CAniSkel::sType = nullptr;
 
   /**
-   * Address: 0x0054A0A0 (FUN_0054A0A0,
-   * ??0CAniSkel@Moho@@QAE@ABV?$shared_ptr@$$CBUSScmFile@Moho@@@boost@@@Z)
-   * Mangled: ??0CAniSkel@Moho@@QAE@ABV?$shared_ptr@$$CBUSScmFile@Moho@@@boost@@@Z
-   *
-   * IDA signature:
-   * Moho::CAniSkel *__userpurge CAniSkel(Moho::CAniSkel *this, boost::shared_ptr<const SScmFile> *file);
-   *
-   * What it does:
-   * Retains the shared SScmFile, gathers the bone-name pointer table from the
-   * file's name string block, sizes the bone + name->index vectors to the
-   * file's bone count, then populates each bone: name pointer, parent index,
-   * child link range, local offset/scale, and a rest transform whose
-   * orientation is the quaternion of the on-disk 3x4 basis and whose
-   * translation is the on-disk rest position. The name->index table is then
-   * sorted (strcmp primary key, ascending index tie-break) so `FindBoneIndex`
-   * can binary-search it, and per-bone bounds are rebuilt.
+   * Retains the shared SScmFile, gathers the bone-name pointer table from the file's name string block, sizes the bone
+   * + name->index vectors to the file's bone count, then populates each bone: name pointer, parent index.
    */
   CAniSkel::CAniSkel(
     const std::shared_ptr<const SScmFile>& file
@@ -201,8 +182,6 @@ namespace moho
       bone.mBoneName = boneName;
       bone.mParentBoneIndex = record.mParentBoneIndex;
 
-      // The child-link and offset/scale lanes are copied as raw float bits in
-      // the binary (fld/fstp), matching the on-disk record layout exactly.
       bone.mLocalTransform.pos_.x = record.mLocalPositionX;
       bone.mLocalTransform.pos_.y = record.mLocalPositionY;
       bone.mLocalTransform.pos_.z = record.mLocalPositionZ;
@@ -211,9 +190,7 @@ namespace moho
       bone.mLocalTransform.orient_.y = record.mLocalRotationY;
       bone.mLocalTransform.orient_.z = record.mLocalRotationZ;
 
-      // Convert the on-disk 3x4 basis to a quaternion. The binary passes the
-      // three rows (first three floats of each) as the "columns" argument of
-      // MatrixColumnsToQuatCanonical (FUN_004F0AE0), which transposes them.
+      // Convert the on-disk 3x4 basis to a quaternion.
       const moho::math::Vector3f basisColumns[3] = {
         moho::math::Vector3f{record.mBasisRow0[0], record.mBasisRow0[1], record.mBasisRow0[2]},
         moho::math::Vector3f{record.mBasisRow1[0], record.mBasisRow1[1], record.mBasisRow1[2]},
@@ -226,13 +203,6 @@ namespace moho
       bone.mBoneTransform.pos_.z = record.mRestPositionZ;
     }
 
-    // Address: 0x0054A32C -- `std::sort` over the bone-name index. The
-    // instantiation's bodies are cited on legacy/algorithms/Sort.h: the
-    // introsort driver (0x0054E4B0) and its entry thunk (0x0054DDD0),
-    // `_Unguarded_partition` (0x0054EE30), the ninther pivot (0x0054F8A0)
-    // and `_Med3` (0x0054FC70), `_Insertion_sort` (0x0054F290) with its
-    // `_Rotate` (0x005502C0), `make_heap`/`sort_heap` (0x0054F990/
-    // 0x0054F9E0) and `_Adjust_heap`/`_Push_heap` (0x0054FD90/0x005501E0).
     // The call seeds the recursion budget with the element count, which is
     // `fa::sort`'s own `sort_impl(first, last, last - first, comp)` entry.
     fa::sort(mBoneNameToIndex.begin(), mBoneNameToIndex.end(), BoneNameIndexLess);
@@ -282,23 +252,13 @@ namespace moho
 #endif
 
   /**
-   * Address: 0x0054A370 (FUN_0054A370, scalar deleting destructor thunk)
-   * Mangled: ??_GCAniSkel@Moho@@UAEPAXI@Z
-   *
-   * What it does:
    * Tears down bone containers/shared state and optionally deletes `this`.
    */
   CAniSkel::~CAniSkel() = default;
 
   /**
-   * Address: 0x00549E20 (FUN_00549E20)
-   *
    * unsigned int
    *
-   * IDA signature:
-   * int __userpurge FUN_00549e20@<eax>(int this@<esi>, uint index@<edi>);
-   *
-   * What it does:
    * Returns a bone pointer for a valid index, otherwise null.
    */
   const SAniSkelBone* CAniSkel::GetBone(
@@ -318,13 +278,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x0054A840 (FUN_0054A840)
-   *
-   * What it does:
-   * Collects the indices of every bone parented to `parentBoneIndex`. Bones
-   * only carry the upward link, so this is a full scan of the bone array
-   * (0x0054A853 walks it at the 88-byte `SAniSkelBone` stride, comparing the
-   * +0x04 parent lane).
+   * Collects the indices of every bone parented to `parentBoneIndex`. Bones only carry the upward link, so this is a
+   * full scan of the bone array (comparing the +0x04 parent lane).
    */
   void CAniSkel::CollectChildBoneIndices(
     const std::int32_t parentBoneIndex,
@@ -347,14 +302,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0054A7B0 (FUN_0054A7B0)
-   *
-   * char const *
-   *
-   * IDA signature:
-   * int __thiscall FUN_0054a7b0(void *this, byte *name);
-   *
-   * What it does:
    * Binary-searches the sorted bone-name table and returns index or `-1`.
    */
   std::int32_t CAniSkel::FindBoneIndex(
@@ -393,9 +340,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0054AC90 (FUN_0054AC90)
-   *
-   * What it does:
    * Returns a shared pointer to process-global default skeleton storage.
    */
   std::shared_ptr<const CAniSkel> CAniSkel::GetDefaultSkeleton()
@@ -406,18 +350,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x0054A540 (FUN_0054A540)
-   * Mangled: ?UpdateBoneBounds@CAniSkel@Moho@@AAEXXZ
-   *
-   * What it does:
    * Rebuilds per-bone min/max bounds: every SCM vertex is rotated into its
    * bone's frame and grows that bone's box.
-   *
-   * Ground truth (`FUN_0054A540.c`) rotates via
-   * `Moho::MultQuadVec(&v31, v11, &v12->ori)`, not the generic
-   * `moho::math::MultiplyQuaternionVector` -- same quaternion-convention
-   * convention mismatch as the other `orient_`-consuming sites (this bone
-   * transform's quaternion is always in `VMatrix4::Set`'s convention).
    */
   void CAniSkel::RebindFile(
     const std::shared_ptr<const SScmFile>& file

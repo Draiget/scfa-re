@@ -93,8 +93,7 @@ namespace moho::lights
   };
 
   // Fits the field to the camera's view of the ground, uploads the lights of `image` and runs the compute and the copy
-  // into the atlas. False (with `CurrentField().valid` false) when the field is off, unavailable on this API or has no
-  // light: the shaders then use the grid.
+  // into the atlas.
   bool UpdateField(const GeomCamera3& camera, const LightGridImage& image, const FieldTerrain& terrain);
 
   const FieldFrame& CurrentField();
@@ -103,9 +102,8 @@ namespace moho::lights
   // multiply it into their shadow term).
   bool SunShadowActive();
 
-  // True while the terrain shaders multiply the field's sun shadow into their own shadow term:
-  // SunShadowActive() and ren_DynLightsTerrainSunShadow. The bake of ren_TerrainShadows and the terrain's
-  // ShadowsEnabled look at this one, not at SunShadowActive().
+  // True while the terrain shaders multiply the field's sun shadow into their own shadow term: SunShadowActive() and
+  // ren_DynLightsTerrainSunShadow.
   bool TerrainSunShadowActive();
 
   // Frees the buffers, programs and the atlas (a device reset, shutdown).

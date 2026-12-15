@@ -2,15 +2,9 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// The engine's 3D vector, laid out as the 2007 engine's (three floats, 12 bytes).
-//
-// Every operation computes what Wild Magic 3.8's Vector3, which the 2007 engine
-// used, computed - the same operations in the same order - so the simulation's
-// results keep their last bit; tests/math_types compares each one with Wild
-// Magic's results. The lane-wise operations (+, -, scaling, negation) run as
-// SIMD at run time (moho/math/Simd.h, exact per lane) and as scalar code in
-// constant evaluation. Comparisons are bitwise (memcmp), as Wild Magic's were:
-// +0 and -0 differ, a NaN equals itself.
+// The lane-wise operations (+, -, scaling, negation) run as SIMD at run time
+// (moho/math/Simd.h, exact per lane) and as scalar code in constant evaluation.
+// Comparisons are bitwise (memcmp), a NaN equals itself.
 
 #include <cmath>
 #include <compare>
@@ -201,7 +195,7 @@ namespace moho::math
     {
       return *this = *this - v;
     }
-    /** `component * s`, the component first (Wild Magic's `*=`). */
+    /** `component * s`, the component first. */
     constexpr Vector3& operator*=(
       const Real s
     ) noexcept
@@ -228,7 +222,6 @@ namespace moho::math
     }
 
     // --------------------------------------------------------- products
-    /** sqrt through double, as Wild Magic's Math::Sqrt. */
     [[nodiscard]] Real Length() const noexcept
     {
       return Sqrt(x * x + y * y + z * z);
@@ -271,9 +264,8 @@ namespace moho::math
       return c;
     }
 
-    // ---------------------------------------------- engine-side helpers
-    // Static forms the engine's recovered code calls. Their square roots are
-    // float sqrt (std::sqrt(float)), unlike Length() above.
+    // Static forms the engine's code calls. Their square roots are float sqrt (std::sqrt(float)), unlike Length()
+    // above.
     [[nodiscard]] static constexpr Vector3 Zero() noexcept
     {
       return Vector3();
@@ -500,7 +492,7 @@ namespace moho::math
     return Vector3f::IsntNaN(value);
   }
 
-  /** Float sqrt (std::sqrt(float)), as the binary's inlined sqrtss. */
+  /** Float sqrt (std::sqrt(float)). */
   [[nodiscard]] inline float SqrtfBinary(
     const float value
   ) noexcept

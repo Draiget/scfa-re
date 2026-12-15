@@ -1,7 +1,8 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// Engine addition (issue #525): what the updater decides from a version, a download address and release.json
-// (update/UpdateRules.h). 2026.11.016 went out as "2026.11.016-51b37d2-dirty", and such a build never updates itself.
+// Added in our engine implementation (issue #525): what the updater decides from a version, a download address and
+// release.json (update/UpdateRules.h). 2026.11.016 went out as "2026.11.016-51b37d2-dirty", and such a build never
+// updates itself.
 
 #include <gtest/gtest.h>
 
@@ -155,7 +156,6 @@ TEST(
   const std::string manifest = R"({"schema": 1, "tag": "2026.12.003", "files": {"main_x64.exe": {"sha256": ")" + kSha +
     R"("}, "main.exe": {"sha256": ")" + b + R"("}, "scfa-engine-2026.12.003-x64.zip": {"package": "windows-x64", )" +
     R"("sha256": ")" + c + R"("}, "scfa-re-setup.exe": {"setup": "windows", "sha256": ")" + d + R"("}}})";
-  // By content, in any case: FAF's client may run the exe as ForgedAlliance.exe.
   const auto x64 = moho::ReleaseListsFile(manifest, kShaLower);
   ASSERT_TRUE(x64.has_value()) << x64.error();
   EXPECT_EQ(*x64, "2026.12.003");

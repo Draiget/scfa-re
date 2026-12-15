@@ -1,6 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// FAF addition, not in the shipped binary: see ResourcesD3D12.h.
+// Added in our engine implementation: see ResourcesD3D12.h.
 
 #include "ResourcesD3D12.h"
 
@@ -393,9 +393,10 @@ namespace gpg::gal
     desc.MipLevels = 1U;
     desc.SampleDesc.Count = 1U;
     desc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
-    // Engine addition (gal::gPlacedResources): placed in a heap. Placed memory is not zeroed
-    // as a committed buffer is, so the zeroed shadow goes up whole before the GPU first reads
-    // the buffer, unless the first lock writes all of it anyway (FillUnwritten).
+    // Added in our engine implementation (gal::gPlacedResources): placed in a heap. Placed
+    // memory is not zeroed as a committed buffer is, so the zeroed shadow goes up whole
+    // before the GPU first reads the buffer, unless the first lock writes all of it anyway
+    // (FillUnwritten).
     if (gPlacedResources && device.PlacedBuffers().Create(desc, D3D12_RESOURCE_STATE_COMMON, mResource.resource)) {
       mUnwritten = true;
     } else {
@@ -520,7 +521,8 @@ namespace gpg::gal
     if (mLockedRangeOnly && gLockedRangeOnly) {
       std::memcpy(chunk.cpu + mLockOffset, mShadow.data() + mLockOffset, mLockSize);
     } else {
-      // Engine change (ren_CopyWrittenOnly): a marked buffer's draws read only what was written since its last discard.
+      // Changed in our engine implementation (ren_CopyWrittenOnly): a marked buffer's draws read only what was written
+      // since its last discard.
       std::memcpy(chunk.cpu, mShadow.data(), WrittenCopyBytes());
     }
     TakeChunk(device, chunk);

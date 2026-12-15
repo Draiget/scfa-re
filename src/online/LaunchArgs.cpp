@@ -1,6 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// Engine addition (in-game launcher plan, WP4): a FAF match's switches (src/online/LaunchArgs.h).
+// Added in our engine implementation (in-game launcher plan, WP4): a FAF match's switches
+// (src/online/LaunchArgs.h).
 
 #include "online/LaunchArgs.h"
 

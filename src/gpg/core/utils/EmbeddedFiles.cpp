@@ -1,6 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// Engine addition, not in the shipped binary: see EmbeddedFiles.h (issue #315).
+// Added in our engine implementation: see EmbeddedFiles.h (issue #315).
 
 #include "EmbeddedFiles.h"
 
@@ -171,9 +171,8 @@ namespace gpg
   namespace
   {
     /**
-     * The files of the zstd-compressed tar `resource`, unpacked once into their folder (see
-     * CopyFolder); the folder with a trailing backslash, or empty. A marker written last tells a
-     * complete folder from one a crashed game left half done.
+     * The files of the zstd-compressed tar `resource`, unpacked once into their folder (see CopyFolder); the folder
+     * with a trailing backslash, or empty.
      */
     [[nodiscard]] std::wstring UnpackOnce(
       const wchar_t* const resource,

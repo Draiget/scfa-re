@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// Engine addition, not in the shipped binary.
+// Added in our engine implementation.
 //
 // `ren_GpuRanges`: range.fx's "Cast" pass as one instanced draw per ring batch
 // from a structured buffer (RangeGpuShader.h), with the technique's own
@@ -41,9 +41,8 @@ namespace moho
     [[nodiscard]] bool IsActive();
 
     /**
-     * Uploads every payload one `func_RenderRings` call casts, fill and edge
-     * ones in one array, and the ring template if it changed. False when this
-     * path cannot draw them.
+     * Uploads every payload one `func_RenderRings` call casts, fill and edge ones in one array, and the ring template
+     * if it changed. False when this path cannot draw them.
      */
     [[nodiscard]] bool Upload(RangeRenderer& renderer, std::span<const SRangeExtractionPayload> payloads);
 

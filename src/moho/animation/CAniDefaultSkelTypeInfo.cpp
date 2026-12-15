@@ -12,9 +12,6 @@
 
 namespace
 {
-  /**
-   * Address: 0x00BF44E0 (FUN_00BF44E0, atexit destructor of the CAniDefaultSkelTypeInfo object)
-   */
   [[nodiscard]] moho::CAniDefaultSkelTypeInfo* AcquireCAniDefaultSkelTypeInfo()
   {
     static moho::CAniDefaultSkelTypeInfo sInstance;
@@ -34,23 +31,14 @@ namespace
 
 namespace moho
 {
-  /**
-   * Address: 0x0054A9C0 (FUN_0054A9C0, scalar deleting destructor thunk)
-   */
   CAniDefaultSkelTypeInfo::~CAniDefaultSkelTypeInfo() = default;
 
-  /**
-   * Address: 0x0054A9B0 (FUN_0054A9B0)
-   */
   const char* CAniDefaultSkelTypeInfo::GetName() const
   {
     return "CAniDefaultSkel";
   }
 
   /**
-   * Address: 0x0054DDF0 (FUN_0054DDF0, Moho::CAniDefaultSkelTypeInfo::AddBase_CAniSkel)
-   *
-   * What it does:
    * Registers `CAniSkel` as this type's reflected base at offset 0.
    */
   void CAniDefaultSkelTypeInfo::AddBase_CAniSkel(
@@ -61,9 +49,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0054A990 (FUN_0054A990)
-   *
-   * What it does:
    * Initializes reflection metadata for `CAniDefaultSkel` and registers
    * `CAniSkel` as base metadata.
    */
@@ -75,9 +60,6 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x0054A930 (FUN_0054A930, preregister_CAniDefaultSkelTypeInfo)
-   */
   gpg::RType* preregister_CAniDefaultSkelTypeInfo()
   {
     CAniDefaultSkelTypeInfo* const typeInfo = AcquireCAniDefaultSkelTypeInfo();
@@ -85,9 +67,6 @@ namespace moho
     return typeInfo;
   }
 
-  /**
-   * Address: 0x00BC98B0 (FUN_00BC98B0, register_CAniDefaultSkelTypeInfo)
-   */
   void register_CAniDefaultSkelTypeInfo()
   {
     (void)preregister_CAniDefaultSkelTypeInfo();

@@ -32,50 +32,27 @@ namespace moho
   class VTransform;
 
   /**
-   * Address: 0x0069AC30 (FUN_0069AC30, Moho::Projectile::Projectile)
-   *
-   * What it does:
-   * Primary projectile runtime entity. Current recovered layout keeps RTTI and
+   * Primary projectile runtime entity. Current layout keeps RTTI and
    * serializer-visible lanes while preserving full binary size.
    */
   class Projectile final : public Entity, public InstanceCounter<Projectile>
   {
   private:
     /**
-     * Address: 0x0069AC30 (FUN_0069AC30, Moho::Projectile::Projectile)
-     *
-     * What it does:
      * Constructs one archive-owned projectile shell from simulation owner
      * context and writes default runtime lanes.
      */
     explicit Projectile(Sim* sim);
 
     /**
-     * Address: 0x0069D1D0 (FUN_0069D1D0, Moho::Projectile::CheckCollision)
-     * Mangled: ?CheckCollision@Projectile@Moho@@AAEXXZ
-     *
-     * IDA signature:
-     * void __thiscall Moho::Projectile::CheckCollision(Moho::Projectile *this);
-     *
-     * Per-tick collision pass over the segment swept from the previous to the
-     * pending position: handles water-surface crossing / layer change, tests the
-     * water plane, samples terrain surface intersection, tests the explicit
-     * homing target, sweeps entities crossing the segment, and finally tests the
-     * terrain height field. The earliest hit stamps mImpactInterpolation,
-     * mImpactPosition, the collided-entity weak link, and mImpactType.
+     * Per-tick collision pass over the segment swept from the previous to the pending position: handles water-surface
+     * crossing / layer change, tests the water plane, samples terrain surface intersection.
      */
     void CheckCollision();
 
     /**
-     * Address: 0x0069C8F0 (FUN_0069C8F0, Moho::Projectile::UpdateTracking)
-     * Mangled: ?UpdateTracking@Projectile@Moho@@AAEXAAVVTransform@2@@Z
-     *
-     * IDA signature:
-     * void __thiscall Moho::Projectile::UpdateTracking(Moho::Projectile *this, Moho::VTransform *trn);
-     *
-     * Homing/tracking steering update: resolves the aim point (optionally lead-
-     * predicted), applies underwater clamps and zig-zag jitter, and steers `trn`
-     * toward the aim direction by up to the projectile turn rate.
+     * Homing/tracking steering update: resolves the aim point (optionally lead- predicted), applies underwater clamps
+     * and zig-zag jitter, and steers `trn` toward the aim direction by up to the projectile turn rate.
      */
     void UpdateTracking(VTransform& trn);
 
@@ -83,16 +60,8 @@ namespace moho
     inline static gpg::RType* sType = nullptr;
 
     /**
-     * Address: 0x0069AFE0 (FUN_0069AFE0, Moho::Projectile::Projectile)
-     * Mangled:
-     * ??0Projectile@Moho@@QAE@PBVRProjectileBlueprint@1@PAVSim@1@PAVSimArmy@1@PAVEntity@1@VVTransform@1@MMV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@ABVCAiTarget@1@_N@Z
-     *
-     * What it does:
-     * Constructs one live projectile from runtime launch parameters: reserves a
-     * projectile-family entity id, seeds randomized physics lanes from blueprint
-     * spread ranges, splices launcher/target weak links, computes launch velocity,
-     * writes the transforms, links into the Sim coord list, selects the initial
-     * layer, and fires the OnPreCreate / OnLayerChange / OnCreate scripts.
+     * Constructs one live projectile from runtime launch parameters: reserves a projectile-family entity id, seeds
+     * randomized physics lanes from blueprint spread ranges, splices launcher/target weak links.
      */
     Projectile(
       const RProjectileBlueprint* blueprint,
@@ -108,17 +77,13 @@ namespace moho
     );
 
     /**
-     * Address: 0x0069AED0 (FUN_0069AED0, Moho::Projectile::~Projectile)
-     *
-     * What it does:
      * Unlinks intrusive weak/broadcaster lanes owned by this projectile before
      * member and base teardown (`InstanceCounter<Projectile>`'s -1 among it).
      */
     ~Projectile() override;
 
-    // Projectiles share their blocks with formations, whose addresses are sim state (see SimBlockLane). x64 takes
-    // them from SimBlockLane; x86 from the engine allocator's 896-byte class, as the binary does. Either way they
-    // stay out of Entity's own operator new, so no entity pool can take them.
+    // Projectiles share their blocks with formations, whose addresses are sim state (see SimBlockLane). x64 takes them
+    // from SimBlockLane; x86 from the engine allocator's 896-byte class.
     [[nodiscard]] static void* operator new(std::size_t size);
     [[nodiscard]] static void* operator new(
       std::size_t,
@@ -135,80 +100,42 @@ namespace moho
     {}
 
     /**
-     * Address: 0x0069A610 (FUN_0069A610, Moho::Projectile::IsProjectile)
-     *
-     * What it does:
      * Returns this projectile pointer through the RTTI/downcast lane.
      */
     Projectile* IsProjectile() override;
 
     /**
-     * Address: 0x0069A5D0 (FUN_0069A5D0)
-     *
-     * What it does:
      * Returns this projectile's owning army pointer lane.
      */
     [[nodiscard]] CArmyImpl* GetArmyOwner() const;
 
     /**
-     * Address: 0x0069A5E0 (FUN_0069A5E0)
-     *
-     * What it does:
      * Returns the resolved launcher entity from this projectile weak-launcher lane.
      */
     [[nodiscard]] Entity* GetLauncherEntity() const;
 
     /**
-     * Address: 0x0069DE80 (FUN_0069DE80, Moho::Projectile::SetLifetime)
-     *
-     * What it does:
      * Sets the projectile expiration tick to `mCurTick + int(seconds * 10.0f)`.
      */
     void SetLifetime(float lifetimeSeconds);
 
     /**
-     * Address: 0x0069BDD0 (FUN_0069BDD0, Moho::Projectile::MotionTick)
-     * Mangled: ?MotionTick@Projectile@Moho@@UAE?AW4ETaskStatus@2@XZ
-     *
-     * IDA signature:
-     * int __thiscall Moho::Projectile::MotionTick(Moho::Projectile *this);
-     *
-     * Overrides Entity::MotionTick (primary vtable slot 20). Per-frame projectile
-     * update: advances mesh-scale animation, relinks into the Sim coord tail,
-     * integrates velocity (ballistic or homing via UpdateTracking), applies speed
-     * cap / upright / spin, writes the pending transform, runs CheckCollision,
-     * handles lifetime expiry, and drives the terrain-bounce impact interpolation.
+     * Overrides Entity::MotionTick (primary vtable slot 20). Per-frame projectile update: advances mesh-scale
+     * animation, relinks into the Sim coord tail, integrates velocity (ballistic or homing via UpdateTracking).
      */
     int MotionTick() override;
 
     /**
-     * Address: 0x0069DEC0 (FUN_0069DEC0, Moho::Projectile::Impact)
-     * Mangled: ?Impact@Projectile@Moho@@QAEXXZ
-     *
-     * IDA signature:
-     * void __thiscall Moho::Projectile::Impact(Moho::Projectile *this);
-     *
-     * Impact/detonation handler: fires the `OnImpact` script, updates launcher
-     * army shots-hit/missed realtime stats, dispatches the target/self collision
-     * detonation callback by impact category, clears the collided-entity weak
-     * link, and resets impact state.
+     * Impact/detonation handler: fires the `OnImpact` script, updates launcher army shots-hit/missed realtime stats,
+     * dispatches the target/self collision detonation callback by impact category.
      */
     void Impact();
 
-    /**
-     * Address: 0x0069E520 (FUN_0069E520, Moho::Projectile::MemberConstruct)
-     */
     static void
     MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
 
-    /**
-     * Address: 0x006A0370 (FUN_006A0370, Moho::Projectile::MemberDeserialize)
-     */
     void MemberDeserialize(gpg::ReadArchive* archive);
 
-    /**
-     * Address: 0x006A0820 (FUN_006A0820, Moho::Projectile::MemberSerialize)
-     */
     void MemberSerialize(gpg::WriteArchive* archive) const;
 
   public:
@@ -216,7 +143,7 @@ namespace moho
     // the `CAcquireTargetTask` that fired this projectile, bound by
     // `CAiAttackerImpl::TransmitProjectileImpactEvent` and read back by
     // `Impact()`, which virtual-dispatches the chained listener's slot-0 OnEvent
-    // with the per-category event code (asm 0x0069E0E6-0x0069E112).
+    // with the per-category event code.
     //
     // RTTI declares this a *base* rather than a member -
     // `.?AV?$ManyToOneBroadcaster@W4EProjectileImpactEvent@Moho@@@Moho@@` at
@@ -322,9 +249,9 @@ namespace moho
     std::uint8_t pad_037D_037F[0x03];  // +0x37D
   };
 
-  // Offsets read directly by `Projectile::Impact` (0x0069DEC0): [edi+270h],
-  // [edi+278h], [edi+2A4h], [edi+2ECh], [edi+2F0h], [edi+31Ch], [edi+320h],
-  // [edi+324h], [edi+328h] and [edi+364h].
+  // Offsets read directly by `Projectile::Impact`: [edi+270h], [edi+278h],
+  // [edi+2A4h], [edi+2ECh], [edi+2F0h], [edi+31Ch], [edi+320h], [edi+324h],
+  // [edi+328h] and [edi+364h].
   SCFA_LAYOUT_ASSERT(
     offsetof(Projectile, mImpactEventBroadcaster) == 0x270,
     "Projectile::mImpactEventBroadcaster offset must be 0x270"
@@ -409,9 +336,6 @@ namespace moho
   SCFA_LAYOUT_ASSERT(sizeof(Projectile) == 0x380, "Projectile size must be 0x380");
 
   /**
-   * Address: 0x006A0FB0 (FUN_006A0FB0, Moho::PROJ_Create)
-   *
-   * What it does:
    * Allocates one projectile and forwards launch parameters into the
    * projectile constructor path.
    */
@@ -436,9 +360,6 @@ namespace moho
     static CScrLuaMetatableFactory& Instance();
 
   protected:
-    /**
-     * Address: 0x0067FFE0 (FUN_0067FFE0, Moho::CScrLuaMetatableFactory<Moho::Projectile>::Create)
-     */
     LuaPlus::LuaObject Create(LuaPlus::LuaState* state) override;
 
   private:
@@ -451,18 +372,12 @@ namespace moho
   );
 
   /**
-   * Address: 0x0067F0E0 (FUN_0067F0E0, func_GetProjectileFactory)
-   *
-   * What it does:
    * Returns cached `Projectile` metatable object from Lua object-factory
    * storage.
    */
   LuaPlus::LuaObject* func_GetProjectileFactory(LuaPlus::LuaObject* object, LuaPlus::LuaState* state);
 
   /**
-   * Address: 0x00BD50D0 (FUN_00BD50D0, register_CScrLuaMetatableFactory_Projectile_Index)
-   *
-   * What it does:
    * Assigns startup factory-object index for `CScrLuaMetatableFactory<Projectile>::sInstance`.
    */
   int register_CScrLuaMetatableFactory_Projectile_Index();

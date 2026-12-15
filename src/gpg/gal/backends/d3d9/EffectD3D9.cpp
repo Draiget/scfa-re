@@ -6,11 +6,8 @@ namespace gpg::gal
 {
 
   /**
-   * Address: 0x00942EE0 (FUN_00942EE0)
-   *
-   * What it does:
-   * Starts from an empty context (0x0093FBE0) and a null effect, then
-   * adopts `context` and `effect` through `SetEffect`.
+   * Starts from an empty context and a null effect, then adopts `context` and
+   * `effect` through `SetEffect`.
    */
   EffectD3D9::EffectD3D9(
     const EffectContext& context,
@@ -21,12 +18,8 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00942DD0 (FUN_00942DD0)
-   * Address: 0x00942EC0 (FUN_00942EC0, the scalar deleting destructor)
-   *
-   * What it does:
-   * `Reset()`. The context then goes as a member (0x0093F950), and the
-   * `Effect` base and the weak-this as bases.
+   * `Reset()`. The context then goes as a member, and the `Effect` base and the
+   * weak-this as bases.
    */
   EffectD3D9::~EffectD3D9()
   {
@@ -34,12 +27,8 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00942D60 (FUN_00942D60)
-   *
-   * What it does:
-   * Releases the D3DX effect and assigns an empty context over the current
-   * one: a temporary `EffectContext` (0x0093FBE0), `operator=` (0x00942CF0),
-   * and the temporary's destructor (0x0093F950).
+   * Releases the D3DX effect and assigns an empty context over the current one:
+   * a temporary `EffectContext`, `operator=`, and the temporary's destructor.
    */
   void EffectD3D9::Reset()
   {
@@ -48,11 +37,8 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00942E50 (FUN_00942E50)
-   *
-   * What it does:
-   * Resets, copies `context` (0x00942CF0), adopts `effect`, then empties the
-   * copied source buffer -- the effect keeps the settings but not the bytes.
+   * Resets, copies `context`, adopts `effect`, then empties the copied source
+   * buffer -- the effect keeps the settings but not the bytes.
    */
   void EffectD3D9::SetEffect(
     const EffectContext& context,
@@ -66,9 +52,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x009415B0 (FUN_009415B0)
-   *
-   * What it does:
    * Returns the embedded effect-context lane.
    */
   EffectContext* EffectD3D9::GetContext()
@@ -77,9 +60,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00942350 (FUN_00942350)
-   *
-   * What it does:
    * Returns the retained D3DX effect interface and throws when missing.
    */
   ID3DXEffect* EffectD3D9::GetDxEffect()
@@ -92,13 +72,8 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00942920 (FUN_00942920)
-   *
-   * What it does:
-   * Walks the valid techniques (`FindNextValidTechnique`) and appends a
-   * wrapper for each -- `push_back` 0x00942860 on the temporary
-   * `shared_ptr<EffectTechnique>`, whose constructor the binary inlines
-   * around `shared_count(EffectTechniqueD3D9*)` 0x009417B0.
+   * Walks the valid techniques (`FindNextValidTechnique`) and appends a wrapper
+   * for each -- `push_back` on the temporary `shared_ptr<EffectTechnique>`.
    */
   void EffectD3D9::GetTechniques(
     fa::vector<std::shared_ptr<EffectTechnique>>& outTechniques
@@ -125,12 +100,8 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00941D70 (FUN_00941D70)
-   *
-   * What it does:
-   * Wraps the effect parameter called `variableName`, handing the wrapper
-   * `shared_from_this()` (0x00941B90) as its effect; throws when the effect
-   * or the parameter is missing.
+   * Wraps the effect parameter called `variableName`, handing the wrapper `shared_from_this()` as its effect; throws
+   * when the effect or the parameter is missing.
    */
   std::shared_ptr<EffectVariable> EffectD3D9::GetVariable(
     const char* const variableName
@@ -153,12 +124,8 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00941F60 (FUN_00941F60)
-   *
-   * What it does:
-   * Wraps the technique called `techniqueName`, handing the wrapper
-   * `shared_from_this()` as its effect; throws when the effect or the
-   * technique is missing.
+   * Wraps the technique called `techniqueName`, handing the wrapper `shared_from_this()` as its effect; throws when the
+   * effect or the technique is missing.
    */
   std::shared_ptr<EffectTechnique> EffectD3D9::GetTechnique(
     const char* const techniqueName
@@ -186,9 +153,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00942150 (FUN_00942150)
-   *
-   * What it does:
    * Rebinds the effect state manager from current pipeline state and forwards reset notification to D3DX.
    */
   void EffectD3D9::OnReset()
@@ -205,9 +169,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00942290 (FUN_00942290)
-   *
-   * What it does:
    * Forwards device-lost notification to the retained D3DX effect.
    */
   void EffectD3D9::OnLost()

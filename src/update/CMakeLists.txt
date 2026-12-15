@@ -2,7 +2,7 @@
 # FAF's game files (issue #648): the download that goes on after the network drops, FAF's file list and its checked
 # downloads, fa_path.lua, the game's sign-in folder and FAF's servers, the release key with its signature check, and
 # the rules for which release to install. Built on scfa_online (FAF's sign-in, HTTP, JSON, the sealed token store).
-# Engine addition, not recovered code.
+# Added in our engine implementation.
 
 add_library(scfa_update STATIC
   FafGameFiles.cpp

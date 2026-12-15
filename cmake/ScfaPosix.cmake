@@ -1,5 +1,5 @@
-# Engine addition (dedicated-server plan, Phase D; macOS milestone #271): the Linux and macOS
-# builds.
+# Added in our engine implementation (dedicated-server plan, Phase D; macOS milestone #271): the
+# Linux and macOS builds.
 #
 # Included by the top-level CMakeLists.txt, in place of the Windows project, when the toolchain
 # is cmake/toolchains/linux-clang-x64.cmake or macos-clang-arm64.cmake. Without
@@ -24,12 +24,12 @@ if(SCFA_EXTERNAL_LAUNCH_LINK)
     APPEND PROPERTY COMPILE_DEFINITIONS SCFA_EXTERNAL_LAUNCH_LINK=1)
 endif()
 
-# Engine addition (#118): a profile-guided build, for a server's speed. The linux-clang-x64-release
-# preset uses the stored profile, linux-clang-x64-release-plain none, -pgogen records one
-# (tools/pgo/record.sh). See docs/SWITCHES.md.
-#   SCFA_PGO_GENERATE=ON                counts what the code does; a replay writes the counts on exit
-#                                      (LLVM_PROFILE_FILE names the file), llvm-profdata merges them.
-#   SCFA_PGO_PROFILE=<file.profdata>    ThinLTO with those counts. Needs llvm-ar (package llvm-18).
+# Added in our engine implementation (#118): a profile-guided build, for a server's speed. The
+# linux-clang-x64-release preset uses the stored profile, linux-clang-x64-release-plain none, -pgogen
+# records one (tools/pgo/record.sh). See docs/SWITCHES.md. SCFA_PGO_GENERATE=ON                counts
+# what the code does; a replay writes the counts on exit (LLVM_PROFILE_FILE names the file),
+# llvm-profdata merges them. SCFA_PGO_PROFILE=<file.profdata>    ThinLTO with those counts. Needs
+# llvm-ar (package llvm-18).
 option(SCFA_PGO_GENERATE "Build headless to record a profile for SCFA_PGO_PROFILE" OFF)
 set(SCFA_PGO_PROFILE "" CACHE FILEPATH "Merged LLVM profile to optimise with")
 option(SCFA_THINLTO "With SCFA_PGO_PROFILE: ThinLTO as well (off measures the profile alone)" ON)
@@ -270,9 +270,9 @@ else()
 endif()
 
 # The 64-bit half of legacy/math/X87Math.cpp (the msvc8_x87_* routines, legacy/math/X87Routines.h):
-# on x86-64 the x87 unit runs them, in GNU syntax for System V (the Windows build assembles
-# X87Math64.asm, plan WPL.10); without one (ARM64) they are software, bit for bit the same
-# (legacy/math/X87Soft.cpp, #262). SCFA_SOFT_X87 takes the software on x86-64 too, to compare.
+# on x86-64 the x87 unit runs them, in GNU syntax for System V (plan WPL.10); without one (ARM64)
+# they are software, bit for bit the same (legacy/math/X87Soft.cpp, #262). SCFA_SOFT_X87 takes the
+# software on x86-64 too, to compare.
 option(SCFA_SOFT_X87 "Run legacy/math's x87 routines in software even where an x87 unit exists" OFF)
 if(SCFA_ARCH_X87 AND NOT SCFA_SOFT_X87)
   enable_language(ASM)
@@ -338,8 +338,7 @@ if(SCFA_PLATFORM_ANDROID)
 endif()
 
 set(_scfa_sim_options
-  # The recovered tree's x86 layout asserts, off as on Windows x64 (see the
-  # header).
+  # The tree's x86 layout asserts, off as on Windows x64 (see the header).
   "SHELL:-include platform/LayoutAsserts.h"
   # SCFA_PLATFORM_LINUX and the other platform macros (see the header).
   "SHELL:-include platform/PlatformDefines.h"
@@ -444,8 +443,7 @@ endif()
 add_test(NAME sim_math COMMAND "$<TARGET_FILE:scfa_sim_math_tests>" ${_scfa_sim_math_args})
 
 # --- scfa_math_types_tests --------------------------------------------------------------
-# The geometry types (src/moho/math) against Wild Magic 3.8's results (tests/math_types), as
-# Windows runs them. The C library's transcendental cases are compared on Windows x64 only.
+# The C library's transcendental cases are compared on Windows x64 only.
 add_executable(scfa_math_types_tests "${PROJECT_SOURCE_DIR}/tests/math_types/MathTypesTests.cpp")
 target_link_libraries(scfa_math_types_tests PRIVATE scfa_sim gtest)
 set(_scfa_math_types_golden "${PROJECT_SOURCE_DIR}/tests/math_types/golden.txt")
@@ -458,9 +456,7 @@ endif()
 add_test(NAME math_types COMMAND "$<TARGET_FILE:scfa_math_types_tests>" "${_scfa_math_types_golden}")
 
 # --- scfa_math_dump (plan WPR.21) --------------------------------------------------------
-# The difffuzz targets on every scfa_sim object, as Windows builds them on scfa_engine,
-# checked against retail's outputs (tests/math_dump/golden.txt) after every build
-# (tools/difffuzz/dump.cmake).
+# The difffuzz targets on every scfa_sim object, as Windows builds them on scfa_engine.
 set(SCFA_MATH_DUMP_ENGINE scfa_sim)
 include("${PROJECT_SOURCE_DIR}/tools/difffuzz/dump.cmake")
 
@@ -707,7 +703,6 @@ add_executable(scfa_peer_transport_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}
 target_link_libraries(scfa_peer_transport_tests PRIVATE scfa_sim gtest)
 target_link_options(scfa_peer_transport_tests PRIVATE ${SCFA_LINK_ALL_ERRORS})
 add_test(NAME net_peer_transport COMMAND scfa_peer_transport_tests)
-# A lost DATA packet's recovery over two connectors (issue #237), as Windows runs it.
 add_executable(scfa_fast_retransmit_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/net/FastRetransmitTests.cpp")
 target_link_libraries(scfa_fast_retransmit_tests PRIVATE scfa_sim gtest_main)
 target_link_options(scfa_fast_retransmit_tests PRIVATE ${SCFA_LINK_ALL_ERRORS})
@@ -834,7 +829,7 @@ _scfa_linux_portable_test(scfa_vulkan_surface_lifecycle_tests vulkan_surface_lif
   tests/vulkan/SurfaceLifecycleTests.cpp)
 
 # The software x87 (legacy/math/X87Soft.cpp, #262): its double fast path against its exact model,
-# the x87's special values and known retail results, on every target.
+# on every target.
 add_executable(scfa_x87_soft_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/x87_soft/X87SoftTests.cpp"
   "${PROJECT_SOURCE_DIR}/src/legacy/math/X87Soft.cpp")
 target_include_directories(scfa_x87_soft_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")

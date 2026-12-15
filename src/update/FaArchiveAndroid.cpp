@@ -1,10 +1,10 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2026 Draiget and contributors. Source-available; see LICENSE.
 
-// Engine addition: libscfa_import.so, the Android app's import of Forged Alliance's files from an archive
-// (GameFiles.unpack): libarchive (cmake/deps/libarchive) reads the zip, rar, 7z or tar the player chose, and UnpackFa
-// (update/FaArchive.h) takes the game's folders from it. A library of its own, so the setup page doesn't load the
-// game's.
+// Added in our engine implementation: libscfa_import.so, the Android app's import of Forged Alliance's files from an
+// archive (GameFiles.unpack): libarchive (cmake/deps/libarchive) reads the zip, rar, 7z or tar the player chose, and
+// UnpackFa (update/FaArchive.h) takes the game's folders from it. A library of its own, so the setup page doesn't
+// load the game's.
 
 #include <jni.h>
 
@@ -157,9 +157,7 @@ namespace
 
 /**
  * GameFiles.unpackArchive: Forged Alliance's folders from the archive open on `fd` into the folder `part`, with `kept`
- * bytes of the device's room left free. `watch.unpacked(read)` hears of the archive's bytes read so far after each
- * entry and each piece of data, and stops the unpacking by answering false. A GameFiles.Unpacked says how it ended;
- * nothing with a Java exception pending.
+ * bytes of the device's room left free.
  */
 extern "C" JNIEXPORT jobject JNICALL Java_dev_draiget_scfare_GameFiles_unpackArchive(
   JNIEnv* const env,

@@ -12,9 +12,6 @@ namespace
 {
   using TypeInfo = moho::UnitWeaponTypeInfo;
 
-  /**
-   * Address: 0x00BFE740 (FUN_00BFE740, atexit destructor of the UnitWeaponTypeInfo object)
-   */
   [[nodiscard]] TypeInfo& AcquireUnitWeaponTypeInfo()
   {
     static TypeInfo sInstance;
@@ -25,9 +22,6 @@ namespace
 namespace moho
 {
   /**
-   * Address: 0x00BD88D0 (FUN_00BD88D0, startup registration)
-   *
-   * What it does:
    * Provider entry point for the phase-1 initializer walk: builds the
    * `UnitWeapon` descriptor.
    */
@@ -39,31 +33,19 @@ namespace moho
 
 namespace moho
 {
-  /**
-   * Address: 0x006D3FB0 (FUN_006D3FB0, ??0UnitWeaponTypeInfo@Moho@@QAE@@Z)
-   */
   UnitWeaponTypeInfo::UnitWeaponTypeInfo()
     : gpg::RType()
   {
     gpg::PreRegisterRType(typeid(UnitWeapon), this);
   }
 
-  /**
-   * Address: 0x006D4050 (FUN_006D4050, Moho::UnitWeaponTypeInfo::dtr)
-   */
   UnitWeaponTypeInfo::~UnitWeaponTypeInfo() = default;
 
-  /**
-   * Address: 0x006D4040 (FUN_006D4040, Moho::UnitWeaponTypeInfo::GetName)
-   */
   const char* UnitWeaponTypeInfo::GetName() const
   {
     return "UnitWeapon";
   }
 
-  /**
-   * Address: 0x006D4010 (FUN_006D4010, Moho::UnitWeaponTypeInfo::Init)
-   */
   void UnitWeaponTypeInfo::Init()
   {
     size_ = sizeof(UnitWeapon);
@@ -72,9 +54,6 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x006DD3D0 (FUN_006DD3D0, Moho::UnitWeaponTypeInfo::AddBase_CScriptEvent)
-   */
   void UnitWeaponTypeInfo::AddBase_CScriptEvent(
     gpg::RType* const typeInfo
   )

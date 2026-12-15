@@ -52,9 +52,6 @@ namespace
     };
 
     /**
-     * Address: 0x008E48E0 (FUN_008E48E0, HistoryLogTarget::HistoryLogTarget)
-     *
-     * What it does:
      * Constructs one history log target, auto-registers it, and seeds the
      * retained-message cap.
      */
@@ -66,35 +63,12 @@ namespace
     {}
 
     /**
-     * Address: 0x008E4960 (FUN_008E4960, HistoryLogTarget::~HistoryLogTarget)
-     * Address: 0x008E45E0 (FUN_008E45E0, `fa::list<Entry>`'s node teardown
-     *   walk -- confirmed callsite at 0x008E498B inside this destructor's own
-     *   body; emitted by `mEntries`' implicit destructor)
-     * Address: 0x008E42C0 (FUN_008E42C0, `fa::list<Entry>`'s node
-     *   buy/allocate half: operator new(0x30) -- 8-byte next/prev plus
-     *   Entry's 40-byte payload (kind+severity+fa::string+contextDepth) --
-     *   then self-links the fresh node as an empty sentinel. Reached from
-     *   this constructor's list init and from every per-message
-     *   `mEntries.push_back` in OnMessage.)
-     * Also emitted at: 0x008E4B10 (FUN_008E4B10, HistoryLogTarget::dtr) --
-     *   the scalar deleting destructor MSVC generates for any polymorphic
-     *   class with a virtual destructor override, matching this override
-     *   exactly. No source line maps to that emission; `gLogHistoryTarget`'s
-     *   `~scoped_ptr` below already reaches it implicitly.
-     *   A standalone `func_HistoryLogTargetDeletingDtor` free function
-     *   previously modelled it as if it needed its own source-level caller;
-     *   nothing ever called it (removed).
-     *
-     * What it does:
-     * Destroys retained history storage, releases lock state, and runs
-     * `gpg::LogTarget` base teardown.
+     * A standalone `func_HistoryLogTargetDeletingDtor` free function previously modelled it as if it needed its own
+     * source-level caller; nothing ever called it (removed).
      */
     ~HistoryLogTarget() override = default;
 
     /**
-     * Address: 0x008E49D0 (FUN_008E49D0, HistoryLogTarget::Enable)
-     *
-     * What it does:
      * Updates the retained-message cap and trims retained entries to fit.
      */
     void Enable(
@@ -107,9 +81,6 @@ namespace
     }
 
     /**
-     * Address: 0x008E4B30 (FUN_008E4B30, HistoryLogTarget::OnMessage)
-     *
-     * What it does:
      * Appends replay-context entries plus one message entry into retained
      * history, then enforces the retained-message cap.
      */
@@ -151,9 +122,6 @@ namespace
     }
 
     /**
-     * Address: 0x008E4CF0 (FUN_008E4CF0, HistoryLogTarget::ReplayTo)
-     *
-     * What it does:
      * Replays retained history entries into a target, preserving context-depth
      * transitions, then trims retained entries after replay unlock.
      */
@@ -209,18 +177,8 @@ namespace
 
   private:
     /**
-     * Address: 0x008E4770 (FUN_008E4770, HistoryLogTarget::TrimLocked)
-     * Address: 0x008E4660 (FUN_008E4660, `fa::list<Entry>::erase`'s node
-     *   unlink -- confirmed callsite at 0x008E4833 inside this function's own
-     *   body; emitted by the `mEntries.erase(...)` calls below)
-     *
-     * What it does:
-     * Removes oldest retained message entries (and stale context lanes) until
-     * retained message count is within the configured cap.
-     *
-     * The walk re-examines the same entry after dropping the context entry
-     * before it (`previous`), which is why that erase does not advance `it`:
-     * a list erase leaves every other iterator valid.
+     * Removes oldest retained message entries (and stale context lanes) until retained message count is within the
+     * configured cap.
      */
     void TrimLocked()
     {
@@ -275,10 +233,9 @@ namespace
     }
 
     std::recursive_mutex mLock{};
-    // A list, as in the binary (node alloc 0x008E42C0, unlink 0x008E4660):
-    // once the cap is reached every new message evicts the oldest one, which is
-    // an O(1) unlink here. As a vector, each eviction shifted every retained
-    // entry - on every log line, since `EnableLogHistory(100)` runs at startup.
+    // A list, which is an O(1) unlink here. As a vector, each eviction shifted
+    // every retained entry - on every log line, since `EnableLogHistory(100)`
+    // runs at startup.
     fa::list<Entry> mEntries{};
     std::int32_t mMaxMessages = 0;
     std::int32_t mMessageCount = 0;
@@ -286,10 +243,6 @@ namespace
   };
 
   /**
-   * Address: 0x00BE9A20 (FUN_00BE9A20, dynamic initializer for `gLogHistoryTarget`)
-   * Address: 0x00C095D0 (FUN_00C095D0, dynamic atexit destructor for `gLogHistoryTarget`)
-   *
-   * What it does:
    * The initializer only registers the destructor with `atexit` (the null
    * pointer is already in .bss); the destructor deletes a history target still
    * alive at exit without clearing the slot, which is `~scoped_ptr`.
@@ -297,9 +250,6 @@ namespace
   std::unique_ptr<HistoryLogTarget> gLogHistoryTarget;
 
   /**
-   * Address: 0x00936D20 (FUN_00936D20, ??1sLogContext@gpg@@QAE@@Z)
-   *
-   * What it does:
    * Clears the global log-context singleton pointer and destroys the previous
    * instance when one was installed.
    */
@@ -326,23 +276,7 @@ namespace
   }
 
   /**
-   * Address: 0x00936FF0 (FUN_00936FF0, fa::vector<gpg::ThreadCtxEntry*>::
-   * _Insert_n for the 4-byte pointer element)
-   * Address: 0x00936990 (FUN_00936990, the same instantiation's `uninit_move_n`
-   * -- `memmove_s`-based, serving both the reallocation head/tail relocate and
-   * the in-place tail-shift call shapes for this trivially-relocatable
-   * element, same "one compiled memmove_s wrapper backs both call shapes"
-   * pattern documented on Vector.h's `uninit_move_n` member)
-   *
-   * `tls->mEntries.push_back(entry)` below is the real, programmer-written
-   * source line these two addresses compile to. Previously this call site was
-   * a hand-rolled `begin`/`end`/`cap` triple with its own
-   * `EnsureThreadContextCapacity` growth helper that doubled capacity -- which
-   * diverged from the binary's real ~1.5x `_Insert_n` growth (confirmed
-   * against 0x00936FF0's own decompile: `v10 = (v7 >> 1) + v7`). Reverted to
-   * `fa::vector<ThreadCtxEntry*>` so growth, relocation, and this instance's
-   * `_Insert_n`/`uninit_move_n` pair are modeled once, in `Vector.h`, instead
-   * of a second time here with different (wrong) arithmetic.
+   * `tls->mEntries.push_back(entry)` below is the real, programmer-written source line these two addresses compile to.
    */
   void PushThreadContext(
     gpg::ThreadState* const tls,
@@ -391,9 +325,6 @@ namespace
   }
 
   /**
-   * Address: 0x00906CC0 (FUN_00906CC0)
-   *
-   * What it does:
    * Emits repeated single-space padding into one stream and returns that stream.
    */
   std::ostream& WriteSpacePadding(
@@ -416,9 +347,6 @@ namespace
   }
 
   /**
-   * Address: 0x00936830 (FUN_00936830, func_LogContext_Push)
-   *
-   * What it does:
    * Formats one vararg log message, ensures the log singleton is initialized,
    * then forwards the message to `LogContext::Dispatch` with the supplied level.
    */
@@ -442,9 +370,6 @@ namespace
 } // namespace
 
 /**
- * Address: 0x00937AD0 (FUN_00937AD0, func_Init_LogContext)
- *
- * What it does:
  * Allocates the global log-context singleton and registers one process-exit
  * cleanup callback that deletes it.
  */
@@ -459,16 +384,8 @@ void gpg::InitLogContextSingleton()
 }
 
 /**
- * Address: 0x009368C0 (FUN_009368C0)
- *
- * What it does:
- * Nulls the owning ScopedLogContext's back-pointer (if the scope guard is
- * still alive) so it won't later double-free this entry, then removes this
- * entry from its owning ThreadState's context-label array via
- * RemoveThreadContext (which also clamps the cached dispatch depth).
- * Shared by gpg::ScopedLogContext::~ScopedLogContext (normal per-scope
- * teardown) and gpg::ThreadState::~ThreadState (whole-thread teardown),
- * matching the binary's two real call sites for this helper.
+ * Nulls the owning ScopedLogContext's back-pointer (if the scope guard is still alive) so it won't later double-free
+ * this entry.
  */
 void gpg::ThreadCtxEntry::DetachFromOwnerAndState() noexcept
 {
@@ -479,11 +396,8 @@ void gpg::ThreadCtxEntry::DetachFromOwnerAndState() noexcept
 }
 
 /**
- * Address: 0x00936FD0 (FUN_00936FD0, boost::thread_specific_ptr_ContextStack::cleanup)
- *
- * What it does:
- * Runs ThreadState's destructor (address 0x00936CC0) and frees the
- * allocation when the per-thread value is non-null.
+ * Runs ThreadState's destructor and frees the allocation when the per-thread
+ * value is non-null.
  */
 void gpg::ThreadStateTssDeleter::operator()(
   ThreadState* const state
@@ -493,9 +407,6 @@ void gpg::ThreadStateTssDeleter::operator()(
 }
 
 /**
- * Address: 0x00937A70 (FUN_00937A70, ??0LogContext@gpg@@QAE@@Z)
- *
- * What it does:
  * Initializes TSS/lock lanes, self-links the target sentinel ring, and
  * clears the cached last-thread pointer used by dispatch.
  */
@@ -510,10 +421,6 @@ LogContext::LogContext()
 }
 
 /**
- * Address: 0x00937E50 (FUN_00937E50)
- * Demangled: gpg::LogTarget::LogTarget(bool)
- *
- * What it does:
  * Initializes base log-target state and optionally registers with global logging.
  */
 LogTarget::LogTarget(
@@ -527,11 +434,6 @@ LogTarget::LogTarget(
 }
 
 /**
- * Address: 0x00937E80 (FUN_00937E80, gpg::LogTarget::~LogTarget)
- * Address: 0x00937ED0 (FUN_00937ED0)
- * Demangled: gpg::LogTarget deleting dtor thunk
- *
- * What it does:
  * Removes this target from global logging dispatch when attached,
  * covering both complete-destructor and deleting-thunk lanes.
  */
@@ -541,9 +443,6 @@ LogTarget::~LogTarget()
 }
 
 /**
- * Address: 0x00936770 (FUN_00936770, struct_LogContext::~struct_LogContext)
- *
- * What it does:
  * Detaches and destroys all registered target nodes, clears current-thread TSS
  * state, and restores the intrusive ring sentinel links.
  */
@@ -574,9 +473,6 @@ LogContext::~LogContext()
 }
 
 /**
- * Address: 0x009364A0 (FUN_009364A0, struct_LogContext::AddTarget)
- *
- * What it does:
  * Asserts detached target state, allocates one intrusive target node,
  * and appends it into the global log-target ring.
  */
@@ -608,9 +504,6 @@ void LogContext::AddTarget(
 }
 
 /**
- * Address: 0x00936570 (FUN_00936570, struct_LogContext::RemoveTarget)
- *
- * What it does:
  * Detaches one target node from the global log-target ring, or marks
  * pending removal when dispatch is currently inside that target.
  */
@@ -646,9 +539,6 @@ void LogContext::RemoveTarget(
 }
 
 /**
- * Address: 0x00937DB0 (FUN_00937DB0, gpg::LogTarget::Install)
- *
- * What it does:
  * Validates detached state, initializes global logging singleton,
  * and registers this target in the global target ring.
  */
@@ -666,9 +556,6 @@ void LogTarget::Attach()
 }
 
 /**
- * Address: 0x00937E00 (FUN_00937E00, gpg::LogTarget::Uninstall)
- *
- * What it does:
  * Removes this target from the global target ring when currently attached.
  */
 void LogTarget::Detach()
@@ -710,10 +597,6 @@ void LogTarget::OnLog(
 }
 
 /**
- * Address: 0x00906C00 (FUN_00906C00)
- * Demangled: gpg::StreamLogTarget::StreamLogTarget(std::ostream&,unsigned int)
- *
- * What it does:
  * Initializes stream-backed log target and controls ownership/auto-registration by flags.
  */
 StreamLogTarget::StreamLogTarget(
@@ -729,12 +612,6 @@ StreamLogTarget::StreamLogTarget(
 {}
 
 /**
- * Address: 0x00906C30 (FUN_00906C30, ??1StreamLogTarget@gpg@@UAE@XZ)
- * Address: 0x00906CA0 (FUN_00906CA0)
- * Demangled: gpg::StreamLogTarget::~StreamLogTarget
- * Demangled: gpg::StreamLogTarget deleting dtor thunk
- *
- * What it does:
  * Tears down owned stream (when flagged) and then lets the base
  * `LogTarget` destructor unregister this sink from global dispatch.
  */
@@ -747,10 +624,6 @@ StreamLogTarget::~StreamLogTarget()
 }
 
 /**
- * Address: 0x00906CF0 (FUN_00906CF0)
- * Demangled: gpg::StreamLogTarget::OnMessage
- *
- * What it does:
  * Formats contextual log output to the target stream with indentation and newline folding.
  */
 void StreamLogTarget::OnMessage(
@@ -817,10 +690,6 @@ void StreamLogTarget::OnMessage(
 }
 
 /**
- * Address: 0x00906510 (FUN_00906510)
- * Demangled: gpg::PipeBuf::PipeBuf
- *
- * What it does:
  * Initializes a lock-protected ring of 4KB stream chunks and primes get/put windows.
  */
 PipeBuf::PipeBuf()
@@ -839,10 +708,6 @@ PipeBuf::PipeBuf()
 }
 
 /**
- * Address: 0x00906B30 (FUN_00906B30, complete dtor body)
- * Address: 0x00906BD0 (FUN_00906BD0, deleting dtor thunk)
- *
- * What it does:
  * Releases all queued stream chunks and destroys synchronization state.
  */
 PipeBuf::~PipeBuf()
@@ -875,10 +740,6 @@ bool PipeBuf::IsSingleBuffer()
 }
 
 /**
- * Address: 0x00906610 (FUN_00906610)
- * Demangled: gpg::PipeBuf::overflow
- *
- * What it does:
  * Appends one byte to the write tail, allocating a new 4KB chunk when put space is exhausted.
  */
 PipeBuf::int_type PipeBuf::overflow(
@@ -913,10 +774,6 @@ PipeBuf::int_type PipeBuf::overflow(
 }
 
 /**
- * Address: 0x009066E0 (FUN_009066E0)
- * Demangled: gpg::PipeBuf::xsputn
- *
- * What it does:
  * Appends a byte span to the write tail, chaining new chunks as needed.
  */
 std::streamsize PipeBuf::xsputn(
@@ -961,10 +818,6 @@ std::streamsize PipeBuf::xsputn(
 }
 
 /**
- * Address: 0x009067E0 (FUN_009067E0)
- * Demangled: gpg::PipeBuf::showmanyc
- *
- * What it does:
  * Computes readable bytes currently committed across head/middle/tail chunk windows.
  */
 std::streamsize PipeBuf::showmanyc()
@@ -989,10 +842,6 @@ std::streamsize PipeBuf::showmanyc()
 }
 
 /**
- * Address: 0x00906840 (FUN_00906840)
- * Demangled: gpg::PipeBuf::underflow
- *
- * What it does:
  * Ensures a readable byte exists by advancing/freeing exhausted head chunks.
  */
 PipeBuf::int_type PipeBuf::underflow()
@@ -1042,10 +891,6 @@ PipeBuf::int_type PipeBuf::underflow()
 }
 
 /**
- * Address: 0x00906980 (FUN_00906980)
- * Demangled: gpg::PipeBuf::xsgetn
- *
- * What it does:
  * Copies readable bytes out of queued chunks while compacting consumed head buffers.
  */
 std::streamsize PipeBuf::xsgetn(
@@ -1107,10 +952,6 @@ std::streamsize PipeBuf::xsgetn(
 }
 
 /**
- * Address: 0x00906B00 (FUN_00906B00)
- * Demangled: gpg::PipeBuf::sync
- *
- * What it does:
  * Publishes the current write cursor as the committed read boundary.
  */
 int PipeBuf::sync()
@@ -1124,10 +965,6 @@ int PipeBuf::sync()
 }
 
 /**
- * Address: 0x00935860 (FUN_00935860)
- * Demangled: gpg::DebugOutputStreambuf deleting dtor thunk
- *
- * What it does:
  * Flushes pending debug line content to OutputDebugStringA and tears down streambuf state.
  */
 DebugOutputStreambuf::~DebugOutputStreambuf()
@@ -1136,10 +973,6 @@ DebugOutputStreambuf::~DebugOutputStreambuf()
 }
 
 /**
- * Address: 0x009357E0 (FUN_009357E0)
- * Demangled: gpg::DebugOutputStreambuf::overflow
- *
- * What it does:
  * Publishes pending debug output and appends one character into the internal line buffer.
  */
 DebugOutputStreambuf::int_type DebugOutputStreambuf::overflow(
@@ -1161,10 +994,6 @@ DebugOutputStreambuf::int_type DebugOutputStreambuf::overflow(
 }
 
 /**
- * Address: 0x00935750 (FUN_00935750)
- * Demangled: gpg::DebugOutputStreambuf::sync
- *
- * What it does:
  * NUL-terminates and flushes the buffered line through OutputDebugStringA, then resets put state.
  */
 int DebugOutputStreambuf::sync()
@@ -1180,12 +1009,8 @@ int DebugOutputStreambuf::sync()
 }
 
 /**
- * Address: 0x00937640 (FUN_00937640, gpg::LogContext::push)
- *
- * What it does:
- * Clones current thread logging context labels, computes the previously
- * emitted depth for this thread lane, then calls every attached target while
- * processing deferred removals safely after callback return.
+ * Clones current thread logging context labels, computes the previously emitted depth for this thread lane, then calls
+ * every attached target while processing deferred removals safely after callback return.
  */
 void LogContext::Dispatch(
   const LogSeverity level,
@@ -1285,9 +1110,6 @@ ScopedLogContext::ScopedLogContext(
 {}
 
 /**
- * Address: 0x00937B90 (FUN_00937B90, ??1LogContext@gpg@@QAE@XZ_0)
- *
- * What it does:
  * Removes one scoped thread-context entry from active thread state under the
  * global logging lock and releases entry storage.
  */
@@ -1306,9 +1128,8 @@ ScopedLogContext::~ScopedLogContext()
   }
 
   g_LogCtx->rw.lock();
-  // Capture before DetachFromOwnerAndState() runs: it nulls owner->mEntry
-  // (== this->mEntry, since owner == this here), matching the binary's
-  // `v2 = *this; sub_9368C0(v2); operator delete(v2);` ordering (FUN_00937B90).
+  // Capture before DetachFromOwnerAndState() runs: it nulls owner->mEntry (==
+  // this->mEntry, since owner == this here).
   ThreadCtxEntry* const entry = mEntry;
   entry->DetachFromOwnerAndState();
   delete entry;
@@ -1321,15 +1142,9 @@ ScopedLogContext::~ScopedLogContext()
 // Global log-scope depth lanes.
 //
 // The two integer counters and the shared padding string back the nested
-// logging indentation used by `gpg::LogScopeEntry` and by a handful of
-// engine init paths (e.g. `Moho::CWldTerrainRes::Load`) that call the
+// logging indentation used by `gpg::LogScopeEntry` and by a handful of engine
+// init paths (e.g. `moho::CWldTerrainRes::Load`) that call the
 // Increase/Decrease helpers directly.
-//
-// Binary lanes:
-//   dword_10A6630  -> g_LogScopeDepth
-//   dword_10A6634  -> g_LogScopeDepthScale
-//   stru_10A6614   -> g_LogScopePadding
-// ---------------------------------------------------------------------------
 int gpg::g_LogScopeDepth = 0;
 int gpg::g_LogScopeDepthScale = 0;
 fa::string gpg::g_LogScopePadding{};
@@ -1338,10 +1153,7 @@ namespace
 {
 
   /// Rebuilds `gpg::g_LogScopePadding` to `width` space characters, using the
-  /// owning-copy lane so the embedded SSO limit of `fa::string` is not a
-  /// cap. Matches the original binary's `std::string::assign_1(tmp, width, 0x20)
-  /// -> std::string::assign(global, tmp, 0, -1)` flow behaviourally, without
-  /// the decompiler-shaped raw-byte ctor/dtor dance.
+  /// owning-copy lane so the embedded SSO limit of `fa::string` is not a cap.
   void RefreshLogScopePadding(
     const unsigned int width
   )
@@ -1358,16 +1170,8 @@ namespace
 } // namespace
 
 /**
- * Address: 0x00406110 (FUN_00406110, sub_406110)
- *
- * IDA signature:
- * std::string *sub_406110();
- *
- * What it does:
- * Bumps the global log-scope depth counter, multiplies it by the
- * per-level scale, rebuilds the global padding string to that many
- * space characters, and returns a pointer to the refreshed global
- * padding string.
+ * Bumps the global log-scope depth counter, multiplies it by the per-level scale, rebuilds the global padding string to
+ * that many space characters, and returns a pointer to the refreshed global padding string.
  */
 fa::string* gpg::IncreaseLogScopeDepth()
 {
@@ -1379,15 +1183,8 @@ fa::string* gpg::IncreaseLogScopeDepth()
 }
 
 /**
- * Address: 0x004061B0 (FUN_004061B0, sub_4061B0)
- *
- * IDA signature:
- * std::string *sub_4061B0();
- *
- * What it does:
- * Mirror of `IncreaseLogScopeDepth`: decrements the depth counter,
- * refreshes the shared padding string, and returns the global padding
- * pointer.
+ * Mirror of `IncreaseLogScopeDepth`: decrements the depth counter, refreshes the shared padding string, and returns the
+ * global padding pointer.
  */
 fa::string* gpg::DecreaseLogScopeDepth()
 {
@@ -1399,17 +1196,8 @@ fa::string* gpg::DecreaseLogScopeDepth()
 }
 
 /**
- * Address: 0x00406280 (FUN_00406280, ??0StrArg@gpg@@QAE@@Z)
- * Mangled: gpg::StrArg::StrArg
- *
- * IDA signature:
- * std::string *__stdcall gpg::StrArg::StrArg(std::string *a1, std::string *a2);
- *
- * What it does:
- * Initializes the embedded body string to empty SSO state, assigns the
- * full contents of `fmt` into the body via the owning-copy lane, zeroes
- * the severity field, and bumps the global log-scope depth through
- * `IncreaseLogScopeDepth`.
+ * Initializes the embedded body string to empty SSO state, assigns the full contents of `fmt` into the body via the
+ * owning-copy lane, zeroes the severity field, and bumps the global log-scope depth through `IncreaseLogScopeDepth`.
  */
 gpg::LogScopeEntry::LogScopeEntry(
   const fa::string& fmt
@@ -1421,22 +1209,8 @@ gpg::LogScopeEntry::LogScopeEntry(
 }
 
 /**
- * Address: 0x004062E0 (FUN_004062E0, func_Log)
- *
- * IDA signature:
- * void __stdcall func_Log(std::string *a1);
- *
- * What it does:
- * Decrements the global log-scope depth, formats the stored body string
- * with `gpg::STR_Printf` using an integer width argument derived from
- * `field_0x38`, dispatches the result through `gpg::LogMessage` at the
- * stored severity, then resets the embedded body string to empty SSO
- * state.
- *
- * Note: the binary loads the STR_Printf width argument from an
- * uninitialized stack local that the compiler happens to have zeroed
- * via a preceding 52-byte memset. The behaviorally-equivalent source is
- * `width = 0u - field_0x38`.
+ * Decrements the global log-scope depth, formats the stored body string with `gpg::STR_Printf` using an integer width
+ * argument derived from `field_0x38`, dispatches the result through `gpg::LogMessage` at the stored severity.
  */
 void gpg::LogScopeEntry::Emit()
 {
@@ -1450,9 +1224,6 @@ void gpg::LogScopeEntry::Emit()
 }
 
 /**
- * Address: 0x00937C00 (FUN_00937C00, gpg::LogMessage)
- *
- * What it does:
  * Dispatches one preformatted message with explicit severity to registered targets.
  */
 void gpg::LogMessage(
@@ -1467,9 +1238,6 @@ void gpg::LogMessage(
 }
 
 /**
- * Address: 0x00937CB0 (FUN_00937CB0)
- *
- * What it does:
  * Formats and dispatches an info-level log message.
  */
 void gpg::Logf(
@@ -1489,9 +1257,6 @@ void gpg::Logf(
 }
 
 /**
- * Address: 0x00937D30 (FUN_00937D30)
- *
- * What it does:
  * Formats and dispatches a warning-level log message.
  */
 void gpg::Warnf(
@@ -1511,9 +1276,6 @@ void gpg::Warnf(
 }
 
 /**
- * Address: 0x00937C30 (FUN_00937C30)
- *
- * What it does:
  * Formats and dispatches a debug-level log message.
  */
 void gpg::Debugf(
@@ -1533,9 +1295,6 @@ void gpg::Debugf(
 }
 
 /**
- * Address: 0x008E4A40 (?EnableLogHistory@gpg@@YAXH@Z)
- *
- * What it does:
  * Configures bounded in-memory logging history size.
  */
 void gpg::EnableLogHistory(
@@ -1551,9 +1310,6 @@ void gpg::EnableLogHistory(
 }
 
 /**
- * Address: 0x008E4F20 (FUN_008E4F20, gpg::ReplayLogHistory)
- *
- * What it does:
  * Replays retained log-history entries into one caller-supplied log target.
  */
 bool gpg::ReplayLogHistory(
@@ -1569,9 +1325,6 @@ bool gpg::ReplayLogHistory(
 }
 
 /**
- * Address: 0x008E4AD0 + 0x008E4CF0 + 0x008E4F20 path
- *
- * What it does:
  * Builds one newline-delimited UTF-8 text snapshot by replaying retained
  * history entries through a stream log target.
  */
@@ -1587,9 +1340,6 @@ fa::string gpg::GetRecentLogLines()
 }
 
 /**
- * Address: 0x00485CB0 (FUN_00485CB0, func_FileTimeToString)
- *
- * What it does:
  * Converts microsecond timestamp to local `HH:MM:SS.mmm` text.
  */
 fa::string gpg::FileTimeToString(

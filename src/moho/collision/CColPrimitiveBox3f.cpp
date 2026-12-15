@@ -31,9 +31,6 @@ namespace
 
 namespace moho::math
 {
-  /**
-   * Address: 0x00475800 (FUN_00475800, Wm3::Box3f::MemberDeserialize)
-   */
   template <>
   void Box3<float>::MemberDeserialize(
     gpg::ReadArchive* archive
@@ -58,9 +55,6 @@ namespace moho::math
     archive->ReadFloat(&Extent[2]);
   }
 
-  /**
-   * Address: 0x00475910 (FUN_00475910, Wm3::Box3f::MemberSerialize)
-   */
   template <>
   void Box3<float>::MemberSerialize(
     gpg::WriteArchive* archive
@@ -88,31 +82,19 @@ namespace moho::math
 
 namespace moho
 {
-  /**
-   * Address: 0x00474410 (FUN_00474410, Moho::Box3fTypeInfo::Box3fTypeInfo)
-   */
   Box3fTypeInfo::Box3fTypeInfo()
     : gpg::RType()
   {
     gpg::PreRegisterRType(typeid(moho::math::Box3<float>), this);
   }
 
-  /**
-   * Address: 0x004744A0 (FUN_004744A0, Moho::Box3fTypeInfo::dtr)
-   */
   Box3fTypeInfo::~Box3fTypeInfo() = default;
 
-  /**
-   * Address: 0x00474490 (FUN_00474490, Moho::Box3fTypeInfo::GetName)
-   */
   const char* Box3fTypeInfo::GetName() const
   {
     return "Box3f";
   }
 
-  /**
-   * Address: 0x00474470 (FUN_00474470, Moho::Box3fTypeInfo::Init)
-   */
   void Box3fTypeInfo::Init()
   {
     size_ = sizeof(moho::math::Box3f);
@@ -121,9 +103,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00BC4A20 (FUN_00BC4A20, register_Box3fTypeInfo)
-   *
-   * What it does:
    * Touches startup-owned Box3f typeinfo storage so process-lifetime static
    * teardown is retained by CRT registration.
    */
@@ -132,9 +111,6 @@ namespace moho
     (void)gBox3fTypeInfo;
   }
 
-  /**
-   * Address: 0x00474600 (FUN_00474600, Moho::Invalid<Wm3::Box3<float>>)
-   */
   template <>
   const moho::math::Box3f& Invalid<moho::math::Box3f>()
   {
@@ -169,32 +145,20 @@ namespace
 
 namespace moho
 {
-  /**
-   * Address: 0x004FEFF0 (FUN_004FEFF0, Moho::DColPrimBoxTypeInfo::DColPrimBoxTypeInfo)
-   */
   DColPrimBoxTypeInfo::DColPrimBoxTypeInfo()
     : gpg::RType()
   {
     gpg::PreRegisterRType(typeid(CColPrimitive<moho::math::Box3f>), this);
   }
 
-  /**
-   * Address: 0x004FF080 (FUN_004FF080, Moho::DColPrimBoxTypeInfo::dtr)
-   */
   DColPrimBoxTypeInfo::~DColPrimBoxTypeInfo() = default;
 
-  /**
-   * Address: 0x004FF070 (FUN_004FF070, Moho::DColPrimBoxTypeInfo::GetName)
-   */
   const char* DColPrimBoxTypeInfo::GetName() const
   {
     return "DColPrimBox";
   }
 
   /**
-   * Address: 0x005004D0 (FUN_005004D0, Moho::DColPrimBoxTypeInfo::AddBase_CColPrimitiveBase)
-   *
-   * What it does:
    * Registers `CColPrimitiveBase` as this type's reflected base at offset 0 -
    * the primitive derives from it singly.
    */
@@ -208,9 +172,6 @@ namespace moho
     gpg::AddReflectedBaseType(typeInfo, gpg::RTypeOf<moho::CColPrimitiveBase>());
   }
 
-  /**
-   * Address: 0x004FF050 (FUN_004FF050, Moho::DColPrimBoxTypeInfo::Init)
-   */
   void DColPrimBoxTypeInfo::Init()
   {
     size_ = sizeof(CColPrimitive<moho::math::Box3f>);
@@ -220,10 +181,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00BC7620 (FUN_00BC7620, register_DColPrimBoxTypeInfo)
-   * Address: 0x00BF1B30 (FUN_00BF1B30, atexit destructor of the DColPrimBoxTypeInfo object)
-   *
-   * What it does:
    * Installs the startup-owned `DColPrimBoxTypeInfo` instance.
    */
   void register_DColPrimBoxTypeInfo()
@@ -282,9 +239,6 @@ namespace moho
     result.SetUnowned(MakeDColPrimBoxRef(object), 0u);
   }
 
-  /**
-   * Address: 0x004FF620 (FUN_004FF620)
-   */
   void CColPrimitive<moho::math::Box3f>::MemberSaveConstructArgs(
     gpg::WriteArchive& archive,
     const int,
@@ -302,24 +256,13 @@ namespace moho
   }
 
   /**
-   * `gpg::SerSaveConstructHelper<CColPrimitive<moho::math::Box3f>>`, vtable 0x00E0D568.
-   *
-   * Address: 0x00BC7640 (FUN_00BC7640 -- constructs the global and registers its destructor.)
-   * Address: 0x00BF1B90 (FUN_00BF1B90 -- the global's destructor.)
-   * Address: 0x004FFC70 (FUN_004FFC70 -- `Init`.)
-   * Address: 0x004FF570 (FUN_004FF570 -- `SaveConstructArgs`, a forward to `MemberSaveConstructArgs`.)
+   * `gpg::SerSaveConstructHelper<CColPrimitive<moho::math::Box3f>>`.
    */
   struct DColPrimBoxSaveConstruct : gpg::SerSaveConstructHelper<CColPrimitive<moho::math::Box3f>>
   {};
 
   /**
-   * `gpg::SerConstructHelper<CColPrimitive<moho::math::Box3f>>`, vtable 0x00E0D578.
-   *
-   * Address: 0x00BC7670 (FUN_00BC7670 -- constructs the global and registers its destructor.)
-   * Address: 0x00BF1BC0 (FUN_00BF1BC0 -- the global's destructor.)
-   * Address: 0x004FFCF0 (FUN_004FFCF0 -- `Init`.)
-   * Address: 0x004FF750 (FUN_004FF750 -- `Construct`, `MemberConstruct` inlined.)
-   * Address: 0x00500570 (FUN_00500570 -- `Delete`.)
+   * `gpg::SerConstructHelper<CColPrimitive<moho::math::Box3f>>`.
    */
   struct DColPrimBoxConstruct : gpg::SerConstructHelper<CColPrimitive<moho::math::Box3f>>
   {};
@@ -327,23 +270,15 @@ namespace moho
 
 namespace
 {
-  // Address: 0x010A9C84 -- process-global `DColPrimBoxSaveConstruct` singleton.
   moho::DColPrimBoxSaveConstruct gDColPrimBoxSaveConstruct;
 
-  // Address: 0x010A9E14 -- process-global `DColPrimBoxConstruct` singleton.
   moho::DColPrimBoxConstruct gDColPrimBoxConstruct;
 } // namespace
 
 namespace moho
 {
   /**
-   * `gpg::SerSaveLoadHelper<moho::math::Box3f>`, vtable 0x00E03944.
-   *
-   * Address: 0x00BC4A40 (FUN_00BC4A40 -- constructs the global and registers its destructor.)
-   * Address: 0x00BEF830 (FUN_00BEF830 -- the global's destructor.)
-   * Address: 0x004756D0 (FUN_004756D0 -- `Init`.)
-   * Address: 0x00474770 (FUN_00474770 -- `Deserialize`, a forward to `MemberDeserialize`.)
-   * Address: 0x00474780 (FUN_00474780 -- `Serialize`, a forward to `MemberSerialize`.)
+   * `gpg::SerSaveLoadHelper<moho::math::Box3f>`.
    */
   struct Box3fSerializer : gpg::SerSaveLoadHelper<moho::math::Box3f>
   {};
@@ -351,20 +286,13 @@ namespace moho
 
 namespace
 {
-  // Address: 0x010A7CBC -- process-global `Box3fSerializer` singleton.
   moho::Box3fSerializer gBox3fSerializer;
 } // namespace
 
 namespace moho
 {
   /**
-   * `gpg::SerSaveLoadHelper<CColPrimitive<moho::math::Box3f>>`, vtable 0x00E0D588.
-   *
-   * Address: 0x00BC76B0 (FUN_00BC76B0 -- constructs the global and registers its destructor.)
-   * Address: 0x00BF1BF0 (FUN_00BF1BF0 -- the global's destructor.)
-   * Address: 0x004FFD70 (FUN_004FFD70 -- `Init`.)
-   * Address: 0x004FF880 (FUN_004FF880 -- `Deserialize`, `MemberDeserialize` inlined.)
-   * Address: 0x004FF890 (FUN_004FF890 -- `Serialize`, `MemberSerialize` inlined.)
+   * `gpg::SerSaveLoadHelper<CColPrimitive<moho::math::Box3f>>`.
    */
   struct DColPrimBoxSerializer : gpg::SerSaveLoadHelper<CColPrimitive<moho::math::Box3f>>
   {};
@@ -372,6 +300,5 @@ namespace moho
 
 namespace
 {
-  // Address: 0x010A9C0C -- process-global `DColPrimBoxSerializer` singleton.
   moho::DColPrimBoxSerializer gDColPrimBoxSerializer;
 } // namespace

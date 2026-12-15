@@ -26,7 +26,7 @@
 #include "remote/VisibilityOracle.h"
 #include "moho/sim/Sim.h"
 
-// Engine addition, server mode: see SyncRouting.h.
+// Added in our engine implementation, server mode: see SyncRouting.h.
 
 namespace scfa::remote
 {
@@ -250,10 +250,8 @@ namespace scfa::remote
     };
 
     /**
-     * Whether an engine function reads only, as a function run once per player must (plan WPR.26):
-     * more than one run of a write would change the sim. `Get`, `Is` and `Can` name the sim's
-     * readers; the rest are the Lua library's and the log's, which touch no sim state, and
-     * `SyncRecallStatus`, whose wrapper here only notes a due tick.
+     * Whether an engine function reads only, as a function run once per player must (plan WPR.26): more than one run of
+     * a write would change the sim.
      */
     [[nodiscard]] bool ReadsOnly(
       const char* const name
@@ -311,9 +309,7 @@ namespace scfa::remote
 
     /**
      * Known by what it is, not by a name: a category set's `+`, `-` and `*`, which make a new set, and
-     * `ResyncRecallVoting`'s wrapper, a call of this file's own. A metamethod or a call from C has no name, and game
-     * version 3841's `lua/system/categories.lua` caches the set operators and calls the C ones through locals named
-     * `add`, `sub` and `mul`, so the name says nothing about them either way.
+     * `ResyncRecallVoting`'s wrapper, a call of this file's own.
      */
     [[nodiscard]] bool IsKnownFunction(
       lua_State* const state,
@@ -377,10 +373,8 @@ namespace scfa::remote
     }
 
     /**
-     * A function that writes only `Sync`, and writes per-player data only under a real focus: once
-     * under each view's focus and once as it stands, for observers (WP6.5). `SendData`,
-     * `FloatingEntityText`, `StartCountdown`, `CancelCountdown`: `lua/SimPing.lua:171`,
-     * `lua/SimSync.lua:160-193`.
+     * A function that writes only `Sync`, and writes per-player data only under a real focus: once under each view's
+     * focus and once as it stands, for observers (WP6.5).
      */
     int FanOutThunk(
       lua_State* const state
@@ -404,10 +398,8 @@ namespace scfa::remote
     }
 
     /**
-     * `DoCallback(name, data, units)` (`lua/SimCallbacks.lua:58`), for the callbacks whose writes
-     * aren't for their source alone. `SharePaintingBrushStroke` (`:860`) tests a focus read when the
-     * file loaded, -1 here, so it would reach everyone; a lockstep client gets it from allies. It
-     * writes only `Sync`. `GiveResourcesToPlayer` and the like keep the source's focus.
+     * `DoCallback(name, data, units)` (`lua/SimCallbacks.lua:58`), for the callbacks whose writes aren't for their
+     * source alone.
      */
     int DoCallbackThunk(
       lua_State* const state
@@ -451,12 +443,8 @@ namespace scfa::remote
     }
 
     /**
-     * A function whose write every client makes, or that filters by the focus itself, run once with the sim's own
-     * table and focus -1, also inside a player's command. `SendChatToReplay(data)` (3835's `lua/SimUtils.lua:1453`)
-     * writes for every client, whoever sent it. 3840's `ChatUtils.RelayChatMessage(msg)` (`lua/ChatUtils.lua:53`)
-     * writes `Sync.ChatMessages` on each client its `IsLocalRecipient` lets the message reach; a player's
-     * `SendChatMessage` callback calls it under that player's focus, which would keep the line from everyone else. At
-     * focus -1 every message passes, and `RouteChat` gives each view what its focus lets through.
+     * A function whose write every client makes, or that filters by the focus itself, run once with the sim's own table
+     * and focus -1, also inside a player's command.
      */
     int SimOwnThunk(
       lua_State* const state
@@ -556,10 +544,8 @@ namespace scfa::remote
     }
 
     /**
-     * `DiplomacyHandler(action)` (`lua/SimDiplomacy.lua:6`) writes the action for its target only
-     * under the target's focus, and changes alliances: once, under the first view on `action.To`.
-     * Its announcement of an alliance made or broken, for everyone but the two sides (`:52`), then
-     * goes to each of those.
+     * `DiplomacyHandler(action)` (`lua/SimDiplomacy.lua:6`) writes the action for its target only under the target's
+     * focus, and changes alliances: once, under the first view on `action.To`.
      */
     int ActionTargetThunk(
       lua_State* const state
@@ -612,9 +598,8 @@ namespace scfa::remote
     }
 
     /**
-     * `lua/sim/Recall.lua`'s writers, called when the code that runs once found that its focus is on
-     * the voting team: once under each view of that team. `SyncRecallVote` and `SyncOpenRecallVote`
-     * (which reads the view's own focus), `SyncCancelRecallVote`.
+     * `lua/sim/Recall.lua`'s writers, called when the code that runs once found that its focus is on the voting team:
+     * once under each view of that team.
      */
     int RecallTeamThunk(
       lua_State* const state
@@ -639,9 +624,8 @@ namespace scfa::remote
     }
 
     /**
-     * `SyncCloseRecallVote(passed)`: the team's writer, and what the voting thread does for a client
-     * off the team when the vote passes (`lua/sim/Recall.lua:195`), which under the requester's focus
-     * it doesn't reach.
+     * `SyncCloseRecallVote(passed)`: the team's writer, and what the voting thread does for a client off the team when
+     * the vote passes (`lua/sim/Recall.lua:195`), which under the requester's focus it doesn't reach.
      */
     int RecallCloseThunk(
       lua_State* const state
@@ -730,9 +714,8 @@ namespace scfa::remote
     }
 
     /**
-     * `AIBrain:SetDefeatStatus(status)` (`lua/aibrain.lua:435`) tells `lua/sim/Recall.lua:45` of a
-     * defeat through a function it took before there was a router: what that does, for each view on
-     * the army's team, after it has run as it is.
+     * `AIBrain:SetDefeatStatus(status)` (`lua/aibrain.lua:435`) tells `lua/sim/Recall.lua:45` of a defeat through a
+     * function it took before there was a router: what that does, for each view on the army's team.
      */
     int RecallDefeatThunk(
       lua_State* const state
@@ -1597,9 +1580,8 @@ namespace scfa::remote
       }
       // `SyncRecallStatusThread` (`lua/sim/Recall.lua:471`): the status, and when to look again. Its
       // `WaitTicks(math.max(1, cooldown))` yields the count, which the thread step keeps as the count less one
-      // (`RunThreadUserFrameStep`, 0x004091F0: `mPendingFrames = result - 1`, then one less each tick before it runs),
-      // so the thread looks again max(1, cooldown - 1) ticks later: a beat before the cooldown ends, and once more
-      // when it has.
+      // (`RunThreadUserFrameStep`, then one less each tick before it runs), so the thread looks again max(1,
+      // cooldown - 1) ticks later: a beat before the cooldown ends, and once more when it has.
       SViewScope scope(*this, sim, static_cast<std::int32_t>(view));
       const int top = lua_gettop(state);
       try {

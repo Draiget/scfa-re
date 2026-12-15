@@ -138,152 +138,56 @@ namespace gpg
   class RRef;
   class RType;
 
-  /**
-   * VFTABLE: 0x00D48D14
-   * COL:  0x00E53B84
-   */
   class ReadArchive
   {
   public:
     /**
-     * Address: 0x00952B60 (FUN_00952B60, ??0ReadArchive@gpg@@QAE@XZ)
-     *
-     * What it does:
      * Initializes tracked-type and tracked-pointer tables to empty state and
      * resets the null tracked-pointer sentinel to the reserved ownership lane.
      */
     ReadArchive();
 
     /**
-     * Address: 0x00953700 (FUN_00953700)
-     * Demangled: gpg::ReadArchive::dtr
-     *
-     * What it does:
      * Destroys read-archive bookkeeping state.
      */
     virtual ~ReadArchive();
 
-    /**
-     * Address: 0x00A82547
-     * Slot: 1
-     * Demangled: _purecall
-     */
     virtual void ReadBytes(void*, size_t) = 0;
 
-    /**
-     * Address: 0x00A82547
-     * Slot: 2
-     * Demangled: _purecall
-     */
     virtual void ReadString(fa::string*) = 0;
 
-    /**
-     * Address: 0x00A82547
-     * Slot: 3
-     * Demangled: _purecall
-     */
     virtual void ReadFloat(float*) = 0;
 
-    /**
-     * Address: 0x00A82547
-     * Slot: 4
-     * Demangled: _purecall
-     */
     virtual void ReadUInt64(std::uint64_t*) = 0;
 
-    /**
-     * Address: 0x00A82547
-     * Slot: 5
-     * Demangled: _purecall
-     */
     virtual void ReadInt64(__int64*) = 0;
 
-    /**
-     * Address: 0x00A82547
-     * Slot: 6
-     * Demangled: _purecall
-     */
     virtual void ReadULong(unsigned long*) = 0;
 
-    /**
-     * Address: 0x00A82547
-     * Slot: 7
-     * Demangled: _purecall
-     */
     virtual void ReadLong(long*) = 0;
 
-    /**
-     * Address: 0x00A82547
-     * Slot: 8
-     * Demangled: _purecall
-     */
     virtual void ReadUInt(unsigned int*) = 0;
 
-    /**
-     * Address: 0x00A82547
-     * Slot: 9
-     * Demangled: _purecall
-     */
     virtual void ReadInt(int*) = 0;
 
-    /**
-     * Address: 0x00A82547
-     * Slot: 10
-     * Demangled: _purecall
-     */
     virtual void ReadUShort(unsigned short*) = 0;
 
-    /**
-     * Address: 0x00A82547
-     * Slot: 11
-     * Demangled: _purecall
-     */
     virtual void ReadShort(short*) = 0;
 
-    /**
-     * Address: 0x00A82547
-     * Slot: 12
-     * Demangled: _purecall
-     */
     virtual void ReadUByte(unsigned __int8*) = 0;
 
-    /**
-     * Address: 0x00A82547
-     * Slot: 13
-     * Demangled: _purecall
-     */
     virtual void ReadByte(__int8*) = 0;
 
-    /**
-     * Address: 0x00A82547
-     * Slot: 14
-     * Demangled: _purecall
-     */
     virtual void ReadBool(bool*) = 0;
 
     /**
-     * Address: 0x00952BD0 (FUN_00952BD0)
-     * Slot: 15
-     * Demangled: public: virtual void __thiscall gpg::ReadArchive::EndSection(bool)
-     *
-     * What it does:
      * Releases tracked pointer/type-handle section state.
      */
     virtual void EndSection(bool);
 
-    /**
-     * Address: 0x00A82547
-     * Slot: 16
-     * Demangled: _purecall
-     */
     virtual int NextMarker() = 0;
 
     /**
-     * Address: 0x00953DA0 (FUN_00953DA0)
-     * Demangled: public: void __thiscall gpg::ReadArchive::Read(class gpg::RType const *,void *,class gpg::RRef const
-     * &)
-     *
-     * What it does:
      * Reads one typed object payload using reflection serializer callbacks.
      */
     void Read(const gpg::RType* type, void* object, const gpg::RRef& ownerRef);
@@ -302,56 +206,37 @@ namespace gpg
     ReadArchive* ReadPointerOwned(T** outValue, const gpg::RRef* ownerRef);
 
     /**
-     * `ReadPointer` into a `boost::shared_ptr<T>`: the pointer becomes shared
-     * by the archive, so every other shared read of it hands out the same
-     * control block.
+     * `ReadPointer` into a `boost::shared_ptr<T>`: the pointer becomes shared by the archive, so every other shared
+     * read of it hands out the same control block.
      */
     template <class T>
     ReadArchive* ReadPointerShared(std::shared_ptr<T>* outValue, const gpg::RRef* ownerRef);
 
     /**
-     * Address: 0x0065A810 (FUN_0065A810, gpg::ReadArchive::ReadPointer_CParticleTexture)
-     *
-     * What it does:
      * Reads one tracked pointer lane, enforces `UNOWNED -> SHARED` ownership
      * transition, and upcasts the pointee to `moho::CParticleTexture`.
      */
     ReadArchive* ReadPointer_CParticleTexture(moho::CParticleTexture** outValue, const gpg::RRef* ownerRef);
 
     /**
-     * Address: 0x00763C80 (FUN_00763C80, gpg::ReadArchive::ReadPointer_Listener_NavPath)
-     *
-     * What it does:
-     * Reads one tracked pointer lane and upcasts it to
-     * `moho::Listener<const moho::SNavPath&>`, throwing
+     * Reads one tracked pointer lane and upcasts it to `moho::Listener<const moho::SNavPath&>`, throwing
      * `SerializationError` on pointee-type mismatch.
      */
     ReadArchive*
     ReadPointer_Listener_NavPath(moho::Listener<const moho::SNavPath&>** outValue, const gpg::RRef* ownerRef);
 
     /**
-     * Address: 0x006EB9E0 (FUN_006EB9E0, gpg::ReadArchive::ReadPointerWeak_IFormationInstance)
-     *
-     * What it does:
      * Reads one tracked pointer lane, enforces `UNOWNED -> SHARED` ownership
      * transition, and upcasts the pointee to `moho::IFormationInstance`.
      */
     ReadArchive* ReadPointerWeak_IFormationInstance(moho::IFormationInstance** outValue, const gpg::RRef* ownerRef);
 
     /**
-     * Address: 0x00953B30 (FUN_00953B30)
-     * Demangled: public: class gpg::ReadArchive & __thiscall gpg::ReadArchive::TrackPointer(class gpg::RRef const &)
-     *
-     * What it does:
      * Appends one pre-tracked pointer entry for an already-constructed object.
      */
     ReadArchive& TrackPointer(const gpg::RRef& objectRef);
 
     /**
-     * Address: 0x00952F10 (FUN_00952F10)
-     * Demangled: gpg::ReadArchive::ReadTypeHandle
-     *
-     * What it does:
      * Reads or resolves reflected type/version handle from archive token stream.
      */
     TypeHandle ReadTypeHandle();
@@ -366,29 +251,17 @@ namespace gpg
   SCFA_LAYOUT_ASSERT(sizeof(ReadArchive) == 0x38, "ReadArchive size must be 0x38");
 
   /**
-   * Address: 0x007638D0 (FUN_007638D0)
-   *
-   * What it does:
-   * Repeatedly reads `Listener<const SNavPath&>` pointers from `archive` and
-   * relinks each non-null listener node into the intrusive ring immediately
-   * before `listHead`.
+   * Repeatedly reads `Listener<const SNavPath&>` pointers from `archive` and relinks each non-null listener node into
+   * the intrusive ring immediately before `listHead`.
    */
   void ReadAndLinkNavPathListeners(ReadArchive* archive, void* objectPtr, int version, gpg::RRef* ownerRef);
 
   /**
-   * Address: 0x009048B0 (FUN_009048B0)
-   * Mangled: ?CreateBinaryReadArchive@gpg@@YAPAVReadArchive@1@ABV?$shared_ptr@U_iobuf@@@boost@@@Z
-   *
-   * What it does:
    * Creates one file-backed concrete `ReadArchive` for save/load serializers.
    */
   ReadArchive* CreateBinaryReadArchive(const std::shared_ptr<std::FILE>& file);
 
   /**
-   * Address: 0x00939800 (FUN_00939800,
-   * ?CreateTextReadArchive@gpg@@YAPAVReadArchive@1@ABV?$shared_ptr@Vistream@std@@@boost@@@Z)
-   *
-   * What it does:
    * Creates one stream-backed concrete `ReadArchive` (TextReadArchive) for
    * the Lua-facing `serialize.fromstring` text-deserialization path.
    */

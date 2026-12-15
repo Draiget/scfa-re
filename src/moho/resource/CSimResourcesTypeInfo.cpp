@@ -23,9 +23,6 @@ namespace
   }
 
   /**
-   * Address: 0x00547820 (FUN_00547820)
-   *
-   * What it does:
    * Writes one `gpg::RType` callback lane set for `CSimResources`
    * allocate/construct/delete/destruct behavior.
    */
@@ -68,31 +65,19 @@ namespace
 
 namespace moho
 {
-  /**
-   * Address: 0x00546A20 (FUN_00546A20, Moho::CSimResourcesTypeInfo::CSimResourcesTypeInfo)
-   */
   CSimResourcesTypeInfo::CSimResourcesTypeInfo()
     : gpg::RType()
   {
     gpg::PreRegisterRType(typeid(CSimResources), this);
   }
 
-  /**
-   * Address: 0x00546AD0 (FUN_00546AD0, Moho::CSimResourcesTypeInfo::dtr)
-   */
   CSimResourcesTypeInfo::~CSimResourcesTypeInfo() = default;
 
-  /**
-   * Address: 0x00546AC0 (FUN_00546AC0, Moho::CSimResourcesTypeInfo::GetName)
-   */
   const char* CSimResourcesTypeInfo::GetName() const
   {
     return "CSimResources";
   }
 
-  /**
-   * Address: 0x00546A80 (FUN_00546A80, Moho::CSimResourcesTypeInfo::Init)
-   */
   void CSimResourcesTypeInfo::Init()
   {
     size_ = sizeof(CSimResources);
@@ -108,9 +93,6 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x005487E0 (FUN_005487E0, Moho::CSimResourcesTypeInfo::AddBase_ISimResources)
-   */
   void CSimResourcesTypeInfo::AddBase_ISimResources(
     gpg::RType* const typeInfo
   )
@@ -118,18 +100,12 @@ namespace moho
     resource_reflection::AddBase(typeInfo, resource_reflection::ResolveISimResourcesType());
   }
 
-  /**
-   * Address: 0x005484A0 (FUN_005484A0, Moho::CSimResourcesTypeInfo::NewRef)
-   */
   gpg::RRef CSimResourcesTypeInfo::NewRef()
   {
     CSimResources* const object = CSimResources::Create();
     return MakeCSimResourcesRef(object);
   }
 
-  /**
-   * Address: 0x00548530 (FUN_00548530, Moho::CSimResourcesTypeInfo::CtrRef)
-   */
   gpg::RRef CSimResourcesTypeInfo::CtrRef(
     void* const objectPtr
   )
@@ -141,9 +117,6 @@ namespace moho
     return MakeCSimResourcesRef(object);
   }
 
-  /**
-   * Address: 0x00548510 (FUN_00548510, Moho::CSimResourcesTypeInfo::Delete)
-   */
   void CSimResourcesTypeInfo::Delete(
     void* const objectPtr
   )
@@ -154,9 +127,6 @@ namespace moho
     }
   }
 
-  /**
-   * Address: 0x005485A0 (FUN_005485A0, Moho::CSimResourcesTypeInfo::Destruct)
-   */
   void CSimResourcesTypeInfo::Destruct(
     void* const objectPtr
   )
@@ -165,9 +135,6 @@ namespace moho
     object->~CSimResources();
   }
 
-  /**
-   * Address: 0x00BC96B0 (FUN_00BC96B0, register_CSimResourcesTypeInfo)
-   */
   void register_CSimResourcesTypeInfo()
   {
     (void)AcquireCSimResourcesTypeInfo();

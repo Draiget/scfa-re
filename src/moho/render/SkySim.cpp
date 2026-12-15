@@ -132,7 +132,7 @@ namespace moho
     constexpr float kSunRadius = 0.0175f;
   } // namespace
 
-  // Defined in moho/app/WxRuntimeTypes.cpp (0x007FA170).
+  // Defined in moho/app/WxRuntimeTypes.cpp.
   [[nodiscard]] IWldTerrainRes* REN_GetTerrainRes();
 
   SkySim& SkySim::Get()

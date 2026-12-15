@@ -33,9 +33,6 @@ namespace moho
   struct RUnitBlueprintWeapon;
 
   /**
-   * Address: 0x010A6396 (?dbg_Ballistics@Moho@@3_NA)
-   *
-   * What it does:
    * Global debug toggle for ballistic aim diagnostics.
    */
   extern bool dbg_Ballistics;
@@ -64,25 +61,22 @@ namespace moho
   );
   SCFA_LAYOUT_ASSERT(sizeof(CAimFiringArc) == 0x18, "CAimFiringArc size must be 0x18");
 
-  /// The `pi/180` constant at 0x00DFF090, which every degree-taking aim path in
-  /// this subsystem multiplies by (0x0062FEB4, 0x006305FB, 0x00632B87, ...).
+  /// The `pi/180` constant, which every degree-taking aim path in this
+  /// subsystem multiplies by (...).
   inline constexpr float kAimDegreesToRadians = 0.017453292f;
 
   /**
-   * VFTABLE: 0x00E213C0
-   * COL:  0x00E7AC30
-   *
    * Real inheritance from `IAniManipulator` (which itself derives from
-   * `CScriptEvent` -> `CScriptObject`) - this class was previously recovered
-   * as a "thin view" that placement-new'd a standalone `IAniManipulator` into
-   * its own storage and then overwrote the vtable pointer that ctor had just
-   * set with the address of a bare static byte, faking a vtable. That made
-   * every `typeid`/RTTI operation on a live `CAimManipulator*` (reached via
+   * `CScriptEvent` -> `CScriptObject`) - this class was previously as a "thin
+   * view" that placement-new'd a standalone `IAniManipulator` into its own
+   * storage and then overwrote the vtable pointer that ctor had just set with
+   * the address of a bare static byte, faking a vtable. That made every
+   * `typeid`/RTTI operation on a live `CAimManipulator*` (reached via
    * `IAniManipulator:SetPrecedence` and friends, which resolve `self` through
    * `SCR_FromLua_IAniManipulator` -> `gpg::REF_UpcastPtr` -> real C++ RTTI)
-   * read through that fake one-byte "vtable", crashing. Same root cause and
-   * fix shape as `CameraImpl`'s `RCamCamera`/`CScriptEvent` conversion
-   * (commit 34dfd4af).
+   * read through that fake one-byte "vtable", crashing. Same root cause and fix
+   * shape as `CameraImpl`'s `RCamCamera`/`CScriptEvent` conversion (commit
+   * 34dfd4af).
    */
   class CAimManipulator : public IAniManipulator
   {
@@ -90,29 +84,14 @@ namespace moho
     static gpg::RType* sType;
 
     /**
-     * Address: 0x006300F0 (FUN_006300F0, ??0CAimManipulator@Moho@@QAE@@Z)
-     *
-     * What it does:
      * Initializes weak owner links, label/runtime defaults, tracking state,
      * and identity quaternions for both watched aim bones.
      */
     CAimManipulator();
 
     /**
-     * Address: 0x00630220 (FUN_00630220, ??0CAimManipulator@Moho@@QAE@PAVUnitWeapon@1@PAVSim@1@PBDIHH@Z)
-     *
-     * IDA signature:
-     * Moho::CAimManipulator *__thiscall Moho::CAimManipulator::CAimManipulator(
-     *     Moho::UnitWeapon *weapon, Moho::CAimManipulator *this, Moho::Sim *sim,
-     *     const char *label, unsigned int boneA, int boneB, int boneMuzzle);
-     *
-     * What it does:
-     * Builds one aim manipulator bound to `{weapon, sim}`: constructs the
-     * `IAniManipulator` base on the weapon owner's actor, head-inserts intrusive
-     * weak links to the owning unit and weapon, seeds label/arc/tracking/quaternion
-     * defaults, resolves the projectile physics sub-blueprint, materializes the Lua
-     * script object, registers the two watched aim bones, and seeds the heading arc
-     * from the turret bone's local orientation.
+     * Builds one aim manipulator bound to `{weapon, sim}`: constructs the `IAniManipulator` base on the weapon owner's
+     * actor, head-inserts intrusive weak links to the owning unit and weapon.
      */
     CAimManipulator(
       UnitWeapon* weapon,
@@ -124,89 +103,50 @@ namespace moho
     );
 
     /**
-     * Address: 0x0062FDF0 (FUN_0062FDF0, Moho::CAimManipulator::StaticGetClass)
-     *
-     * What it does:
      * Returns cached reflection type for `CAimManipulator`, resolving it from
      * RTTI on first use.
      */
     [[nodiscard]] static gpg::RType* StaticGetClass();
 
     /**
-     * Address: 0x0062FE10 (FUN_0062FE10, Moho::CAimManipulator::GetClass)
-     *
-     * What it does:
      * Returns cached reflection type for this object view.
      */
     [[nodiscard]] gpg::RType* GetClass() const override;
 
     /**
-     * Address: 0x0062FE30 (FUN_0062FE30, Moho::CAimManipulator::GetDerivedObjectRef)
-     *
-     * What it does:
      * Builds one reflected object reference for this manipulator instance.
      */
     [[nodiscard]] gpg::RRef GetDerivedObjectRef() override;
 
     /**
-     * Address: 0x006306A0 (FUN_006306A0; the lost IDA database spells this
-     * `??1CAniManipulator@Moho@@QAE@@Z` -- note `CAni`, which is a typo in
-     * that annotation, not a second class. The image contains no occurrence of
-     * `CAniManipulator@Moho@@` at all, while the RTTI type descriptor
-     * `.?AVCAimManipulator@Moho@@` is present exactly once, and this body
-     * writes `CAimManipulator`'s own vtable at 0x00E213C0 and tears down its
-     * `mWeapon` at +0x88 and `mLabel` at +0x90.)
-     *
-     * What it does:
      * Clears weak owner links and label storage before running
      * `IAniManipulator` base teardown.
      */
     virtual ~CAimManipulator();
 
     /**
-     * Address: 0x00630200 (FUN_00630200, Moho::CAimManipulator::dtr)
-     * Slot: 0
-     *
-     * What it does:
      * Runs `CAimManipulator` teardown and frees object storage when
      * `deleteFlags & 1` is set.
      */
     virtual void operator_delete(std::int32_t deleteFlags);
 
     /**
-     * Address: 0x00630DB0 (FUN_00630DB0)
-     * VFTable SLOT: 1 of `??_7CAimManipulator@Moho@@6B@` -- `IAniManipulator::
-     * ManipulatorUpdate`, the slot `CAniActor::UpdateManipulators` drives every
-     * tick. IDA names it `MoveManipulator`, the same name it gives
-     * `CAnimationManipulator::ManipulatorUpdate` at 0x0063FDD0.
-     *
-     * What it does:
-     * Runs one aim-manipulator update tick: validates owner/weapon state,
-     * resolves target aim direction, updates tracking state, and toggles
-     * event signaled state when target lock is achieved.
+     * Runs one aim-manipulator update tick: validates owner/weapon state, resolves target aim direction, updates
+     * tracking state.
      */
     bool ManipulatorUpdate() override;
 
     /**
-     * Address: 0x00633730 (FUN_00633730, Moho::CAimManipulator::MemberDeserialize)
-     *
-     * What it does:
      * Loads serialized `CAimManipulator` member lanes from archive state.
      */
     void MemberDeserialize(gpg::ReadArchive* archive);
 
     /**
-     * Address: 0x006339D0 (FUN_006339D0, Moho::CAimManipulator::MemberSerialize)
-     *
-     * What it does:
      * Saves serialized `CAimManipulator` member lanes into archive state.
      */
     void MemberSerialize(gpg::WriteArchive* archive) const;
 
     /**
-     * Address: 0x00630CB0 (FUN_00630CB0, Moho::CAimManipulator::SetFiringArc)
-     *
-     * What it does:
      * Stores centered heading/pitch arc lanes and corresponding half-range
      * extents for runtime aiming.
      */
@@ -215,25 +155,17 @@ namespace moho
     // -----------------------------------------------------------------------
     // The seven script-facing properties.
     //
-    // Each one is an out-of-line COMDAT in the binary that *nothing* references
-    // -- no call, no jmp, no pointer, in any section. They survive because
-    // every real call site inlined them: `cfunc_CAimManipulatorOnTargetL` reads
-    // `[esi+0xE0]` directly, `cfunc_CAimManipulatorSetAimHeadingOffsetL` does
-    // its own `fmul`/`fstp` into `[esi+0x10C]` at 0x00632B85, and so on for all
-    // seven. That is what an inline accessor looks like after the optimiser has
-    // had it, so an inline accessor is what it was.
+    // That is what an inline accessor looks like after the optimiser has had
+    // it, so an inline accessor is what it was.
     //
-    // The kept copies use a non-standard register contract (object in EAX,
-    // float in XMM0, SSE in a translation unit that is otherwise x87), which is
-    // how whole-program optimisation spells a body it believes it owns
-    // completely. It is also why these must not be read as free functions
-    // taking a pointer -- there is no calling convention under which they are.
+    // The kept copies use a non-standard register contract (float in XMM0, SSE
+    // in a translation unit that is otherwise x87), which is how whole-program
+    // optimisation spells a body it believes it owns completely. It is also why
+    // these must not be read as free functions taking a pointer -- there is no
+    // calling convention under which they are.
     // -----------------------------------------------------------------------
 
     /**
-     * Address: 0x0062FE70 (FUN_0062FE70, `movss xmm0, [eax+0xB8]; ret`)
-     *
-     * What it does:
      * Reads the current heading in radians. Inlined into
      * `cfunc_CAimManipulatorGetHeadingPitchL`.
      */
@@ -243,9 +175,6 @@ namespace moho
     }
 
     /**
-     * Address: 0x0062FE80 (FUN_0062FE80, `movss xmm0, [eax+0xBC]; ret`)
-     *
-     * What it does:
      * Reads the current pitch in radians. Inlined into
      * `cfunc_CAimManipulatorGetHeadingPitchL`.
      */
@@ -255,10 +184,6 @@ namespace moho
     }
 
     /**
-     * Address: 0x0062FE90 (FUN_0062FE90, `movss [eax+0xB8], xmm0;
-     * movss xmm0, [esp+4]; movss [eax+0xBC], xmm0; ret 4`)
-     *
-     * What it does:
      * Writes both aim angles in radians. Inlined into
      * `cfunc_CAimManipulatorSetHeadingPitchL`.
      */
@@ -272,12 +197,7 @@ namespace moho
     }
 
     /**
-     * Address: 0x0062FEB0 (FUN_0062FEB0, `mulss xmm0, [0x00DFF090];
-     * movss [eax+0x10C], xmm0; ret`)
-     *
-     * What it does:
-     * Stores the heading offset, converting degrees to radians against the same
-     * `0x00DFF090` constant the inlined copy at 0x00632B85 multiplies by.
+     * Stores the heading offset.
      */
     void SetAimHeadingOffset(
       const float degrees
@@ -287,9 +207,6 @@ namespace moho
     }
 
     /**
-     * Address: 0x0062FE50 (FUN_0062FE50, `mov al, [eax+0xE0]; ret`)
-     *
-     * What it does:
      * Reports whether the last tracking step ended inside firing tolerance.
      * Inlined into `cfunc_CAimManipulatorOnTargetL`.
      */
@@ -299,12 +216,8 @@ namespace moho
     }
 
     /**
-     * Address: 0x0062FE60 (FUN_0062FE60, `mov [eax+0xE4], ecx; ret`)
-     *
-     * What it does:
-     * Sets how many ticks the manipulator holds its pose before resetting.
-     * Inlined into `cfunc_CAimManipulatorSetResetPoseTimeL`, which scales the
-     * Lua seconds argument by 10 first.
+     * Sets how many ticks the manipulator holds its pose before resetting. Inlined into
+     * `cfunc_CAimManipulatorSetResetPoseTimeL`, which scales the Lua seconds argument by 10 first.
      */
     void SetResetPoseTime(
       const std::int32_t ticks
@@ -314,15 +227,8 @@ namespace moho
     }
 
     /**
-     * Address: 0x00630750 (FUN_00630750, `mov [eax+0xB4], cl;
-     * mov byte [eax+0xE0], 0; ret`)
-     *
-     * What it does:
-     * Enables or disables aiming and drops the on-target latch in the same
-     * step -- a disabled manipulator must not report a firing solution. Note
-     * this is `CAimManipulator::mEnabled` at +0xB4, not the `IAniManipulator`
-     * flag of the same name at +0x4C. Inlined into
-     * `cfunc_CAimManipulatorSetEnabledL`.
+     * Enables or disables aiming and drops the on-target latch in the same step -- a disabled manipulator must not
+     * report a firing solution.
      */
     void SetEnabled(
       const bool enabled
@@ -333,26 +239,25 @@ namespace moho
     }
 
     /**
-     * Engine addition (sim_ParallelPose), not in the binary: whether this tick's update of
-     * `owner`'s aim can run in a pose job on a sim worker -- no live target and no
-     * OnStartTracking / OnStopTracking call. `outTargetSet` is the weapon target's type test the
-     * job reads instead of the live target. Sim thread only.
+     * Added in our engine implementation (sim_ParallelPose): whether this tick's update of `owner`'s aim can run in a
+     * pose job on a sim worker -- no live target and no OnStartTracking / OnStopTracking call.
      */
     [[nodiscard]] bool IsPoseJobQuiet(const Unit& owner, bool& outTargetSet) const;
 
-    /// Engine addition (sim_PoseSteadySkip): `mPoseWriteKind` codes of this type.
+    /// Added in our engine implementation (sim_PoseSteadySkip): `mPoseWriteKind`
+    /// codes of this type.
     static constexpr std::uint8_t kPoseWriteNone = 0u;
     static constexpr std::uint8_t kPoseWriteHeadingPitch = 1u;
     static constexpr std::uint8_t kPoseWritePitchHeading = 2u;
 
     /**
-     * Engine addition (sim_PoseSteadySkip), not in the binary: what this tick's update would write into the pose
-     * (a code above, or `kPoseWriteUnknown`), and in `outSteady` whether it would leave this manipulator and its
-     * weapon as they are. Reads what the update reads (a pose job's inputs inside one); writes nothing.
+     * Added in our engine implementation (sim_PoseSteadySkip): what this tick's update would write into the pose (a
+     * code above, or `kPoseWriteUnknown`).
      */
     [[nodiscard]] std::uint8_t EvaluatePoseStep(bool& outSteady) const;
 
-    /// Engine addition (sim_PoseKindFast): `EvaluatePoseStep`'s result without its steady test (no tracking step).
+    /// Added in our engine implementation (sim_PoseKindFast): `EvaluatePoseStep`'s result without its steady test
+    /// (no tracking step).
     [[nodiscard]] std::uint8_t PoseWriteKind() const;
 
   private:
@@ -364,7 +269,8 @@ namespace moho
       float mNext;
     };
 
-    /// Engine refactor: the arithmetic of `CheckTracking` (0x006309F0) without its store (see the definition).
+    /// Engine refactor: the arithmetic of `CheckTracking` without its store
+    /// (see the definition).
     [[nodiscard]] STrackedAngle ComputeTrackedAngle(
       const moho::math::Vector3f& targetDirection,
       const CAniPoseBone* watchBone,
@@ -374,33 +280,25 @@ namespace moho
       std::uint8_t trackingModeFlags
     ) const;
 
-    /// Engine addition (sim_PoseSteadySkip): see the definitions.
+    /// Added in our engine implementation (sim_PoseSteadySkip): see the
+    /// definitions.
     [[nodiscard]] bool RotationsMatchAngles() const;
     [[nodiscard]] bool
     TrackWouldHold(const moho::math::Vector3f& targetDirection, std::uint8_t trackingModeFlags, bool& outShared) const;
 
     /**
-     * Address: 0x006317B0 (FUN_006317B0, Moho::CAimManipulator::Aim)
-     *
-     * What it does:
      * Computes one normalized aiming direction from muzzle transform and AI
      * target state, including lead/ballistic prediction paths.
      */
     [[nodiscard]] moho::math::Vector3f* Aim(moho::math::Vector3f* outDirection, CAiTarget* target);
 
     /**
-     * Address: 0x00630760 (FUN_00630760, Moho::CAimManipulator::Track)
-     *
-     * What it does:
      * Updates heading/pitch tracking lanes for one target direction and sends
      * start/stop tracking script callbacks based on aim state transitions.
      */
     [[nodiscard]] bool Track(const moho::math::Vector3f& targetDirection, std::uint8_t trackingModeFlags);
 
     /**
-     * Address: 0x006309F0 (FUN_006309F0, Moho::CAimManipulator::CheckTracking)
-     *
-     * What it does:
      * Computes one heading/pitch tracking step against one watched pose bone,
      * clamps slew/arc lanes, and returns tracking-state bit flags.
      */
@@ -415,59 +313,25 @@ namespace moho
     );
 
     /**
-     * Address: 0x00631190 (FUN_00631190; the lost IDA database labelled this
-     * `Moho::CAimManipulator::Rotate1`)
-     *
-     * That label is somebody's annotation, not a recovered symbol. This image
-     * is a release build with no function symbols at all -- it carries 1467
-     * RTTI type descriptors (`.?AV...@Moho@@`, which is why *class* names are
-     * trustworthy) and no function name table, so every `FUN_` name in the
-     * database was typed by a person. `Rotate1`/`Rotate2` read as placeholders
-     * and the behaviour is unambiguous, so the names here come from the
-     * behaviour.
-     *
-     * What it does:
-     * Turns watched bone 0 -- the turret -- to the tracked heading, by
-     * rotating it about the Y axis: the quaternion it applies is
-     * `{w = cos(heading/2), x = 0, y = sin(heading/2), z = 0}`, stored in
-     * `mHeadingRot` and then handed to `CAniPoseBone::Rotate` (0x0054BC00).
-     *
-     * `recomputeFromAngle` false re-applies whatever `mHeadingRot` already
-     * holds without rebuilding it from `mHeading` (the `cmp byte [ebp+8], 0`
-     * at 0x006311C7 skips straight to the `Rotate` call). All eight call sites
-     * in the binary push 1, so that path is never taken there -- but the
-     * parameter is real, it is in the signature (`ret 4`), and the recovered
-     * source keeps it.
+     * That label is somebody's annotation, not a symbol. This image is a release build with no function symbols at all.
      */
     void RotateHeadingBone(bool recomputeFromAngle);
 
     /**
-     * Address: 0x00631220 (FUN_00631220; labelled
-     * `Moho::CAimManipulator::Rotate2` in the lost database -- see the note on
-     * the heading twin above for why that is not evidence)
-     *
-     * What it does:
-     * Turns watched bone 1 -- the barrel -- to the tracked pitch, by rotating
-     * it about the X axis: `{w = cos(-pitch/2), x = sin(-pitch/2), y = 0,
-     * z = 0}`, stored in `mPitchRot`. The pitch is negated because the bone's
-     * X axis runs opposite to the sign convention `mPitch` is tracked in.
-     *
-     * `recomputeFromAngle` behaves as on the heading twin above.
+     * Turns watched bone 1 -- the barrel -- to the tracked pitch, by rotating it about the X axis:
+     * `{w = cos(-pitch/2), x = sin(-pitch/2), y = 0, z = 0}`, stored in `mPitchRot`.
      */
     void RotatePitchBone(bool recomputeFromAngle);
 
   public:
     // -----------------------------------------------------------------------
-    // State the binary allocates for this manipulator, +0x80..+0x110.
-    // `CAimManipulatorTypeInfo::NewRef` (0x00632EA0) calls
-    // `operator new(110h)` at 0x00632EB8 and then
-    // `CAimManipulator::CAimManipulator()` at 0x00632ED7, but this class
-    // declared no data members at all, so it inherited only
-    // `IAniManipulator`'s 0x80 -- and the constructor, the destructor and
-    // every accessor reach these fields through `CAimManipulator`,
-    // which describes exactly this run. Every one of those writes landed past
-    // the end of the heap block, 0x90 bytes of it, once per manipulator: one
-    // is created for every turreted unit in the session.
+    // `CAimManipulatorTypeInfo::NewRef` calls `operator new(110h)` and then
+    // `CAimManipulator::CAimManipulator()`, but this class declared no data
+    // members at all, so it inherited only `IAniManipulator`'s 0x80 -- and the
+    // constructor, the destructor and every accessor reach these fields through
+    // `CAimManipulator`, which describes exactly this run. Every one of those
+    // writes landed past the end of the heap block, 0x90 bytes of it, once per
+    // manipulator: one is created for every turreted unit in the session.
     // -----------------------------------------------------------------------
     SCFA_PACKED_PLACE(WeakPtr<Unit> mUnit{});                             // +0x80
     SCFA_PACKED_PLACE(WeakPtr<UnitWeapon> mWeapon{});                     // +0x88
@@ -498,7 +362,7 @@ namespace moho
     SCFA_RETAIL_PLACE(WeakPtr<UnitWeapon> mWeapon{});                     // +0x88
     SCFA_RETAIL_PLACE(fa::string mLabel{});                               // +0x90
     SCFA_RETAIL_PLACE(RUnitBlueprintWeapon* mUnitWepBlueprint = nullptr); // +0xAC
-    RProjectileBlueprint* mProjBlueprint = nullptr;            // +0xB0 (the binary keeps &blueprint->Physics)
+    RProjectileBlueprint* mProjBlueprint = nullptr;                       // +0xB0
     SCFA_RETAIL_PLACE(bool mEnabled = false);                  // +0xB4
     SCFA_RETAIL_PLACE(std::uint8_t mPadB5ToB7[0x3]{});
     SCFA_RETAIL_PLACE(float mHeading = 0.0f);        // +0xB8
@@ -561,11 +425,6 @@ namespace moho
 
   protected:
     /**
-     * Address: 0x00632C40 (FUN_00632C40)
-     * Mangled:
-     * ?Create@?$CScrLuaMetatableFactory@VCAimManipulator@Moho@@@Moho@@MAE?AVLuaObject@LuaPlus@@PAVLuaState@4@@Z
-     *
-     * What it does:
      * Creates the `CAimManipulator` Lua metatable through
      * `SCR_CreateSimpleMetatable`.
      */
@@ -581,223 +440,132 @@ namespace moho
     "CScrLuaMetatableFactory<CAimManipulator> size must be 0x8"
   );
 
-  /**
-   * VFTABLE: 0x00E21438
-   * COL:  0x00E7A9E8
-   */
   using CAimManipulatorSetFiringArc_LuaFuncDef = ::moho::CScrLuaBinder;
 
-  /**
-   * VFTABLE: 0x00E21440
-   * COL:  0x00E7A998
-   */
   using CAimManipulatorSetResetPoseTime_LuaFuncDef = ::moho::CScrLuaBinder;
 
-  /**
-   * VFTABLE: 0x00E21448
-   * COL:  0x00E7A948
-   */
   using CAimManipulatorOnTarget_LuaFuncDef = ::moho::CScrLuaBinder;
 
-  /**
-   * VFTABLE: 0x00E21450
-   * COL:  0x00E7A8F8
-   */
   using CAimManipulatorSetEnabled_LuaFuncDef = ::moho::CScrLuaBinder;
 
-  /**
-   * VFTABLE: 0x00E21458
-   * COL:  0x00E7A8A8
-   */
   using CAimManipulatorGetHeadingPitch_LuaFuncDef = ::moho::CScrLuaBinder;
 
-  /**
-   * VFTABLE: 0x00E21460
-   * COL:  0x00E7A858
-   */
   using CAimManipulatorSetHeadingPitch_LuaFuncDef = ::moho::CScrLuaBinder;
 
   /**
-   * Address: 0x00632140 (FUN_00632140, cfunc_CAimManipulatorSetFiringArc)
-   *
-   * What it does:
    * Unwraps raw Lua callback context and forwards to
    * `cfunc_CAimManipulatorSetFiringArcL`.
    */
   int cfunc_CAimManipulatorSetFiringArc(lua_State* luaContext);
 
   /**
-   * Address: 0x00632160 (FUN_00632160, func_CAimManipulatorSetFiringArc_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the `CAimManipulator:SetFiringArc(...)` Lua binder.
    */
   CScrLuaInitForm* func_CAimManipulatorSetFiringArc_LuaFuncDef();
 
   /**
-   * Address: 0x006321C0 (FUN_006321C0, cfunc_CAimManipulatorSetFiringArcL)
-   *
-   * What it does:
    * Reads six angle/slew values from Lua, converts to radians/runtime units,
    * and applies them through `CAimManipulator::SetFiringArc`.
    */
   int cfunc_CAimManipulatorSetFiringArcL(LuaPlus::LuaState* state);
 
   /**
-   * Address: 0x00632340 (FUN_00632340, cfunc_CAimManipulatorSetResetPoseTime)
-   *
-   * What it does:
    * Unwraps raw Lua callback context and forwards to
    * `cfunc_CAimManipulatorSetResetPoseTimeL`.
    */
   int cfunc_CAimManipulatorSetResetPoseTime(lua_State* luaContext);
 
   /**
-   * Address: 0x00632360 (FUN_00632360, func_CAimManipulatorSetResetPoseTime_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the `CAimManipulator:SetResetPoseTime(resetTime)` Lua binder.
    */
   CScrLuaInitForm* func_CAimManipulatorSetResetPoseTime_LuaFuncDef();
 
   /**
-   * Address: 0x006323C0 (FUN_006323C0, cfunc_CAimManipulatorSetResetPoseTimeL)
-   *
-   * What it does:
    * Resolves one `CAimManipulator*` and stores reset-pose time in simulation
    * ticks (`seconds * 10`).
    */
   int cfunc_CAimManipulatorSetResetPoseTimeL(LuaPlus::LuaState* state);
 
   /**
-   * Address: 0x006324B0 (FUN_006324B0, cfunc_CAimManipulatorOnTarget)
-   *
-   * What it does:
    * Unwraps raw Lua callback context and forwards to
    * `cfunc_CAimManipulatorOnTargetL`.
    */
   int cfunc_CAimManipulatorOnTarget(lua_State* luaContext);
 
   /**
-   * Address: 0x006324D0 (FUN_006324D0, func_CAimManipulatorOnTarget_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the `CAimManipulator:OnTarget()` Lua binder.
    */
   CScrLuaInitForm* func_CAimManipulatorOnTarget_LuaFuncDef();
 
   /**
-   * Address: 0x00632530 (FUN_00632530, cfunc_CAimManipulatorOnTargetL)
-   *
-   * What it does:
    * Resolves one `CAimManipulator*` and returns its on-target flag to Lua.
    */
   int cfunc_CAimManipulatorOnTargetL(LuaPlus::LuaState* state);
 
   /**
-   * Address: 0x006325F0 (FUN_006325F0, cfunc_CAimManipulatorSetEnabled)
-   *
-   * What it does:
    * Unwraps raw Lua callback context and forwards to
    * `cfunc_CAimManipulatorSetEnabledL`.
    */
   int cfunc_CAimManipulatorSetEnabled(lua_State* luaContext);
 
   /**
-   * Address: 0x00632610 (FUN_00632610, func_CAimManipulatorSetEnabled_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the `CAimManipulator:SetEnabled(flag)` Lua binder.
    */
   CScrLuaInitForm* func_CAimManipulatorSetEnabled_LuaFuncDef();
 
   /**
-   * Address: 0x00632670 (FUN_00632670, cfunc_CAimManipulatorSetEnabledL)
-   *
-   * What it does:
    * Resolves one `CAimManipulator*`, writes enabled state, and clears the
    * on-target latch.
    */
   int cfunc_CAimManipulatorSetEnabledL(LuaPlus::LuaState* state);
 
   /**
-   * Address: 0x00632730 (FUN_00632730, cfunc_CAimManipulatorGetHeadingPitch)
-   *
-   * What it does:
    * Unwraps raw Lua callback context and forwards to
    * `cfunc_CAimManipulatorGetHeadingPitchL`.
    */
   int cfunc_CAimManipulatorGetHeadingPitch(lua_State* luaContext);
 
   /**
-   * Address: 0x00632750 (FUN_00632750, func_CAimManipulatorGetHeadingPitch_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the `CAimManipulator:GetHeadingPitch()` Lua binder.
    */
   CScrLuaInitForm* func_CAimManipulatorGetHeadingPitch_LuaFuncDef();
 
   /**
-   * Address: 0x006327B0 (FUN_006327B0, cfunc_CAimManipulatorGetHeadingPitchL)
-   *
-   * What it does:
    * Resolves one `CAimManipulator*` and pushes heading/pitch to Lua.
    */
   int cfunc_CAimManipulatorGetHeadingPitchL(LuaPlus::LuaState* state);
 
   /**
-   * Address: 0x00632890 (FUN_00632890, cfunc_CAimManipulatorSetHeadingPitch)
-   *
-   * What it does:
    * Unwraps raw Lua callback context and forwards to
    * `cfunc_CAimManipulatorSetHeadingPitchL`.
    */
   int cfunc_CAimManipulatorSetHeadingPitch(lua_State* luaContext);
 
   /**
-   * Address: 0x006328B0 (FUN_006328B0, func_CAimManipulatorSetHeadingPitch_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the `CAimManipulator:SetHeadingPitch(heading, pitch)` Lua binder.
    */
   CScrLuaInitForm* func_CAimManipulatorSetHeadingPitch_LuaFuncDef();
 
   /**
-   * Address: 0x00632910 (FUN_00632910, cfunc_CAimManipulatorSetHeadingPitchL)
-   *
-   * What it does:
    * Validates Lua args `(self, heading, pitch)`, resolves one
    * `CAimManipulator*`, and writes heading/pitch lanes.
    */
   int cfunc_CAimManipulatorSetHeadingPitchL(LuaPlus::LuaState* state);
 
-  /**
-   * VFTABLE: 0x00E21468
-   * COL:  0x00E7A808
-   */
   using CAimManipulatorSetAimHeadingOffset_LuaFuncDef = ::moho::CScrLuaBinder;
 
   /**
-   * Address: 0x00632A40 (FUN_00632A40, cfunc_CAimManipulatorSetAimHeadingOffset)
-   *
-   * What it does:
    * Unwraps raw Lua callback context and forwards to
    * `cfunc_CAimManipulatorSetAimHeadingOffsetL`.
    */
   int cfunc_CAimManipulatorSetAimHeadingOffset(lua_State* luaContext);
 
   /**
-   * Address: 0x00632A60 (FUN_00632A60, func_CAimManipulatorSetAimHeadingOffset_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the `CAimManipulator:SetAimHeadingOffset(offset)` Lua binder.
    */
   CScrLuaInitForm* func_CAimManipulatorSetAimHeadingOffset_LuaFuncDef();
 
   /**
-   * Address: 0x00632AC0 (FUN_00632AC0, cfunc_CAimManipulatorSetAimHeadingOffsetL)
-   *
-   * What it does:
    * Resolves one `CAimManipulator*` and stores heading-offset radians.
    */
   int cfunc_CAimManipulatorSetAimHeadingOffsetL(LuaPlus::LuaState* state);

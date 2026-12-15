@@ -5,11 +5,6 @@
 namespace moho
 {
   /**
-   * Address: 0x00585AB0 (FUN_00585AB0, Moho::SUnitConstructionParams::SUnitConstructionParams)
-   * Mangled:
-   * ??0SUnitConstructionParams@Moho@@QAE@HABUdeprecated_struct_VecQuatB@@PAVCArmyImpl@1@PAVRUnitBlueprint@1@PAVUnit@1@E@Z
-   *
-   * What it does:
    * Initializes one unit-construction payload from full transform/layer/owner
    * inputs and disables fixed-elevation only for zero layer.
    */
@@ -38,10 +33,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x005F54D0 (FUN_005F54D0, Moho::SUnitConstructionParams::SUnitConstructionParams)
-   * Mangled: ??0SUnitConstructionParams@Moho@@QAE@@Z_0
-   *
-   * What it does:
    * Initializes one unit-construction payload with identity orientation,
    * caller position/layer, and source-unit completion metadata.
    */

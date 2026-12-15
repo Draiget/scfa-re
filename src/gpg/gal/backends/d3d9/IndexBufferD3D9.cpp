@@ -27,9 +27,6 @@ namespace gpg::gal
   } // namespace
 
   /**
-   * Address: 0x008F4B90 (FUN_008F4B90)
-   *
-   * What it does:
    * Initializes one empty D3D9 index-buffer wrapper with default context
    * and cleared native/lock tracking lanes.
    */
@@ -42,9 +39,6 @@ namespace gpg::gal
   {}
 
   /**
-   * Address: 0x008F4DA0 (FUN_008F4DA0, gpg::gal::IndexBufferD3D9::IndexBufferD3D9)
-   *
-   * What it does:
    * Initializes one D3D9 index-buffer wrapper and binds the provided
    * context/native buffer payload.
    */
@@ -62,9 +56,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008F4D10 (FUN_008F4D10, gpg::gal::IndexBufferD3D9::SetBuffer)
-   *
-   * What it does:
    * Releases any previous native index-buffer handle, resets context lanes,
    * then assigns one new context + native buffer payload.
    */
@@ -83,9 +74,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008F4C30 (FUN_008F4C30)
-   *
-   * What it does:
    * Releases the native index buffer and puts the context back to its
    * defaults. The destructor and `SetBuffer` inline it.
    */
@@ -100,12 +88,8 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008F4C80 (FUN_008F4C80)
-   * Address: 0x008F4D80 (FUN_008F4D80, slot 0: the scalar deleting destructor)
-   *
-   * What it does:
    * Releases the native index buffer and resets the context, then the
-   * `IndexBuffer` base destructor runs (inlined, 0x008F4CFD).
+   * `IndexBuffer` base destructor runs (inlined).
    */
   IndexBufferD3D9::~IndexBufferD3D9()
   {
@@ -113,9 +97,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008F4BE0 (FUN_008F4BE0)
-   *
-   * What it does:
    * Returns the context the buffer was created from.
    */
   IndexBufferContext* IndexBufferD3D9::GetContext()
@@ -124,9 +105,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008F4E10 (FUN_008F4E10)
-   *
-   * What it does:
    * Locks the retained D3D9 index buffer and returns mapped index data.
    */
   std::int16_t* IndexBufferD3D9::Lock(
@@ -155,9 +133,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008F4FF0 (FUN_008F4FF0)
-   *
-   * What it does:
    * Unlocks the retained D3D9 index buffer and clears lock-tracking state.
    */
   void IndexBufferD3D9::Unlock()
@@ -180,9 +155,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008F5190 (FUN_008F5190, gpg::gal::IndexBufferD3D9::GetBuffer)
-   *
-   * What it does:
    * Returns the retained D3D9 index-buffer handle and throws when unset.
    */
   IDirect3DIndexBuffer9* IndexBufferD3D9::GetBuffer()

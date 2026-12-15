@@ -28,10 +28,8 @@ namespace moho
     constexpr std::uint32_t kTwistMagTable[2] = {0u, 0x9908B0DFu};
     constexpr double kInvTwoTo32 = 2.3283064365386962890625e-10; // 1 / 2^32
 
-    // 0x0040EF3A: the shipped code runs on x87 with 24-bit precision control,
-    // so the scaled draw is rounded to single before the 1.0 is subtracted and
-    // again after. One rounding in double lands on a different float often
-    // enough to move a gaussian sample, and with it the sim checksum.
+    // One rounding in double lands on a different float often enough to move a
+    // gaussian sample, and with it the sim checksum.
     [[nodiscard]] float NextSignedUnit(
       CRandomStream& stream
     ) noexcept
@@ -51,9 +49,6 @@ namespace moho
   } // namespace
 
   /**
-   * Address: 0x0040EB50 (FUN_0040EB50, Moho::CMersenneTwister::CMersenneTwister)
-   *
-   * What it does:
    * Seeds MT state from caller seed.
    */
   CMersenneTwister::CMersenneTwister(
@@ -64,10 +59,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0040EB60 (FUN_0040EB60)
-   * Mangled: ?Seed@CMersenneTwister@Moho@@QAEXI@Z
-   *
-   * What it does:
    * Seeds MT state from a 32-bit seed and immediately shuffles it.
    */
   void CMersenneTwister::Seed(
@@ -85,10 +76,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0040EBB0 (FUN_0040EBB0)
-   * Mangled: ?ShuffleState@CMersenneTwister@Moho@@AAEXXZ
-   *
-   * What it does:
    * Twists the 624-word MT block and resets extraction index to zero.
    */
   void CMersenneTwister::ShuffleState() noexcept
@@ -110,9 +97,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0040E9F0 (FUN_0040E9F0)
-   *
-   * What it does:
    * Returns one tempered MT sample and auto-shuffles when index is exhausted.
    */
   std::uint32_t CMersenneTwister::NextUInt32() noexcept
@@ -136,9 +120,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0040EC60 (FUN_0040EC60, Moho::CMersenneTwister::Checksum)
-   *
-   * What it does:
    * Appends MT state words to MD5 (excludes extraction position lane).
    */
   void CMersenneTwister::Checksum(
@@ -149,9 +130,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0040F7A0 (FUN_0040F7A0, Moho::CMersenneTwister::MemberDeserialize)
-   *
-   * What it does:
    * Reads the full MT state vector and extraction position from archive.
    */
   void CMersenneTwister::MemberDeserialize(
@@ -173,9 +151,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0040F7E0 (FUN_0040F7E0, Moho::CMersenneTwister::MemberSerialize)
-   *
-   * What it does:
    * Writes the full MT state vector and extraction position to archive.
    */
   void CMersenneTwister::MemberSerialize(
@@ -195,9 +170,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0040EA60 (FUN_0040EA60, Moho::CRandomStream::CRandomStream)
-   *
-   * What it does:
    * Seeds twister state from caller seed and clears cached Marsaglia-pair flag.
    */
   CRandomStream::CRandomStream(
@@ -209,9 +181,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0040EA70 (FUN_0040EA70, Moho::CRandomStream::FRand)
-   *
-   * What it does:
    * Returns one uniform random sample in [0,1) from the embedded twister.
    */
   float CRandomStream::FRand() noexcept
@@ -220,9 +189,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0051B5C0 (FUN_0051B5C0, Moho::CRandomStream::FRand)
-   *
-   * What it does:
    * Returns one uniform random sample in [lower, upper) from the embedded twister.
    */
   float CRandomStream::FRand(
@@ -237,9 +203,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0040F030 (FUN_0040F030, Moho::CRandomStream::Checksum)
-   *
-   * What it does:
    * Appends deterministic RNG state and gaussian-cache lanes into MD5.
    */
   void CRandomStream::Checksum(
@@ -254,12 +217,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x0040EA40 (FUN_0040EA40, ??0CRandomStream@Moho@@QAE@XZ)
-   *
-   * What it does:
-   * Seeds the twister with the MT19937 reference seed 5489 (`mov eax,1571h;
-   * call CMersenneTwister::Seed`) and clears the cached Marsaglia pair. The
-   * reflection NewRef/CtrRef thunks (0x0040F450 / 0x0040F4C0) inline it.
+   * Seeds the twister with the MT19937 reference seed 5489 and clears the
+   * cached Marsaglia pair. The reflection NewRef/CtrRef thunks inline it.
    */
   CRandomStream::CRandomStream() noexcept
   {
@@ -268,10 +227,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0040EEC0 (FUN_0040EEC0, FA)
-   * Address: 0x1000D1F0 (?FRandGaussian@CRandomStream@Moho@@QAEMXZ, MohoEngine)
-   *
-   * What it does:
    * Generates a standard-normal random value using Marsaglia polar method
    * with one-value cache in `marsagliaPair/hasMarsagliaPair`.
    */
@@ -291,14 +246,9 @@ namespace moho
       radiusSquared = x * x + y * y;
     } while (radiusSquared >= 1.0f);
 
-    // Keep the original loop condition (`radiusSquared >= 1.0f`) for binary parity.
-    //
-    // 0x0040EFEC calls 0x0040EAD0, a bare `fld; fldln2; fxch; fyl2x` returning
-    // the x87 logarithm unrounded, and 0x0040EFF1 multiplies it by -2.0 under
-    // 24-bit precision control: one rounding of the fyl2x result (the -2 is
-    // exact). The CRT's double `log` rounded to float picks the neighbouring
-    // float whenever the two approximations straddle a float midpoint, so the
-    // log goes through the same `fyl2x` the engine runs.
+    // The CRT's double `log` rounded to float picks the neighbouring float
+    // whenever the two approximations straddle a float midpoint, so the log
+    // goes through the same `fyl2x` the engine runs.
     const float scale = std::sqrt((-2.0f * fa::IntrinsicLn(radiusSquared)) / radiusSquared);
     hasMarsagliaPair = 1;
     marsagliaPair = y * scale;
@@ -306,9 +256,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0040F810 (FUN_0040F810, Moho::CRandomStream::MemberDeserialize)
-   *
-   * What it does:
    * Deserializes the embedded MT state, cached gaussian sample, and cache flag.
    */
   void CRandomStream::MemberDeserialize(
@@ -326,9 +273,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0040F870 (FUN_0040F870, Moho::CRandomStream::MemberSerialize)
-   *
-   * What it does:
    * Serializes the embedded MT state, cached gaussian sample, and cache flag.
    */
   void CRandomStream::MemberSerialize(
@@ -348,44 +292,22 @@ namespace moho
 
 namespace moho
 {
-  /**
-   * `gpg::SerSaveLoadHelper<CRandomStream>`, vtable 0x00E005C4.
-   *
-   * Address: 0x00BC3380 (FUN_00BC3380 -- constructs the global and registers its destructor.)
-   * Address: 0x00BEE780 (FUN_00BEE780 -- the global's destructor.)
-   * Address: 0x0040F200 (FUN_0040F200 -- an unreferenced out-of-line copy of the constructor.)
-   * Address: 0x0040F380 (FUN_0040F380 -- `Init`.)
-   * Address: 0x0040F1D0 (FUN_0040F1D0 -- `Deserialize`, a forward to `MemberDeserialize`.)
-   * Address: 0x0040F1E0 (FUN_0040F1E0 -- `Serialize`, a forward to `MemberSerialize`.)
-   */
   struct CRandomStreamSerializer : gpg::SerSaveLoadHelper<CRandomStream>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010A6A14 -- process-global `CRandomStreamSerializer` singleton.
   moho::CRandomStreamSerializer gCRandomStreamSerializer;
 } // namespace
 
 namespace moho
 {
-  /**
-   * `gpg::SerSaveLoadHelper<CMersenneTwister>`, vtable 0x00E00584.
-   *
-   * Address: 0x00BC3320 (FUN_00BC3320 -- constructs the global and registers its destructor.)
-   * Address: 0x00BEE6F0 (FUN_00BEE6F0 -- the global's destructor.)
-   * Address: 0x0040EDF0 (FUN_0040EDF0 -- an unreferenced out-of-line copy of the constructor.)
-   * Address: 0x0040F2C0 (FUN_0040F2C0 -- `Init`.)
-   * Address: 0x0040EDB0 (FUN_0040EDB0 -- `Deserialize`, a forward to `MemberDeserialize`.)
-   * Address: 0x0040EDD0 (FUN_0040EDD0 -- `Serialize`, a forward to `MemberSerialize`.)
-   */
   struct CMersenneTwisterSerializer : gpg::SerSaveLoadHelper<CMersenneTwister>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010A699C -- process-global `CMersenneTwisterSerializer` singleton.
   moho::CMersenneTwisterSerializer gCMersenneTwisterSerializer;
 } // namespace

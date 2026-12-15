@@ -1,6 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// FAF addition: synchronization scopes for dynamic-rendering attachment reuse.
+// Added in our engine implementation: synchronization scopes for
+// dynamic-rendering attachment reuse.
 #include "gpg/gal/backends/vulkan/VulkanAttachmentBarrier.h"
 
 #include <cstdint>

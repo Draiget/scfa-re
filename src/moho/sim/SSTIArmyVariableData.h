@@ -20,9 +20,10 @@ namespace moho
   struct SFootprint;
 
   /**
-   * The path preview the sim publishes to an army (`CArmyImpl::SetPathPreview`,
-   * 0x006FDE70): the cells of the last accepted preview path and the footprint
-   * it was searched with, which the UI draws (`DrawPathPreview`).
+   * The path preview the sim publishes to an army
+   * (`CArmyImpl::SetPathPreview`): the cells of the last accepted preview path
+   * and the footprint it was searched with, which the UI draws
+   * (`DrawPathPreview`).
    */
   struct SArmyPathPreview
   {
@@ -38,26 +39,9 @@ namespace moho
   SCFA_LAYOUT_ASSERT(sizeof(SArmyPathPreview) == 0x14, "SArmyPathPreview size must be 0x14");
 
   /**
-   * Address context:
-   * - 0x00550920 (FUN_00550920, SSTIArmyVariableDataTypeInfo::Init)
-   * - 0x00700240 (FUN_00700240)
-   * - 0x00700280 (FUN_00700280)
-   * - 0x00551270 (FUN_00551270, SSTIArmyVariableDataSerializer::Deserialize)
-   * - 0x00551500 (FUN_00551500, SSTIArmyVariableDataSerializer::Serialize)
-   *
-   * What it does:
    * Network/sync variable payload for per-army runtime state.
    * Field coverage follows FA + Moho serializer/copy evidence; unresolved sub-ranges
    * remain explicit offset-scoped runtime blocks.
-   * Address: 0x00563590 (FUN_00563590 -- `SSTIArmyVariableData`'s copy constructor, guarded on a null destination, as
-   * emitted for its vector's `_Ucopy`; zero callers, unreachable; formerly
-   * `CopyConstructSSTIArmyVariableDataIfPresentPrimary` in moho/sim/SSTIArmyVariableData.cpp (RULE ONE), removed
-   * 2026-09-10.) Address: 0x00563790 (FUN_00563790 -- `SSTIArmyVariableData`'s copy constructor (second copy); zero
-   * callers, unreachable; formerly `CopyConstructSSTIArmyVariableDataIfPresentSecondary` in
-   * moho/sim/SSTIArmyVariableData.cpp (RULE ONE), removed 2026-09-10.) Address: 0x008B17D0 (FUN_008B17D0 --
-   * `SSTIArmyVariableData::operator=` into an owner-embedded slot; zero callers, unreachable; formerly
-   * `AssignSSTIArmyVariableDataIntoEmbeddedOwnerSlot` in moho/sim/SSTIArmyVariableData.cpp (RULE ONE), removed
-   * 2026-09-10.)
    */
   struct SSTIArmyVariableData
   {
@@ -119,43 +103,28 @@ namespace moho
     SCFA_RETAIL_PLACE(std::uint8_t mPad_015C_0160[0x04]{});
 
     /**
-     * Address: 0x006FD390 (FUN_006FD390, Moho::SSTIArmyVariableData::SSTIArmyVariableData)
-     *
-     * What it does:
      * Initializes army variable payload defaults (economy zeros, "None" army
      * type, no-rush defaults, enabled ally/show-score lanes).
      */
     SSTIArmyVariableData();
 
     /**
-     * Address: 0x0055FF80 (FUN_0055FF80, Moho::SSTIArmyVariableData::SSTIArmyVariableData copy-ctor)
-     *
-     * What it does:
      * Clones army-variable runtime payload lanes, including Set/category
      * bitfields and legacy vector/string members, from one source object.
      */
     SSTIArmyVariableData(const SSTIArmyVariableData& other);
 
     /**
-     * Address: 0x0055FEA0 (FUN_0055FEA0, Moho::SSTIArmyVariableData::~SSTIArmyVariableData)
-     *
-     * What it does:
      * Tears down set/vector/string member lanes for one army-variable payload.
      */
     ~SSTIArmyVariableData();
 
     /**
-     * Address: 0x00551270 (FUN_00551270, Moho::SSTIArmyVariableData::MemberDeserialize)
-     *
-     * What it does:
      * Reads the serialized army-variable payload from `archive`.
      */
     void MemberDeserialize(gpg::ReadArchive* archive);
 
     /**
-     * Address: 0x00551500 (FUN_00551500, Moho::SSTIArmyVariableData::MemberSerialize)
-     *
-     * What it does:
      * Writes the serialized army-variable payload to `archive`.
      */
     void MemberSerialize(gpg::WriteArchive* archive) const;
@@ -231,58 +200,33 @@ namespace moho
   );
   SCFA_LAYOUT_ASSERT(sizeof(SSTIArmyVariableData) == 0x160, "SSTIArmyVariableData size must be 0x160");
 
-  /**
-   * VFTABLE: 0x00E17544
-   * COL:  0x00E6C138
-   *
-   * Source hints:
-   * - c:\work\rts\main\code\src\libs\gpgcore\reflection\reflection.cpp
-   */
   class SSTIArmyVariableDataTypeInfo : public gpg::RType
   {
   public:
     /**
-     * Address: 0x005508C0 (FUN_005508C0, startup typeinfo constructor lane)
-     *
-     * What it does:
      * Initializes base reflection state and preregisters RTTI ownership for
      * `SSTIArmyVariableData`.
      */
     SSTIArmyVariableDataTypeInfo();
 
     /**
-     * Address: 0x00550950 (FUN_00550950, sub_550950)
-     * Slot: 2
-     *
-     * What it does:
      * Scalar deleting destructor thunk body for type descriptor.
      */
     ~SSTIArmyVariableDataTypeInfo() override;
 
     /**
-     * Address: 0x00550940 (FUN_00550940, sub_550940)
-     * Slot: 3
-     *
-     * What it does:
      * Returns RTTI registration name literal for this payload type.
      */
     [[nodiscard]]
     const char* GetName() const override;
 
     /**
-     * Address: 0x00550920 (FUN_00550920, sub_550920)
-     * Slot: 9
-     *
-     * What it does:
      * Publishes payload size and finalizes base RType initialization.
      */
     void Init() override;
   };
 
   /**
-   * Address: 0x00BC9AF0 (FUN_00BC9AF0, register_SSTIArmyVariableDataTypeInfo)
-   *
-   * What it does:
    * Constructs the startup `SSTIArmyVariableDataTypeInfo` object.
    */
   void register_SSTIArmyVariableDataTypeInfo();
@@ -290,9 +234,6 @@ namespace moho
   SCFA_LAYOUT_ASSERT(sizeof(SSTIArmyVariableDataTypeInfo) == 0x64, "SSTIArmyVariableDataTypeInfo size must be 0x64");
 
   /**
-   * Address: 0x00700280 (FUN_00700280, func_CopyArmyData)
-   *
-   * What it does:
    * Assigns one `SSTIArmyVariableData` payload from `source` into
    * `destination` and returns the destination pointer.
    */

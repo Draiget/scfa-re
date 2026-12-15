@@ -16,9 +16,6 @@ namespace
 {
   using WeakPtrUnitType = moho::RWeakPtrType<moho::Unit>;
 
-  /**
-   * Address: 0x00BFDC40 (FUN_00BFDC40, atexit destructor of the WeakPtrUnitType object)
-   */
   [[nodiscard]] WeakPtrUnitType* AcquireWeakPtrUnitType()
   {
     static WeakPtrUnitType sInstance;
@@ -100,9 +97,6 @@ namespace
 
 namespace moho
 {
-  /**
-   * Address: 0x006AF1E0 (FUN_006AF1E0, Moho::RWeakPtrType_Unit::SerLoad)
-   */
   void WeakPtr_Unit::Deserialize(
     gpg::ReadArchive* const archive,
     void* const objectPtr,
@@ -119,9 +113,6 @@ namespace moho
     weak->Set(ReadPointerUnit(archive, owner));
   }
 
-  /**
-   * Address: 0x006AF210 (FUN_006AF210, Moho::RWeakPtrType_Unit::SerSave)
-   */
   void WeakPtr_Unit::Serialize(
     gpg::WriteArchive* const archive,
     void* const objectPtr,
@@ -138,19 +129,12 @@ namespace moho
     gpg::WriteRawPointer(archive, MakeUnitRef(weak->GetObjectPtr()), gpg::TrackedPointerState::Unowned, owner);
   }
 
-  /**
-   * Address: 0x006ADF90 (FUN_006ADF90, Moho::RWeakPtrType_Unit::GetName)
-   * Address: 0x00BFDAF0 (FUN_00BFDAF0, atexit destructor of GetName's cached name)
-   */
   const char* RWeakPtrType<Unit>::GetName() const
   {
     static const fa::string sName = gpg::STR_Printf("WeakPtr<%s>", gpg::RTypeOf<moho::Unit>()->GetName());
     return sName.c_str();
   }
 
-  /**
-   * Address: 0x006AE050 (FUN_006AE050, Moho::RWeakPtrType_Unit::GetLexical)
-   */
   fa::string RWeakPtrType<Unit>::GetLexical(
     const gpg::RRef& ref
   ) const
@@ -169,25 +153,16 @@ namespace moho
     return gpg::STR_Printf("[%s]", inner.c_str());
   }
 
-  /**
-   * Address: 0x006AE1E0 (FUN_006AE1E0, Moho::RWeakPtrType_Unit::IsIndexed)
-   */
   const gpg::RIndexed* RWeakPtrType<Unit>::IsIndexed() const
   {
     return this;
   }
 
-  /**
-   * Address: 0x006AE1F0 (FUN_006AE1F0, Moho::RWeakPtrType_Unit::IsPointer)
-   */
   const gpg::RIndexed* RWeakPtrType<Unit>::IsPointer() const
   {
     return this;
   }
 
-  /**
-   * Address: 0x006AE030 (FUN_006AE030, Moho::RWeakPtrType_Unit::Init)
-   */
   void RWeakPtrType<Unit>::Init()
   {
     size_ = sizeof(WeakPtr<Unit>);
@@ -196,9 +171,6 @@ namespace moho
     serSaveFunc_ = &WeakPtr_Unit::Serialize;
   }
 
-  /**
-   * Address: 0x006AE230 (FUN_006AE230, Moho::RWeakPtrType_Unit::SubscriptIndex)
-   */
   gpg::RRef RWeakPtrType<Unit>::SubscriptIndex(
     void* const obj,
     const int ind
@@ -209,9 +181,6 @@ namespace moho
     return MakeUnitRef(weak ? weak->GetObjectPtr() : nullptr);
   }
 
-  /**
-   * Address: 0x006AE200 (FUN_006AE200, Moho::RWeakPtrType_Unit::GetCount)
-   */
   size_t RWeakPtrType<Unit>::GetCount(
     void* const obj
   ) const
@@ -221,9 +190,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006B1640 (FUN_006B1640, register_WeakPtr_Unit_Type_00)
-   *
-   * What it does:
    * Constructs/preregisters RTTI for `WeakPtr<Unit>`.
    */
   gpg::RType* register_WeakPtr_Unit_Type_00()
@@ -234,9 +200,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00BD6BA0 (FUN_00BD6BA0, register_WeakPtr_Unit_Type)
-   *
-   * What it does:
    * Registers `WeakPtr<Unit>` reflection.
    */
   void register_WeakPtr_Unit_Type()

@@ -15,18 +15,12 @@ namespace
   using CAniPoseBoneTypeInfo = moho::CAniPoseBoneTypeInfo;
   using FastVectorCAniPoseBoneType = gpg::RFastVectorType<moho::CAniPoseBone>;
 
-  /**
-   * Address: 0x00BF4640 (FUN_00BF4640, atexit destructor of the CAniPoseBoneTypeInfo object)
-   */
   [[nodiscard]] CAniPoseBoneTypeInfo* AcquireCAniPoseBoneTypeInfo()
   {
     static CAniPoseBoneTypeInfo sInstance;
     return &sInstance;
   }
 
-  /**
-   * Address: 0x00BF4700 (FUN_00BF4700, atexit destructor of the RFastVectorType<CAniPoseBone> object)
-   */
   [[nodiscard]] FastVectorCAniPoseBoneType* AcquireFastVectorCAniPoseBoneType()
   {
     static FastVectorCAniPoseBoneType sInstance;
@@ -62,9 +56,6 @@ namespace
   }
 
   /**
-   * Address: 0x0054CE60 (FUN_0054CE60, gpg::RFastVectorType_CAniPoseBone::SerLoad)
-   *
-   * What it does:
    * Deserializes one `fastvector<CAniPoseBone>` count and element payload lanes.
    */
   void LoadFastVectorCAniPoseBone(
@@ -98,9 +89,6 @@ namespace
   }
 
   /**
-   * Address: 0x0054CF40 (FUN_0054CF40, gpg::RFastVectorType_CAniPoseBone::SerSave)
-   *
-   * What it does:
    * Serializes one `fastvector<CAniPoseBone>` count and element payload lanes.
    */
   void SaveFastVectorCAniPoseBone(
@@ -143,22 +131,13 @@ namespace
 
 namespace moho
 {
-  /**
-   * Address: 0x0054BB50 (FUN_0054BB50, scalar deleting destructor thunk)
-   */
   CAniPoseBoneTypeInfo::~CAniPoseBoneTypeInfo() = default;
 
-  /**
-   * Address: 0x0054BB40 (FUN_0054BB40, Moho::CAniPoseBoneTypeInfo::GetName)
-   */
   const char* CAniPoseBoneTypeInfo::GetName() const
   {
     return "CAniPoseBone";
   }
 
-  /**
-   * Address: 0x0054BB20 (FUN_0054BB20, Moho::CAniPoseBoneTypeInfo::Init)
-   */
   void CAniPoseBoneTypeInfo::Init()
   {
     size_ = sizeof(CAniPoseBone);
@@ -166,9 +145,6 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x0054BAC0 (FUN_0054BAC0, preregister_CAniPoseBoneTypeInfo)
-   */
   gpg::RType* preregister_CAniPoseBoneTypeInfo()
   {
     CAniPoseBoneTypeInfo* const typeInfo = AcquireCAniPoseBoneTypeInfo();
@@ -176,17 +152,11 @@ namespace moho
     return typeInfo;
   }
 
-  /**
-   * Address: 0x00BC99A0 (FUN_00BC99A0, register_CAniPoseBoneTypeInfo)
-   */
   void register_CAniPoseBoneTypeInfo()
   {
     (void)preregister_CAniPoseBoneTypeInfo();
   }
 
-  /**
-   * Address: 0x0054E370 (FUN_0054E370, preregister_FastVectorCAniPoseBoneType)
-   */
   gpg::RType* preregister_FastVectorCAniPoseBoneType()
   {
     FastVectorCAniPoseBoneType* const typeInfo = AcquireFastVectorCAniPoseBoneType();
@@ -194,9 +164,6 @@ namespace moho
     return typeInfo;
   }
 
-  /**
-   * Address: 0x00BC9A00 (FUN_00BC9A00, register_FastVectorCAniPoseBoneType)
-   */
   void register_FastVectorCAniPoseBoneType()
   {
     (void)preregister_FastVectorCAniPoseBoneType();
@@ -205,16 +172,9 @@ namespace moho
 
 namespace gpg
 {
-  /**
-   * Address: 0x0054E440 (FUN_0054E440, scalar deleting destructor thunk)
-   */
   RFastVectorType<moho::CAniPoseBone>::~RFastVectorType() = default;
 
   /**
-   * Address: 0x0054C680 (FUN_0054C680, gpg::RFastVectorType_CAniPoseBone::GetName)
-   * Address: 0x00BF46D0 (FUN_00BF46D0, atexit destructor of GetName's cached name)
-   *
-   * What it does:
    * Builds `fastvector<CAniPoseBone>` once and returns it.
    */
   const char* RFastVectorType<moho::CAniPoseBone>::GetName() const
@@ -223,9 +183,6 @@ namespace gpg
     return sName.c_str();
   }
 
-  /**
-   * Address: 0x0054C740 (FUN_0054C740, gpg::RFastVectorType_CAniPoseBone::GetLexical)
-   */
   fa::string RFastVectorType<moho::CAniPoseBone>::GetLexical(
     const gpg::RRef& ref
   ) const
@@ -234,17 +191,11 @@ namespace gpg
     return gpg::STR_Printf("%s, size=%d", base.c_str(), static_cast<int>(GetCount(ref.mObj)));
   }
 
-  /**
-   * Address: 0x0054C7D0 (FUN_0054C7D0, gpg::RFastVectorType_CAniPoseBone::IsIndexed)
-   */
   const gpg::RIndexed* RFastVectorType<moho::CAniPoseBone>::IsIndexed() const
   {
     return this;
   }
 
-  /**
-   * Address: 0x0054C720 (FUN_0054C720, gpg::RFastVectorType_CAniPoseBone::Init)
-   */
   void RFastVectorType<moho::CAniPoseBone>::Init()
   {
     SCFA_LAYOUT_ASSERT(
@@ -257,9 +208,6 @@ namespace gpg
     serSaveFunc_ = &SaveFastVectorCAniPoseBone;
   }
 
-  /**
-   * Address: 0x0054C880 (FUN_0054C880, gpg::RFastVectorType_CAniPoseBone::SubscriptIndex)
-   */
   gpg::RRef RFastVectorType<moho::CAniPoseBone>::SubscriptIndex(
     void* const obj,
     const int ind
@@ -282,9 +230,6 @@ namespace gpg
     return out;
   }
 
-  /**
-   * Address: 0x0054C7E0 (FUN_0054C7E0, gpg::RFastVectorType_CAniPoseBone::GetCount)
-   */
   size_t RFastVectorType<moho::CAniPoseBone>::GetCount(
     void* const obj
   ) const
@@ -300,9 +245,6 @@ namespace gpg
     return static_cast<size_t>(vec.size());
   }
 
-  /**
-   * Address: 0x0054C800 (FUN_0054C800, gpg::RFastVectorType_CAniPoseBone::SetCount)
-   */
   void RFastVectorType<moho::CAniPoseBone>::SetCount(
     void* const obj,
     const int count

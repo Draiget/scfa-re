@@ -11,28 +11,16 @@
 
 namespace gpg::gal
 {
-  /**
-   * VFTABLE: 0x00D42808
-   * COL:     0x00E5089C
-   */
   class AdapterD3D9
   {
   public:
     /**
-     * Address: 0x00941040 (FUN_00941040, gpg::gal::AdapterD3D9::AdapterD3D9)
-     * Mangled: ??0AdapterD3D9@gal@gpg@@QAE@@Z
-     *
-     * What it does:
      * Initializes one empty adapter descriptor with default string/vector lanes
      * and zeroed numeric identifiers.
      */
     AdapterD3D9();
 
     /**
-     * Address: 0x009410A0 (FUN_009410A0, gpg::gal::AdapterD3D9::AdapterD3D9)
-     * Mangled: ??0AdapterD3D9@gal@gpg@@QAE@@Z
-     *
-     * What it does:
      * Initializes adapter vendor/device identifiers, copies adapter identity
      * strings, and clears the mode vector lanes.
      */
@@ -45,26 +33,16 @@ namespace gpg::gal
     );
 
     /**
-     * Address: 0x008EFF80 (FUN_008EFF80, gpg::gal::AdapterD3D9::AdapterD3D9 copy)
-     *
-     * What it does:
      * Memberwise copy; `modes` goes through the vector's copy constructor.
      */
     AdapterD3D9(const AdapterD3D9& other);
 
     /**
-     * Address: 0x00940C90 (FUN_00940C90)
-     * Scalar-deleting wrapper: 0x008F0040 (FUN_008F0040)
-     *
-     * What it does:
      * Destroys adapter mode list and all descriptive string lanes.
      */
     virtual ~AdapterD3D9();
 
     /**
-     * Address: 0x009411D0 (FUN_009411D0)
-     *
-     * What it does:
      * Appends one display mode to `modes`.
      */
     void AddMode(const AdapterModeD3D9& mode);

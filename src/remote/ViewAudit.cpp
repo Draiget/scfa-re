@@ -11,7 +11,7 @@
 #include "moho/console/CConCommand.h"
 #include "remote/SyncRouting.h"
 
-// Engine addition, server mode: see ViewAudit.h.
+// Added in our engine implementation, server mode: see ViewAudit.h.
 
 namespace scfa::remote
 {

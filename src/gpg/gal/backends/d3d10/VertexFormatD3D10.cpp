@@ -6,11 +6,6 @@ namespace gpg::gal
 {
 
   /**
-   * Address: 0x009045E0 (FUN_009045E0)
-   *
-   * unsigned int,void *
-   *
-   * What it does:
    * Initializes one D3D10 vertex-format wrapper from caller format/declaration
    * inputs and rebuilds per-stream stride lanes.
    */
@@ -25,13 +20,8 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x009041E0 (FUN_009041E0)
-   * Address: 0x00904260 (FUN_00904260, slot 0: the scalar deleting destructor)
-   *
-   * What it does:
    * Releases the input layout and leaves format code `0x17`, then the
-   * `VertexFormat` base destructor frees the stride vector (inlined,
-   * 0x00904225).
+   * `VertexFormat` base destructor frees the stride vector (inlined).
    */
   VertexFormatD3D10::~VertexFormatD3D10()
   {
@@ -39,9 +29,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00904180 (FUN_00904180)
-   *
-   * What it does:
    * Releases the input layout and restores format code `0x17`.
    */
   void VertexFormatD3D10::ResetDeclaration()
@@ -51,9 +38,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00904280 (FUN_00904280)
-   *
-   * What it does:
    * Validates that one retained declaration handle is bound and returns it.
    */
   ID3D10InputLayout* VertexFormatD3D10::ValidateLayoutOrThrow()
@@ -66,13 +50,8 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00904500 (FUN_00904500)
-   *
-   * unsigned int,void *
-   *
-   * What it does:
    * Rebinds declaration state, validates static table ownership for the format
-   * token, and rebuilds per-stream stride lanes from recovered element records.
+   * token, and rebuilds per-stream stride lanes from element records.
    */
   std::uint32_t VertexFormatD3D10::Initialize(
     const std::uint32_t format,

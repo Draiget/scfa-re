@@ -21,17 +21,7 @@ namespace moho
   class RRuleGameRulesImpl;
 
   /**
-   * Recovered `UnitAttributes` layout.
-   *
-   * Evidence:
-   * - UnitAttributesTypeInfo::Init (0x0055C270 / FUN_0055C270) sets type size to 0x70.
-   * - IUnit::CalcSpawnElevation (0x00541540 / 0x1012EEF0) reads float +0x30.
-   * - Unit::SetPaused (0x006A73F0) reads dword +0x60 and bit 0x40 from dword +0x64.
-   * - Unit::ToggleScriptBit (0x006A7490) reads dword +0x64 as script-bit permission mask.
-   * - Unit Lua setters in 0x006C9220..0x006CB360 write the movement/economy
-   *   scalar lanes at +0x34..+0x5C.
-   * - Unit Lua reverts in 0x006C93B0 / 0x006CAC70 read blueprint lanes through
-   *   pointer at +0x00.
+   * `UnitAttributes` layout.
    */
   struct UnitAttributes
   {
@@ -83,36 +73,23 @@ namespace moho
     UnitAttributes() = default;
 
     /**
-     * Address: 0x006A4760 (FUN_006A4760, Moho::UnitAttributes::UnitAttributes)
-     *
-     * What it does:
-     * Seeds runtime attribute lanes from blueprint defaults, initializes the
-     * category universe from rules empty-category lookup, and restores command/
-     * toggle capability masks.
+     * Seeds runtime attribute lanes from blueprint defaults, initializes the category universe from rules
+     * empty-category lookup, and restores command/ toggle capability masks.
      */
     UnitAttributes(const RUnitBlueprint* blueprint, const RRuleGameRulesImpl* rules);
 
     /**
-     * Address: 0x0055C2D0 (FUN_0055C2D0, Moho::UnitAttributes::StaticGetClass)
-     *
-     * What it does:
      * Returns the cached reflection descriptor for `UnitAttributes`.
      */
     [[nodiscard]] static gpg::RType* StaticGetClass();
 
     /**
-     * Address: 0x0055DC00 (FUN_0055DC00, Moho::UnitAttributes::MemberDeserialize)
-     *
-     * What it does:
      * Deserializes pointer/category/float/caps/bool lanes into one
      * `UnitAttributes` object.
      */
     void MemberDeserialize(gpg::ReadArchive* archive);
 
     /**
-     * Address: 0x0055DD80 (FUN_0055DD80, Moho::UnitAttributes::MemberSerialize)
-     *
-     * What it does:
      * Serializes pointer/category/float/caps/bool lanes from one
      * `UnitAttributes` object.
      */
@@ -195,9 +172,6 @@ namespace moho
   SCFA_LAYOUT_ASSERT(sizeof(UnitAttributes) == 0x70, "UnitAttributes size must be 0x70");
 
   /**
-   * Address: 0x0055C210 (FUN_0055C210, preregister_UnitAttributesTypeInfo)
-   *
-   * What it does:
    * Constructs/preregisters RTTI metadata for `UnitAttributes`.
    */
   [[nodiscard]] gpg::RType* preregister_UnitAttributesTypeInfo();

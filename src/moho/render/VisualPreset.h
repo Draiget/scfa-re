@@ -2,7 +2,8 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// Engine addition (issue #553): the visual presets of Options > Video and the class of the graphics card.
+// Added in our engine implementation (issue #553): the visual presets of Options > Video and the class of the graphics
+// card.
 //
 // The engine decides what a new profile starts with. A weak graphics card (one that shares the system's memory, or has
 // less than 2.5 GiB of its own) and any computer with a battery (a laptop: its graphics card is the mobile version and

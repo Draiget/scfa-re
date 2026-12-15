@@ -34,10 +34,6 @@ namespace
 } // namespace
 
 /**
- * Address: 0x00626BA0 (FUN_00626BA0, gpg::RVectorType_SPickUpInfo::GetName)
- * Address: 0x00BFA670 (FUN_00BFA670, atexit destructor of GetName's cached name)
- *
- * What it does:
  * Builds and caches lexical reflection name `vector<element>` for
  * `vector<moho::SPickUpInfo>`.
  */
@@ -48,9 +44,6 @@ const char* gpg::RVectorType_SPickUpInfo::GetName() const
 }
 
 /**
- * Address: 0x00626C60 (FUN_00626C60, gpg::RVectorType_SPickUpInfo::GetLexical)
- *
- * What it does:
  * Returns base lexical text plus reflected vector size for one
  * `vector<moho::SPickUpInfo>` instance.
  */
@@ -62,25 +55,14 @@ fa::string gpg::RVectorType_SPickUpInfo::GetLexical(
   return gpg::STR_Printf("%s, size=%d", base.c_str(), static_cast<int>(GetCount(ref.mObj)));
 }
 
-/**
- * Address: 0x00626CF0 (FUN_00626CF0, gpg::RVectorType_SPickUpInfo::IsIndexed)
- */
 const gpg::RIndexed* gpg::RVectorType_SPickUpInfo::IsIndexed() const
 {
   return this;
 }
 
 /**
- * Address: 0x00626C40 (FUN_00626C40, gpg::RVectorType_SPickUpInfo::Init)
- *
- * IDA signature:
- * void __thiscall gpg::RVectorType_SPickUpInfo::Init(gpg::RType *this);
- *
- * What it does:
- * Records the element byte-size (16 = sizeof(vector<SPickUpInfo>)), version 1,
- * and installs the reflected element (de)serialize callbacks
- * (`serLoadFunc_ = &SerLoad`, `serSaveFunc_ = &SerSave`). This fn-ptr install
- * is the source-level invocation that keeps SerLoad/SerSave live in the binary.
+ * Records the element byte-size (16 = sizeof(vector<SPickUpInfo>)), version 1, and installs the reflected element
+ * (de)serialize callbacks (`serLoadFunc_ = &SerLoad`, `serSaveFunc_ = &SerSave`).
  */
 void gpg::RVectorType_SPickUpInfo::Init()
 {
@@ -91,14 +73,8 @@ void gpg::RVectorType_SPickUpInfo::Init()
 }
 
 /**
- * Address: 0x006270E0 (FUN_006270E0, gpg::RVectorType_SPickUpInfo::SerLoad)
- *
- * What it does:
- * Reads the count, `reserve`s a staging vector (0x006275D0), then per
- * element reads one `SPickUpInfo` into a temporary under an empty owner and
- * `push_back`s it (0x00626E10); the temporary's `WeakPtr<Unit>` unlinks itself
- * at 0x006271A2. The staging vector is swapped into the destination, and the
- * old elements die with it (0x006271D0..0x00627217). Nothing is null-tested.
+ * Reads the count, `reserve`s a staging vector, then per element reads one `SPickUpInfo` into a temporary under an
+ * empty owner and `push_back`s it; the temporary's `WeakPtr<Unit>` unlinks itself.
  */
 void gpg::RVectorType_SPickUpInfo::SerLoad(
   gpg::ReadArchive* const archive,
@@ -124,12 +100,8 @@ void gpg::RVectorType_SPickUpInfo::SerLoad(
 }
 
 /**
- * Address: 0x00627240 (FUN_00627240, gpg::RVectorType_SPickUpInfo::SerSave)
- *
- * What it does:
- * Writes the count, then each element through the reflected `SPickUpInfo`
- * type with the caller's owner, re-reading `begin()` per element. Nothing is
- * null-tested.
+ * Writes the count, then each element through the reflected `SPickUpInfo` type with the caller's owner, re-reading
+ * `begin()` per element. Nothing is null-tested.
  */
 void gpg::RVectorType_SPickUpInfo::SerSave(
   gpg::WriteArchive* const archive,
@@ -147,9 +119,6 @@ void gpg::RVectorType_SPickUpInfo::SerSave(
 }
 
 /**
- * Address: 0x00626D60 (FUN_00626D60, gpg::RVectorType_SPickUpInfo::SubscriptIndex)
- *
- * What it does:
  * Wraps `&vec[ind]` (a `moho::SPickUpInfo*` slot at stride 12) as one
  * `gpg::RRef_SPickUpInfo` reference.
  */
@@ -170,9 +139,6 @@ gpg::RRef gpg::RVectorType_SPickUpInfo::SubscriptIndex(
 }
 
 /**
- * Address: 0x00626D00 (FUN_00626D00, gpg::RVectorType_SPickUpInfo::GetCount)
- *
- * What it does:
  * Returns the vector element count `(last_ - first_) / sizeof(SPickUpInfo)`.
  */
 size_t gpg::RVectorType_SPickUpInfo::GetCount(
@@ -184,11 +150,8 @@ size_t gpg::RVectorType_SPickUpInfo::GetCount(
 }
 
 /**
- * Address: 0x00626D30 (FUN_00626D30, gpg::RVectorType_SPickUpInfo::SetCount)
- *
- * What it does:
- * `resize(count, SPickUpInfo())` (0x006276F0): the default entry is built on
- * the stack as the by-value fill argument. Nothing is null-tested.
+ * `resize(count, SPickUpInfo())`: the default entry is built on the stack as
+ * the by-value fill argument. Nothing is null-tested.
  */
 void gpg::RVectorType_SPickUpInfo::SetCount(
   void* const obj,
@@ -199,15 +162,8 @@ void gpg::RVectorType_SPickUpInfo::SetCount(
 }
 
 /**
- * Address: 0x00628350 (FUN_00628350, preregister_VectorSPickUpInfoType)
- *
- * IDA signature:
- * gpg::RType *sub_628350();
- *
- * What it does:
- * Constructs/preregisters RTTI metadata for the intrusive-weak
- * `vector<moho::SPickUpInfo>` reflected descriptor global and preregisters it
- * under `typeid(vector<moho::SPickUpInfo>)`.
+ * Constructs/preregisters RTTI metadata for the intrusive-weak `vector<moho::SPickUpInfo>` reflected descriptor global
+ * and preregisters it under `typeid(vector<moho::SPickUpInfo>)`.
  */
 gpg::RType* moho::preregister_VectorSPickUpInfoType()
 {
@@ -217,16 +173,8 @@ gpg::RType* moho::preregister_VectorSPickUpInfoType()
 }
 
 /**
- * Address: 0x00BD1D50 (FUN_00BD1D50, CRT static-init bootstrap thunk)
- *
- * IDA signature:
- * int sub_BD1D50();  // { sub_628350(); return atexit(sub_BFA6A0); }
- *
- * What it does:
- * Runs the vector<SPickUpInfo> preregistration at process static-init and
- * registers the descriptor teardown with `atexit`. This self-roots the family
- * via the CRT static-init array (the db-note edge into CUnitLoadUnits ctor is
- * a phantom edge — the real runtime consumers look the type up by typeid).
+ * Runs the vector<SPickUpInfo> preregistration at process static-init and registers the descriptor teardown with
+ * `atexit`.
  */
 void moho::register_VectorSPickUpInfoType()
 {

@@ -22,19 +22,9 @@ namespace
   UiKeyActionMap gUiKeyActionMap{};
 
   /**
-   * Address: 0x00BE4810 (FUN_00BE4810)
-   *
-   * What it does:
-   * Compiler-emitted CRT static-initializer stub for this global: calls
-   * `UiKeyRepeatMap`'s default constructor (inlined in the binary rather
-   * than emitted as a separate symbol -- `sub_83C220`/`buy_head`'s "third
-   * split shape", already cited in `RbTree.h`, followed by the self-link +
-   * `isNil=1` + `size=0` this member-initializer's constructor performs),
-   * then `atexit`-registers the matching teardown (`sub_C06720`). No
-   * hand-written call exists for this stub because none is needed: it is
-   * purely a consequence of this global declaration existing, the same
-   * "compiler-emitted, no source line" category as base-ctor chaining.
-   * Registered in the binary's CRT static-init array (`__xc_a` lane).
+   * No hand-written call exists for this stub because none is needed: it is
+   * purely a consequence of this global declaration existing, no source line"
+   * category as base-ctor chaining.
    */
   UiKeyRepeatMap gUiKeyRepeatMap{};
 
@@ -67,9 +57,6 @@ namespace
   }
 
   /**
-   * Address: 0x00838FD0 (FUN_00838FD0, Moho::CUIKeyHandler::AddKeyMapTable)
-   *
-   * What it does:
    * Iterates one Lua key-map table, parses each key token to packed key-mask
    * form, stores the bound action string, and records optional key-repeat lanes.
    */
@@ -99,9 +86,6 @@ namespace
   }
 
   /**
-   * Address: 0x00839270 (FUN_00839270, Moho::CUIKeyHandler::RemoveKeyMapTable)
-   *
-   * What it does:
    * Iterates one Lua key-map table, parses each key token, and erases matching
    * action/repeat entries from runtime key-map stores.
    */
@@ -124,9 +108,6 @@ namespace
   }
 
   /**
-   * Address: 0x00839440 (FUN_00839440, sub_839440)
-   *
-   * What it does:
    * Clears both runtime key-map stores and returns one success lane.
    */
   int ClearUiKeyMaps() noexcept
@@ -140,9 +121,6 @@ namespace
 } // namespace
 
 /**
- * Address: 0x0079D7A0 (FUN_0079D7A0, cfunc_IsKeyDown)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to `cfunc_IsKeyDownL`.
  */
 int moho::cfunc_IsKeyDown(
@@ -153,9 +131,6 @@ int moho::cfunc_IsKeyDown(
 }
 
 /**
- * Address: 0x0079D7C0 (FUN_0079D7C0, func_IsKeyDown_LuaFuncDef)
- *
- * What it does:
  * Publishes the global `IsKeyDown(keyCode)` Lua binder.
  */
 moho::CScrLuaInitForm* moho::func_IsKeyDown_LuaFuncDef()
@@ -167,9 +142,6 @@ moho::CScrLuaInitForm* moho::func_IsKeyDown_LuaFuncDef()
 }
 
 /**
- * Address: 0x0079D820 (FUN_0079D820, cfunc_IsKeyDownL)
- *
- * What it does:
  * Resolves one `EMauiKeyCode` enum string and pushes key-down boolean state.
  */
 int moho::cfunc_IsKeyDownL(
@@ -196,9 +168,6 @@ int moho::cfunc_IsKeyDownL(
 }
 
 /**
- * Address: 0x0079D8D0 (FUN_0079D8D0, cfunc_KeycodeMauiToMSW)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to
  * `cfunc_KeycodeMauiToMSWL`.
  */
@@ -210,9 +179,6 @@ int moho::cfunc_KeycodeMauiToMSW(
 }
 
 /**
- * Address: 0x0079D8F0 (FUN_0079D8F0, func_KeycodeMauiToMSW_LuaFuncDef)
- *
- * What it does:
  * Publishes the global `KeycodeMauiToMSW(int)` Lua binder.
  */
 moho::CScrLuaInitForm* moho::func_KeycodeMauiToMSW_LuaFuncDef()
@@ -229,9 +195,6 @@ moho::CScrLuaInitForm* moho::func_KeycodeMauiToMSW_LuaFuncDef()
 }
 
 /**
- * Address: 0x0079D950 (FUN_0079D950, cfunc_KeycodeMauiToMSWL)
- *
- * What it does:
  * Converts one Maui key code to MS Windows key code and pushes numeric result.
  */
 int moho::cfunc_KeycodeMauiToMSWL(
@@ -256,9 +219,6 @@ int moho::cfunc_KeycodeMauiToMSWL(
 }
 
 /**
- * Address: 0x0079D9F0 (FUN_0079D9F0, cfunc_KeycodeMSWToMaui)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to
  * `cfunc_KeycodeMSWToMauiL`.
  */
@@ -270,9 +230,6 @@ int moho::cfunc_KeycodeMSWToMaui(
 }
 
 /**
- * Address: 0x0079DA10 (FUN_0079DA10, func_KeycodeMSWToMaui_LuaFuncDef)
- *
- * What it does:
  * Publishes the global `KeycodeMSWToMaui(int)` Lua binder.
  */
 moho::CScrLuaInitForm* moho::func_KeycodeMSWToMaui_LuaFuncDef()
@@ -289,9 +246,6 @@ moho::CScrLuaInitForm* moho::func_KeycodeMSWToMaui_LuaFuncDef()
 }
 
 /**
- * Address: 0x0079DA70 (FUN_0079DA70, cfunc_KeycodeMSWToMauiL)
- *
- * What it does:
  * Converts one MS Windows key code to Maui key code and pushes numeric result.
  */
 int moho::cfunc_KeycodeMSWToMauiL(
@@ -313,9 +267,6 @@ int moho::cfunc_KeycodeMSWToMauiL(
 }
 
 /**
- * Address: 0x0083A190 (FUN_0083A190, cfunc_IN_AddKeyMapTable)
- *
- * What it does:
  * Unwraps raw Lua callback state and forwards to `cfunc_IN_AddKeyMapTableL`.
  */
 int moho::cfunc_IN_AddKeyMapTable(
@@ -326,9 +277,6 @@ int moho::cfunc_IN_AddKeyMapTable(
 }
 
 /**
- * Address: 0x0083A210 (FUN_0083A210, cfunc_IN_AddKeyMapTableL)
- *
- * What it does:
  * Validates one key-map table argument and merges action/repeat entries into
  * the runtime key-map stores.
  */
@@ -344,9 +292,6 @@ int moho::cfunc_IN_AddKeyMapTableL(
 }
 
 /**
- * Address: 0x0083A1B0 (FUN_0083A1B0, func_IN_AddKeyMapTable_LuaFuncDef)
- *
- * What it does:
  * Publishes the global `IN_AddKeyMapTable(keyMapTable)` Lua binder.
  */
 moho::CScrLuaInitForm* moho::func_IN_AddKeyMapTable_LuaFuncDef()
@@ -363,9 +308,6 @@ moho::CScrLuaInitForm* moho::func_IN_AddKeyMapTable_LuaFuncDef()
 }
 
 /**
- * Address: 0x0083A2B0 (FUN_0083A2B0, cfunc_IN_RemoveKeyMapTable)
- *
- * What it does:
  * Unwraps raw Lua callback state and forwards to `cfunc_IN_RemoveKeyMapTableL`.
  */
 int moho::cfunc_IN_RemoveKeyMapTable(
@@ -376,9 +318,6 @@ int moho::cfunc_IN_RemoveKeyMapTable(
 }
 
 /**
- * Address: 0x0083A330 (FUN_0083A330, cfunc_IN_RemoveKeyMapTableL)
- *
- * What it does:
  * Validates one key-map table argument and removes each key binding from the
  * runtime action/repeat key-map stores.
  */
@@ -394,9 +333,6 @@ int moho::cfunc_IN_RemoveKeyMapTableL(
 }
 
 /**
- * Address: 0x0083A2D0 (FUN_0083A2D0, func_IN_RemoveKeyMapTable_LuaFuncDef)
- *
- * What it does:
  * Publishes the global `IN_RemoveKeyMapTable(keyMapTable)` Lua binder.
  */
 moho::CScrLuaInitForm* moho::func_IN_RemoveKeyMapTable_LuaFuncDef()
@@ -413,9 +349,6 @@ moho::CScrLuaInitForm* moho::func_IN_RemoveKeyMapTable_LuaFuncDef()
 }
 
 /**
- * Address: 0x0083A3D0 (FUN_0083A3D0, cfunc_IN_ClearKeyMap)
- *
- * What it does:
  * Validates the zero-argument lane and clears all runtime key-map bindings.
  */
 int moho::cfunc_IN_ClearKeyMap(
@@ -430,9 +363,6 @@ int moho::cfunc_IN_ClearKeyMap(
 }
 
 /**
- * Address: 0x0083A410 (FUN_0083A410, func_IN_ClearKeyMap_LuaFuncDef)
- *
- * What it does:
  * Publishes the global `IN_ClearKeyMap()` Lua binder.
  */
 moho::CScrLuaInitForm* moho::func_IN_ClearKeyMap_LuaFuncDef()
@@ -449,12 +379,8 @@ moho::CScrLuaInitForm* moho::func_IN_ClearKeyMap_LuaFuncDef()
 }
 
 /**
- * Address: 0x00838F80 (FUN_00838F80, Moho::IN_FindKeyNameIndexCi)
- *
- * What it does:
  * Case-insensitive linear scan of `in_keyNames` for one key name; returns the
- * matching wxKeyCode (0..255) or -1 when no slot matches. The binary uses
- * `stricmp` on the SSO-resolved character pointers of slot and needle.
+ * matching wxKeyCode (0..255) or -1 when no slot matches.
  */
 int moho::IN_FindKeyNameIndexCi(
   const fa::string& needle
@@ -480,18 +406,8 @@ namespace
 } // namespace
 
 /**
- * Address: 0x00838E70 (FUN_00838E70, Moho::IN_GetKeyName)
- *
- * IDA signature:
- * std::string *__usercall sub_838E70@<eax>(std::string *out@<esi>, unsigned int keyCode);
- *
- * What it does:
- * Yields `in_keyNames[keyCode]`, or an empty string when the code falls
- * outside the 256-slot table. The binary indexes it as `28 * keyCode +
- * 0x010C1B48` -- stride `sizeof(fa::string) == 0x1C` over `in_keyNames`,
- * which is what fixes that global's element type -- and materialises a
- * temporary empty string for the out-of-range arm so both arms can share one
- * `assign` tail.
+ * Yields `in_keyNames[keyCode]`, or an empty string when the code falls outside
+ * the 256-slot table.
  */
 fa::scoped_string moho::IN_GetKeyName(
   const unsigned int keyCode
@@ -506,19 +422,8 @@ fa::scoped_string moho::IN_GetKeyName(
 }
 
 /**
- * Address: 0x00839840 (FUN_00839840, Moho::IN_DescribeKeyBinding)
- *
- * IDA signature:
- * std::string *__usercall sub_839840@<eax>(std::string *out@<eax>, unsigned int keyMask@<ecx>);
- *
- * What it does:
- * Renders one packed key mask as the human-readable chord `IN_BindKey`
- * accepts -- modifier prefixes in the fixed order `Ctrl-`, `Alt-`, `Shift-`,
- * then the key name. The binary tests and clears each modifier bit in turn
- * (`& 0xBFFFFFFF`, then `& 0xDFFFFFFF`, then the sign test and `& 0x7FFFFFFF`)
- * so that what reaches `IN_GetKeyName` is the bare key code; testing each bit
- * against the original mask is equivalent, because clearing one modifier
- * never disturbs another.
+ * Renders one packed key mask as the human-readable chord `IN_BindKey` accepts -- modifier prefixes in the fixed order
+ * `Ctrl-`, `Alt-`, `Shift-`, then the key name.
  */
 fa::scoped_string moho::IN_DescribeKeyBinding(
   const UiKeyMask keyMask
@@ -544,19 +449,8 @@ fa::scoped_string moho::IN_DescribeKeyBinding(
 }
 
 /**
- * Address: 0x00839DC0 (FUN_00839DC0, Moho::IN_DumpKeyBindings)
- *
- * What it does:
- * The `IN_DumpKeyBindings` console command ("Shows all the key bindings"):
- * walks `gUiKeyActionMap` in key order and prints each entry as
- * `"<chord> :: <console command> :: repeat = <true|false>"`, where the repeat
- * flag is membership of the same mask in `gUiKeyRepeatMap`.
- *
- * The binary's shape is entirely the two containers': the walk is
- * `_Tree::_Inc` (0x0083C0B0) from `gUiKeyActionMap`'s leftmost node to its
- * head, and the repeat test is `_Tree::find` spelled as a lower-bound descent
- * (`_Left@0x00`, `_Right@0x08`, `_Myval@0x0C`, `_Isnil@0x15`) followed by the
- * `end()`-or-greater equivalence check. Both are `fa::map`'s already.
+ * The `IN_DumpKeyBindings` console command ("Shows all the key bindings"): walks `gUiKeyActionMap` in key order and
+ * prints each entry as `"<chord> :: <console command> :: repeat = <true|false>"`.
  */
 void moho::IN_DumpKeyBindings(
   const fa::vector<fa::string>& /*args*/
@@ -570,14 +464,8 @@ void moho::IN_DumpKeyBindings(
 }
 
 /**
- * Address: 0x00839EE0 (FUN_00839EE0, Moho::IN_DumpKeyNames)
- *
- * What it does:
  * The `IN_DumpKeyNames` console command: prints every slot of
- * `in_keyNames[0..255]` as `"%04d = %s"`. The binary's raw SSO-vs-heap
- * pointer check on each slot's `_Bx`/`_Mysize`/`_Myres` triple is exactly
- * what `fa::string::c_str()` already resolves, so it is not reproduced
- * here.
+ * `in_keyNames[0..255]` as `"%04d = %s"`.
  */
 void moho::IN_DumpKeyNames(
   const fa::vector<fa::string>& /*args*/
@@ -589,13 +477,8 @@ void moho::IN_DumpKeyNames(
 }
 
 /**
- * Address: 0x008394B0 (FUN_008394B0, Moho::CUIKeyHandler::SetKeyNameTable)
- *
- * What it does:
- * Iterates one Lua key-names table (string keys are hex code spellings like
- * "0x20", values are name strings) and overwrites `in_keyNames[parsedCode]`
- * for each entry. Skips entries whose parsed code is > 0xFF with a warning,
- * mirroring the binary's bounds check on `STR_Xtoi`.
+ * Iterates one Lua key-names table (string keys are hex code spellings like "0x20", values are name strings) and
+ * overwrites `in_keyNames[parsedCode]` for each entry. Skips entries whose parsed code is > 0xFF with a warning.
  */
 void moho::CUIKeyHandlerSetKeyNameTable(
   const LuaPlus::LuaObject& keyNamesTable
@@ -628,15 +511,8 @@ void moho::CUIKeyHandlerSetKeyNameTable(
 }
 
 /**
- * Address: 0x00839690 (FUN_00839690, Moho::CUIKeyHandler::LoadKeyMappings)
- *
- * What it does:
- * Imports `/lua/keymap/keyNames.lua`, passes its `keyNames` sub-table to
- * `CUIKeyHandlerSetKeyNameTable` to populate `in_keyNames`, then imports
- * `/lua/keymap/keymapper.lua`, invokes `GetKeyMappings()`, and feeds the
- * returned table to `AddUiKeyMapEntries`. Warns and returns early when
- * `keyNames.lua` does not deliver a table; emits a similar warning when
- * `GetKeyMappings()` returns a non-table value.
+ * Imports `/lua/keymap/keyNames.lua`, passes its `keyNames` sub-table to `CUIKeyHandlerSetKeyNameTable` to populate
+ * `in_keyNames`, then imports `/lua/keymap/keymapper.lua`, invokes `GetKeyMappings()`.
  */
 void moho::CUIKeyHandlerLoadKeyMappings()
 {
@@ -667,14 +543,8 @@ void moho::CUIKeyHandlerLoadKeyMappings()
 }
 
 /**
- * Address: 0x00838C70 (FUN_00838C70, Moho::IN_InitKeyHandler)
- *
- * What it does:
- * Initializes the 256-entry `in_keyNames` array with "Unknown%02X" placeholder
- * defaults (indexed by wxKeyCode), then loads Lua-side key name and key-map
- * tables via `CUIKeyHandlerLoadKeyMappings`. Returns `true` to signal the
- * caller (CUIManager::Init) that input wiring completed; the binary always
- * reports success and surfaces failure paths via warnings only.
+ * Initializes the 256-entry `in_keyNames` array with "Unknown%02X" placeholder defaults (indexed by wxKeyCode), then
+ * loads Lua-side key name and key-map tables via `CUIKeyHandlerLoadKeyMappings`.
  */
 bool moho::IN_InitKeyHandler()
 {
@@ -687,54 +557,22 @@ bool moho::IN_InitKeyHandler()
   return true;
 }
 
-/**
- * Address: 0x00839920 (FUN_00839920, Moho::IN_ParseKeyModifiers)
- * Mangled: ?IN_ParseKeyModifiers@Moho@@... (thiscall on the spec legacy string)
- *
- * IDA signature:
- * int __thiscall Moho::IN_ParseKeyModifiers(std::string *this);
- *
- * What it does:
- * Parses one key-binding token string (`key[-modifier[-modifier...]]`) into a
- * single packed keycode/modifier mask. Tokens are split on '-' by
- * gpg::STR_GetToken and each is inserted at the FRONT of a small-buffer scratch
- * vector (gpg::fastvector_n<fa::string,4>), so after tokenizing, slot 0 holds
- * the LAST token (the key name) and slots 1..n hold the modifiers in reverse
- * order. Slot 0 is resolved through IN_FindKeyNameIndexCi against the
- * runtime-loaded in_keyNames table (unknown key names yield -1, preserving the
- * binary's signed return). Each modifier slot is compared case-insensitively
- * (SHIFT -> 0x80000000, CTRL -> 0x40000000, ALT -> 0x20000000); an
- * unrecognized modifier emits a gpg::Warnf. Returns 0 when the input string is
- * empty.
- *
- * The three modifier reference strings live in the binary as runtime-initialized
- * fa::string globals at 0x10C1D08 / 0x10C1D24 / 0x10C1D40; their initializer
- * is not in the recovered evidence set, so the literal spellings are modeled
- * here. See the reconstruction note for the CTRL-vs-CONTROL open item.
- */
+/** Parses one key-binding token string (`key[-modifier[-modifier...]]`) into a single packed keycode/modifier mask. */
 int moho::IN_ParseKeyModifiers(
   const fa::string& keyBindingSpec
 )
 {
   // Binary reference strings @ 0x10C1D08 / 0x10C1D24 / 0x10C1D40, compared in
-  // ALT -> CTRL -> SHIFT order. Their initializer is not in the recovered
-  // evidence set, so the spellings come from the data instead: every binding
-  // the shipped keymaps write is `Alt-`, `Ctrl-` or `Shift-`
-  // (lua/keymap/defaultKeyMap.lua uses Ctrl 418 times, Shift 340, Alt 179).
-  // The compare is case-insensitive, so ALT and SHIFT matched either way, but
-  // the middle one had been modelled as "CONTROL" and so matched nothing -
-  // every Ctrl binding in the game logged "unrecognized modifier string: Ctrl"
-  // and silently lost its modifier bit, leaving it bound to the bare key.
-  // Which spelling sits in which slot is fixed by the *other* end of this
-  // lane. `CUIKeyHandler::OnKeyDown` builds the lookup key for this very map
-  // out of the wxKeyEvent flag bytes, and the binary spells that packing out:
-  //
-  //   0x00838D2C  mov bl, [ebp+2Dh]   ; m_shiftDown
-  //   0x00838D34  mov al, [ebp+2Ch]   ; m_controlDown
-  //   0x00838D31  mov dl, [ebp+2Eh]   ; m_altDown
-  //   0x00838D44  or ecx, 80000000h   ; <- shift
-  //   0x00838D4E  or ecx, 40000000h   ; <- control
-  //   0x00838D58  or ecx, 20000000h   ; <- alt
+  // ALT -> CTRL -> SHIFT order. Their initializer is not in the evidence set,
+  // so the spellings come from the data instead: every binding the shipped
+  // keymaps write is `Alt-`, `Ctrl-` or `Shift-` (lua/keymap/defaultKeyMap.lua
+  // uses Ctrl 418 times, Shift 340, Alt 179). The compare is case-insensitive,
+  // so ALT and SHIFT matched either way, but the middle one had been modelled
+  // as "CONTROL" and so matched nothing - every Ctrl binding in the game logged
+  // "unrecognized modifier string: Ctrl" and silently lost its modifier bit,
+  // leaving it bound to the bare key. Which spelling sits in which slot is
+  // fixed by the *other* end of this lane. `CUIKeyHandler::OnKeyDown` builds
+  // the lookup key for this very map out of the wxKeyEvent flag bytes
   //
   // (the flag-byte offsets are wxKeyEvent's own declaration order --
   // m_controlDown, m_shiftDown, m_altDown, m_metaDown -- and are asserted on
@@ -767,8 +605,6 @@ int moho::IN_ParseKeyModifiers(
     tokens.InsertAt(tokens.begin(), &token, &token + 1);
   }
 
-  // Guard on the ORIGINAL spec being non-empty (matches the binary's
-  // `if (this->_Mysize)`), not on the token count.
   if (keyBindingSpec.empty()) {
     return 0;
   }
@@ -793,16 +629,8 @@ int moho::IN_ParseKeyModifiers(
 }
 
 /**
- * Address: 0x00839F20 (FUN_00839F20, Moho::IN_BindKey)
- *
- * IDA signature:
- * void __cdecl Moho::IN_BindKey(std::vector<std::string>* commandArgs);
- *
- * What it does:
- * Validates the console-command token vector, parses token 1 as a key mask,
- * joins every command token from index 2 with one trailing space apiece, and
- * assigns the completed legacy string to the key-action map. A zero parse
- * result reports the original key token and leaves the map unchanged.
+ * Validates the console-command token vector, parses token 1 as a key mask, joins every command token from index 2 with
+ * one trailing space apiece, and assigns the completed legacy string to the key-action map.
  */
 void moho::IN_BindKey(
   const fa::vector<fa::string>& args
@@ -830,18 +658,7 @@ void moho::IN_BindKey(
   gUiKeyActionMap[static_cast<UiKeyMask>(parsedKeyMask)].assign_owned_strong(actionText.view());
 }
 
-/**
- * Address: 0x0083A080 (FUN_0083A080, sub_83A080)
- *
- * IDA signature:
- * void __cdecl sub_83A080(std::vector<std::string>* commandArgs);
- *
- * What it does:
- * The `IN_SetKeyName` console command. Parses token 1 as a hex key code,
- * rejects codes above 0xFF, then either renames `in_keyNames[keyCode]`
- * (when token 2's name isn't already used by another key, checked
- * case-insensitively via `IN_FindKeyNameIndexCi`) or reports the collision.
- */
+/** The `IN_SetKeyName` console command. Parses token 1 as a hex key code, rejects codes above 0xFF. */
 void moho::IN_SetKeyName(
   const fa::vector<fa::string>& args
 )
@@ -868,8 +685,6 @@ void moho::IN_SetKeyName(
 }
 
 /**
- * Address: 0x00838D10 (FUN_00838D10, Moho::CUIKeyHandler::OnKeyDown)
- *
  * See the class declaration in UiRuntimeTypes.h for the full evidence trail.
  */
 void moho::CUIKeyHandler::OnKeyDown(
@@ -912,8 +727,8 @@ void moho::CUIKeyHandler::OnKeyDown(
   }
 
   // No user key binding claimed this chord: fall back to the two hardcoded
-  // shortcuts. Neither branch marks the event skipped -- matches the binary
-  // exactly, so window-library keeps propagating the key afterward.
+  // shortcuts. Neither branch marks the event skipped, so window-library keeps
+  // propagating the key afterward.
   constexpr std::int32_t kKeyCodeEnter = 13;
   constexpr std::int32_t kKeyCodeTilde = 0x7E; // '~'
   switch (keyEvent.m_keyCode) {
@@ -930,8 +745,6 @@ void moho::CUIKeyHandler::OnKeyDown(
 }
 
 /**
- * Address: 0x00838E30 (FUN_00838E30, sub_838E30)
- *
  * See the class declaration in UiRuntimeTypes.h for the full evidence trail.
  */
 void moho::CUIKeyHandler::OnKeyUp(

@@ -28,9 +28,6 @@ namespace
     }
   };
 
-  /**
-   * Address: 0x005098E0 (FUN_005098E0, STIMap RTTI cache resolve)
-   */
   [[nodiscard]] gpg::RType* CachedSTIMapTypeVariant1()
   {
     static gpg::RType* cached = nullptr;
@@ -43,9 +40,6 @@ namespace
     return cached;
   }
 
-  /**
-   * Address: 0x00509CF0 (FUN_00509CF0, STIMap RTTI cache resolve duplicate)
-   */
   [[nodiscard]] gpg::RType* CachedSTIMapTypeVariant2()
   {
     return CachedSTIMapTypeVariant1();
@@ -56,9 +50,6 @@ namespace
 namespace moho
 {
   /**
-   * Address: 0x00577750 (FUN_00577750, preregister_STIMapTypeInfo)
-   *
-   * What it does:
    * Constructs/preregisters RTTI metadata for `STIMap`.
    */
   gpg::RType* preregister_STIMapTypeInfo()
@@ -71,10 +62,6 @@ namespace moho
 
 namespace gpg
 {
-  /**
-   * Address: 0x00509AC0 (FUN_00509AC0, gpg::RRef_STIMap)
-   * Address: 0x007561F0 (FUN_007561F0)
-   */
   gpg::RRef* RRef_STIMap(
     gpg::RRef* const outRef,
     moho::STIMap* const value
@@ -89,9 +76,6 @@ namespace gpg
     return outRef;
   }
 
-  /**
-   * Alias of FUN_005096E0 (non-canonical helper lane).
-   */
   moho::STIMap* ReadPointerSTIMap(
     gpg::ReadArchive* const archive,
     const gpg::RRef& ownerRef
@@ -127,9 +111,6 @@ namespace gpg
     throw gpg::SerializationError(message.c_str());
   }
 
-  /**
-   * Address: 0x005097F0 (FUN_005097F0, STIMap unowned pointer write helper)
-   */
   gpg::WriteArchive* WriteUnownedPointerSTIMap(
     moho::STIMap* const value,
     gpg::WriteArchive* const archive,

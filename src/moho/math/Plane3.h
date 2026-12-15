@@ -2,8 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// Plane Dot(Normal, X) = Constant (16 bytes). Constructors and distances as
-// Wild Magic 3.8's Plane3 computed them (tests/math_types).
+// Plane Dot(Normal, X) = Constant (16 bytes).
 
 #include <type_traits>
 

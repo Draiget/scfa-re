@@ -12,9 +12,6 @@ using namespace moho;
 namespace
 {
   /**
-   * Address: 0x0087FAD0 (FUN_0087FAD0, Moho::ScriptedDecalTypeInfo::AddBase_CScriptObject)
-   *
-   * What it does:
    * Registers CScriptObject as reflected base at zero offset.
    */
   void AddBase_CScriptObject(
@@ -30,22 +27,13 @@ namespace
   }
 } // namespace
 
-/**
- * Address: 0x0087F130 (FUN_0087F130, scalar deleting thunk)
- */
 ScriptedDecalTypeInfo::~ScriptedDecalTypeInfo() = default;
 
-/**
- * Address: 0x0087F120 (FUN_0087F120, ?GetName@ScriptedDecalTypeInfo@Moho@@UBEPBDXZ)
- */
 const char* ScriptedDecalTypeInfo::GetName() const
 {
   return "ScriptedDecal";
 }
 
-/**
- * Address: 0x0087F0F0 (FUN_0087F0F0, ?Init@ScriptedDecalTypeInfo@Moho@@UAEXXZ)
- */
 void ScriptedDecalTypeInfo::Init()
 {
   size_ = sizeof(ScriptedDecal);
@@ -55,9 +43,6 @@ void ScriptedDecalTypeInfo::Init()
 }
 
 /**
- * Address: 0x0087F090 (FUN_0087F090, preregister_ScriptedDecalTypeInfo)
- *
- * What it does:
  * Constructs/preregisters RTTI metadata for `moho::ScriptedDecal`.
  */
 [[nodiscard]] gpg::RType* preregister_ScriptedDecalTypeInfo()

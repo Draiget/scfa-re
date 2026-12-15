@@ -13,9 +13,6 @@ using namespace moho;
 
 namespace
 {
-  /**
-   * Address: 0x00BF8A30 (FUN_00BF8A30, atexit destructor of the SAttachPointTypeInfo object)
-   */
   [[nodiscard]] SAttachPointTypeInfo* AcquireSAttachPointTypeInfo()
   {
     static SAttachPointTypeInfo sInstance;
@@ -23,9 +20,6 @@ namespace
   }
 
   /**
-   * Address: 0x005E41A0 (FUN_005E41A0)
-   *
-   * What it does:
    * Initializes the startup-owned `SAttachPointTypeInfo` instance and
    * preregisters RTTI for `SAttachPoint`.
    */
@@ -37,22 +31,13 @@ namespace
   }
 } // namespace
 
-/**
- * Address: 0x005E4230 (FUN_005E4230, scalar deleting thunk)
- */
 SAttachPointTypeInfo::~SAttachPointTypeInfo() = default;
 
-/**
- * Address: 0x005E4220 (FUN_005E4220, SAttachPointTypeInfo::GetName)
- */
 const char* SAttachPointTypeInfo::GetName() const
 {
   return "SAttachPoint";
 }
 
-/**
- * Address: 0x005E4200 (FUN_005E4200, SAttachPointTypeInfo::Init)
- */
 void SAttachPointTypeInfo::Init()
 {
   size_ = sizeof(SAttachPoint);
@@ -61,9 +46,6 @@ void SAttachPointTypeInfo::Init()
 }
 
 /**
- * Address: 0x00BCEDD0 (FUN_00BCEDD0, register_SAttachPointTypeInfo)
- *
- * What it does:
  * Registers `SAttachPoint` type-info.
  */
 void moho::register_SAttachPointTypeInfo()

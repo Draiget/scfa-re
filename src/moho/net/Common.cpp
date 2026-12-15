@@ -28,17 +28,10 @@ using namespace moho;
 
 namespace moho
 {
-  /**
-   * Address: 0x00BC4690 (FUN_00BC4690, dynamic initializer for `sProtocols`)
-   * Address: 0x00BEF5B0 (FUN_00BEF5B0, dynamic atexit destructor for `sProtocols`)
-   */
   fa::vector<fa::string> sProtocols{};
 } // namespace moho
 
 /**
- * Address: 0x00485B60 (FUN_00485B60)
- *
- * What it does:
  * Initializes packet timing lane with zeroed source id and reset timer.
  */
 NetPacketTime::NetPacketTime()
@@ -54,9 +47,6 @@ NetSpeeds::NetSpeeds()
 {}
 
 /**
- * Address: 0x0048C320 (FUN_0048C320, struct_RollingFloat_25 dtor lane)
- *
- * What it does:
  * Walks any live ring span and resets ring cursors to empty.
  */
 NetSpeeds::~NetSpeeds()
@@ -70,9 +60,6 @@ NetSpeeds::~NetSpeeds()
   tail = 0;
 }
 
-/**
- * Address: 0x0048BEC0 (FUN_0048BEC0, struct_RollingFloat_25::roll)
- */
 int NetSpeeds::Append(
   const float sample
 ) noexcept
@@ -87,9 +74,6 @@ int NetSpeeds::Append(
   return wrapped;
 }
 
-/**
- * Address: 0x0048BF00 (FUN_0048BF00, struct_RollingFloat_25::median)
- */
 float NetSpeeds::Median() const noexcept
 {
   float tmp[25];
@@ -107,9 +91,6 @@ float NetSpeeds::Median() const noexcept
   return tmp[i / 2];
 }
 
-/**
- * Address: 0x0048BF60 (FUN_0048BF60, struct_RollingFloat_25::jitter)
- */
 float NetSpeeds::Jitter(
   const float center
 ) const noexcept
@@ -130,10 +111,8 @@ float NetSpeeds::Jitter(
 }
 
 /**
- * Address: 0x0047D1D0
  * NOTE: Inlined
  *
- * What it does:
  * Initializes a send-stamp view for the requested [start, end] time window.
  */
 SSendStampWindow::SSendStampWindow(
@@ -145,17 +124,11 @@ SSendStampWindow::SSendStampWindow(
   , windowEndTimeUs(endTimeUs)
 {}
 
-/**
- * Address: 0x0047D4D0 (FUN_0047D4D0, GetStampCount)
- */
 uint32_t SSendStampWindow::StampCount() const noexcept
 {
   return static_cast<uint32_t>(items.size());
 }
 
-/**
- * Address: 0x0047D3C0 (FUN_0047D3C0, ReserveStampCapacity)
- */
 void SSendStampWindow::ReserveStamps(
   const uint32_t count
 )
@@ -166,9 +139,6 @@ void SSendStampWindow::ReserveStamps(
   items.reserve(count);
 }
 
-/**
- * Address: 0x0047D500 (FUN_0047D500, AppendStamp)
- */
 void SSendStampWindow::AppendStamp(
   const SSendStamp& stamp
 )
@@ -391,25 +361,16 @@ uint32_t SSendStampBuffer::EmplaceAndAdvance(
   return mNextWriteIndex;
 }
 
-/**
- * Address: 0x0047D690 (FUN_0047D690, AdvanceOldestIndex)
- */
 void SSendStampBuffer::AdvanceOldestIndex() noexcept
 {
   mOldestIndex = (mOldestIndex + 1u) & (cap - 1u);
 }
 
-/**
- * Address: 0x0047D6E0 (FUN_0047D6E0, GetBandwidthSampleCount)
- */
 uint32_t SBandwidthUsageSeries::SampleCount() const noexcept
 {
   return static_cast<uint32_t>(samples.size());
 }
 
-/**
- * Address: 0x0047DA00 (FUN_0047DA00, ResizeBandwidthSamples)
- */
 void SBandwidthUsageSeries::ResizeSamples(
   const uint32_t count
 )
@@ -417,9 +378,6 @@ void SBandwidthUsageSeries::ResizeSamples(
   samples.resize(count);
 }
 
-/**
- * Address: 0x0047D6B0 (FUN_0047D6B0, EnsureBandwidthSampleCount)
- */
 void SBandwidthUsageSeries::EnsureSampleCount(
   const uint32_t count
 )
@@ -631,9 +589,6 @@ namespace
   }
 } // namespace
 
-/**
- * Address: 0x0047CC00 (FUN_0047CC00, BuildBandwidthUsageSeries)
- */
 void moho::NET_BuildBandwidthUsageSeries(
   SBandwidthUsageSeries& outSeries,
   const SSendStampWindow& stamps,
@@ -750,9 +705,6 @@ SNetCommandArg moho::NET_DecodeSocketArg(
 }
 
 /**
- * Address: 0x0047F5A0 (FUN_0047F5A0, NET_Init)
- *
- * What it does:
  * Lazily initializes Winsock (WSA 1.1) once.
  */
 bool moho::NET_Init()
@@ -769,9 +721,6 @@ bool moho::NET_Init()
 }
 
 /**
- * Address: 0x0048BBE0 (FUN_0048BBE0)
- *
- * What it does:
  * Creates a non-blocking UDP socket bound to `port`, then constructs
  * `CNetUDPConnector`; returns null on any setup failure.
  */
@@ -783,10 +732,10 @@ INetConnector* moho::NET_MakeUDPConnector(
   if (!NET_Init()) {
     return nullptr;
   }
-  // Engine addition: the failures below are logged at any net_DebugLevel (the
-  // binary logs them only above 0, as the TCP connector does always). A game
-  // port that cannot be bound makes InternalCreateLobby return nil, and without
-  // these lines nothing said why the lobby never opened.
+  // Added in our engine implementation: the failures below are logged at any
+  // net_DebugLevel (as the TCP connector does always). A game port that cannot
+  // be bound makes InternalCreateLobby return nil, and without these lines
+  // nothing said why the lobby never opened.
   platform::net::Socket sock = platform::net::OpenSocket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
   if (sock == platform::net::kInvalidSocket) {
     gpg::Logf("NET_MakeUDPConnector: socket() failed: %s", NET_GetWinsockErrorString());
@@ -800,15 +749,15 @@ INetConnector* moho::NET_MakeUDPConnector(
   sockaddr_in name;
   name.sin_family = AF_INET;
   name.sin_port = htons(port);
-  name.sin_addr.s_addr = NET_TestLocalAddress(); // 0: every address, as the binary binds
+  name.sin_addr.s_addr = NET_TestLocalAddress();
   if (platform::net::Bind(sock, name) == platform::net::kSocketError) {
     gpg::Logf("NET_MakeUDPConnector: bind(%d) failed: %s", port, NET_GetWinsockErrorString());
     platform::net::CloseSocket(sock);
     return nullptr;
   }
-  // Engine addition (issue #236): socket buffer sizes, off (0) by default.
-  // A large order burst is sent in one frame and can overflow the system's
-  // default buffers on either side.
+  // Added in our engine implementation (issue #236): socket buffer sizes, off
+  // (0) by default. A large order burst is sent in one frame and can overflow
+  // the system's default buffers on either side.
   for (const auto& [option, bytes, label] :
        {std::tuple{SO_RCVBUF, net_SocketRecvBuffer, "SO_RCVBUF"},
         std::tuple{SO_SNDBUF, net_SocketSendBuffer, "SO_SNDBUF"}}) {
@@ -825,9 +774,6 @@ INetConnector* moho::NET_MakeUDPConnector(
 }
 
 /**
- * Address: 0x004849A0 (FUN_004849A0)
- *
- * What it does:
  * Creates non-blocking TCP listening connector bound to `port`.
  */
 INetConnector* moho::NET_MakeTCPConnector(
@@ -853,7 +799,7 @@ INetConnector* moho::NET_MakeTCPConnector(
   sockaddr_in name{};
   name.sin_family = AF_INET;
   name.sin_port = htons(port);
-  name.sin_addr.s_addr = NET_TestLocalAddress(); // 0: every address, as the binary binds
+  name.sin_addr.s_addr = NET_TestLocalAddress();
   if (platform::net::Bind(sock, name) == platform::net::kSocketError) {
     gpg::Logf("NET_MakeConnector: bind(%d) failed: %s", port, NET_GetWinsockErrorString());
     platform::net::CloseSocket(sock);
@@ -875,9 +821,6 @@ INetConnector* moho::NET_MakeTCPConnector(
 }
 
 /**
- * Address: 0x0047F990 (FUN_0047F990)
- *
- * What it does:
  * Returns process-global host-name cache manager, lazily initialized once.
  */
 CHostManager* moho::NET_GetHostManager()
@@ -887,11 +830,8 @@ CHostManager* moho::NET_GetHostManager()
 }
 
 /**
- * Address: 0x0047FEE0 (FUN_0047FEE0)
- *
  * uint32_t
  *
- * What it does:
  * Resolves/caches a host-order IPv4 address through the global CHostManager cache.
  */
 fa::string moho::NET_GetHostName(
@@ -903,9 +843,6 @@ fa::string moho::NET_GetHostName(
 }
 
 /**
- * Address: 0x0047F5F0 (FUN_0047F5F0, NET_GetWinsockErrorString)
- *
- * What it does:
  * Maps current `WSAGetLastError()` code to stable symbolic string.
  */
 const char* moho::NET_GetWinsockErrorString() noexcept
@@ -1031,12 +968,8 @@ const char* moho::NET_GetWinsockErrorString() noexcept
 }
 
 /**
- * Address: 0x004801C0 (FUN_004801C0)
- * Mangled: ?NET_GetDottedOctetFromUInt32@Moho@@YA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@I@Z
- *
  * uint32_t
  *
- * What it does:
  * Formats host-order IPv4 as "A.B.C.D".
  */
 fa::string moho::NET_GetDottedOctetFromUInt32(
@@ -1049,12 +982,6 @@ fa::string moho::NET_GetDottedOctetFromUInt32(
 }
 
 /**
- * Address: 0x00480200 (FUN_00480200)
- * Mangled: ?NET_GetUInt32FromDottedOcted@Moho@@YAIV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z
- *
- * fa::string
- *
- * What it does:
  * Splits dotted IPv4 text by '.' and folds tokens using (acc << 8) | atoi(token).
  */
 uint32_t moho::NET_GetUInt32FromDottedOcted(
@@ -1073,9 +1000,6 @@ uint32_t moho::NET_GetUInt32FromDottedOcted(
 }
 
 /**
- * Address: 0x0047EC90 (FUN_0047EC90, NET_GetProtocolName)
- *
- * What it does:
  * Converts `ENetProtocolType` to canonical display text.
  * Unsupported enum values throw `std::domain_error`.
  */
@@ -1099,9 +1023,6 @@ fa::string moho::NET_GetProtocolName(
 }
 
 /**
- * Address: 0x0047ED50 (FUN_0047ED50, NET_ProtocolFromString)
- *
- * What it does:
  * Parses case-insensitive protocol names into enum values.
  * Unsupported values throw `std::domain_error`.
  */

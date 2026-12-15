@@ -16,7 +16,7 @@ namespace gpg::gal
   class Device;
 
   /**
-   * FAF addition, not in the shipped binary: the render-scale pass on any backend that has the GPU-driven programs
+   * Added in our engine implementation: the render-scale pass on any backend that has the GPU-driven programs
    * (`kGpuFeatureVertexPulling`: Direct3D 11, 12 and Vulkan; docs/RENDERER_BACKENDS.md, "Render scale").
    *
    * Written against the public `Device` calls only (`CreateRenderTarget`, `ClearTarget`, `SetViewport`,
@@ -32,8 +32,7 @@ namespace gpg::gal
 
     /**
      * Makes the scaled targets for a window of `windowWidth` x `windowHeight` pixels at `factor` (recreated when the
-     * size changes). False when the backend has no GPU programs or a target or program could not be created (the first
-     * refusal is logged once).
+     * size changes).
      */
     bool Prepare(Device& device, std::uint32_t windowWidth, std::uint32_t windowHeight, float factor);
 
@@ -56,8 +55,7 @@ namespace gpg::gal
 
     /**
      * Upscales `source` (texels of the scaled colour target) into `dest` (pixels of head `head`'s back buffer), then
-     * sharpens when `sharpness` > 0. The engine's bound targets and viewport are put back. False when nothing was
-     * drawn.
+     * sharpens when `sharpness` > 0. The engine's bound targets and viewport are put back.
      */
     bool Resolve(
       Device& device,

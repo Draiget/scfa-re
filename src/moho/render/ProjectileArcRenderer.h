@@ -15,22 +15,16 @@ namespace moho
   class CWldSession;
 
   /**
-   * Address: 0x010A645C (?UI_RenProjectileArcs@Moho@@3_NA)
-   *
-   * Gates the whole arc pass from `CUIWorldView::Render` (0x0086EEA3).
-   * Zero-fill in the shipped image, so trails are off by default. Typed
-   * `bool`, not `int32_t`: `register_SimConVar_UI_RenProjectileArcs`
-   * (0x00BE5BF0) constructs a `TConVar<bool>` (vtable
-   * `??_7?$TConVar@_N@Moho@@6B@`) over this storage, not `TConVar<int>`.
+   * Gates the whole arc pass from `CUIWorldView::Render`. Typed `bool`, not
+   * `int32_t`: `register_SimConVar_UI_RenProjectileArcs` constructs a
+   * `TConVar<bool>` over this storage, not `TConVar<int>`.
    */
   extern bool UI_RenProjectileArcs;
   struct GeomCamera3;
 
   /**
    * How many trail samples one projectile keeps inline before the vector spills
-   * to the heap. `func_ImportEconOverlayParams`'s sibling staging block in
-   * `FUN_00860E20` reserves 3072 bytes of inline storage at `+0x18` of the
-   * sample vector, and every consumer strides it by 12 bytes.
+   * to the heap.
    */
   inline constexpr std::size_t kProjectileArcInlineSamples = 256;
 
@@ -38,18 +32,9 @@ namespace moho
    * One projectile's screen trail, the mapped value of the arc table.
    *
    * Layout is pinned by three independent readings:
-   *   - `FUN_00861D10` (the tree iterator increment) puts `_Isnil` at node
-   *     `+0xC49` with `_Left`/`_Parent`/`_Right` at 0/4/8, so the node is the
-   *     stock msvc8 `_Tree` node with `_Color` at `+0xC48`.
-   *   - `FUN_00861320` (`find`) reads the key at node `+0x10` and
-   *     `FUN_00860E20` (`operator[]`) returns node `+0x18`, so `_Myval` is a
-   *     `pair<const int, ProjectileArcTrack>` placed at the first 8-aligned
-   *     offset past the node header, with the key at `+0x10` and the track at
-   *     `+0x18`. That fixes `sizeof(ProjectileArcTrack)` at `0xC48 - 0x18` and
-   *     forces its alignment to 8 - which is also why `mSamples` starts at
-   *     `+0x08` here rather than `+0x04`.
-   *   - `FUN_00860D20` (the copy-assign) touches exactly `+0`, `+8`, `+3096`,
-   *     `+3100`, `+3104`, `+3108` and `+3112`, matching the members below.
+   * - That fixes `sizeof(ProjectileArcTrack)` at `0xC48 - 0x18` and forces
+   *   its alignment to 8 - which is also why `mSamples` starts at `+0x08`
+   *   here rather than `+0x04`.
    */
   struct ProjectileArcTrack
   {
@@ -79,19 +64,8 @@ namespace moho
     ProjectileArcTrack() = default;
 
     /**
-     * Address: 0x00860D20 (FUN_00860D20, ProjectileArcTrack copy)
-     *
-     * IDA signature:
-     * int __usercall sub_860D20@<eax>(int src@<edi>, int dst@<esi>);
-     *
-     * What it does:
-     * Copies one track field by field, rebinding the destination's sample
-     * vector onto its own inline buffer before copying the elements across
-     * (the binary calls the shared fastvector copy lane at 0x0065F240 for
-     * exactly that). Spelled out because `gpg::fastvector_n` holds pointers
-     * into its own inline storage, so the implicit copy would leave the
-     * destination pointing at the source's buffer - and the map needs the
-     * track copyable to build a node.
+     * Copies one track field by field, rebinding the destination's sample vector onto its own inline buffer before
+     * copying the elements across.
      */
     ProjectileArcTrack(
       const ProjectileArcTrack& other
@@ -138,48 +112,12 @@ namespace moho
   SCFA_LAYOUT_ASSERT(sizeof(ProjectileArcTrack) == 0x0C30, "ProjectileArcTrack size must be 0x0C30");
   static_assert(alignof(ProjectileArcTrack) == 8, "ProjectileArcTrack must be 8-aligned");
 
-  /** Arc tracks keyed by entity id. Head node at 0x010C4318, so the map object starts at 0x010C4314. */
+  /** Arc tracks keyed by entity id. Head node, so the map object starts. */
   using ProjectileArcTable = fa::map<std::int32_t, ProjectileArcTrack>;
 
   /**
-   * Address: 0x008600E0 (FUN_008600E0, Moho::RenderProjectileArcs)
-   *
-   * IDA signature:
-   * void __usercall Moho::CRenderWorldView::RenderProjectileArcs(
-   *   CD3DPrimBatcher *batcher@<edi>, CRenderWorldView *view@<esi>,
-   *   CWldSession *session, GeomCamera3 *cam);
-   * (the analyst's names; the binary has no `CRenderWorldView` class)
-   *
-   * What it does:
-   * Draws the screen-space trail behind every in-flight projectile, gated on
-   * the `UI_RenProjectileArcs` CVar by the caller.
-   *
-   * Two passes. The first walks every projectile the session's spatial DB
-   * holds, preloads its strategic-icon texture (bailing out of the whole pass
-   * if one fails to load), and refreshes that projectile's track: position,
-   * whether it is near enough to draw, and - once every
-   * `UI_RenProjectileArcsSampleInterval` frames - one more trail sample.
-   * The second walks the arc table and emits each track as a ribbon of
-   * screen-space quads `UI_RenProectileTrailWidth` pixels either side of the
-   * projected sample line, tinted `UI_RenProjectileTrailColor`, then erases
-   * every track whose projectile was not seen this frame.
-   *
-   * Despite the IDA name the binary passes no `this`: `esi` arrives holding
-   * the world view but is overwritten with `cam` at 0x00860113 before any read,
-   * and the four real arguments are all on the stack. Recovered as a free
-   * function accordingly.
-   *
-   * The fourth argument is the world view's `tickFraction`, the sub-tick
-   * interpolation fraction the frame loop passes down as `sDeltaFrame`. Its
-   * sole caller `CUIWorldView::Render` (0x0086EE00) stages `[ebp+10h]` into
-   * that slot with `fld`/`fstp` at 0x0086EEAC, and the body reads it back
-   * with `movss` at 0x0086044B as the argument of
-   * `UserEntity::GetInterpolatedTransform(float)`, so each trail sample lands
-   * where the projectile is drawn this frame.
-   *
-   * An earlier reading took that slot for a `CWldMap*` (after an analyst name
-   * that types it so) and pinned the interpolant to `0.0f`, which left every
-   * trail a sub-tick behind its projectile.
+   * Draws the screen-space trail behind every in-flight projectile, gated on the `UI_RenProjectileArcs` CVar by the
+   * caller. Two passes.
    */
   void
   RenderProjectileArcs(CWldSession* session, GeomCamera3* camera, CD3DPrimBatcher* primBatcher, float tickFraction);

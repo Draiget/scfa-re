@@ -4,8 +4,8 @@
 // diagnostic switches (backends/common/BackendErrors.h), the guarded lock copy
 // (backends/common/LockShadow.h), the recent-pipeline table (backends/common/PipelineMemo.h), the
 // driver version text (backends/common/RuntimeInfo.h), the float16 conversion (HalfFloat.h, IEEE
-// 754 binary16 with the D3DX rounding its header states), the gal string helpers (StringUtils.h,
-// 0x00408450 and 0x008EA3B0) and the D3D9 state cache (StateCache.h).
+// 754 binary16 with the D3DX rounding its header states), the gal string helpers (StringUtils.h)
+// and the D3D9 state cache (StateCache.h).
 
 #include <gtest/gtest.h>
 #include "platform/EnvNames.h"

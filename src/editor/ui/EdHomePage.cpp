@@ -272,7 +272,7 @@ namespace scfa::editor
     if (shown) {
       // In front of the panels when it opens; not every frame, which would cover the dialogs opened over it
       // (Recover, Save changes?, Settings, New map). Docked panels can't come over it later (their host stays back).
-      // Not over a dialog already open (the recovery offer opens on the first frame, before this).
+      // Not over a dialog already open (before this).
       if (std::exchange(mHomeFront, false) && ImGui::GetTopMostPopupModal() == nullptr) {
         ImGui::BringWindowToDisplayFront(ImGui::GetCurrentWindow());
       }

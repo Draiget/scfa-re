@@ -10,10 +10,10 @@
 #include "moho/net/CClientManagerImpl.h"
 #include "remote/wire/Roster.h"
 
-// Engine addition, server mode (plan WP11.1, WP11.4): the remote client's client manager. A
-// lockstep client manager broadcasts each command message (`CMarshaller` hands it to
-// `ProcessClients`) to every peer; this one gives it to the connection to the server instead,
-// which decodes it with the engine's own `CDecoder`.
+// Added in our engine implementation, server mode (plan WP11.1, WP11.4): the remote client's
+// client manager. A lockstep client manager broadcasts each command message (`CMarshaller`
+// hands it to `ProcessClients`) to every peer; this one gives it to the connection to the
+// server instead, which decodes it with the engine's own `CDecoder`.
 //
 // It is also what the session's `GetClientManager()` returns: the user code reads the roster,
 // the sim rate and the connection state through `IClientManager`'s virtuals only (the ~20 call
@@ -75,8 +75,7 @@ namespace scfa::remote::client
 
     /**
      * `standIn`: the client manager whose answers this one gives (loopback). Null: a server session (plan WP11.4): the
-     * clients the session creates become the roster, the start barrier is the server's (`Cleanup` calls the loaded
-     * handler once and the session counts as ready), and there are no peers to beat, wait for or vote with.
+     * clients the session creates become the roster.
      */
     CRemoteClientManager(CommandHandler onCommand, moho::IClientManager* standIn);
 
@@ -93,10 +92,8 @@ namespace scfa::remote::client
     void ProcessClients(moho::CMessage& message) override;
 
     /**
-     * The server's roster (WP11.4): from now on the roster questions (clients, the local one,
-     * an owner's) are answered from it, and chat for a client goes through `relay`. A client
-     * object keeps its address for the session (user code may hold one); one the roster drops
-     * stays, disconnected.
+     * The server's roster (WP11.4): from now on the roster questions (clients, the local one, an owner's) are answered
+     * from it, and chat for a client goes through `relay`.
      */
     void ApplyRoster(const wire::SRoster& roster, CRosterClient::ChatRelay relay);
     [[nodiscard]] bool HasRoster() const noexcept
@@ -117,8 +114,7 @@ namespace scfa::remote::client
     [[nodiscard]] CRosterClient* RosterClient(int index) const noexcept;
     /**
      * Issue #190: how long the server has sent nothing, in milliseconds (0 while it talks). Every other client still
-     * connected reports at least that as its quiet time, so the game's Connectivity dialog opens as it does when
-     * lockstep peers go quiet, and closes when the server talks again.
+     * connected reports at least that as its quiet time.
      */
     void SetServerQuietMs(
       const float ms

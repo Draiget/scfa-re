@@ -4,12 +4,12 @@
 
 // Private to moho/sim: helpers the pieces of the former UserLuaFunctions.cpp share.
 
-// Engine addition (dedicated-server plan WPL.4, WPR.11): the user Lua state's
-// global functions that lived in Sim.cpp (UserLuaInitSet: session, selection,
-// frames, special files, focus army, ...), moved out unchanged so the
-// simulation's objects carry no user-world code. Listed in sources.cmake
-// directly after Sim.cpp: its bootstrap below registers these forms in the
-// order Sim.cpp's did, so the user init set keeps its order.
+// Added in our engine implementation (dedicated-server plan WPL.4, WPR.11): the
+// user Lua state's global functions that lived in Sim.cpp (UserLuaInitSet:
+// session, selection, frames, special files, focus army, ...), moved out
+// unchanged so the simulation's objects carry no user-world code. Listed in
+// sources.cmake directly after Sim.cpp: its bootstrap below registers these
+// forms in the order Sim.cpp's did, so the user init set keeps its order.
 #include "moho/sim/Sim.h"
 #include "moho/sim/ReplayTimeline.h"
 #include "legacy/math/X87Math.h"

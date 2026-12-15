@@ -13,50 +13,17 @@ namespace moho
   /**
    * One trail ribbon segment queued for rendering, the third element type of
    * `SParticleBuffer` alongside `SWorldParticle` (+0x00) and `SWorldBeam`
-   * (+0x20). `CEfxTrailEmitter::Tick` (0x00671850) pushes one per sub-tick and
+   * (+0x20). `CEfxTrailEmitter::Tick` pushes one per sub-tick and
    * `CWorldParticles` re-buckets it by texture/tag/blend mode before
    * `UploadPendingTrailsIntoWorkItem` expands it into four vertices.
    *
    * Naming: unlike its two siblings this struct is not reflected -- there is no
-   * `SWorldTrail` type info, serializer or RTTI descriptor, and neither
-   * "SWorldTrail" nor "STrail" occurs anywhere in the shipped image, so the
-   * original spelling is not recoverable. The name follows the two siblings it
-   * shares `SParticleBuffer` with. Every offset below, by contrast, is read
-   * straight out of the binary.
-   *
-   * Layout evidence: the writer `CEfxTrailEmitter::Tick` builds the record on
-   * the stack from `[esp+0x38]`; the bucket-key reader (0x00492390) takes
-   * `[trail+0x48]` as the sort scalar and `[trail+0x50]` as the first texture;
-   * the vertex packer reads it as `float[20]`; and the copy constructor
-   * (0x0049BDD0) and destructor (0x0049BE90) touch exactly the two counted
-   * handles.
+   * `SWorldTrail` type info, serializer or RTTI descriptor. The name follows
+   * the two siblings it shares `SParticleBuffer` with. Every offset below, by
+   * contrast.
    */
   struct SWorldTrail
   {
-    /**
-     * Address: 0x0049BDD0 (FUN_0049BDD0 -- the compiler-generated copy of this
-     * 0x60-byte record: the float block, then both counted texture handles
-     * retained through `CountedPtr`'s copy, then `mTypeTag`/`mBlendMode`;
-     * emitted out of line for `fa::vector<SWorldTrail>`'s copy steps.
-     * Formerly transcribed as a deleted overlay in
-     * ParticleRenderBuckets.cpp, removed 2026-09-10.)
-     * Address: 0x0049BE90 (FUN_0049BE90 -- the implicit destructor: both
-     * `CountedPtr` handles release their texture. Formerly
-     * a deleted overlay, removed.)
-     * Address: 0x0049FBF0 (FUN_0049FBF0 -- the compiler-generated copy assignment as emitted for the `fa::vector`
-     * instantiation; callers 0x00495850, 0x0049DE60, 0x0049E4E0; formerly `CopyAssignTrailRuntimeAndReturnDestination`
-     * in moho/particles/CWorldParticles.cpp (RULE ONE), removed 2026-09-10.) Address: 0x0049FFB0 (FUN_0049FFB0 -- a
-     * second emission of that copy assignment; zero callers, unreachable; formerly
-     * `CopyAssignTrailRuntimeIfDestinationPresent`, removed 2026-09-10.) Address: 0x0049FFC0 (FUN_0049FFC0 -- the
-     * implicit destructor as emitted for the `fa::vector` instantiation; zero callers, unreachable; formerly
-     * `DestroyTrailRuntimeInPlace`, removed 2026-09-10.) Address: 0x004A0620 (FUN_004A0620 -- the placement copy
-     * constructor as emitted for the `fa::vector` instantiation; zero callers, unreachable; formerly
-     * `CopyConstructTrailRuntimeIfDestinationPresent`, removed 2026-09-10.) Address: 0x004A0630 (FUN_004A0630 --
-     * another emission of the implicit destructor; zero callers, unreachable; formerly
-     * `DestroyTrailRuntimeInPlaceDuplicateA`, removed 2026-09-10.) Address: 0x004A0720 (FUN_004A0720 -- another
-     * emission of the implicit destructor; zero callers, unreachable; formerly
-     * `DestroyTrailRuntimeInPlaceAndReturnSelf`, removed 2026-09-10.)
-     */
 
     /// Ribbon start, the trail point interpolated at `(tick, 0.0)`.
     moho::math::Vector3<float> mStartPos; // +0x00
@@ -78,10 +45,9 @@ namespace moho
     moho::math::Vector3<float> mEndTangent; // +0x24
 
     /**
-     * Age in frames of each ribbon end, counted from the segment's emission:
-     * `-1 - tick` at the start and that plus the interpolation scale at the
-     * end. `UploadPendingTrailsIntoWorkItem` advances both by `frameDelta + 1`
-     * every time the segment is uploaded, so they run up towards `mLifetime`.
+     * Age in frames of each ribbon end. `UploadPendingTrailsIntoWorkItem`
+     * advances both by `frameDelta + 1` every time the segment is uploaded, so
+     * they run up towards `mLifetime`.
      */
     float mStartAge = 0.0f; // +0x30
     float mEndAge = 0.0f;   // +0x34
@@ -100,7 +66,7 @@ namespace moho
     float mTexCoordStart = 0.0f; // +0x40
     float mTexCoordEnd = 0.0f;   // +0x44
 
-    /// Blueprint `SortOrder`; the primary bucket-key sort scalar (float compare at 0x00492520).
+    /// Blueprint `SortOrder`; the primary bucket-key sort scalar.
     float mSortOrder = 0.0f; // +0x48
 
     /// Blueprint `StartSize`; the ribbon half-width handed to every vertex.
@@ -117,8 +83,8 @@ namespace moho
 
     /**
      * Blueprint `BlendMode`, a `std::int32_t` and not a float: the bucket-key
-     * comparator at 0x0049253F loads this lane with `mov`/`cmp`/`setl` -- a
-     * signed integer compare -- where it loads the sort scalar at +0x00 with
+     * comparator loads this lane with `mov`/`cmp`/`setl` -- a signed integer
+     * compare -- where it loads the sort scalar at +0x00 with
      * `movss`/`ucomiss`. It used to be declared `float uvScalar` here and in
      * all three structs it flows through, with a `std::memcpy` at each end of
      * the chain to launder the type back.

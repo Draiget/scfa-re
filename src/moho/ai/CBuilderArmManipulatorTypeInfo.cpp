@@ -20,10 +20,6 @@ namespace
   using TypeInfo = moho::CBuilderArmManipulatorTypeInfo;
 
   /**
-   * Address: 0x00635990 (FUN_00635990, bootstrap ctor lane)
-   * Address: 0x00BFAA60 (FUN_00BFAA60, atexit destructor of the CBuilderArmManipulatorTypeInfo object)
-   *
-   * What it does:
    * Constructs the startup-owned `CBuilderArmManipulatorTypeInfo` object and
    * preregisters `CBuilderArmManipulator` RTTI binding.
    */
@@ -40,31 +36,14 @@ namespace
   }
 
   /**
-   * Address: 0x00637130 (FUN_00637130,
-   *   ?AddBase_IAniManipulator@CBuilderArmManipulatorTypeInfo@Moho@@SGXPAVRType@gpg@@@Z)
-   *
-   * What it does:
-   * Resolves `IAniManipulator`'s descriptor for the base registration, caching
-   * it in `IAniManipulator::sType` the way the emission does.
+   * Resolves `IAniManipulator`'s descriptor for the base registration.
    */
   [[nodiscard]] gpg::RType* CachedIAniManipulatorType()
   {
     return gpg::CachedLookup<moho::IAniManipulator>(moho::IAniManipulator::sType);
   }
 
-  /**
-   * Address: 0x00637360 (FUN_00637360, gpg::RRef_CBuilderArmManipulator)
-   * Mangled: ?RRef_CBuilderArmManipulator@gpg@@YAPAVRRef@1@PAV01@PAVCBuilderArmManipulator@Moho@@@Z
-   *
-   * IDA signature:
-   * gpg::RRef *__cdecl gpg::RRef_CBuilderArmManipulator(gpg::RRef *outRef, Moho::CBuilderArmManipulator *value);
-   *
-   * What it does:
-   * Builds one reflected reference for `moho::CBuilderArmManipulator`,
-   * preserving the derived runtime type via `typeid(*object)` lookup and
-   * adjusting the object pointer by the reflected base-subobject offset
-   * returned by `gpg::RType::IsDerivedFrom`.
-   */
+  /** Builds one reflected reference for `moho::CBuilderArmManipulator`. */
   [[nodiscard]] gpg::RRef MakeBuilderArmManipulatorRef(
     moho::CBuilderArmManipulator* const object
   )
@@ -114,9 +93,6 @@ namespace moho
   CBuilderArmManipulatorTypeInfo::~CBuilderArmManipulatorTypeInfo() = default;
 
   /**
-   * Address: 0x00635A30 (FUN_00635A30, Moho::CBuilderArmManipulatorTypeInfo::GetName)
-   *
-   * What it does:
    * Returns the reflected type-name literal for `CBuilderArmManipulator`.
    */
   const char* CBuilderArmManipulatorTypeInfo::GetName() const
@@ -125,9 +101,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006359F0 (FUN_006359F0, Moho::CBuilderArmManipulatorTypeInfo::Init)
-   *
-   * What it does:
    * Sets reflected size/callback lanes, registers reflected
    * `IAniManipulator` base, and finalizes type-info initialization.
    */
@@ -141,9 +114,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00636F30 (FUN_00636F30, callback shard)
-   *
-   * What it does:
    * Assigns all lifecycle callback slots (`NewRef`, `CtrRef`, `Delete`,
    * `Destruct`) on one type descriptor.
    */
@@ -156,9 +126,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00636FF0 (FUN_00636FF0, callback shard)
-   *
-   * What it does:
    * Assigns constructor-lane callback slots (`NewRef`, `CtrRef`) on one type
    * descriptor.
    */
@@ -171,9 +138,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00637000 (FUN_00637000, callback shard)
-   *
-   * What it does:
    * Assigns destructor-lane callback slots (`Delete`, `Destruct`) on one
    * type descriptor.
    */
@@ -186,9 +150,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00637010 (FUN_00637010, Moho::CBuilderArmManipulatorTypeInfo::NewRef)
-   *
-   * What it does:
    * Allocates one `CBuilderArmManipulator` and returns a typed reflection
    * reference.
    */
@@ -199,9 +160,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006370B0 (FUN_006370B0, Moho::CBuilderArmManipulatorTypeInfo::CtrRef)
-   *
-   * What it does:
    * Placement-constructs one `CBuilderArmManipulator` in caller storage and
    * returns a typed reflection reference.
    */
@@ -242,9 +200,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00BD2590 (FUN_00BD2590, register_CBuilderArmManipulatorTypeInfo)
-   *
-   * What it does:
    * Constructs the startup-owned `CBuilderArmManipulatorTypeInfo` object.
    */
   void register_CBuilderArmManipulatorTypeInfo()

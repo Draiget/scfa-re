@@ -27,9 +27,6 @@ namespace
 namespace moho
 {
   /**
-   * Address: 0x006DD2B0 (FUN_006DD2B0, weakptr+int load body)
-   *
-   * What it does:
    * Loads the reflected `WeakPtr<Entity>` lane and the trailing integer payload.
    */
   void SBlackListInfo::MemberDeserialize(
@@ -47,9 +44,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006DD300 (FUN_006DD300, weakptr+int save body)
-   *
-   * What it does:
    * Saves the reflected `WeakPtr<Entity>` lane and the trailing integer payload.
    */
   void SBlackListInfo::MemberSerialize(
@@ -69,21 +63,11 @@ namespace moho
 
 namespace moho
 {
-  /**
-   * `gpg::SerSaveLoadHelper<SBlackListInfo>`, vtable 0x00E2E268.
-   *
-   * Address: 0x00BD8830 (FUN_00BD8830 -- constructs the global and registers its destructor.)
-   * Address: 0x00BFE680 (FUN_00BFE680 -- the global's destructor.)
-   * Address: 0x006DB560 (FUN_006DB560 -- `Init`.)
-   * Address: 0x006D3980 (FUN_006D3980 -- `Deserialize`, a forward to `MemberDeserialize`.)
-   * Address: 0x006D3990 (FUN_006D3990 -- `Serialize`, a forward to `MemberSerialize`.)
-   */
   struct SBlackListInfoSerializer : gpg::SerSaveLoadHelper<SBlackListInfo>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010B7DB8 -- process-global `SBlackListInfoSerializer` singleton.
   moho::SBlackListInfoSerializer gSBlackListInfoSerializer;
 } // namespace

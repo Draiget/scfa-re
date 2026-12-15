@@ -4,11 +4,7 @@
 // window and adapter options go through. Each test swaps the C runtime's __argc/__argv for its own list and restores
 // them afterwards.
 //
-// CFG_GetArgOption follows retail 0x0041B560: arguments from index 1 are compared with _stricmp (0x00AA549E), only
-// positions that still have `requiredArgCount` arguments after them are tried (the loop bound is __argc minus the
-// count), and on a match the out vector is cleared (0x0041BBC0) and gets the following arguments in order.
-// CFG_GetArgs follows 0x0041B690: argv[1..] joined with single spaces. Lua's GetCommandLineArg (0x0041B810) logs the
-// option it looks up as text.
+// Lua's GetCommandLineArg logs the option it looks up as text.
 
 #include <cstdlib>
 #include <string>
@@ -133,7 +129,6 @@ TEST_F(
   AnOptionTooCloseToTheEndIsSkipped
 )
 {
-  // "/log" is last, so it has no argument after it: retail's loop bound never reaches it with a count of 1.
   SetArgs({"game.exe", "/map", "SCMP_001", "/log"});
   fa::vector<fa::string> args;
   ASSERT_TRUE(moho::CFG_GetArgOption("/map", 1, &args));

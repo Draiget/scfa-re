@@ -2,13 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 // RRef and the primitive reflected types: the lexical (text) form of bool, the integers, float and string, the
 // value-lane callbacks the integer types install, the checked upcasts that throw BadRefCast, and the
-// RRef_*/PackRRef_*/Assign*Ref adapters of ReflectionRefAdapters.cpp, which must hand back the reflected type the
-// binary registers for their argument.
-//
-// Expected text comes from the binary: every integer type formats with "%d" (0x00E0425C, pushed by 0x008DDB50,
-// 0x008DDF70, 0x008DEB40 and the other six GetLexical bodies), float with "%f" (0x00E293F8, 0x008DF080), bool as
-// "true"/"false" (0x008DEF90) and reads "0"/"false"/"no"/"1"/"true"/"yes" (0x008DEEF0). The integer parser is
-// 0x008DDA60: optional '-', "0x" for hex, a leading '0' for octal, 8-bit arithmetic for a char.
+// RRef_*/PackRRef_*/Assign*Ref adapters of ReflectionRefAdapters.cpp.
 
 #include <climits>
 #include <cstdint>
@@ -99,10 +93,9 @@ namespace
     DISABLED_UnsignedTextUsesTheBinarysSignedFormat
   )
   {
-    // Suspected deviation: the binary formats every integer type with "%d" (0x00E0425C; the unsigned int body
-    // 0x008DEB40 pushes it too), so 0xFFFFFFFF reads "-1" there. RIntType<T>::GetLexical (RIntegerTypes.cpp)
-    // formats with "%lld" after widening, which prints "4294967295". Minimal input: an unsigned int holding
-    // 0xFFFFFFFF, or an unsigned long holding 0x80000000.
+    // RIntType<T>::GetLexical (RIntegerTypes.cpp) formats with "%lld" after widening, which prints
+    // "4294967295". Minimal input: an unsigned int holding 0xFFFFFFFF, or an unsigned long holding
+    // 0x80000000.
     EXPECT_EQ(LexicalOf<unsigned int>(0xFFFFFFFFu), "-1");
     EXPECT_EQ(LexicalOf<unsigned long>(0x80000000UL), "-2147483648");
   }
@@ -134,7 +127,6 @@ namespace
     IntegerParserWrapsAtTheTypesWidth
   )
   {
-    // 0x008DDACF: `imul dl` and `add al, cl`, so a char accumulates modulo 256.
     EXPECT_EQ(Parse<unsigned char>("300", 0), (std::pair<bool, unsigned char>{true, 44}));
     EXPECT_EQ(Parse<signed char>("200", 0), (std::pair<bool, signed char>{true, static_cast<signed char>(-56)}));
     EXPECT_EQ(Parse<unsigned short>("65537", 0), (std::pair<bool, unsigned short>{true, 1}));
@@ -156,7 +148,7 @@ namespace
     IntegerParserTakesAnUpperCaseAAsTheBinaryDoes
   )
   {
-    // 0x008DDABC: after 'a'..'z' only 'A' passes, and its digit is 'A' - 0x57 = -22.
+    // After 'a'..'z' only 'A' passes, and its digit is 'A' - 0x57 = -22.
     EXPECT_EQ(Parse<int>("1A", 0), (std::pair<bool, int>{true, 10 - 22}));
     EXPECT_EQ(Parse<int>("1B", 0), (std::pair<bool, int>{false, 0}));
   }
@@ -171,7 +163,6 @@ namespace
     EXPECT_EQ(LexicalOf(0.0f), "0.000000");
     EXPECT_EQ(LexicalOf(1234567.0f), "1234567.000000");
 
-    // SetLexical 0x008DF060: atof, always taken.
     EXPECT_EQ(Parse<float>("2.25", 0.0f), (std::pair<bool, float>{true, 2.25f}));
     EXPECT_EQ(Parse<float>("-1e3", 0.0f), (std::pair<bool, float>{true, -1000.0f}));
     EXPECT_EQ(Parse<float>("junk", 5.0f), (std::pair<bool, float>{true, 0.0f}));
@@ -351,7 +342,6 @@ namespace
     ACheckedUpcastOfAnotherTypeThrowsBadRefCast
   )
   {
-    // BadRefCast(nullptr, from, to) 0x008DD300 with the default prefix.
     float f = 1.0f;
     const gpg::RRef floatRef{&f, gpg::RTypeOf<float>()};
     EXPECT_EQ(
@@ -506,7 +496,6 @@ namespace
     std::function<gpg::RRef*(gpg::RRef*)> call;
   };
 
-  /** Each adapter given a null object: it must still name the reflected type the binary registers. */
   std::vector<AdapterCase> NullObjectCases()
   {
     // clang-format off

@@ -35,9 +35,6 @@ namespace
   }
 
   /**
-   * Address: 0x004A8660 (FUN_004A8660, gpg::RRef::TryUpcast_CPrefetchSet)
-   *
-   * What it does:
    * Upcasts one reflected reference to `CPrefetchSet*` and throws
    * `BadRefCast` on mismatch.
    */
@@ -80,9 +77,6 @@ namespace moho
     return sType;
   }
 
-  /**
-   * Address: 0x004A5290 (FUN_004A5290, Moho::CPrefetchset::Update)
-   */
   void CPrefetchSet::Update(
     LuaPlus::LuaObject prefetchTable,
     LuaPlus::LuaState* const state
@@ -133,9 +127,6 @@ namespace moho
     return sInstance;
   }
 
-  /**
-   * Address: 0x004A5FC0 (FUN_004A5FC0, Moho::CScrLuaMetatableFactory<Moho::CPrefetchSet>::Create)
-   */
   LuaPlus::LuaObject CScrLuaMetatableFactory<CPrefetchSet>::Create(
     LuaPlus::LuaState* const state
   )
@@ -143,9 +134,6 @@ namespace moho
     return SCR_CreateSimpleMetatable(state);
   }
 
-  /**
-   * Address: 0x004A7D20 (FUN_004A7D20, func_CreatePrefetchSet)
-   */
   LuaPlus::LuaObject func_CreatePrefetchSet(
     LuaPlus::LuaState* const state
   )
@@ -162,24 +150,19 @@ namespace moho
       return out;
     }
 
-    // The type overload, which is the one the binary calls here. It allocates
-    // the payload inside the userdata and default-constructs it through the
-    // type's own ctorRefFunc_.
+    // It allocates the payload inside the userdata and default-constructs it
+    // through the type's own ctorRefFunc_.
     //
     // The RRef overload is a different thing: it *copies* an existing object
-    // in, so it needs movRefFunc_, and CPrefetchSetTypeInfo::Init (0x004A5180)
-    // never sets that one - it wires only newRefFunc_, ctorRefFunc_,
-    // deleteFunc_ and dtrFunc_. Building a ref first and passing it here is
-    // what produced "type CPrefetchSet is not copy constructible".
+    // in, so it needs movRefFunc_, and CPrefetchSetTypeInfo::Init never sets
+    // that one - it wires only newRefFunc_, ctorRefFunc_, deleteFunc_ and
+    // dtrFunc_. Building a ref first and passing it here is what produced "type
+    // CPrefetchSet is not copy constructible".
     (void)out.AssignNewUserData(state, type);
     out.SetMetaTable(metatable);
     return out;
   }
 
-  /**
-   * Address: 0x004A7DD0 (FUN_004A7DD0, func_GetCObj_CPrefetchSet)
-   * Alias of FUN_004A8660 (non-canonical helper lane).
-   */
   CPrefetchSet* func_GetCObj_CPrefetchSet(
     LuaPlus::LuaObject object
   )
@@ -197,9 +180,6 @@ namespace moho
     return TryUpcastCPrefetchSetOrThrow(userDataRef);
   }
 
-  /**
-   * Address: 0x004A5700 (FUN_004A5700, cfunc_CreatePrefetchSet)
-   */
   int cfunc_CreatePrefetchSet(
     lua_State* const luaContext
   )
@@ -207,9 +187,6 @@ namespace moho
     return cfunc_CreatePrefetchSetL(ResolveBindingState(luaContext));
   }
 
-  /**
-   * Address: 0x004A5780 (FUN_004A5780, cfunc_CreatePrefetchSetL)
-   */
   int cfunc_CreatePrefetchSetL(
     LuaPlus::LuaState* const state
   )
@@ -225,9 +202,6 @@ namespace moho
     return 1;
   }
 
-  /**
-   * Address: 0x004A5720 (FUN_004A5720, func_CreatePrefetchSet_LuaFuncDef)
-   */
   CScrLuaInitForm* func_CreatePrefetchSet_LuaFuncDef()
   {
     static CScrLuaBinder binder(
@@ -242,9 +216,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00BC59D0 (FUN_00BC59D0, register_CreatePrefetchSet_LuaFuncDef)
-   *
-   * What it does:
    * Forwards `register_CreatePrefetchSet_LuaFuncDef` to
    * `func_CreatePrefetchSet_LuaFuncDef`.
    */
@@ -253,9 +224,6 @@ namespace moho
     return ForwardPrefetchSetLuaRegistrationThunk<&func_CreatePrefetchSet_LuaFuncDef>();
   }
 
-  /**
-   * Address: 0x004A5810 (FUN_004A5810, cfunc_CPrefetchSetUpdate)
-   */
   int cfunc_CPrefetchSetUpdate(
     lua_State* const luaContext
   )
@@ -263,9 +231,6 @@ namespace moho
     return cfunc_CPrefetchSetUpdateL(ResolveBindingState(luaContext));
   }
 
-  /**
-   * Address: 0x004A5890 (FUN_004A5890, cfunc_CPrefetchSetUpdateL)
-   */
   int cfunc_CPrefetchSetUpdateL(
     LuaPlus::LuaState* const state
   )
@@ -288,9 +253,6 @@ namespace moho
     return 0;
   }
 
-  /**
-   * Address: 0x004A5830 (FUN_004A5830, func_CPrefetchSetUpdate_LuaFuncDef)
-   */
   CScrLuaInitForm* func_CPrefetchSetUpdate_LuaFuncDef()
   {
     static CScrLuaBinder binder(
@@ -305,9 +267,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00BC5A00 (FUN_00BC5A00, register_CPrefetchSetUpdate_LuaFuncDef)
-   *
-   * What it does:
    * Forwards `register_CPrefetchSetUpdate_LuaFuncDef` to
    * `func_CPrefetchSetUpdate_LuaFuncDef`.
    */
@@ -316,9 +275,6 @@ namespace moho
     return ForwardPrefetchSetLuaRegistrationThunk<&func_CPrefetchSetUpdate_LuaFuncDef>();
   }
 
-  /**
-   * Address: 0x004A5950 (FUN_004A5950, cfunc_CPrefetchSetReset)
-   */
   int cfunc_CPrefetchSetReset(
     lua_State* const luaContext
   )
@@ -326,9 +282,6 @@ namespace moho
     return cfunc_CPrefetchSetResetL(ResolveBindingState(luaContext));
   }
 
-  /**
-   * Address: 0x004A59D0 (FUN_004A59D0, cfunc_CPrefetchSetResetL)
-   */
   int cfunc_CPrefetchSetResetL(
     LuaPlus::LuaState* const state
   )
@@ -350,9 +303,6 @@ namespace moho
     return 0;
   }
 
-  /**
-   * Address: 0x004A5970 (FUN_004A5970, func_CPrefetchSetReset_LuaFuncDef)
-   */
   CScrLuaInitForm* func_CPrefetchSetReset_LuaFuncDef()
   {
     static CScrLuaBinder binder(
@@ -367,9 +317,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00BC5A10 (FUN_00BC5A10, register_CPrefetchSetReset_LuaFuncDef)
-   *
-   * What it does:
    * Forwards `register_CPrefetchSetReset_LuaFuncDef` to
    * `func_CPrefetchSetReset_LuaFuncDef`.
    */
@@ -379,9 +326,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00BC5A40 (FUN_00BC5A40, sub_BC5A40)
-   *
-   * What it does:
    * Allocates one Lua metatable-factory index and stores it in
    * `CScrLuaMetatableFactory<CPrefetchSet>::sInstance`.
    */
@@ -415,14 +359,8 @@ namespace
   /**
    * Drives this file's Lua binder definitions.
    *
-   * Each `func_*_LuaFuncDef` builds a function-local `CScrLuaBinder` and
-   * links it into its init-form set. In the shipped binary they are reached
-   * through compiler-generated dynamic initializers that the CRT's static-init
-   * array runs before `main`; nothing here reproduces that array, so a
-   * definition no source line names is never run - the binder is never
-   * constructed, the form never joins its set, and the Lua global or method it
-   * publishes is simply absent, with no diagnostic beyond FAF's own "access to
-   * nonexistent global variable".
+   * Each `func_*_LuaFuncDef` builds a function-local `CScrLuaBinder` and links
+   * it into its init-form set.
    *
    * This object is that call, and the source-level invocation that keeps these
    * definitions off the linker's dead-strip list.

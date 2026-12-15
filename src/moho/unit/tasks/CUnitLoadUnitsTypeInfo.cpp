@@ -23,7 +23,6 @@ namespace
     gpg::RType* rType;
   };
 
-  // Mirrors the binary's small per-thread dynamic type cache used by RRef helpers.
   thread_local std::array<CachedDerivedTypeEntry, 3> gDerivedTypeCache{};
 
   [[nodiscard]] gpg::RType* LookupCachedDerivedType(
@@ -58,11 +57,7 @@ namespace
 namespace moho
 {
   /**
-   * Address: 0x00624E90 (FUN_00624E90, preregister lane, inlined ctor part)
-   *
-   * What it does:
-   * Chains `gpg::RType()` and preregisters the `CUnitLoadUnits` descriptor,
-   * mirroring the binary's `RType::RType` + `PreRegisterRType` pair.
+   * Chains `gpg::RType()` and preregisters the `CUnitLoadUnits` descriptor.
    */
   CUnitLoadUnitsTypeInfo::CUnitLoadUnitsTypeInfo()
     : gpg::RType()
@@ -71,13 +66,7 @@ namespace moho
   }
 
   /**
-   * Address: 0x00624E90 (FUN_00624E90, sub_624E90)
-   * Address: 0x00BFA550 (FUN_00BFA550, atexit destructor of the CUnitLoadUnitsTypeInfo object; registered by
-   * 0x00BD1C90)
-   *
-   * What it does:
-   * Constructs the static descriptor in place on first call and returns it,
-   * exactly as the binary's static-init lane does for `stru_10B1EB8`.
+   * Constructs the static descriptor in place on first call and returns it.
    */
   gpg::RType* preregister_CUnitLoadUnitsTypeInfo()
   {
@@ -85,22 +74,13 @@ namespace moho
     return &sInstance;
   }
 
-  /**
-   * Address: 0x00624F40 (FUN_00624F40, scalar deleting destructor thunk)
-   */
   CUnitLoadUnitsTypeInfo::~CUnitLoadUnitsTypeInfo() = default;
 
-  /**
-   * Address: 0x00624F30 (FUN_00624F30, Moho::CUnitLoadUnitsTypeInfo::GetName)
-   */
   const char* CUnitLoadUnitsTypeInfo::GetName() const
   {
     return "CUnitLoadUnits";
   }
 
-  /**
-   * Address: 0x00624EF0 (FUN_00624EF0, Moho::CUnitLoadUnitsTypeInfo::Init)
-   */
   void CUnitLoadUnitsTypeInfo::Init()
   {
     size_ = sizeof(CUnitLoadUnits);
@@ -116,9 +96,6 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x00627F50 (FUN_00627F50, Moho::CUnitLoadUnitsTypeInfo::AddBase_CCommandTask)
-   */
   void __stdcall CUnitLoadUnitsTypeInfo::AddBase_CCommandTask(
     gpg::RType* const typeInfo
   )
@@ -126,9 +103,6 @@ namespace moho
     gpg::AddReflectedBase<moho::CCommandTask>(typeInfo);
   }
 
-  /**
-   * Address: 0x00627C20 (FUN_00627C20, Moho::CUnitLoadUnitsTypeInfo::NewRef)
-   */
   gpg::RRef CUnitLoadUnitsTypeInfo::NewRef()
   {
     auto* const task = new (std::nothrow) CUnitLoadUnits();
@@ -137,9 +111,6 @@ namespace moho
     return out;
   }
 
-  /**
-   * Address: 0x00627CC0 (FUN_00627CC0, Moho::CUnitLoadUnitsTypeInfo::CtrRef)
-   */
   gpg::RRef CUnitLoadUnitsTypeInfo::CtrRef(
     void* const objectStorage
   )
@@ -151,9 +122,6 @@ namespace moho
     return out;
   }
 
-  /**
-   * Address: 0x00627CA0 (FUN_00627CA0, Moho::CUnitLoadUnitsTypeInfo::Delete)
-   */
   void CUnitLoadUnitsTypeInfo::Delete(
     void* const objectStorage
   )
@@ -161,9 +129,6 @@ namespace moho
     delete static_cast<CUnitLoadUnits*>(objectStorage);
   }
 
-  /**
-   * Address: 0x00627D30 (FUN_00627D30, Moho::CUnitLoadUnitsTypeInfo::Destruct)
-   */
   void CUnitLoadUnitsTypeInfo::Destruct(
     void* const objectStorage
   )
@@ -174,9 +139,6 @@ namespace moho
 
 namespace gpg
 {
-  /**
-   * Address: 0x00628C00 (FUN_00628C00, gpg::RRef_CUnitLoadUnits)
-   */
   gpg::RRef* RRef_CUnitLoadUnits(
     gpg::RRef* const outRef,
     moho::CUnitLoadUnits* const value

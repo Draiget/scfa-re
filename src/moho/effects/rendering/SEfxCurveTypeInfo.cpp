@@ -32,34 +32,19 @@ namespace
 
 namespace moho
 {
-  /**
-   * Address: 0x00514C00 (FUN_00514C00, Moho::SEfxCurveTypeInfo::SEfxCurveTypeInfo)
-   */
   SEfxCurveTypeInfo::SEfxCurveTypeInfo()
     : gpg::RType()
   {
     gpg::PreRegisterRType(typeid(SEfxCurve), this);
   }
 
-  /**
-   * Address: 0x00514C90 (FUN_00514C90, Moho::SEfxCurveTypeInfo::dtr)
-   */
   SEfxCurveTypeInfo::~SEfxCurveTypeInfo() = default;
 
-  /**
-   * Address: 0x00514C80 (FUN_00514C80, Moho::SEfxCurveTypeInfo::GetName)
-   */
   const char* SEfxCurveTypeInfo::GetName() const
   {
     return "SEfxCurve";
   }
 
-  /**
-   * Address: 0x00514C60 (FUN_00514C60, Moho::SEfxCurveTypeInfo::Init)
-   *
-   * IDA signature:
-   * int __thiscall Moho::SEfxCurveTypeInfo::Init(_DWORD *this);
-   */
   void SEfxCurveTypeInfo::Init()
   {
     size_ = sizeof(SEfxCurve);
@@ -67,9 +52,6 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x00BC8420 (FUN_00BC8420, register_SEfxCurveTypeInfo)
-   */
   void register_SEfxCurveTypeInfo()
   {
     (void)AcquireSEfxCurveTypeInfo();

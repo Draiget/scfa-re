@@ -6,9 +6,6 @@ namespace gpg::gal
 {
 
   /**
-   * Address: 0x009411E0 (FUN_009411E0)
-   *
-   * What it does:
    * An empty cube render target.
    */
   CubeRenderTargetD3D9::CubeRenderTargetD3D9()
@@ -18,9 +15,6 @@ namespace gpg::gal
   {}
 
   /**
-   * Address: 0x00941450 (FUN_00941450)
-   *
-   * What it does:
    * Wraps `cubeTexture` as a cube render target of `context`.
    */
   CubeRenderTargetD3D9::CubeRenderTargetD3D9(
@@ -35,10 +29,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00941330 (FUN_00941330)
-   * Address: 0x00941430 (FUN_00941430, scalar deleting destructor)
-   *
-   * What it does:
    * Releases the face surfaces and the texture.
    */
   CubeRenderTargetD3D9::~CubeRenderTargetD3D9()
@@ -47,9 +37,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x009412B0 (FUN_009412B0)
-   *
-   * What it does:
    * Releases the six face surfaces, then the cube texture, and empties the
    * context.
    */
@@ -65,9 +52,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00941390 (FUN_00941390)
-   *
-   * What it does:
    * Takes `cubeTexture` over as the target of `context` and holds the top
    * level of each face. Undoes itself if that throws.
    */
@@ -90,9 +74,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00941240 (FUN_00941240)
-   *
-   * What it does:
    * Returns the target's context.
    */
   CubeRenderTargetContext* CubeRenderTargetD3D9::GetContext()
@@ -101,11 +82,7 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x009414D0 (FUN_009414D0)
-   *
-   * What it does:
-   * Returns the top-level surface of `face`. Only the upper bound is
-   * checked (`cmp eax,6; jl`).
+   * Returns the top-level surface of `face`. Only the upper bound is checked.
    */
   IDirect3DSurface9* CubeRenderTargetD3D9::GetSurface(
     const int face
@@ -119,9 +96,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00941270 (FUN_00941270)
-   *
-   * What it does:
    * Returns the cube texture.
    */
   IDirect3DCubeTexture9* CubeRenderTargetD3D9::GetTexture() const

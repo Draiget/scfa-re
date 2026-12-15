@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// FAF addition, not in the shipped binary.
+// Added in our engine implementation.
 //
 // The Vulkan entry points the Vulkan gal backend uses, loaded at run time
 // from vulkan-1.dll (installed with the GPU driver), so the executable links
@@ -132,7 +132,8 @@
   X(vkCmdWriteTimestamp2)                                                                                              \
   X(vkGetQueryPoolResults)
 
-// Engine addition (ren_RayTracedShadows): loaded only on a device made with the ray query extensions.
+// Added in our engine implementation (ren_RayTracedShadows): loaded only on a device made with the
+// ray query extensions.
 #define SCFA_VK_RAY_FUNCTIONS(X)                                                                                       \
   X(vkCreateAccelerationStructureKHR)                                                                                  \
   X(vkDestroyAccelerationStructureKHR)                                                                                 \
@@ -173,7 +174,7 @@ namespace gpg::gal::vulkan
     [[nodiscard]] bool LoadInstance(VkInstance instance);
     /** False when a required device function is missing (Vulkan 1.3 core). */
     [[nodiscard]] bool LoadDevice(VkDevice device);
-    /** Engine addition (ren_RayTracedShadows): false when a ray function is missing. */
+    /** Added in our engine implementation (ren_RayTracedShadows): false when a ray function is missing. */
     [[nodiscard]] bool LoadRay(VkDevice device);
     void Unload() noexcept;
   };

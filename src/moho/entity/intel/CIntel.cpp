@@ -55,12 +55,8 @@ namespace
     }
   }
 
-  // 0x0076E4EA: `CIntel::Update` decides whether a handle has to be re-rastered
-  // by calling `Vector3<float>::CompareArrays` (0x004F0A50) on the new and last
-  // positions: a 12-byte memcmp, i.e. `moho::math::Vector3f::operator!=`, so any bit
-  // difference re-rasters. `CIntelPosHandle::Update` makes the same call at
-  // 0x0076D8DC. (A 2026-09-14 change read that call as a 1e-5 epsilon compare;
-  // the epsilon only ever existed in a recovery-era patch to Wm3Vector3.h.)
+  // `CIntel::Update` decides whether a handle has to be re-rastered by calling `Vector3<float>::CompareArrays` on the
+  // new and last positions: a 12-byte memcmp, i.e. `moho::math::Vector3f::operator!=`.
   [[nodiscard]] bool PositionChanged(
     const moho::CIntelPosHandle& handle,
     const moho::math::Vector3f& position
@@ -84,9 +80,6 @@ namespace moho
   CIntel::~CIntel() = default;
 
   /**
-   * Address: 0x00683170 (FUN_00683170)
-   *
-   * What it does:
    * Returns cached reflected type metadata for `CIntel`, resolving it
    * through RTTI lookup on first use.
    */
@@ -99,9 +92,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0076DED0 (FUN_0076DED0, Moho::CIntel::CIntel)
-   *
-   * What it does:
    * Initializes all intel handle slots to null and clears all
    * `{present,enabled}` toggle-state pairs.
    */
@@ -114,9 +104,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0076DAE0 (FUN_0076DAE0, Moho::CIntel::CIntel)
-   *
-   * What it does:
    * Initializes intel handles and toggle presence flags from
    * `RUnitBlueprintIntel` radii/booleans and owning recon/sim pointers.
    */
@@ -161,9 +148,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0076D800 (FUN_0076D800, Moho::CIntel::BoolFieldInit)
-   *
-   * What it does:
    * Clears one `{present,enabled}` toggle pair.
    */
   void CIntel::BoolFieldInit(
@@ -175,11 +159,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0076E490 (FUN_0076E490, Moho::CIntel::ForceUpdate)
-   *
-   * Wm3::Vector3f *,int
-   *
-   * What it does:
    * Forces position refresh pass across all active intel handles.
    */
   bool sim_IntelSettledSkip = true;
@@ -239,11 +218,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0076E4C0 (FUN_0076E4C0, Moho::CIntel::Update)
-   *
-   * Wm3::Vector3f *,int
-   *
-   * What it does:
    * Updates armed intel handles against new position and updates
    * per-handle tick stamps.
    */
@@ -279,9 +253,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0076EA60 (FUN_0076EA60)
-   *
-   * What it does:
    * Reads all 9 intel-handle pointers and 5 toggle-state pairs from archive,
    * replacing any existing handle instances.
    */
@@ -310,9 +281,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0076EAE0 (FUN_0076EAE0, Moho::CIntel::MemberSerialize)
-   *
-   * What it does:
    * Writes all 9 intel-handle pointers as owned tracked pointers and then
    * serializes 5 toggle-state `{present,enabled}` pairs.
    */
@@ -333,9 +301,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0076E010 (FUN_0076E010, Moho::CIntel::InitIntel)
-   *
-   * What it does:
    * Initializes or replaces one intel lane (vision/radar/sonar/omni/counter
    * fields/toggle lanes) against recon grids.
    */
@@ -394,10 +359,6 @@ namespace moho
       mIntelHandles[INTEL_CloakField].reset(new (std::nothrow)
                                               CIntelCounterHandle(radius, sim, INTELCOUNTER_CloakField, reconDB));
       return;
-    // 0x0076E3F4 folds every toggle lane into one indexed store,
-    // `mov [ebp+ecx*2+12h], 1` for `intelType >= INTEL_Jammer` -- so the lane
-    // is always the one this `EIntel` value names. `INTEL_Spoof` is absent on
-    // purpose: the binary leaves 10 in the jump table's default arm and warns.
     case INTEL_Jammer:
       mJamming.present = 1u;
       return;
@@ -424,23 +385,11 @@ namespace moho
 
 namespace moho
 {
-  /**
-   * `gpg::SerSaveLoadHelper<CIntel>`, vtable 0x00E36214.
-   *
-   * Address: 0x00BDCBE0 (FUN_00BDCBE0 -- constructs the global and registers its destructor.)
-   * Address: 0x00C01DF0 (FUN_00C01DF0 -- the global's destructor.)
-   * Address: 0x0076E6D0 (FUN_0076E6D0 -- an unreferenced out-of-line copy of the constructor.)
-   * Address: 0x0076E9E0 (FUN_0076E9E0 -- an unreferenced copy of `Deserialize`.)
-   * Address: 0x0076E810 (FUN_0076E810 -- `Init`.)
-   * Address: 0x0076E6B0 (FUN_0076E6B0 -- `Deserialize`, a forward to `MemberDeserialize`.)
-   * Address: 0x0076E6C0 (FUN_0076E6C0 -- `Serialize`, a forward to `MemberSerialize`.)
-   */
   struct CIntelSerializer : gpg::SerSaveLoadHelper<CIntel>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010BB3D0 -- process-global `CIntelSerializer` singleton.
   moho::CIntelSerializer gCIntelSerializer;
 } // namespace

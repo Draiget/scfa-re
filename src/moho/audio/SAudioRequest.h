@@ -49,17 +49,11 @@ namespace moho
     EAudioRequestType requestType; // +0x18
 
     /**
-     * Address: 0x004E4D30 (FUN_004E4D30, Moho::SAudioRequest::MemberDeserialize)
-     *
-     * What it does:
      * Loads request position/layer and tracked pointer lanes.
      */
     void MemberDeserialize(gpg::ReadArchive* archive);
 
     /**
-     * Address: 0x004E4DB0 (FUN_004E4DB0, Moho::SAudioRequest::MemberSerialize)
-     *
-     * What it does:
      * Stores request position/layer and tracked pointer lanes.
      */
     void MemberSerialize(gpg::WriteArchive* archive) const;

@@ -16,9 +16,6 @@
 
 namespace
 {
-  /**
-   * Address: 0x00BF22F0 (FUN_00BF22F0, atexit destructor of the SFootprintTypeInfo object)
-   */
   [[nodiscard]] moho::SFootprintTypeInfo* AcquireSFootprintTypeInfo()
   {
     static moho::SFootprintTypeInfo sInstance;
@@ -31,9 +28,6 @@ namespace moho
   gpg::RType* SFootprint::sType = nullptr;
 
   /**
-   * Address: 0x0050C410 (FUN_0050C410, Moho::SFootprintTypeInfo::SFootprintTypeInfo)
-   *
-   * What it does:
    * Preregisters the `SFootprint` RTTI descriptor with the reflection map.
    */
   SFootprintTypeInfo::SFootprintTypeInfo()
@@ -43,17 +37,11 @@ namespace moho
   }
 
   /**
-   * Address: 0x0050C4A0 (FUN_0050C4A0, Moho::SFootprintTypeInfo::dtr)
-   *
-   * What it does:
    * Releases the reflected field and base vector storage.
    */
   SFootprintTypeInfo::~SFootprintTypeInfo() = default;
 
   /**
-   * Address: 0x0050C490 (FUN_0050C490, Moho::SFootprintTypeInfo::GetName)
-   *
-   * What it does:
    * Returns the reflected type label for `SFootprint`.
    */
   const char* SFootprintTypeInfo::GetName() const
@@ -62,9 +50,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0050C470 (FUN_0050C470, Moho::SFootprintTypeInfo::Init)
-   *
-   * What it does:
    * Sets the reflected size, installs field metadata, and finalizes the type.
    */
   void SFootprintTypeInfo::Init()
@@ -76,9 +61,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0050C540 (FUN_0050C540, Moho::SFootprintTypeInfo::AddFields)
-   *
-   * What it does:
    * Registers reflected lanes for all `SFootprint` members in binary order.
    */
   void SFootprintTypeInfo::AddFields(
@@ -96,9 +78,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0050D090 (FUN_0050D090, Moho::SFootprint::MemberDeserialize)
-   *
-   * What it does:
    * Loads the footprint fields in the exact binary archive order.
    */
   void SFootprint::MemberDeserialize(
@@ -123,9 +102,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0050D0E0 (FUN_0050D0E0, Moho::SFootprint::MemberSerialize)
-   *
-   * What it does:
    * Writes the footprint fields in the exact binary archive order.
    */
   void SFootprint::MemberSerialize(
@@ -142,9 +118,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00BC7E40 (FUN_00BC7E40, register_SFootprintTypeInfo)
-   *
-   * What it does:
    * Constructs the static `SFootprintTypeInfo` instance, which preregisters it.
    */
   void register_SFootprintTypeInfo()
@@ -167,22 +140,11 @@ GPG_PREREGISTER_INIT(
 
 namespace moho
 {
-  /**
-   * `gpg::SerSaveLoadHelper<SFootprint>`, vtable 0x00E0DE2C.
-   *
-   * Address: 0x00BC7E60 (FUN_00BC7E60 -- constructs the global and registers its destructor.)
-   * Address: 0x00BF2350 (FUN_00BF2350 -- the global's destructor.)
-   * Address: 0x0050C5D0 (FUN_0050C5D0 -- an unreferenced out-of-line copy of the constructor.)
-   * Address: 0x0050C9B0 (FUN_0050C9B0 -- `Init`.)
-   * Address: 0x0050C5A0 (FUN_0050C5A0 -- `Deserialize`, a forward to `MemberDeserialize`.)
-   * Address: 0x0050C5B0 (FUN_0050C5B0 -- `Serialize`, a forward to `MemberSerialize`.)
-   */
   struct SFootprintSerializer : gpg::SerSaveLoadHelper<SFootprint>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010AA42C -- process-global `SFootprintSerializer` singleton.
   moho::SFootprintSerializer gSFootprintSerializer;
 } // namespace

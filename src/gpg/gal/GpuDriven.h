@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// FAF addition, not in the shipped binary.
+// Added in our engine implementation.
 //
 // The GPU-driven part of gal: buffers shaders read (and compute shaders write),
 // engine-owned shader programs that pull their vertices from those buffers,
@@ -51,7 +51,8 @@ namespace gpg::gal
     kGpuFeatureTimestamps = 1U << 3U,
     /// `Device::CopyVertexBufferRegion` copies on the GPU.
     kGpuFeatureBufferCopy = 1U << 4U,
-    /// Effect passes with hull and domain shaders draw (engine addition, ren_TerrainTessellation).
+    /// Effect passes with hull and domain shaders draw (added in our engine implementation,
+    /// ren_TerrainTessellation).
     kGpuFeatureTessellation = 1U << 5U,
     /** Inline ray queries in pixel and compute shaders against `SetRayInstances`' scene (RayTracing.h). */
     kGpuFeatureRayQuery = 1U << 6U,

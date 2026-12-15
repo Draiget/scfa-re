@@ -7,7 +7,7 @@
 #include <cstdint>
 #include <string>
 
-// FAF addition, not in the shipped binary: render scale. The 3D world is drawn into a target that is a fraction of the
+// Added in our engine implementation: render scale. The 3D world is drawn into a target that is a fraction of the
 // window and then upscaled into the back buffer before the interface, which is drawn at native resolution
 // (docs/RENDERER_BACKENDS.md, "Render scale"). This header holds the quality table, the pure arithmetic around the pass
 // and the HLSL (shared by Direct3D 11, 12 and Vulkan through the GPU programs of GpuDriven.h); a host test runs the
@@ -61,8 +61,7 @@ namespace gpg::gal
 
   /**
    * The rectangle of the scaled target that stands for `window` (a view's pixel rectangle in the window): origin
-   * rounded down, far edge rounded up, so adjacent views neither leave a gap nor overlap by more than a pixel, clamped
-   * to the scaled target.
+   * rounded down, far edge rounded up, so adjacent views neither leave a gap nor overlap by more than a pixel.
    */
   [[nodiscard]] inline RenderScaleRect RenderScaleSourceRect(
     const RenderScaleRect& window,

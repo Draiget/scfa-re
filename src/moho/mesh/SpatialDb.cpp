@@ -74,19 +74,8 @@ namespace
   SCFA_LAYOUT_ASSERT(sizeof(SphereBoundsProbe) == 0x10, "SphereBoundsProbe size must be 0x10");
 
   /**
-   * Address: 0x00500C50 (FUN_00500C50)
-   *
-   * What it does:
-   * Returns true when the sphere defined by `probe.center` / `probe.radius`
-   * intersects (or fully contains) the axis-aligned box `bounds`. Implements
-   * the classic "closest-point-on-AABB to sphere center, then compare to
-   * radius squared" test — the binary computes per-axis distance via two
-   * `max(min - p, p - max, 0)` reductions then sums their squares.
-   *
-   * IDA signature:
-   *   BOOL sub_500C50(float *bounds@<eax>, float *sphere@<ecx>);
-   * where `bounds = {minX, minY, minZ, maxX, maxY, maxZ}` and
-   *       `sphere = {x, y, z, radius}`.
+   * Returns true when the sphere defined by `probe.center` / `probe.radius` intersects (or fully contains) the
+   * axis-aligned box `bounds`.
    */
   [[nodiscard]] bool SphereIntersectsAabb(
     const moho::math::AxisAlignedBox3f& bounds,
@@ -110,19 +99,8 @@ namespace
   }
 
   /**
-   * Address: 0x00500D00 (FUN_00500D00)
-   *
-   * What it does:
-   * Returns true when both the minimum-corner and the maximum-corner of
-   * `bounds` lie strictly within the sphere. For an axis-aligned box the two
-   * opposite corners are the furthest pair of vertices, so this serves as a
-   * conservative "sphere contains AABB" test used by the spatial-shard sphere
-   * collect leaf path to short-circuit per-entity intersection checks: when
-   * it returns true the entire shard-data lane is inside the sphere and
-   * every node owner is accepted unconditionally.
-   *
-   * IDA signature:
-   *   bool sub_500D00(float *sphere@<edi>, float *bounds@<esi>);
+   * Returns true when both the minimum-corner and the maximum-corner of `bounds` lie strictly within the sphere. For an
+   * axis-aligned box the two opposite corners are the furthest pair of vertices.
    */
   [[nodiscard]] bool SphereContainsAabbDiagonal(
     const SphereBoundsProbe& probe,
@@ -144,9 +122,6 @@ namespace
   }
 
   /**
-   * Address: 0x00500E50 (FUN_00500E50, Moho::CGeomSolid3::Intersects helper lane)
-   *
-   * What it does:
    * Dispatches one convex-volume vs AABB reject test used by spatial-shard
    * volume collection hot paths.
    */
@@ -160,15 +135,10 @@ namespace
 
   // The spatial maps are `moho::SpatialMap<T>` -- an `fa::multiset` of
   // `SpatialEntry<T>` in `SpatialEntryLess` order -- and the shard arrays are
-  // `fa::vector`s (SpatialDb.h). Every tree and vector body the database
-  // emitted in 0x00504310..0x00506230 (insert, hinted insert, `_Insert`,
-  // erase, the rotations, `_Inc`/`_Dec`, `_Min`/`_Max`, `_Buynode`, `~_Tree`,
-  // `resize`, `_Insert_n`, `_Xlen`, the word moves) is the containers' own and
-  // is cited on `fa::multiset`, `fa::detail::rb_tree` and
-  // `fa::vector`. The hand-rolled copies that used to live here implemented
-  // all of it a second time over the same nodes -- the erase as a silent no-op
-  // for a while (564d7e57d) -- so they are gone, and the source says
-  // `map.insert(entry)` and `mShards.resize(16)`.
+  // `fa::vector`s (SpatialDb.h). The hand-rolled copies that used to live here
+  // implemented all of it a second time over the same nodes -- the erase as a
+  // silent no-op for a while (564d7e57d) -- so they are gone, and the source
+  // says `map.insert(entry)` and `mShards.resize(16)`.
 
   [[nodiscard]] std::int32_t FloorSpatialCellCoordinate(
     const float value
@@ -178,9 +148,6 @@ namespace
   }
 
   /**
-   * Address: 0x00501990 (FUN_00501990, sub_501990)
-   *
-   * What it does:
    * Returns true when min-x/min-z cell coordinates changed between two AABBs
    * in 16-unit spatial bins.
    */
@@ -194,9 +161,6 @@ namespace
   }
 
   /**
-   * Address: 0x00501620 (FUN_00501620, sub_501620)
-   *
-   * What it does:
    * Expands shard bounds with one AABB and propagates the merge through all
    * parent shards.
    */
@@ -217,9 +181,6 @@ namespace
   }
 
   /**
-   * Address: 0x005016C0 (FUN_005016C0, sub_5016C0)
-   *
-   * What it does:
    * Increments one type-lane counter on a shard and all parent shards.
    */
   template <class T>
@@ -242,8 +203,7 @@ namespace
   }
 
   /**
-   * Appends the owner of every entry in `map` whose box `accept` takes -- the
-   * range walk (`_Inc` 0x00505B40) and `push_back` (0x005050A0) every leaf
+   * Appends the owner of every entry in `map` whose box `accept` takes -- the range walk and `push_back` every leaf
    * collect body runs over up to four maps.
    */
   template <class T, class Predicate>
@@ -261,19 +221,8 @@ namespace
   }
 
   /**
-   * Address: 0x00502C60 (FUN_00502C60, Spatial shard AABB leaf collect helper)
-   *
-   * What it does:
-   * Scans one leaf `SpatialShardData` lane and appends all entity owners whose
-   * node AABBs intersect the query `bounds` for requested type masks.
-   *
-   * The box tests here and in `CollectInBox` are Wild Magic's inline
-   * `AxisAlignedBox3<float>::TestIntersection` (Wm3AxisAlignedBox3.inl),
-   * emitted into this code as one out-of-line body:
-   * Address: 0x00506010 (FUN_00506010, Wm3::AxisAlignedBox3<float>::TestIntersection)
-   * `this` is the query `bounds` (edi) and the argument the stored box (edx) at
-   * 0x00502972, 0x00502A00 and 0x00503C1B, which is the binary's comparison
-   * order: `Max[i] < box.Min[i]`, then `Min[i] > box.Max[i]`.
+   * Scans one leaf `SpatialShardData` lane and appends all entity owners whose node AABBs intersect the query `bounds`
+   * for requested type masks.
    */
   template <class T>
   void CollectInBoxFromLeafData(
@@ -360,8 +309,6 @@ namespace
     const float supportSelectorLane
   ) noexcept
   {
-    // FUN_00503730 bit-pack path chooses Max when sign bit is set and Min
-    // otherwise for each lane.
     return std::signbit(supportSelectorLane) ? maxValue : minValue;
   }
 
@@ -389,9 +336,6 @@ namespace
   }
 
   /**
-   * Address: 0x00503AA0 (FUN_00503AA0, sub_503AA0)
-   *
-   * What it does:
    * Builds view-space support selector lanes from camera inverse-view row 2
    * and runs leaf-data frustum/fade collection.
    */
@@ -410,9 +354,6 @@ namespace
   }
 
   /**
-   * Address: 0x00503EB0 (FUN_00503EB0, sub_503EB0)
-   *
-   * What it does:
    * Builds view-space support selector lanes from camera inverse-view row 2
    * and runs one shard frustum/fade collection pass.
    */
@@ -431,9 +372,8 @@ namespace
   }
 
   /**
-   * The view collect's map walk. The map is in `SpatialEntryLess` order, so
-   * once a fading entry's cutoff is within the view's threshold every entry
-   * after it fades sooner and the walk stops.
+   * The view collect's map walk. The map is in `SpatialEntryLess` order, so once a fading entry's cutoff is within the
+   * view's threshold every entry after it fades sooner and the walk stops.
    */
   template <class T>
   void CollectVolumeCandidatesWithFade(
@@ -531,7 +471,8 @@ namespace
     return true;
   }
 
-  /// Engine addition (`ren_ParallelCull`): a run of sibling leaves a parallel volume query tests together.
+  /// Added in our engine implementation (`ren_ParallelCull`): a run of sibling leaves a parallel volume
+  /// query tests together.
   template <class T>
   struct VolumeLeafGroup
   {
@@ -540,12 +481,8 @@ namespace
   };
 
   /**
-   * Engine addition (`ren_ParallelCull`): the serial half of a parallel volume query. Walks the
-   * shard tree exactly as `SpatialShardData<T>::FindInVolume` does - same shard tests, same order -
-   * down to the lowest shards, and records each one's 16 leaves as a group; the leaf tests run in
-   * the parallel half. Leaf bounds refreshes are left to the caller: a refresh only changes that
-   * leaf and its ancestors, and every ancestor's test has already run by the time the walk reaches
-   * the leaf, so no test depends on them.
+   * Added in our engine implementation (`ren_ParallelCull`): the serial half of a parallel volume query. Walks the
+   * shard tree exactly as `SpatialShardData<T>::FindInVolume` does - same shard tests, same order.
    */
   template <class T>
   void GatherVolumeLeafGroups(
@@ -562,7 +499,8 @@ namespace
 
     if (shard->mLevel <= 0) {
       groups.push_back(VolumeLeafGroup<T>{shard->mData.data(), 16});
-      // Engine addition (ren_ParallelCullMinItems): the requested entries under this shard, its own counts.
+      // Added in our engine implementation (ren_ParallelCullMinItems): the requested entries under this
+      // shard, its own counts.
       const std::uint32_t typeBits = EntityTypeBits(type);
       items += static_cast<std::size_t>(
         ((typeBits & kSpatialEntityTypeUnit) != 0u ? shard->mUnitCount : 0) +
@@ -589,11 +527,12 @@ namespace
   constexpr std::size_t kParallelCullMinGroups = 8u;
 
   /**
-   * Engine change: `ren_ParallelCullMinItems`. Waking the user workers costs more than a small query's
-   * leaf work: the projectile-icon and minimap queries ran 0.01-0.05 ms slower in parallel while the
-   * whole-map mesh query ran 0.23 ms faster (tmp/claude/perf298/abrun_pcull.out). Below this many
-   * requested entries under the gathered shards the query runs on the calling thread. 0 keeps only the
-   * group count test. 1000 measured: projectile icons and minimap faster, mesh queries unchanged.
+   * Changed in our engine implementation: `ren_ParallelCullMinItems`. Waking the user workers costs
+   * more than a small query's leaf work: the projectile-icon and minimap queries ran 0.01-0.05 ms
+   * slower in parallel while the whole-map mesh query ran 0.23 ms faster
+   * (tmp/claude/perf298/abrun_pcull.out). Below this many requested entries under the gathered shards
+   * the query runs on the calling thread. 0 keeps only the group count test. 1000 measured: projectile
+   * icons and minimap faster, mesh queries unchanged.
    */
   int ren_ParallelCullMinItems = 1000;
 
@@ -605,12 +544,8 @@ namespace
   );
 
   /**
-   * Engine addition (`ren_ParallelCull`): a whole-database volume query, as `SpatialDB<T>::
-   * CollectAllInVolume` / `CollectInView` run it, with the leaf work spread over the user worker
-   * pool. Leaf groups are gathered serially in walk order (the root lane last), tested and
-   * collected in parallel into per-group lists, and appended in group order, so `destination`
-   * ends up exactly as the serial walk leaves it. False (and nothing done) when the query should
-   * run serially instead.
+   * Added in our engine implementation (`ren_ParallelCull`): a whole-database volume query, as
+   * `SpatialDB<T>:: CollectAllInVolume` / `CollectInView` run it, with the leaf work spread over the user worker pool.
    */
   template <class T>
   [[nodiscard]] bool CollectInVolumeParallel(
@@ -696,9 +631,6 @@ namespace
   }
 
   /**
-   * Address: 0x00503B10 (FUN_00503B10, sub_503B10)
-   *
-   * What it does:
    * Walks shard children by x/z cell index until it reaches one leaf-data lane.
    */
   template <class T>
@@ -726,16 +658,8 @@ namespace
   }
 
   /**
-   * Address: 0x00502120 (FUN_00502120, sub_502120)
-   *
-   * What it does:
-   * Resolves one world position to leaf shard-data lane; falls back to inline
-   * root shard-data lane when position is outside shard-grid coverage.
-   *
-   * Inside the 16-unit cell grid the top-level shard is indexed without a
-   * null test, as the binary does: `ResizeForMap` leaves a slot null only
-   * past the map extent, and the cell grid (`mShardWidth`/`mShardHeight`)
-   * ends there.
+   * Resolves one world position to leaf shard-data lane; falls back to inline root shard-data lane when position is
+   * outside shard-grid coverage.
    */
   template <class T>
   [[nodiscard]] moho::SpatialShardData<T>* ResolveSpatialLeafDataFromStoragePoint(
@@ -760,9 +684,6 @@ namespace
 namespace moho
 {
   /**
-   * Address: 0x005011A0 (FUN_005011A0, Moho::SpatialShard::SpatialShard)
-   *
-   * What it does:
    * Initializes one spatial shard node and recursively allocates either child
    * shards (non-leaf levels) or 16 leaf-data lanes.
    */
@@ -816,13 +737,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00501370 (FUN_00501370, Moho::SpatialShard::~SpatialShard)
-   * Address: 0x00501790 (FUN_00501790 -- the scalar deleting destructor
-   * `??_G`: this body, then `operator delete` when bit 0 of the flag is set;
-   * what `delete mShards[index]` calls here, in `~SpatialDB` and in
-   * `ResizeForMap`, since the recursion keeps the destructor out of line.)
-   *
-   * What it does:
    * Deletes the 16 owned child shards (or leaf lanes) and clears whichever
    * vector held them; both vectors then free their storage as members.
    */
@@ -843,9 +757,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00501490 (FUN_00501490, Moho::SpatialShard::CountType)
-   *
-   * What it does:
    * Returns true when the shard has no entries for requested type lanes.
    */
   template <class T>
@@ -865,9 +776,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00501710 (FUN_00501710, Moho::SpatialShard::DecrementCount)
-   *
-   * What it does:
    * Decrements the requested entity-lane count on this shard and every parent.
    */
   template <class T>
@@ -891,9 +799,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00501500 (FUN_00501500, Moho::SpatialShard::RecalculateBounds)
-   *
-   * What it does:
    * Rebuilds each shard lane bounds from child shard/data lanes and
    * propagates the update through parent shards.
    */
@@ -930,9 +835,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00501070 (FUN_00501070, Moho::SpatialShardData::HasType)
-   *
-   * What it does:
    * Returns true when leaf map lanes have no entries for requested type lanes.
    */
   template <class T>
@@ -954,12 +856,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00500F60 (FUN_00500F60, Moho::SpatialShardData::SpatialShardData)
-   *
-   * What it does:
-   * Names the owning shard, zeroes the unnamed header and the staleness
-   * counter, and seeds the bounds inverted. The four maps construct their
-   * own heads (`_Buynode` 0x00505D20, self-linked, size zero).
+   * Names the owning shard, zeroes the unnamed header and the staleness counter, and seeds the bounds inverted. The
+   * four maps construct their own heads (self-linked, size zero).
    */
   template <class T>
   SpatialShardData<T>::SpatialShardData(
@@ -982,19 +880,12 @@ namespace moho
     mBounds.Max.z = -FLT_MAX;
   }
 
-  /**
-   * Address: 0x005017E0 (FUN_005017E0, Moho::SpatialShardData::~SpatialShardData)
-   *
-   * What it does:
-   * Member destruction only: each map's `~_Tree` (`erase(begin(), end())`
-   * through 0x00505200, then the head freed), entities first, inlined here.
-   */
   template <class T>
   SpatialShardData<T>::~SpatialShardData() = default;
 
   /**
-   * Engine addition, not recovered from the binary: the leaf half of `RecalculateBounds` (below),
-   * which is the binary's body up to the owner-shard update.
+   * Added in our engine implementation: the leaf half of `RecalculateBounds`
+   * (below).
    */
   template <class T>
   void SpatialShardData<T>::RecalculateOwnBounds()
@@ -1029,9 +920,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x005023B0 (FUN_005023B0, Moho::SpatialShardData::RecalculateBounds)
-   *
-   * What it does:
    * Rebuilds aggregate bounds from all leaf-map lanes, then propagates shard
    * bounds through the owning shard chain.
    */
@@ -1046,9 +934,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00502340 (FUN_00502340, Moho::SpatialShardData::RemoveNode)
-   *
-   * What it does:
    * Erases one entry from the map its routing mask selects and updates shard
    * counts up the owner chain.
    */
@@ -1077,13 +962,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00502200 (FUN_00502200, sub_502200)
-   *
-   * What it does:
-   * Inserts one entry into the map its routing mask selects, widens this
-   * lane's bounds by the entry's box, stores this lane into the entry through
-   * the new iterator, and propagates the bounds and the type count up the
-   * shard chain.
+   * Inserts one entry into the map its routing mask selects, widens this lane's bounds by the entry's box, stores this
+   * lane into the entry through the new iterator, and propagates the bounds and the type count up the shard chain.
    */
   template <class T>
   typename SpatialShardData<T>::iterator SpatialShardData<T>::Insert(
@@ -1121,9 +1001,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00502780 (FUN_00502780, Moho::SpatialShardData::CollectFromData)
-   *
-   * What it does:
    * Appends all entity pointers from selected leaf maps to destination.
    */
   template <class T>
@@ -1162,9 +1039,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00503BB0 (FUN_00503BB0, Moho::SpatialShardData::Collect)
-   *
-   * What it does:
    * Recursively walks shard children (or leaf shard-data lanes at level 0)
    * and appends all entities matching `type`.
    */
@@ -1189,9 +1063,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00503C00 (FUN_00503C00, Moho::SpatialShardData::CollectInBox)
-   *
-   * What it does:
    * Recursively collects selected entities that intersect one AABB query.
    */
   template <class T>
@@ -1216,9 +1087,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00502950 (FUN_00502950, Moho::SpatialShardData::CollectInBoxFromData)
-   *
-   * What it does:
    * Collects entities from this leaf-data lane that intersect one AABB query.
    */
   template <class T>
@@ -1232,9 +1100,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00503DB0 (FUN_00503DB0, Moho::SpatialShardData::CollectInVolume)
-   *
-   * What it does:
    * Recursively collects selected entities that intersect one convex volume.
    */
   template <class T>
@@ -1259,9 +1124,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00503490 (FUN_00503490, Moho::SpatialShardData::CollectInVolumeFromData)
-   *
-   * What it does:
    * Collects entities from this leaf-data lane that intersect one convex
    * volume query.
    */
@@ -1284,14 +1146,7 @@ namespace moho
   }
 
   /**
-   * Address: 0x005030C0 (FUN_005030C0, Moho::SpatialShardData::CollectInSphereFromData)
-   *
-   * What it does:
-   * Sphere-collect leaf variant. Mirrors `CollectInVolumeFromData` but uses a
-   * bounding sphere as the culling primitive. Returns `true` when the shard
-   * had no entities of the requested type (the early-out path that mirrors
-   * the recursive walker's reuse of the per-shard `CountType` reject), which
-   * the recursive caller treats as a hint to short-circuit.
+   * Sphere-collect leaf variant. Mirrors `CollectInVolumeFromData` but uses a bounding sphere as the culling primitive.
    */
   template <class T>
   bool SpatialShardData<T>::CollectInSphereFromData(
@@ -1339,14 +1194,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00503D40 (FUN_00503D40, Moho::SpatialShardData::CollectInSphere)
-   *
-   * What it does:
-   * Sphere variant of the recursive `CollectInBox` / `CollectInVolume`
-   * walker. Early-outs when the shard has no entities of the requested type
-   * or when the sphere does not touch the shard's bounds, otherwise descends
-   * each of the 16 child slots — recursing on non-leaf children and
-   * delegating to the per-leaf `CollectInSphereFromData` at level 0.
+   * Sphere variant of the recursive `CollectInBox` / `CollectInVolume` walker. Early-outs when the shard has no
+   * entities of the requested type or when the sphere does not touch the shard's bounds.
    */
   template <class T>
   bool SpatialShardData<T>::CollectInSphere(
@@ -1376,9 +1225,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00503730 (FUN_00503730, Moho::SpatialShardData::FindInVolumeFromData)
-   *
-   * What it does:
    * Collects matching entities from one leaf shard-data lane using view-volume
    * culling plus per-node fade threshold early-out.
    */
@@ -1398,9 +1244,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00503E30 (FUN_00503E30, Moho::SpatialShardData::FindInVolume)
-   *
-   * What it does:
    * Recursively collects entities intersecting one query volume while passing
    * view/fade cull inputs into leaf shard-data filtering.
    */
@@ -1428,15 +1271,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00501D80 (FUN_00501D80, Moho::SpatialDB_MeshInstance::SpatialDB_MeshInstance)
-   * Address: 0x007E2AA0 (FUN_007E2AA0 -- a placement-construct bridge that
-   * moves `this` onto the stack and calls this constructor; zero callers, no
-   * references, a linker-retained copy nothing runs.)
-   *
-   * What it does:
-   * Member construction -- the shard vector empty, the root lane with no
-   * owning shard, the extents zero, the overflow map's head -- then a
-   * `clear()` of the shard vector, as the body at 0x00501DFD does.
+   * Member construction -- the shard vector empty, the root lane with no owning shard, the extents zero, the overflow
+   * map's head -- then a `clear()` of the shard vector, as the body does.
    */
   template <class T>
   SpatialDB<T>::SpatialDB()
@@ -1453,13 +1289,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00501F50 (FUN_00501F50, Moho::SpatialDB_MeshInstance::SpatialDB_MeshInstance)
-   *
-   * What it does:
-   * On an extent change, records the new extents, deletes the old top-level
-   * shards, and -- for a non-empty map -- picks the shard level from the
-   * larger extent and builds the 4x4 top level, leaving null every slot that
-   * would reach past the map.
+   * On an extent change, records the new extents, deletes the old top-level shards, and -- for a non-empty map -- picks
+   * the shard level from the larger extent and builds the 4x4 top level.
    */
   template <class T>
   void SpatialDB<T>::ResizeForMap(
@@ -1517,9 +1348,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00501E50 (FUN_00501E50, Moho::SpatialDB<T>::~SpatialDB)
-   *
-   * What it does:
    * Deletes the top-level shards and clears the vector; the overflow map,
    * the root lane and the vector's storage then go as members.
    */
@@ -1535,22 +1363,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00501A80 (FUN_00501A80, sub_501A80)
-   * Address: 0x007E2AD0 (FUN_007E2AD0 -- a register-shape bridge into this
-   * body with the mesh routing mask 0x800; zero callers, no references, a
-   * linker-retained copy nothing runs.)
-   * Address: 0x0089E520 (FUN_0089E520 -- a register-shape bridge that moves
-   * the entry/database pair onto the stack shape this body expects; zero
-   * callers, no references. Formerly `RegisterSpatialDbEntryAdapter` in
-   * moho/entity/UserEntity.cpp, removed 2026-09-29.)
-   *
-   * What it does:
-   * Drops any previous registration, then records the database and inserts
-   * a fresh entry -- routing mask, owner, no leaf lane, no cutoff -- into its
-   * overflow map at `end()`. The entry's box is left as
-   * `AxisAlignedBox3f()` leaves it, unwritten, exactly as the binary's stack
-   * temporary is: nothing reads it before the owner's first `UpdateBounds`,
-   * which relinks an overflow entry unconditionally.
+   * Drops any previous registration, then records the database and inserts a fresh entry -- routing mask, owner, no
+   * leaf lane, no cutoff -- into its overflow map at `end()`.
    */
   template <class T>
   void SpatialDBEntry<T>::Register(
@@ -1574,13 +1388,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00501B00 (FUN_00501B00, sub_501B00)
-   *
-   * What it does:
-   * Re-inserts this entry under a new dissolve cutoff -- the cutoff is the
-   * map's sort key, so the entry is taken out and put back in order, into
-   * its leaf lane when it has one and at the overflow map's `end()` when it
-   * does not.
+   * Re-inserts this entry under a new dissolve cutoff -- the cutoff is the map's sort key, so the entry is taken out
+   * and put back in order, into its leaf lane when it has one and at the overflow map's `end()` when it does not.
    */
   template <class T>
   void SpatialDBEntry<T>::UpdateDissolveCutoff(
@@ -1600,13 +1409,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00501C10 (FUN_00501C10, sub_501C10)
-   *
-   * What it does:
-   * Publishes the owner's new world box into its entry. An entry still in
-   * the overflow map, or one whose box moved to another 16-unit cell, is
-   * taken out and re-inserted into the leaf lane under its box's minimum
-   * corner; otherwise the lane's bounds just widen to take the new box.
+   * Publishes the owner's new world box into its entry. An entry still in the overflow map, or one whose box moved to
+   * another 16-unit cell, is taken out and re-inserted into the leaf lane under its box's minimum corner.
    */
   template <class T>
   void SpatialDBEntry<T>::UpdateBounds(
@@ -1643,12 +1447,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00501BC0 (FUN_00501BC0, ??1SpatialDB_MeshInstance@Moho@@QAE@XZ)
-   *
-   * What it does:
-   * Erases this entry from the leaf lane holding it (counts and all) or from
-   * the overflow map, and clears `mDb`. `mNode` is left as it was; nothing
-   * reads it again before the next `Register`.
+   * Erases this entry from the leaf lane holding it (counts and all) or from the overflow map, and clears `mDb`.
+   * `mNode` is left as it was; nothing reads it again before the next `Register`.
    */
   template <class T>
   void SpatialDBEntry<T>::Unregister()
@@ -1662,9 +1462,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00504090 (FUN_00504090)
-   *
-   * What it does:
    * Walks all shard lanes in one mesh-instance view, collects node owners whose
    * AABBs intersect `bounds`, then appends matches from inline root shard data.
    */
@@ -1687,11 +1484,7 @@ namespace moho
   }
 
   /**
-   * Helper lane (no canonical address — inlined into
-   * `SpatialDB<T>::CollectInVolume` at FUN_00504130 in the binary).
-   *
-   * What it does:
-   * Walks all shard lanes in one mesh-instance view, collects node owners that
+   * Helper lane (no canonical address). Walks all shard lanes in one mesh-instance view, collects node owners that
    * intersect `volume`, then appends matches from inline root shard data.
    */
   template <class T>
@@ -1713,12 +1506,8 @@ namespace moho
   }
 
   /**
-   * Helper lane shared by `SpatialDB<T>::CollectInSphere` (the
-   * canonical FUN_005040E0 body). Walks all child shards in one
-   * mesh-instance view, sphere-collecting node owners that touch the
-   * bounding sphere into `destination`, then runs one sphere collect over
-   * the inline root shard-data lane. Returns the count of destination
-   * entries appended so far.
+   * Helper lane shared by `SpatialDB<T>::CollectInSphere`. Walks all child shards in one mesh-instance view,
+   * sphere-collecting node owners that touch the bounding sphere into `destination`.
    */
   template <class T>
   std::int32_t CollectShardsInSphereIntoDestination(
@@ -1739,13 +1528,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00503F80 (FUN_00503F80, Moho::SpatialDB<T>::Collect)
-   * Address: 0x0082BA50 (FUN_0082BA50 -- a register-order bridge into this
-   * body for `SpatialDB<MeshInstance>`; zero callers, no references, a
-   * linker-retained copy nothing runs. Formerly
-   * `CollectMeshInstanceRegisterAdapter`, removed 2026-09-29.)
-   *
-   * What it does:
    * Collects requested entity lanes from shard hierarchy, inline root
    * shard-data lane, and every owner in the overflow map.
    */
@@ -1769,11 +1551,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00504040 (FUN_00504040, Moho::SpatialDB<T>::CollectInBox)
-   * Address: 0x008C5A90 (FUN_008C5A90 -- a register-shape bridge into this
-   * body; zero callers, no references, a linker-retained copy nothing runs.)
-   *
-   * What it does:
    * Walks all child shard pointers, collects unit entities intersecting
    * `bounds`, then collects from the inline root shard-data lane.
    */
@@ -1788,12 +1565,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x005040E0 (FUN_005040E0, Moho::SpatialDB<T>::CollectInSphere)
-   *
-   * What it does:
-   * Walks all child shard pointers, sphere-collecting matching entity owners
-   * that touch the bounding sphere into `destination`, then collects from
-   * the inline root shard-data lane.
+   * Walks all child shard pointers, sphere-collecting matching entity owners that touch the bounding sphere into
+   * `destination`, then collects from the inline root shard-data lane.
    */
   template <class T>
   std::int32_t SpatialDB<T>::CollectInSphere(
@@ -1806,9 +1579,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00504130 (FUN_00504130, Moho::SpatialDB<T>::CollectInVolume)
-   *
-   * What it does:
    * Walks all child shard pointers, collects matching entities intersecting
    * `volume`, then collects from the inline root shard-data lane.
    */
@@ -1823,12 +1593,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00504180 (FUN_00504180, Moho::SpatialDB<T>::CollectAllInVolume)
-   * Address: 0x007E2AC0 (FUN_007E2AC0 -- a register-shape bridge into this
-   * body for `SpatialDB<MeshInstance>`; zero callers, no references, a
-   * linker-retained copy nothing runs.)
-   *
-   * What it does:
    * Collects all render-relevant entity lanes (unit/prop/projectile/entity)
    * intersecting `volume` with fade-threshold cull inputs.
    */
@@ -1865,11 +1629,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x005041E0 (FUN_005041E0, Moho::SpatialDB<T>::CollectInView)
-   * Address: 0x007AE170 (FUN_007AE170 -- a register-shape bridge into this
-   * body; zero callers, no references, a linker-retained copy nothing runs.)
-   *
-   * What it does:
    * Collects entities intersecting camera view/fade lanes from child shards
    * and inline root shard-data lane.
    */
@@ -1898,11 +1657,9 @@ namespace moho
     return static_cast<std::int32_t>(destination.size());
   }
 
-  // MSVC emits one out-of-line body per (template, element type), and this
-  // binary carries exactly two of each: the renderer's SpatialDB<MeshInstance>
-  // and the world session's SpatialDB<UserEntity>. /OPT:ICF then folded the
-  // identical, pointer-only-differing pairs onto one address apiece, which is
-  // why the export names only one of them.
+  // MSVC emits one out-of-line body per (template, element type),
+  // pointer-only-differing pairs onto one address apiece, which is why the
+  // export names only one of them.
   class WaveGenerator;
   class ShoreCell;
   class CWldTerrainDecal;

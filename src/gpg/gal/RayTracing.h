@@ -2,13 +2,13 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// FAF addition, not in the shipped binary.
+// Added in our engine implementation.
 //
-// Engine addition (`ren_RayTracedShadows`): a ray-traced copy of the world's opaque geometry on Direct3D 12
-// (DXR 1.1 inline ray queries) and Vulkan (VK_KHR_ray_query). The renderer hands the backend each piece of
-// geometry once (a terrain tile, the triangles of one mesh bone) and, every frame, the list of placed pieces;
-// the backend keeps one bottom-level structure per piece and rebuilds the top-level one from the list before
-// the next draw that reads it.
+// Added in our engine implementation (`ren_RayTracedShadows`): a ray-traced copy of the world's opaque
+// geometry on Direct3D 12 (DXR 1.1 inline ray queries) and Vulkan (VK_KHR_ray_query). The renderer hands the
+// backend each piece of geometry once (a terrain tile, the triangles of one mesh bone) and, every frame, the
+// list of placed pieces; the backend keeps one bottom-level structure per piece and rebuilds the top-level
+// one from the list before the next draw that reads it.
 //
 // The lighting shaders read it through the shadow lookups the effect layer already routes (ShadowCascades.h):
 // with rays on, a point the shader asks the shadow map about is also tested by a ray towards the sun, and a
@@ -36,15 +36,19 @@ namespace gpg::gal
     const std::uint32_t* indices = nullptr; ///< three per triangle
     std::uint32_t indexCount = 0U;
     /**
-     * Engine addition (ren_RayAlphaShadows): texture coordinates, u and v per vertex `uvStride` bytes apart, for a
-     * piece whose surface is cut out by its texture's alpha (mesh.fx's DepthClip: alpha under 0.5 is a hole). Such a
-     * piece is not opaque: a ray that meets it asks its instance's texture whether the point is solid.
+     * Added in our engine implementation (ren_RayAlphaShadows): texture coordinates, u and v per vertex `uvStride`
+     * bytes apart, for a piece whose surface is cut out by its texture's alpha (mesh.fx's DepthClip: alpha under 0.5
+     * is a hole). Such a piece is not opaque: a ray that meets it asks its instance's texture whether the point is
+     * solid.
      */
     const float* uvs = nullptr;
     std::uint32_t uvStride = 8U;
   };
 
-  /** Engine addition (ren_RayAlphaShadows): the most textures one frame's alpha-tested instances can use. */
+  /**
+   * Added in our engine implementation (ren_RayAlphaShadows): the most textures one frame's alpha-tested
+   * instances can use.
+   */
   inline constexpr std::uint32_t kRayTextureSlots = 64U;
 
   /**

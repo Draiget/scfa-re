@@ -1,7 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// FAF addition: what DeviceVulkan::CreateSwapChain makes a swap chain with (VulkanSwapChain.h), on a desktop
-// surface and on surfaces as Android's are.
+// Added in our engine implementation: what DeviceVulkan::CreateSwapChain makes a swap chain with
+// (VulkanSwapChain.h), on a desktop surface and on surfaces as Android's are.
 #include "gpg/gal/backends/vulkan/VulkanSwapChain.h"
 
 #include <vector>

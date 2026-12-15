@@ -10,22 +10,13 @@
 
 namespace moho
 {
-  /**
-   * Address: 0x0076F520 (FUN_0076F520, Moho::CIntelCounterHandleTypeInfo::dtr)
-   */
   CIntelCounterHandleTypeInfo::~CIntelCounterHandleTypeInfo() = default;
 
-  /**
-   * Address: 0x0076F510 (FUN_0076F510, Moho::CIntelCounterHandleTypeInfo::GetName)
-   */
   const char* CIntelCounterHandleTypeInfo::GetName() const
   {
     return "CIntelCounterHandle";
   }
 
-  /**
-   * Address: 0x0076F4F0 (FUN_0076F4F0, Moho::CIntelCounterHandleTypeInfo::Init)
-   */
   void CIntelCounterHandleTypeInfo::Init()
   {
     size_ = sizeof(CIntelCounterHandle);
@@ -35,9 +26,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0076F490 (FUN_0076F490, preregister_CIntelCounterHandleTypeInfo)
-   *
-   * What it does:
    * Constructs/preregisters RTTI metadata for `moho::CIntelCounterHandle`.
    */
   [[nodiscard]] gpg::RType* preregister_CIntelCounterHandleTypeInfo()
@@ -47,9 +35,6 @@ namespace moho
     return &typeInfo;
   }
 
-  /**
-   * Address: 0x0076FD30 (FUN_0076FD30, Moho::CIntelCounterHandleTypeInfo::AddBase_CIntelPosHandle)
-   */
   void CIntelCounterHandleTypeInfo::AddBase_CIntelPosHandle(
     gpg::RType* const typeInfo
   )

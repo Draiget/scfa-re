@@ -231,10 +231,10 @@ target_link_options(scfa_engine INTERFACE
   /NODEFAULTLIB:ucrt.lib /NODEFAULTLIB:vcruntime.lib)
 # The manifest comes from MohoManifest.rc.
 target_link_options(scfa_main PRIVATE /MANIFEST:NO)
-# Engine change (issue #317): d3dx9_43.dll, from the DirectX End-User Runtime of June 2010, is
-# loaded when the Direct3D 9 renderer first calls it, not when the exe starts; only that renderer
-# calls it. DeviceD3D9::Setup checks for it first, so a machine without it gets a clear error
-# there instead of a crash.
+# Changed in our engine implementation (issue #317): d3dx9_43.dll, from the DirectX End-User
+# Runtime of June 2010, is loaded when the Direct3D 9 renderer first calls it, not when the exe
+# starts; only that renderer calls it. DeviceD3D9::Setup checks for it first, so a machine without
+# it gets a clear error there instead of a crash.
 target_link_options(scfa_main PRIVATE /DELAYLOAD:d3dx9_43.dll)
 target_link_libraries(scfa_main PRIVATE delayimp)
 
@@ -270,14 +270,11 @@ if(SCFA_ENABLE_TRACY)
 endif()
 
 if(SCFA_TARGET_ARCH STREQUAL "x86")
-  # Both from the shipped binary's PE header (characteristics 0x123, stack
-  # reserve 0x1E8480 = /STACK:2000000).
   target_link_options(scfa_engine INTERFACE /LARGEADDRESSAWARE /STACK:2000000)
 else()
-  # x64 address-space mode:
-  #   full - large-address-aware with high-entropy ASLR (the default),
-  #   heap - large-address-aware, image pinned low (/BASE:0x10000000),
-  #   none - the 2 GB image (/LARGEADDRESSAWARE:NO).
+  # x64 address-space mode: full - large-address-aware with high-entropy ASLR
+  # (the default), heap - large-address-aware, image pinned low, none - the 2 GB
+  # image (/LARGEADDRESSAWARE:NO).
   set(SCFA_X64_LARGE_ADDRESS full CACHE STRING "x64 address-space mode: none, heap or full")
   set_property(CACHE SCFA_X64_LARGE_ADDRESS PROPERTY STRINGS none heap full)
   if(SCFA_X64_LARGE_ADDRESS STREQUAL "full")
@@ -287,8 +284,6 @@ else()
   else()
     target_link_options(scfa_engine INTERFACE /LARGEADDRESSAWARE:NO /HIGHENTROPYVA:NO)
   endif()
-  # 4 MB of stack instead of the binary's 2 MB: every frame that holds pointers
-  # is bigger.
   target_link_options(scfa_engine INTERFACE /STACK:4000000)
 endif()
 

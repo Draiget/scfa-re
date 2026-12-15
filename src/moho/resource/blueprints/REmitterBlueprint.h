@@ -27,9 +27,6 @@ namespace gpg
 namespace moho
 {
   /**
-   * Address: 0x00515620 (FUN_00515620)
-   *
-   * What it does:
    * Reflection type init for emitter-curve key samples (`sizeof = 0x10`).
    */
   class REmitterCurveKey : public gpg::RObject
@@ -41,27 +38,16 @@ namespace moho
     static gpg::RType* sType;
 
     /**
-     * Address: 0x00514B30 (FUN_00514B30)
-     * Mangled: ?GetClass@REmitterCurveKey@Moho@@UBEPAVRType@gpg@@XZ
-     *
-     * What it does:
      * Returns cached reflection descriptor for `REmitterCurveKey`.
      */
     [[nodiscard]] gpg::RType* GetClass() const override;
 
     /**
-     * Address: 0x00514B50 (FUN_00514B50)
-     * Mangled: ?GetDerivedObjectRef@REmitterCurveKey@Moho@@UAE?AVRRef@gpg@@XZ
-     *
-     * What it does:
      * Packs `{this, GetClass()}` as a reflection reference handle.
      */
     gpg::RRef GetDerivedObjectRef() override;
 
     /**
-     * Address: 0x00514B90 (FUN_00514B90, scalar deleting dtor thunk)
-     *
-     * What it does:
      * Runtime destructor for curve-key samples.
      */
     ~REmitterCurveKey() override;
@@ -69,18 +55,14 @@ namespace moho
 
   /**
    * `REmitterBlueprintCurve::Keys`. The field registration at
-   * `REmitterBlueprintCurve + 0x08` uses `std::vector` RTTI (`FUN_00516F20`),
-   * and the 0x10 head is the ordinary `{proxy, first, last, end}`: the
-   * `_Tidy` at 0x005108A0 destroys each element through its virtual
-   * destructor slot at a 0x10 stride, frees the block, and nulls `+0x04`,
-   * `+0x08` and `+0x0C`.
+   * `REmitterBlueprintCurve + 0x08` uses `std::vector` RTTI, and the 0x10 head
+   * is the ordinary `{proxy, first, last, end}`: the `_Tidy` destroys each
+   * element through its virtual destructor slot at a 0x10 stride, frees the
+   * block, and nulls `+0x04`, `+0x08` and `+0x0C`.
    */
   using REmitterCurveKeyListStorage = fa::vector<REmitterCurveKey>;
 
   /**
-   * Address: 0x00515460 (FUN_00515460)
-   *
-   * What it does:
    * Reflection type init for `REmitterBlueprintCurve` (`sizeof = 0x18`) and fields:
    * `XRange` (+0x04), `Keys` (+0x08).
    */
@@ -91,45 +73,25 @@ namespace moho
     REmitterCurveKeyListStorage Keys; // +0x08
     static gpg::RType* sType;
 
-    /**
-     * Address: 0x0050E530 (FUN_0050E530, ??0REmitterBlueprintCurve@Moho@@QAE@XZ)
-     *
-     * What it does:
-     * Installs the curve vftable and zero-initializes range/key-storage lanes.
-     */
     REmitterBlueprintCurve();
 
     /**
-     * Address: 0x0050E4F0 (FUN_0050E4F0)
-     * Mangled: ?GetClass@REmitterBlueprintCurve@Moho@@UBEPAVRType@gpg@@XZ
-     *
-     * What it does:
      * Returns cached reflection descriptor for `REmitterBlueprintCurve`.
      */
     [[nodiscard]] gpg::RType* GetClass() const override;
 
     /**
-     * Address: 0x0050E510 (FUN_0050E510)
-     * Mangled: ?GetDerivedObjectRef@REmitterBlueprintCurve@Moho@@UAE?AVRRef@gpg@@XZ
-     *
-     * What it does:
      * Packs `{this, GetClass()}` as a reflection reference handle.
      */
     gpg::RRef GetDerivedObjectRef() override;
 
     /**
-     * Address: 0x0050E580 (FUN_0050E580, scalar deleting dtor thunk)
-     *
-     * What it does:
      * Releases key-storage payload for this curve instance.
      */
     ~REmitterBlueprintCurve() override;
   };
 
   /**
-   * Address: 0x0050F4C0 (FUN_0050F4C0)
-   *
-   * What it does:
    * Reflection type init for `REmitterBlueprint` (`sizeof = 0x284`) with
    * 21 curve blocks (`+0x28..+0x208`), emitter flags (`+0x220..+0x22C`),
    * timing/render scalars (`+0x230..+0x248`), and texture strings
@@ -138,18 +100,13 @@ namespace moho
   struct REmitterBlueprint : public REffectBlueprint
   {
     /**
-     * What it does:
-     * Reads the owning rules and the blueprint id and hands back the rules'
-     * own `REmitterBlueprint` (owned by the rules, so the archive may not delete it).
-     * Inlined into `SerConstructHelper<REmitterBlueprint>::Construct` 0x0050FE40.
+     * Reads the owning rules and the blueprint id and hands back the rules' own `REmitterBlueprint` (owned by the
+     * rules, so the archive may not delete it). Inlined into `SerConstructHelper<REmitterBlueprint>::Construct`.
      */
     static void
     MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
 
     /**
-     * Address: 0x0050FD60 (FUN_0050FD60)
-     *
-     * What it does:
      * Saves the owning rules (unowned) and the blueprint id for
      * `MemberConstruct` to look the blueprint up by.
      */
@@ -207,64 +164,29 @@ namespace moho
     static gpg::RType* sType;
 
     /**
-     * Address: 0x0050E750 (FUN_0050E750)
-     * Mangled: ??0REmitterBlueprint@Moho@@QAE@XZ
-     *
-     * IDA signature:
-     * Moho::REmitterBlueprint *__thiscall Moho::REmitterBlueprint::REmitterBlueprint(
-     *   Moho::REmitterBlueprint *this);
-     *
-     * What it does:
-     * Default-constructs an emitter blueprint: zero-initializes the 21 curve
-     * subobjects, resets emitter flag bytes to their defaults, sets the
-     * texture-strip count to 1.0, the LOD cutoff to 100.0, and clears both
-     * texture-name strings to empty SSO state.
+     * Default-constructs an emitter blueprint: zero-initializes the 21 curve subobjects, resets emitter flag bytes to
+     * their defaults, sets the texture-strip count to 1.0, the LOD cutoff to 100.0.
      */
     REmitterBlueprint();
 
     /**
-     * Address: 0x0050E710 (FUN_0050E710)
-     * Mangled: ?GetClass@REmitterBlueprint@Moho@@UBEPAVRType@gpg@@XZ
-     *
-     * What it does:
      * Returns cached reflection descriptor for `REmitterBlueprint`.
      */
     [[nodiscard]] gpg::RType* GetClass() const override;
 
     /**
-     * Address: 0x0050E730 (FUN_0050E730)
-     * Mangled: ?GetDerivedObjectRef@REmitterBlueprint@Moho@@UAE?AVRRef@gpg@@XZ
-     *
-     * What it does:
      * Packs `{this, GetClass()}` as a reflection reference handle.
      */
     gpg::RRef GetDerivedObjectRef() override;
 
     /**
-     * Address: 0x0050EAE0 (FUN_0050EAE0)
-     *
-     * What it does:
      * Emitter cast hook for effect-blueprint unions. Returns `this`.
      */
     [[nodiscard]] REmitterBlueprint* IsEmitter() override;
 
     /**
-     * Address: 0x0050EB10 (FUN_0050EB10, ??1REmitterBlueprint@Moho@@UAE@XZ)
-     * Mangled: ??1REmitterBlueprint@Moho@@UAE@XZ
-     *
-     * IDA signature:
-     * void __stdcall Moho::REmitterBlueprint::~REmitterBlueprint(Moho::REmitterBlueprint *this);
-     *
-     * What it does:
-     * Emitter blueprint destructor body. Releases the two emitter texture-name
-     * strings (`RampTextureName` at +0x268 then `TextureName` at +0x24C),
-     * destroys the 21 `REmitterBlueprintCurve` subobjects in reverse
-     * declaration order (highest field offset first: `RampSelectionCurve`
-     * +0x208 down to `SizeCurve` +0x28), and finally releases the inherited
-     * `BlueprintId` (`RResId`) at +0x08 before chaining to the base
-     * `~REffectBlueprint` (which writes `gpg::RObject`'s vftable). Invoked
-     * by `FUN_0050EAF0` (scalar deleting destructor thunk) and by
-     * `DestroyEmitterBlueprintObject` in `REmitterBlueprintTypeInfo.cpp`.
+     * Emitter blueprint destructor body. Releases the two emitter texture-name strings (`RampTextureName` at +0x268
+     * then `TextureName` at +0x24C).
      */
     ~REmitterBlueprint() override;
   };

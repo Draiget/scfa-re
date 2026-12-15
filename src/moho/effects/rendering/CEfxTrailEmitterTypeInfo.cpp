@@ -14,9 +14,6 @@ namespace
 {
   bool gCEfxTrailEmitterTypeInfoRegistered = false;
 
-  /**
-   * Address: 0x00BFC1F0 (FUN_00BFC1F0, atexit destructor of the moho::CEfxTrailEmitterTypeInfo object)
-   */
   [[nodiscard]] moho::CEfxTrailEmitterTypeInfo* AcquireCEfxTrailEmitterTypeInfo()
   {
     static moho::CEfxTrailEmitterTypeInfo sInstance;
@@ -36,22 +33,13 @@ namespace
 
 namespace moho
 {
-  /**
-   * Address: 0x00671F80 (FUN_00671F80, Moho::CEfxTrailEmitterTypeInfo::dtr)
-   */
   CEfxTrailEmitterTypeInfo::~CEfxTrailEmitterTypeInfo() = default;
 
-  /**
-   * Address: 0x00671F70 (FUN_00671F70, Moho::CEfxTrailEmitterTypeInfo::GetName)
-   */
   const char* CEfxTrailEmitterTypeInfo::GetName() const
   {
     return "CEfxTrailEmitter";
   }
 
-  /**
-   * Address: 0x00671F30 (FUN_00671F30, Moho::CEfxTrailEmitterTypeInfo::Init)
-   */
   void CEfxTrailEmitterTypeInfo::Init()
   {
     size_ = sizeof(CEfxTrailEmitter);
@@ -67,9 +55,6 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x00672380 (FUN_00672380, Moho::CEfxTrailEmitterTypeInfo::NewRef)
-   */
   gpg::RRef CEfxTrailEmitterTypeInfo::NewRef()
   {
     auto* const object = new (std::nothrow) CEfxTrailEmitter();
@@ -78,9 +63,6 @@ namespace moho
     return out;
   }
 
-  /**
-   * Address: 0x00672410 (FUN_00672410, Moho::CEfxTrailEmitterTypeInfo::CtrRef)
-   */
   gpg::RRef CEfxTrailEmitterTypeInfo::CtrRef(
     void* const objectStorage
   )
@@ -91,9 +73,6 @@ namespace moho
     return out;
   }
 
-  /**
-   * Address: 0x006723F0 (FUN_006723F0, Moho::CEfxTrailEmitterTypeInfo::Delete)
-   */
   void CEfxTrailEmitterTypeInfo::Delete(
     void* const objectStorage
   )
@@ -101,9 +80,6 @@ namespace moho
     delete static_cast<CEfxTrailEmitter*>(objectStorage);
   }
 
-  /**
-   * Address: 0x00672480 (FUN_00672480, Moho::CEfxTrailEmitterTypeInfo::Destruct)
-   */
   void CEfxTrailEmitterTypeInfo::Destruct(
     void* const objectStorage
   )
@@ -111,9 +87,6 @@ namespace moho
     gpg::DestructInStorage<CEfxTrailEmitter>(objectStorage);
   }
 
-  /**
-   * Address: 0x00672490 (FUN_00672490, Moho::CEfxTrailEmitterTypeInfo::AddBase_CEffectImpl)
-   */
   void CEfxTrailEmitterTypeInfo::AddBase_CEffectImpl(
     gpg::RType* const typeInfo
   )
@@ -124,9 +97,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00671ED0 (FUN_00671ED0, register_CEfxTrailEmitterTypeInfo_00)
-   *
-   * What it does:
    * Constructs/preregisters startup RTTI metadata for `moho::CEfxTrailEmitter`.
    */
   gpg::RType* register_CEfxTrailEmitterTypeInfo_00()
@@ -137,9 +107,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00BD4950 (FUN_00BD4950, register_CEfxTrailEmitterTypeInfo)
-   *
-   * What it does:
    * Registers `CEfxTrailEmitter` RTTI bootstrap and installs process-exit
    * cleanup.
    */

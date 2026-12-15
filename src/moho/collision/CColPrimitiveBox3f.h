@@ -11,9 +11,6 @@
 namespace moho
 {
   /**
-   * Address: 0x00BC4A20 (FUN_00BC4A20, register_Box3fTypeInfo)
-   *
-   * What it does:
    * Touches startup-owned Box3f typeinfo storage so process-lifetime static
    * teardown is retained by CRT registration.
    */
@@ -26,44 +23,26 @@ namespace moho
   {
   public:
     /**
-     * Address: 0x004FEFF0 (FUN_004FEFF0, Moho::DColPrimBoxTypeInfo::DColPrimBoxTypeInfo)
-     *
-     * What it does:
      * Constructs the typeinfo object and pre-registers the
      * `CColPrimitive<moho::math::Box3f>` RTTI lane.
      */
     DColPrimBoxTypeInfo();
 
-    /**
-     * Address: 0x004FF080 (FUN_004FF080, Moho::DColPrimBoxTypeInfo::dtr)
-     * Slot: 2
-     */
     ~DColPrimBoxTypeInfo() override;
 
     /**
-     * Address: 0x004FF070 (FUN_004FF070, Moho::DColPrimBoxTypeInfo::GetName)
-     * Slot: 3
-     *
-     * What it does:
      * Returns the reflection type-name literal for `DColPrimBox`.
      */
     [[nodiscard]]
     const char* GetName() const override;
 
     /**
-     * Address: 0x004FF050 (FUN_004FF050, Moho::DColPrimBoxTypeInfo::Init)
-     * Slot: 9
-     *
-     * What it does:
      * Initializes reflection metadata for `CColPrimitive<moho::math::Box3<float>>`
      * (`sizeof = 0x4C`) and adds the `CColPrimitiveBase` base lane.
      */
     void Init() override;
 
     /**
-     * Address: 0x005004D0 (FUN_005004D0, Moho::DColPrimBoxTypeInfo::AddBase_CColPrimitiveBase)
-     *
-     * What it does:
      * Registers `CColPrimitiveBase` as this type's reflected base at offset 0.
      */
     static void AddBase_CColPrimitiveBase(gpg::RType* typeInfo);
@@ -72,48 +51,26 @@ namespace moho
   SCFA_LAYOUT_ASSERT(sizeof(DColPrimBoxTypeInfo) == 0x64, "DColPrimBoxTypeInfo size must be 0x64");
 
   /**
-   * Address: 0x00BC7620 (FUN_00BC7620, register_DColPrimBoxTypeInfo)
-   *
-   * What it does:
    * Installs the startup-owned `DColPrimBoxTypeInfo` instance.
    */
   void register_DColPrimBoxTypeInfo();
 
-  /**
-   * VFTABLE: 0x00E03914
-   * COL: 0x00E600E4
-   */
   class Box3fTypeInfo final : public gpg::RType
   {
   public:
     /**
-     * Address: 0x00474410 (FUN_00474410, Moho::Box3fTypeInfo::Box3fTypeInfo)
-     *
-     * What it does:
      * Constructs and preregisters reflection metadata for `moho::math::Box3<float>`.
      */
     Box3fTypeInfo();
 
-    /**
-     * Address: 0x004744A0 (FUN_004744A0, Moho::Box3fTypeInfo::dtr)
-     * Slot: 2
-     */
     ~Box3fTypeInfo() override;
 
     /**
-     * Address: 0x00474490 (FUN_00474490, Moho::Box3fTypeInfo::GetName)
-     * Slot: 3
-     *
-     * What it does:
      * Returns the reflection type-name literal for Box3f.
      */
     [[nodiscard]] const char* GetName() const override;
 
     /**
-     * Address: 0x00474470 (FUN_00474470, Moho::Box3fTypeInfo::Init)
-     * Slot: 9
-     *
-     * What it does:
      * Sets reflected object size and finalizes RType initialization.
      */
     void Init() override;
@@ -125,9 +82,6 @@ namespace moho
   [[nodiscard]] const T& Invalid();
 
   /**
-   * Address: 0x00474600 (FUN_00474600, Moho::Invalid<Wm3::Box3<float>>)
-   *
-   * What it does:
    * Returns process-lifetime singleton invalid Box3f (all coordinates/extents set to NaN).
    */
   template <>

@@ -20,58 +20,39 @@ namespace moho
   public:
     SCFA_TYPE_POOLED(
       CUnitCallLandTransport
-    ) // engine addition (sim_TypePools): its own dense pool
+    ) // Added in our engine implementation (sim_TypePools): its own dense pool
 
     static gpg::RType* sType;
 
     /**
-     * Address: 0x006003F0 (FUN_006003F0, ??1CUnitCallLandTransport@Moho@@QAE@@Z)
-     *
-     * What it does:
      * Tears down transport-call state, clears owner-unit transport flags,
      * finalizes dispatch result, and unlinks the target transport weak pointer.
      */
     ~CUnitCallLandTransport() override;
 
     /**
-     * Address: 0x00600250 (FUN_00600250)
-     *
-     * What it does:
      * Initializes detached land-transport-call task state with identity
      * transforms and cleared weak-pointer/flag lanes.
      */
     CUnitCallLandTransport();
 
     /**
-     * Address: 0x006002D0 (FUN_006002D0, Moho::CUnitCallLandTransport::CUnitCallLandTransport)
-     *
-     * What it does:
-     * Initializes one parent-linked land-transport task, binds target
-     * transport weak pointer, snapshots source/destination transforms, and
-     * sets owner-unit transport-pending state.
+     * Initializes one parent-linked land-transport task, binds target transport weak pointer, snapshots
+     * source/destination transforms, and sets owner-unit transport-pending state.
      */
     CUnitCallLandTransport(CCommandTask* parentTask, Unit* transportUnit);
 
     /**
-     * Address: 0x00603AB0 (FUN_00603AB0)
-     *
-     * What it does:
      * Loads base command-task state plus land-transport serialization fields.
      */
     void MemberDeserialize(gpg::ReadArchive* archive, int version, const gpg::RRef& ownerRef);
 
     /**
-     * Address: 0x00603BC0 (FUN_00603BC0)
-     *
-     * What it does:
      * Saves base command-task state plus land-transport serialization fields.
      */
     void MemberSerialize(gpg::WriteArchive* archive, int version, const gpg::RRef& ownerRef) const;
 
     /**
-     * Address: 0x00600880 (FUN_00600880, Moho::CUnitCallLandTransport::TaskTick)
-     *
-     * What it does:
      * Runs land-transport call task state transitions from pickup assignment,
      * through beam-up alignment, to final transport attach completion.
      */

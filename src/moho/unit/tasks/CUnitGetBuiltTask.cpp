@@ -22,9 +22,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0060A4D0 (FUN_0060A4D0, Moho::CUnitGetBuiltTask::TaskTick)
-   *
-   * What it does:
    * Tracks build completion for the owner unit and completes when the unit is
    * mobile and attached to a parent transporter/entity.
    */
@@ -47,21 +44,11 @@ namespace moho
     return (mUnit->mAttachInfo.GetAttachTargetEntity() != nullptr) ? 1 : -1;
   }
 
-  /**
-   * Address: 0x0060A550 (FUN_0060A550, Moho::CUnitGetBuiltTask::CUnitGetBuiltTask)
-   *
-   * What it does:
-   * Runs the detached `CCommandTask` base constructor and leaves the derived
-   * task with its own vftable installed by the compiler.
-   */
   CUnitGetBuiltTask::CUnitGetBuiltTask()
     : CCommandTask()
   {}
 
   /**
-   * Address: 0x0060A810 (FUN_0060A810, Moho::CUnitGetBuildTask::CUnitGetBuildTask)
-   *
-   * What it does:
    * Constructs one built-task child lane from parent command-dispatch context.
    */
   CUnitGetBuiltTask::CUnitGetBuiltTask(
@@ -71,9 +58,6 @@ namespace moho
   {}
 
   /**
-   * Address: 0x0060A570 (FUN_0060A570, scalar deleting destructor thunk)
-   *
-   * What it does:
    * Runs `CCommandTask` teardown for the built-task lane; there is no extra
    * derived state to release.
    */
@@ -88,10 +72,8 @@ namespace
 namespace moho
 {
   /**
-   * What it does:
-   * Loads the `CCommandTask` base; the derived class adds no archived
-   * fields. Inlined into `gpg::SerSaveLoadHelper<CUnitGetBuiltTask>::Deserialize`
-   * 0x0060A700.
+   * Loads the `CCommandTask` base; the derived class adds no archived fields.
+   * Inlined into `gpg::SerSaveLoadHelper<CUnitGetBuiltTask>::Deserialize`.
    */
   void CUnitGetBuiltTask::MemberDeserialize(
     gpg::ReadArchive* const archive,
@@ -103,9 +85,8 @@ namespace moho
   }
 
   /**
-   * What it does:
    * Saves the `CCommandTask` base. Inlined into
-   * `gpg::SerSaveLoadHelper<CUnitGetBuiltTask>::Serialize` 0x0060A740.
+   * `gpg::SerSaveLoadHelper<CUnitGetBuiltTask>::Serialize`.
    */
   void CUnitGetBuiltTask::MemberSerialize(
     gpg::WriteArchive* const archive,
@@ -119,21 +100,11 @@ namespace moho
 
 namespace moho
 {
-  /**
-   * `gpg::SerSaveLoadHelper<CUnitGetBuiltTask>`, vtable 0x00E202FC.
-   *
-   * Address: 0x00BD05F0 (FUN_00BD05F0 -- constructs the global and registers its destructor.)
-   * Address: 0x00BF9BD0 (FUN_00BF9BD0 -- the global's destructor.)
-   * Address: 0x0060BAE0 (FUN_0060BAE0 -- `Init`.)
-   * Address: 0x0060A700 (FUN_0060A700 -- `Deserialize`, `MemberDeserialize` inlined.)
-   * Address: 0x0060A740 (FUN_0060A740 -- `Serialize`, `MemberSerialize` inlined.)
-   */
   struct CUnitGetBuiltTaskSerializer : gpg::SerSaveLoadHelper<CUnitGetBuiltTask>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010B1378 -- process-global `CUnitGetBuiltTaskSerializer` singleton.
   moho::CUnitGetBuiltTaskSerializer gCUnitGetBuiltTaskSerializer;
 } // namespace

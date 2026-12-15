@@ -11,9 +11,6 @@
 #include "gpg/core/reflection/StaticInitPhase.h"
 namespace
 {
-  /**
-   * Address: 0x00C01D90 (FUN_00C01D90, atexit destructor of the CIntelTypeInfo object)
-   */
   [[nodiscard]] moho::CIntelTypeInfo& GetCIntelTypeInfo()
   {
     static moho::CIntelTypeInfo sInstance;
@@ -33,31 +30,19 @@ namespace
 
 namespace moho
 {
-  /**
-   * Address: 0x0076E550 (FUN_0076E550, Moho::CIntelTypeInfo::CIntelTypeInfo)
-   */
   CIntelTypeInfo::CIntelTypeInfo()
     : gpg::RType()
   {
     gpg::PreRegisterRType(typeid(CIntel), this);
   }
 
-  /**
-   * Address: 0x0076E600 (FUN_0076E600, Moho::CIntelTypeInfo::dtr)
-   */
   CIntelTypeInfo::~CIntelTypeInfo() = default;
 
-  /**
-   * Address: 0x0076E5F0 (FUN_0076E5F0, Moho::CIntelTypeInfo::GetName)
-   */
   const char* CIntelTypeInfo::GetName() const
   {
     return "CIntel";
   }
 
-  /**
-   * Address: 0x0076E5B0 (FUN_0076E5B0, Moho::CIntelTypeInfo::Init)
-   */
   void CIntelTypeInfo::Init()
   {
     size_ = sizeof(CIntel);
@@ -68,18 +53,12 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x0076E8B0 (FUN_0076E8B0, Moho::CIntelTypeInfo::NewRef)
-   */
   gpg::RRef CIntelTypeInfo::NewRef()
   {
     CIntel* const object = new (std::nothrow) CIntel();
     return MakeCIntelRef(object);
   }
 
-  /**
-   * Address: 0x0076E950 (FUN_0076E950, Moho::CIntelTypeInfo::CtrRef)
-   */
   gpg::RRef CIntelTypeInfo::CtrRef(
     void* const objectPtr
   )
@@ -91,9 +70,6 @@ namespace moho
     return MakeCIntelRef(object);
   }
 
-  /**
-   * Address: 0x0076E920 (FUN_0076E920, Moho::CIntelTypeInfo::Delete)
-   */
   void CIntelTypeInfo::Delete(
     void* const objectPtr
   )
@@ -106,9 +82,6 @@ namespace moho
     delete object;
   }
 
-  /**
-   * Address: 0x0076E9C0 (FUN_0076E9C0, Moho::CIntelTypeInfo::Destruct)
-   */
   void CIntelTypeInfo::Destruct(
     void* const objectPtr
   )
@@ -119,9 +92,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00BDCBC0 (FUN_00BDCBC0, register_CIntelTypeInfo)
-   *
-   * What it does:
    * Builds the startup `CIntelTypeInfo` object.
    */
   void register_CIntelTypeInfo()

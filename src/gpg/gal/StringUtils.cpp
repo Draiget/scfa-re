@@ -8,13 +8,7 @@
 namespace gpg::gal
 {
   /**
-   * Address: 0x00408450 (FUN_00408450, gpg::gal::STR_Compare)
-   *
-   * What it does:
    * Length-bounded byte comparison normalized to -1 / 0 / +1.
-   *
-   * The binary's word-then-byte loop is MSVC's inline expansion of memcmp:
-   * it returns the sign of the first differing byte.
    */
   int STR_Compare(
     const char* lhs,
@@ -27,9 +21,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x008EA3B0 (FUN_008EA3B0, gpg::gal::STR_FindInRange)
-   *
-   * What it does:
    * Iterates `[start, end)` and returns the first string that exactly matches
    * `*search`; returns `end` when no exact match is present.
    */

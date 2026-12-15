@@ -12,7 +12,8 @@
 #include "moho/sim/Sim.h"
 #include "remote/ViewFrames.h"
 
-// Engine addition, dedicated server: see ReplayTargetAudit.h.
+// Added in our engine implementation, dedicated server: see
+// ReplayTargetAudit.h.
 
 namespace scfa::headless
 {

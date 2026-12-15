@@ -21,18 +21,12 @@ namespace
   class SSTIUnitConstantDataTypeInfo final : public gpg::RType
   {
   public:
-    /**
-     * Address: 0x0055C490 (FUN_0055C490, Moho::SSTIUnitConstantDataTypeInfo::GetName)
-     */
     [[nodiscard]] const char* GetName() const override
     {
       return "SSTIUnitConstantData";
     }
 
     /**
-     * Address: 0x0055C470 (FUN_0055C470, Moho::SSTIUnitConstantDataTypeInfo::Init)
-     *
-     * What it does:
      * Sets the native object size and archive version 1, then finishes the descriptor.
      */
     void Init() override
@@ -64,9 +58,6 @@ namespace moho
   gpg::RType* SSTIUnitConstantData::sType = nullptr;
 
   /**
-   * Address: 0x0055C410 (FUN_0055C410, preregister_SSTIUnitConstantDataTypeInfo)
-   *
-   * What it does:
    * Constructs/preregisters RTTI metadata for `SSTIUnitConstantData`.
    */
   gpg::RType* preregister_SSTIUnitConstantDataTypeInfo()
@@ -78,9 +69,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x005BD720 (FUN_005BD720, ??0SSTIUnitConstantData@Moho@@QAE@@Z)
-   *
-   * What it does:
    * Initializes one unit constant-data payload and seeds a default
    * `Stats<StatItem>` shared root.
    */
@@ -98,10 +86,6 @@ namespace moho
       statsRoot = new (allocation) moho::Stats<moho::StatItem>();
     }
 
-    // Address: 0x005CAD60 (FUN_005CAD60, func_InitStatItemParent -- the `shared_count` half of this
-    // `shared_ptr<Stats<StatItem>>` construction: a new 0x10-byte `sp_counted_impl_p<Stats<StatItem>>` holding the
-    // root, made whether or not the root is null (0x005CAD81..0x005CADB0 store it without a test), deleting the root
-    // if that allocation throws; formerly `InitializeStatsRootSharedControl` here.) The deleter is that plain
     // `delete` of the exact type, written here so the non-virtual-destructor warning is silenced where the delete is.
     mStatsRoot.reset(statsRoot, [](moho::Stats<moho::StatItem>* const root) {
       GPG_NONVIRTUAL_DESTROY(delete root);
@@ -109,9 +93,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0055DF40 (FUN_0055DF40, Moho::SSTIUnitConstantData::MemberDeserialize)
-   *
-   * What it does:
    * Loads build-state tag, stats root shared-pointer lane, and fake flag from
    * archive payload.
    */
@@ -137,9 +118,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0055DFB0 (FUN_0055DFB0, Moho::SSTIUnitConstantData::MemberSerialize)
-   *
-   * What it does:
    * Saves build-state tag, stats root shared-pointer lane, and fake flag to
    * archive payload.
    */
@@ -170,22 +148,11 @@ GPG_PREREGISTER_INIT(
 
 namespace moho
 {
-  /**
-   * `gpg::SerSaveLoadHelper<SSTIUnitConstantData>`, vtable 0x00E1881C.
-   *
-   * Address: 0x00BCA640 (FUN_00BCA640 -- constructs the global and registers its destructor.)
-   * Address: 0x00BF5420 (FUN_00BF5420 -- the global's destructor.)
-   * Address: 0x0055C590 (FUN_0055C590 -- an unreferenced out-of-line copy of the constructor.)
-   * Address: 0x0055CB80 (FUN_0055CB80 -- `Init`.)
-   * Address: 0x0055C550 (FUN_0055C550 -- `Deserialize`, `MemberDeserialize` inlined.)
-   * Address: 0x0055C570 (FUN_0055C570 -- `Serialize`, `MemberSerialize` inlined.)
-   */
   struct SSTIUnitConstantDataSerializer : gpg::SerSaveLoadHelper<SSTIUnitConstantData>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010ACBE0 -- process-global `SSTIUnitConstantDataSerializer` singleton.
   moho::SSTIUnitConstantDataSerializer gSSTIUnitConstantDataSerializer;
 } // namespace

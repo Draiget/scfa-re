@@ -10,35 +10,14 @@
 namespace
 {
   /**
-   * Address: 0x00553540 (FUN_00553540, Deserialize_EUnitCommandType_Primitive)
-   * Address: 0x00553560 (FUN_00553560, Serialize_EUnitCommandType_Primitive)
-   * Address: 0x00BC9C40 (FUN_00BC9C40, dynamic initializer for the global
-   * `PrimitiveSerHelper<EUnitCommandType,int>` singleton)
-   *
-   * What it does:
-   * Default-constructs the `gpg::SerHelperBase` base and binds the
-   * load/save callback fields (vtable slot 0 `Init()` dispatched later by
+   * Default-constructs the `gpg::SerHelperBase` base and binds the load/save
+   * callback fields (vtable slot 0 `Init()` dispatched later by
    * `gpg::SerHelperBase::InitNewHelpers`). This is an independent `__xc_a`
    * static initializer, separate from `EUnitCommandTypeTypeInfo`'s own
-   * initializer above -- the prior recovery wrongly coupled both into one
-   * shared bootstrap struct.
+   * initializer above.
    *
-   * Demangled: gpg::PrimitiveSerHelper<enum Moho::EUnitCommandType,int>
-   *
-   * Real ctor confirmed via the callgraph index's `vtable_writers` table
-   * (`class_name='?$PrimitiveSerHelper@W4EUnitCommandType@Moho@@H@gpg'`):
-   * `FUN_00BC9C40` (real, `__xc_a`-reachable; no dead duplicate found for
-   * this instantiation). See the per-instantiation address list on
-   * `gpg::PrimitiveSerHelper` in Reflection.h.
-   *
-   * `~PrimitiveSerHelper()`'s compiler-emitted static-destructor
-   * registration for this instantiation is `FUN_00BF4960` (atexit target
-   * pushed by the real ctor above); `FUN_005524F0`/`FUN_00552520` are dead,
-   * zero-xref duplicate-emission twins of that exact body
-   * (function_sha256-confirmed), formerly modeled in
-   * `moho/containers/LegacyContainerFillLanes.cpp` as
-   * `gGlobalIntrusiveSentinelLaneF` and its two reset thunks; removed in
-   * favor of this citation.
+   * See the per-instantiation address list on `gpg::PrimitiveSerHelper` in
+   * Reflection.h.
    */
   gpg::PrimitiveSerHelper<moho::EUnitCommandType, int> gEUnitCommandTypePrimitiveSerializer;
 } // namespace
@@ -46,9 +25,6 @@ namespace
 namespace moho
 {
   /**
-   * Address: 0x005520B0 (FUN_005520B0, Moho::EUnitCommandTypeTypeInfo::EUnitCommandTypeTypeInfo)
-   *
-   * What it does:
    * Preregisters the enum type descriptor for `EUnitCommandType` with the reflection registry.
    */
   EUnitCommandTypeTypeInfo::EUnitCommandTypeTypeInfo()
@@ -57,22 +33,13 @@ namespace moho
     gpg::PreRegisterRType(typeid(EUnitCommandType), this);
   }
 
-  /**
-   * Address: 0x00552140 (FUN_00552140, Moho::EUnitCommandTypeTypeInfo::dtr)
-   */
   EUnitCommandTypeTypeInfo::~EUnitCommandTypeTypeInfo() = default;
 
-  /**
-   * Address: 0x00552130 (FUN_00552130, Moho::EUnitCommandTypeTypeInfo::GetName)
-   */
   const char* EUnitCommandTypeTypeInfo::GetName() const
   {
     return "EUnitCommandType";
   }
 
-  /**
-   * Address: 0x00552110 (FUN_00552110, Moho::EUnitCommandTypeTypeInfo::Init)
-   */
   void EUnitCommandTypeTypeInfo::Init()
   {
     size_ = sizeof(EUnitCommandType);
@@ -81,9 +48,6 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x00552170 (FUN_00552170, Moho::EUnitCommandTypeTypeInfo::AddEnums)
-   */
   void EUnitCommandTypeTypeInfo::AddEnums()
   {
     mPrefix = "UNITCOMMAND_";
@@ -130,15 +94,10 @@ namespace moho
   }
 
   /**
-   * Address: 0x00BC9C20 (FUN_00BC9C20, sub_BC9C20)
-   * Address: 0x00BF4950 (FUN_00BF4950, atexit destructor of the EUnitCommandTypeTypeInfo object)
-   *
-   * What it does:
    * Constructs the static `EUnitCommandTypeTypeInfo` descriptor.
    */
   void register_EUnitCommandTypeTypeInfo()
   {
-    // Address: 0x010AC568 -- the process-global `EUnitCommandTypeTypeInfo` object.
     static EUnitCommandTypeTypeInfo sInstance;
   }
 } // namespace moho

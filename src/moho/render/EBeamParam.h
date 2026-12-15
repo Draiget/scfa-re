@@ -7,9 +7,6 @@
 namespace moho
 {
   /**
-   * Address: 0x00770B80 (FUN_00770B80)
-   *
-   * What it does:
    * Runtime beam effect scalar parameter lanes.
    */
   enum EBeamParam : std::int32_t

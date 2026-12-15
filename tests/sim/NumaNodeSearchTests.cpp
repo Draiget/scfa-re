@@ -91,7 +91,8 @@ TEST(
   SmallHostsWalkEveryProcessor
 )
 {
-  // 64 CPUs and fewer, what Windows reports per group: each processor is asked once, as in retail.
+  // 64 CPUs and fewer, what Windows reports per group: each processor is asked
+  // once.
   ShimTopology topology{0xFF};
   EXPECT_EQ(Search(topology, 8, std::uint64_t{1} << 32), 0u);
   EXPECT_EQ(topology.nodeQueries, 8);

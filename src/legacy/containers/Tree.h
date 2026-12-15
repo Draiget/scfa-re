@@ -20,7 +20,7 @@ namespace fa
   };
 
   /**
-   * Reusable intrusive tree-link base for recovered nodes.
+   * Reusable intrusive tree-link base for nodes.
    *
    * Layout matches common MSVC8-era node prefix used in many engine maps:
    * left/parent/right at +0x00/+0x04/+0x08.
@@ -106,10 +106,8 @@ namespace fa
   }
 
   /**
-   * Erase a half-open range [first,last) by linear succ traversal.
-   *
-   * destroy_node: callback that must deallocate the physical node block.
-   * It is called once per erased node; value destruction is caller's duty if needed.
+   * Erase a half-open range [first,last) by linear succ traversal. destroy_node: callback that must deallocate the
+   * physical node block. It is called once per erased node; value destruction is caller's duty if needed.
    */
   template <class Destroy>
   void erase_range(

@@ -326,9 +326,7 @@ namespace moho
       return envSize > 0.0f ? envSize : ren_ParticleLowResSize;
     }
 
-    // Muzzle flashes (small, short-lived billboards) are pulled toward the camera by this fraction of their half size,
-    // so the barrel they sit in does not cut them in half and the soft-particle fade does not take them where they
-    // touch the unit. SCFA_FLASH_PULL overrides it (0: off).
+    // Muzzle flashes (small, short-lived billboards) are pulled toward the camera by this fraction of their half size.
     [[nodiscard]] float FlashPull()
     {
       static const float pull = [] {
@@ -416,8 +414,7 @@ namespace moho
     }
 
     // Called by every particle pass before it decides anything: with the low-resolution path on, remembers whether the
-    // viewport is one it could use, so the effect can be patched when it is (and only then, when the soft particles are
-    // off). The viewport is the one the world is drawn into (a render scale under 1 makes it smaller).
+    // viewport is one it could use.
     void NoteViewport(
       const int mode
     )
@@ -593,7 +590,7 @@ namespace moho
     }
 
     // A sampled copy of the scene depth: the depth buffer itself stays a depth output (sampling it would move it
-    // between states for every run, and some GPUs decompress it each time).
+    // between states for every run).
     bool CopySceneDepth(
       State& state
     )
@@ -927,9 +924,7 @@ namespace moho
     }
 
     // Whether one bucket whose large quads are estimated as `stats` is worth the cost of its passes: it must hold
-    // `ren_ParticleLowResMinMpix` million pixels of large quads (the fill saved has to exceed the fixed cost of the
-    // passes) and cover its rectangle `ren_ParticleLowResMinOverdraw` times over (the composite costs by the area of
-    // the rectangle, the fill saved by the overdraw: a wide thin cover at a high resolution loses).
+    // `ren_ParticleLowResMinMpix` million pixels of large quads (the fill saved has to exceed the fixed cost of the.
     static bool WorthIt(
       const LargeQuadStats& stats
     )

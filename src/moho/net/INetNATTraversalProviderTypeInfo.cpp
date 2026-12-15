@@ -21,37 +21,19 @@ namespace
 
 namespace moho
 {
-  /**
-   * Address: 0x004818C0 (FUN_004818C0, Moho::INetNATTraversalProviderTypeInfo::INetNATTraversalProviderTypeInfo)
-   */
   INetNATTraversalProviderTypeInfo::INetNATTraversalProviderTypeInfo()
     : gpg::RType()
   {
     gpg::PreRegisterRType(typeid(INetNATTraversalProvider), this);
   }
 
-  /**
-   * Address: 0x00481950 (FUN_00481950, Moho::INetNATTraversalProviderTypeInfo::dtr)
-   */
   INetNATTraversalProviderTypeInfo::~INetNATTraversalProviderTypeInfo() = default;
 
-  /**
-   * Address: 0x00481940 (FUN_00481940, Moho::INetNATTraversalProviderTypeInfo::GetName)
-   *
-   * IDA signature:
-   * const char *sub_481940();
-   */
   const char* INetNATTraversalProviderTypeInfo::GetName() const
   {
     return "INetNATTraversalProvider";
   }
 
-  /**
-   * Address: 0x00481920 (FUN_00481920, Moho::INetNATTraversalProviderTypeInfo::Init)
-   *
-   * IDA signature:
-   * int __thiscall sub_481920(_DWORD *this);
-   */
   void INetNATTraversalProviderTypeInfo::Init()
   {
     size_ = sizeof(INetNATTraversalProvider);
@@ -59,9 +41,6 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x00BC4D70 (FUN_00BC4D70, register_INetNATTraversalProviderTypeInfo)
-   */
   void register_INetNATTraversalProviderTypeInfo()
   {
     (void)GetINetNATTraversalProviderTypeInfo();

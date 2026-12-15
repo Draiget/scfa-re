@@ -19,115 +19,62 @@ namespace moho
   class CNetTCPConnector;
 
   /**
-   * VFTABLE: 0x00E049F8
-   * COL:     0x00E60B20
-   *
-   * RTTI: `gpg::DListItem<CNetTCPConnection>` at +0x410 (mdisp 1040), with its
    * `noncopyable` base at the same offset -- the connector's ring node.
    */
   class CNetTCPConnection : public INetConnection, public gpg::DListItem<CNetTCPConnection>
   {
   public:
     /**
-     * Address: 0x004835B0 (FUN_004835B0)
-     * Address: 0x1007D3A0 (sub_1007D3A0)
-     * Slot: 0
-     *
-     * What it does:
      * Returns remote IPv4 address in host byte order.
      */
     u_long GetAddr() override;
 
     /**
-     * Address: 0x004835C0 (FUN_004835C0)
-     * Address: 0x1007D3B0 (sub_1007D3B0)
-     * Slot: 1
-     *
-     * What it does:
      * Returns remote TCP port in host byte order.
      */
     u_short GetPort() override;
 
     /**
-     * Address: 0x00483590 (FUN_00483590, Moho::CNetTCPConnection::GetState)
-     *
-     * What it does:
      * Returns current TCP connection state enum lane.
      */
     [[nodiscard]] ENetConnectionState GetState() const noexcept;
 
     /**
-     * Address: 0x004838B0 (FUN_004838B0)
-     *
-     * What it does:
      * Attaches an accepted socket and transitions state to establishing.
      */
     void AdoptSocketAndSetEstablishing(platform::net::Socket socket) noexcept;
 
     /**
-     * Address: 0x004835D0 (FUN_004835D0)
-     * Address: 0x1007D3C0 (sub_1007D3C0)
-     * Slot: 2
-     *
-     * What it does:
      * Returns fixed placeholder ping value used by legacy TCP path.
      */
     float GetPing() override;
 
     /**
-     * Address: 0x00484520 (FUN_00484520)
-     * Address: 0x1007E190 (sub_1007E190)
-     * Slot: 3
-     *
-     * What it does:
      * Returns elapsed time in milliseconds since last timer reset.
      */
     float GetTime() override;
 
     /**
-     * Address: 0x00484540 (FUN_00484540)
-     * Address: 0x1007E1A0 (sub_1007E1A0)
-     * Slot: 4
-     *
-     * What it does:
      * Queues span bytes into outbound pipe stream.
      */
     void Write(NetDataSpan* data) override;
 
     /**
-     * Address: 0x00484590 (FUN_00484590)
-     * Address: 0x1007E1C0 (sub_1007E1C0)
-     * Slot: 5
-     *
-     * What it does:
      * Closes outbound direction for this connection.
      */
     void Close() override;
 
     /**
-     * Address: 0x004845B0 (FUN_004845B0)
-     * Address: 0x1007E1D0 (sub_1007E1D0)
-     * Slot: 6
-     *
-     * What it does:
      * Returns "host:port" textual identity for logs/debug.
      */
     fa::string ToString() override;
 
     /**
-     * Address: 0x004835E0 (FUN_004835E0)
-     * Address: 0x1007D3D0 (sub_1007D3D0)
-     * Slot: 7
-     *
-     * What it does:
      * Marks connection for deferred destroy.
      */
     void ScheduleDestroy() override;
 
     /**
-     * Address: 0x00483650 (FUN_00483650)
-     *
-     * What it does:
      * Initializes TCP connection object and links it into connector list.
      */
     CNetTCPConnection(
@@ -139,26 +86,16 @@ namespace moho
     );
 
     /**
-     * Address: 0x004837E0 (FUN_004837E0)
-     * Address: 0x00483A40 (FUN_00483A40, deleting destructor thunk)
-     *
-     * What it does:
      * Closes socket/streams and unlinks from connector intrusive list.
      */
     ~CNetTCPConnection();
 
     /**
-     * Address: 0x00483A60 (FUN_00483A60)
-     *
-     * What it does:
      * Polls socket input/connect state and dispatches buffered messages.
      */
     void Pull();
 
     /**
-     * Address: 0x004838D0 (FUN_004838D0)
-     *
-     * What it does:
      * Flushes outbound stream bytes to socket and handles send-side shutdown.
      */
     void Push();

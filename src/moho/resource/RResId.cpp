@@ -46,9 +46,6 @@ namespace moho
     return sType;
   }
 
-  /**
-   * Address: 0x004A9350 (FUN_004A9350, Moho::RES_CompletePath)
-   */
   fa::string RES_CompletePath(
     const gpg::StrArg resourceName,
     const gpg::StrArg sourceName
@@ -59,9 +56,6 @@ namespace moho
     return FILE_CollapsePath(absolutePath.c_str(), nullptr);
   }
 
-  /**
-   * Address: 0x004A9490 (FUN_004A9490, Moho::RResIdType::RResIdType)
-   */
   RResIdType::RResIdType()
     : gpg::RType()
   {
@@ -69,23 +63,13 @@ namespace moho
     RResId::sType = this;
   }
 
-  /**
-   * Address: 0x004A9520 (FUN_004A9520, scalar deleting destructor lane)
-   * Address: 0x004A9620 (FUN_004A9620, duplicate deleting destructor lane)
-   */
   RResIdType::~RResIdType() = default;
 
-  /**
-   * Address: 0x004A9510 (FUN_004A9510)
-   */
   const char* RResIdType::GetName() const
   {
     return "RResId";
   }
 
-  /**
-   * Address: 0x004A9450 (FUN_004A9450, Moho::RResIdType::GetLexical)
-   */
   fa::string RResIdType::GetLexical(
     const gpg::RRef& ref
   ) const
@@ -97,9 +81,6 @@ namespace moho
     return resourceId->name;
   }
 
-  /**
-   * Address: 0x004A9430 (FUN_004A9430, Moho::RResIdType::SetLexical)
-   */
   bool RResIdType::SetLexical(
     const gpg::RRef& ref,
     const char* const lexical
@@ -115,9 +96,6 @@ namespace moho
     return true;
   }
 
-  /**
-   * Address: 0x004A94F0 (FUN_004A94F0)
-   */
   void RResIdType::Init()
   {
     size_ = sizeof(RResId);

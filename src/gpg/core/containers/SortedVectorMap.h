@@ -8,11 +8,11 @@
 namespace gpg::core
 {
   /**
-   * Engine addition: a map kept as one sorted, contiguous array of (key, value) pairs. Iteration order is key order,
-   * as in `fa::map`, but walking it reads consecutive memory instead of following a tree node per element, and a
-   * lookup is a binary search over that array. For small maps that are walked often (a threat-map cell's blips).
-   * Inserting or erasing moves the elements after it, so pointers and iterators to elements stay valid only until
-   * the next insert or erase.
+   * Added in our engine implementation: a map kept as one sorted, contiguous array of (key, value) pairs. Iteration
+   * order is key order, as in `fa::map`, but walking it reads consecutive memory instead of following a tree node
+   * per element, and a lookup is a binary search over that array. For small maps that are walked often (a threat-map
+   * cell's blips). Inserting or erasing moves the elements after it, so pointers and iterators to elements stay
+   * valid only until the next insert or erase.
    */
   template <class Key, class T>
   class SortedVectorMap

@@ -36,7 +36,7 @@
 #include "moho/resource/RScaResource.h"
 #include "legacy/thread/Mutex.h"
 
-// Engine addition, server mode: see SyncRebuilder.h.
+// Added in our engine implementation, server mode: see SyncRebuilder.h.
 
 namespace scfa::remote::client
 {
@@ -973,9 +973,7 @@ namespace scfa::remote::client
       held.seen = true;
       if (record.isUnit) {
         // The unit's constants from the frame and a stats tree of the client's own, filled from
-        // the frame's stats (below). `Stats<StatItem>` keeps the binary's non-virtual destructor
-        // (its vftable holds only `Delete`), so the deleter deletes the exact type, as
-        // `SSTIUnitConstantData`'s constructor does.
+        // the frame's stats (below).
         held.stats.reset(new moho::Stats<moho::StatItem>(), [](moho::Stats<moho::StatItem>* const root) {
           GPG_NONVIRTUAL_DESTROY(delete root);
         });
@@ -1105,9 +1103,9 @@ namespace scfa::remote::client
       const bool settling = !created && !SameTransform(held.data.mCurTransform, held.data.mLastTransform);
       // A unit's poses reach its mesh only with an entity update (`UserEntity::ApplyEntityDataUpdate` sets the mesh's
       // pose pair; the unit update only stores it), and lockstep sends one with every unit update
-      // (`Unit::SyncInterface`, 0x006AC3A0). So a unit with bones this beat, or whose pose moved last beat (this beat
-      // gives it the still pair), gets one too: else a unit that stopped kept its last pair, frozen mid-stride or
-      // swinging between two poses every beat.
+      // (`Unit::SyncInterface`). So a unit with bones this beat, or whose pose moved last beat (this beat gives it
+      // the still pair), gets one too: else a unit that stopped kept its last pair, frozen mid-stride or swinging
+      // between two poses every beat.
       bool posing = false;
       if (mNoSim && record.isUnit) {
         posing = held.poseMoving;

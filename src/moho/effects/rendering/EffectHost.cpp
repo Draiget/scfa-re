@@ -9,7 +9,8 @@
 #include "moho/particles/SParticleBuffer.h"
 #include "moho/particles/SWorldBeam.h"
 
-// Engine addition (server mode, plan WP9.3): see EffectHost.h.
+// Added in our engine implementation (server mode, plan WP9.3): see
+// EffectHost.h.
 
 namespace moho
 {
@@ -77,7 +78,8 @@ namespace moho
     if (mSim != nullptr) {
       return mFocusArmy->GetReconDB()->BeamIsVisible(beam);
     }
-    // `CAiReconDBImpl::BeamIsVisible` (0x00655610): the probe at the far end `mFromStart` selects.
+    // `CAiReconDBImpl::BeamIsVisible`: the probe at the far end `mFromStart`
+    // selects.
     if (beam.mFromStart) {
       return mHost->FocusArmyDetects(beam.mCurEnd.pos_);
     }

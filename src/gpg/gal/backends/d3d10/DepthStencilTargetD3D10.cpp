@@ -8,10 +8,8 @@ namespace gpg::gal
   {
 
     /**
-     * Address: 0x0094B210 (FUN_0094B210)
-     *
-     * What it does:
-     * Executes the recovered non-deleting destructor body lanes for `DepthStencilTargetD3D10`.
+     * Executes the non-deleting destructor body lanes for
+     * `DepthStencilTargetD3D10`.
      */
     void DestroyDepthStencilTargetD3D10Body(
       DepthStencilTargetD3D10* const depthStencilTarget
@@ -22,9 +20,6 @@ namespace gpg::gal
   } // namespace
 
   /**
-   * Address: 0x0094B100 (FUN_0094B100, DepthStencilTargetD3D10 default-state init lane)
-   *
-   * What it does:
    * Initializes one D3D10 depth-stencil target object to default context
    * values and null retained texture/view lanes.
    */
@@ -40,11 +35,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x0094B2D0 (FUN_0094B2D0)
-   *
-   * DepthStencilTargetContext const *,void *,void *,void *
-   *
-   * What it does:
    * Initializes one D3D10 depth-stencil wrapper from context + texture/DSV/SRV lanes.
    */
   DepthStencilTargetD3D10::DepthStencilTargetD3D10(
@@ -69,21 +59,12 @@ namespace gpg::gal
     shaderResourceView_ = shaderResourceView;
   }
 
-  /**
-   * Address: 0x0094B2B0 (FUN_0094B2B0)
-   *
-   * What it does:
-   * Owns the deleting-destructor path and delegates body lanes to `FUN_0094B210`.
-   */
   DepthStencilTargetD3D10::~DepthStencilTargetD3D10()
   {
     DestroyDepthStencilTargetD3D10Body(this);
   }
 
   /**
-   * Address: 0x0094B160 (FUN_0094B160)
-   *
-   * What it does:
    * Returns the embedded depth-stencil context lane at `this+0x04`.
    */
   DepthStencilTargetContext* DepthStencilTargetD3D10::GetContext()
@@ -92,9 +73,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x0094B1A0 (FUN_0094B1A0)
-   *
-   * What it does:
    * Releases retained depth-stencil texture/view pointers and resets context lanes.
    */
   void DepthStencilTargetD3D10::DestroyState()
@@ -110,9 +88,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x0094B420 (FUN_0094B420)
-   *
-   * What it does:
    * Validates and returns the retained depth-stencil-view lane.
    */
   ID3D10DepthStencilView* DepthStencilTargetD3D10::GetDepthStencilViewOrThrow()
@@ -125,9 +100,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x0094B4D0 (FUN_0094B4D0)
-   *
-   * What it does:
    * Validates and returns the retained shader-resource-view lane.
    */
   ID3D10ShaderResourceView* DepthStencilTargetD3D10::GetShaderResourceViewOrThrow()

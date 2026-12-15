@@ -1,8 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// moho/math: the vector, quaternion, box and Wild Magic query helpers, checked against the maths they
-// implement (a rotation keeps lengths, a quaternion and its matrix rotate alike, a point found on a box
-// is on the box). Where a function keeps a retail quirk, the expectation cites the binary.
+// moho/math: the vector, quaternion, checked against the maths they implement (a rotation keeps
+// lengths, a quaternion and its matrix rotate alike, a point found on a box is on the box).
 
 #include "moho/math/GridPos.h"
 #include "moho/math/QuaternionMath.h"
@@ -170,7 +169,7 @@ TEST(
   moho::math::Vector3f scaled{2.0f, 4.0f, -6.0f};
   EXPECT_EQ(moho::VecScaleByReciprocalOrSetMax(&scaled, 2.0f), &scaled);
   ExpectNear3(scaled, {1.0f, 2.0f, -3.0f}, 1.0e-6f);
-  EXPECT_EQ(moho::VecScaleByReciprocalOrSetMax(&scaled, 0.0f), &scaled); // 0x004ED810: a zero divisor writes FLT_MAX
+  EXPECT_EQ(moho::VecScaleByReciprocalOrSetMax(&scaled, 0.0f), &scaled);
   EXPECT_EQ(scaled.x, std::numeric_limits<float>::max());
   EXPECT_EQ(scaled.z, std::numeric_limits<float>::max());
 
@@ -180,7 +179,7 @@ TEST(
   EXPECT_EQ(moho::VecSetLengthTo(&out, &target, &source), &out);
   ExpectNear3(out, {7.0f, 0.0f, 0.0f}, 1.0e-4f);
   const moho::math::Vector3f zeroSource{};
-  EXPECT_EQ(moho::VecSetLengthTo(&out, &target, &zeroSource), &out); // 0x0069A360: falls back to the target vector
+  EXPECT_EQ(moho::VecSetLengthTo(&out, &target, &zeroSource), &out);
   ExpectNear3(out, target, 0.0f);
 }
 
@@ -290,7 +289,8 @@ TEST(
     moho::MatrixRowsToQuatCanonical(rows, &back);
     ExpectSameRotation(back, q, 2.0e-4f);
 
-    // MatrixToQuat (0x004EB3F0) reads its rows as the transpose: it returns the inverse rotation.
+    // MatrixToQuat reads its rows as the transpose: it returns the inverse
+    // rotation.
     moho::math::Quaternionf inverse{};
     moho::MatrixToQuat(rows, &inverse);
     ExpectSameRotation(inverse, moho::ConjugateQuat(q), 2.0e-4f);
@@ -343,7 +343,7 @@ TEST(
   moho::NormalizeQuatInPlace(&q);
   EXPECT_FLOAT_EQ(q.w, 1.0f);
   moho::math::Quaternionf tiny{1.0e-8f, 0.0f, 0.0f, 0.0f};
-  moho::NormalizeQuatInPlace(&tiny); // 0x004EDAA0: a degenerate quaternion becomes all zero, not identity
+  moho::NormalizeQuatInPlace(&tiny); // A degenerate quaternion becomes all zero, not identity
   EXPECT_EQ(tiny.w, 0.0f);
   EXPECT_EQ(tiny.x, 0.0f);
 
@@ -364,7 +364,7 @@ TEST(
   const moho::math::Quaternionf to = AxisAngle(up, 1.2f);
   moho::math::Quaternionf out{};
 
-  // Both return their *second* argument at 0 and the first at 1 (0x004EBA80, 0x004EBC00).
+  // Both return their *second* argument at 0 and the first at 1.
   moho::SLERP(&to, &from, &out, 0.0f);
   ExpectSameRotation(out, from, 1.0e-5f);
   moho::SLERP(&to, &from, &out, 1.0f);
@@ -403,7 +403,7 @@ TEST(
 
   moho::QuatToAxisAndAngle(moho::math::Quaternionf{1.0f, 0.0f, 0.0f, 0.0f}, &axis, &angle);
   EXPECT_EQ(angle, 0.0f);
-  ExpectNear3(axis, {1.0f, 0.0f, 0.0f}, 0.0f); // 0x006C1070: no axis -> +x, angle 0
+  ExpectNear3(axis, {1.0f, 0.0f, 0.0f}, 0.0f);
 }
 
 TEST(
@@ -539,8 +539,9 @@ TEST(
   EXPECT_NEAR(hit.tEnter, 5.0f, 1.0e-5f);
   EXPECT_NEAR(hit.tExit, 15.0f, 1.0e-5f);
 
-  // An axis whose direction is below FLT_MIN is skipped without looking at the origin (0x00473E17 `jb` to the
-  // next axis at 0x00473E85), so a ray parallel to a slab is not clipped by it even outside the box.
+  // An axis whose direction is below FLT_MIN is skipped without looking at the
+  // origin, so a ray parallel to a slab is not clipped by it even outside the
+  // box.
   moho::RaySlabState parallelOutside = hit;
   parallelOutside.originY = 50.0f;
   parallelOutside.tEnter = 0.0f;
@@ -617,9 +618,7 @@ TEST(
     moho::math::TestBox3Sphere3(box, moho::math::Sphere3f({2.0f, 2.0f, 2.0f}, 1.6f))
   ); // corner distance sqrt(3)
 
-  // Wild Magic 3.8 (Wm3IntrBox3Sphere3.cpp: `if (iRetVal != 0 || m_fContactTime > fTMax) return false;`), and
-  // retail with it, treats a region function's 1 (a contact found) as empty: a sphere of radius 1 sweeping at
-  // -1 along x from x = 5 into the face x = 1 reports no contact. The sim calls Find only after Test passed.
+  // The sim calls Find only after Test passed.
   float contactTime = 0.0f;
   moho::math::Vector3f contactPoint{};
   EXPECT_FALSE(

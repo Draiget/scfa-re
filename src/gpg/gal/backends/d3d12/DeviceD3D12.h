@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// FAF addition, not in the shipped binary.
+// Added in our engine implementation.
 //
 // The Direct3D 12 gal backend. It runs the same effects as the Direct3D 11
 // backend - preprocessed with the D3D10 macros and rewritten by the D3D11
@@ -60,10 +60,8 @@ namespace gpg::gal
   }
 
   /**
-   * Engine addition (`ren_PrepareDeviceEarly`): starts creating the Direct3D 12 device of the first
-   * adapter on a helper thread - the driver's load, most of a device's creation - for
-   * `DeviceD3D12::Setup` to take when it picks that adapter and asks for no debug layer or DRED, which
-   * have to be on before a device exists. Otherwise it is released and Setup creates its own.
+   * Added in our engine implementation (`ren_PrepareDeviceEarly`): starts creating the Direct3D 12 device of the first
+   * adapter on a helper thread - the driver's load, most of a device's creation.
    */
   void D3D12_PrepareDeviceEarly();
 
@@ -215,7 +213,7 @@ namespace gpg::gal
     {
       return mDevice.Get();
     }
-    /** Engine addition (gal::gPlacedResources): where static buffers are placed. */
+    /** Added in our engine implementation (gal::gPlacedResources): where static buffers are placed. */
     [[nodiscard]] d3d12::PlacedHeapAllocator& PlacedBuffers() noexcept
     {
       return mPlacedBuffers;
@@ -279,7 +277,8 @@ namespace gpg::gal
       effects::EffectProgram* program = nullptr;
       const effects::CompiledEntry* vertexShader = nullptr;
       const effects::CompiledEntry* pixelShader = nullptr;
-      const effects::CompiledEntry* hullShader = nullptr; // engine addition: a tessellated pass (both set)
+      const effects::CompiledEntry* hullShader =
+        nullptr; // Added in our engine implementation: a tessellated pass (both set)
       const effects::CompiledEntry* domainShader = nullptr;
       BlendState state;
       D3D12_GPU_VIRTUAL_ADDRESS constants = 0;
@@ -321,10 +320,8 @@ namespace gpg::gal
     void CollectCompleted();
     void BindFrameState();
     /**
-     * Copies the bound pass's constant snapshot into the submission now being
-     * recorded; called after a submission, before CollectCompleted can hand
-     * out or release the upload memory the snapshot was taken into. True when
-     * the pass had constants from an earlier submission.
+     * Copies the bound pass's constant snapshot into the submission now being recorded; called after a submission,
+     * before CollectCompleted can hand out or release the upload memory the snapshot was taken into.
      */
     bool CarryBoundPass();
     /** Binds the current pass again when its texture table is in a view arena since started over. */
@@ -345,9 +342,8 @@ namespace gpg::gal
     /** Logs why the device was removed, its debug messages and DRED breadcrumbs / page fault (once). */
     void ReportDeviceRemoved(const char* during);
     /**
-     * With DRED on: a marker naming the draw, dispatch or copy recorded next
-     * (its breadcrumb context), and a numbered marker the GPU writes as it
-     * reaches that command; FinishDraw writes it again once the command is done.
+     * With DRED on: a marker naming the draw, dispatch or copy recorded next (its breadcrumb context), and a numbered
+     * marker the GPU writes as it reaches that command; FinishDraw writes it again once the command is done.
      */
     void MarkDraw(const char* name);
     void FinishDraw();
@@ -432,9 +428,9 @@ namespace gpg::gal
     std::vector<Garbage> mGarbage;
 
     d3d12::UploadAllocator mUpload;
-    d3d12::PlacedHeapAllocator mPlacedTextures; // engine addition: gal::gPlacedResources
+    d3d12::PlacedHeapAllocator mPlacedTextures; // Added in our engine implementation: gal::gPlacedResources
     d3d12::PlacedHeapAllocator mPlacedBuffers;
-    d3d12::SharedBufferAllocator mSharedBuffers; // engine addition: gal::gSharedBuffers
+    d3d12::SharedBufferAllocator mSharedBuffers; // Added in our engine implementation: gal::gSharedBuffers
     d3d12::DescriptorPool mRtvPool;
     d3d12::DescriptorPool mDsvPool;
     d3d12::DescriptorPool mSrvPool;
@@ -453,7 +449,8 @@ namespace gpg::gal
 
     // ---- pipeline state ------------------------------------------------------
     std::unordered_map<std::string, Microsoft::WRL::ComPtr<ID3D12PipelineState>> mPipelines;
-    // Engine addition (ren_AsyncPipelines, gpg/gal/PipelineDefer.h): pipelines building on worker threads, by key.
+    // Added in our engine implementation (ren_AsyncPipelines, gpg/gal/PipelineDefer.h): pipelines building on
+    // worker threads, by key.
     std::unordered_map<std::string, std::future<Microsoft::WRL::ComPtr<ID3D12PipelineState>>> mPendingPipelines;
     void WaitForPendingPipelines() noexcept;
     /** Everything mPipelines' string key is built from; see PipelineMemo. */
@@ -473,7 +470,8 @@ namespace gpg::gal
       D3D12_PRIMITIVE_TOPOLOGY_TYPE topologyType;
     };
     PipelineMemo<PipelineInputs, ID3D12PipelineState*> mPipelineMemo;
-    d3d12::PipelineCache mPipelineCache; // engine addition: mPipelines' entries kept on disk across sessions
+    d3d12::PipelineCache
+      mPipelineCache; // Added in our engine implementation: mPipelines' entries kept on disk across sessions
     std::map<std::string, D3D12_GPU_DESCRIPTOR_HANDLE> mSamplerTables; // by content
     std::uint64_t mArenaEpoch = 0; // bumped when a frame's view arena is emptied mid-frame
     BlendState mCurrent;           // what passes leave behind (D3D9's persistent render states)
@@ -532,8 +530,9 @@ namespace gpg::gal
     {
       RayRange range;
       std::uint32_t triangles = 0U;
-      // Engine addition (ren_RayAlphaShadows): where its triangle indices and texture coordinates sit in
-      // mRayAttributes (indices first, three per triangle, then two floats per vertex); ~0 for an opaque piece.
+      // Added in our engine implementation (ren_RayAlphaShadows): where its triangle indices and texture
+      // coordinates sit in mRayAttributes (indices first, three per triangle, then two floats per vertex); ~0
+      // for an opaque piece.
       std::uint64_t indexOffset = ~0ULL;
       std::uint64_t uvOffset = ~0ULL;
     };
@@ -556,10 +555,10 @@ namespace gpg::gal
     std::uint64_t mTlasBytes = 0U;
     D3D12_GPU_VIRTUAL_ADDRESS mTlasAddress = 0U;
     std::uint32_t mRayInstanceCount = 0U;
-    // Engine addition (ren_RayAlphaShadows): alpha-tested pieces. Their indices and texture coordinates (t1,
-    // space1, ByteAddressBuffer), one record per scene instance (t2, space1: index offset, uv offset, texture
-    // slot, 1 when alpha-tested) and a table of their textures (t0..63, space2), rebuilt in the frame's heap
-    // whenever the frame or the heap changes.
+    // Added in our engine implementation (ren_RayAlphaShadows): alpha-tested pieces. Their indices and
+    // texture coordinates (t1, space1, ByteAddressBuffer), one record per scene instance (t2, space1: index
+    // offset, uv offset, texture slot, 1 when alpha-tested) and a table of their textures (t0..63, space2),
+    // rebuilt in the frame's heap whenever the frame or the heap changes.
     d3d12::TrackedResource mRayAttributes;
     std::uint64_t mRayAttributesBytes = 0U;
     std::uint64_t mRayAttributesUsed = 0U;
@@ -575,9 +574,7 @@ namespace gpg::gal
     /** Writes the scene's records into mRayRecordsBuffer (in queue order after the draws that read the old ones). */
     void WriteRayRecords();
     /**
-     * The frame's texture table (rebuilt when the frame or the view heap changed) and the textures in the read
-     * state; after the caller's own tables and before any root binding (it can start the view heap over: the caller
-     * then allocates its tables again, see DrawIndexedPrimitive).
+     * The frame's texture table (rebuilt when the frame or the view heap changed) and the textures in the read state.
      */
     void EnsureRayTables();
     void BindRayRoot(bool compute);

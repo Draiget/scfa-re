@@ -169,9 +169,9 @@ namespace
   }
 
   // Bug in src/gpg/core/streams/PipeStream.cpp, PipeStream::VirtAtEnd: it returns
-  // `mClosed && mReadHead == mReadEnd`, but retail (0x009568E0) compares the read head with the published write
-  // end, `cmp eax, [esi+10h]` (mWriteStart). A closed pipe whose bytes the reader has not scanned yet keeps
-  // mReadEnd at mReadHead, so ours reports the end (and Empty() true) with the bytes still unread.
+  // `mClosed && mReadHead == mReadEnd`. A closed pipe whose bytes the reader has not scanned yet
+  // keeps mReadEnd at mReadHead, so ours reports the end (and Empty() true) with the bytes still
+  // unread.
   // Minimal input: Write("ab"), VirtClose(ModeSend), then VirtAtEnd() / Empty() before any read.
   TEST(
     GpgPipeStream,

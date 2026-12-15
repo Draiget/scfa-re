@@ -95,11 +95,8 @@ namespace gpg::gal
     }
 
     /**
-     * Makes `call`; when it fails, makes it a second time and throws with
-     * the second result's text. Part of the backend checks its calls this
-     * way rather than keeping the first HRESULT - `GetTexture2D` repeats
-     * every failing call (0x008ECDB7, 0x008ECE6F, 0x008ECFDE, ...) -
-     * which the repeat preserves.
+     * Makes `call`; when it fails, makes it a second time and throws with the second result's text. Part of the backend
+     * checks its calls this way rather than keeping the first HRESULT.
      */
     template <class Call>
     void CheckD3DCall(
@@ -115,9 +112,6 @@ namespace gpg::gal
   } // namespace
 
   /**
-   * Address: 0x00945160 (FUN_00945160)
-   *
-   * What it does:
    * Copies rows `(0,1,2)`, `(4,5,6)`, `(8,9,10)`, `(12,13,14)` from a
    * source 4x4 matrix into four contiguous 3-float destination rows.
    */
@@ -358,13 +352,6 @@ namespace gpg::gal
       kVertexFormat_18, kVertexFormat_19, kVertexFormat_20, kVertexFormat_21, kVertexFormat_22, kVertexFormat_23,
     };
 
-    /**
-     * Address: 0x0094AE10 (FUN_0094AE10, func_GetVertexFormat)
-     *
-     * What it does:
-     * Validates one vertex-format code and returns the recovered D3D vertex
-     * element declaration table pointer for that format.
-     */
     [[maybe_unused]] const D3DVERTEXELEMENT9* GetVertexFormatElementsOrThrow(
       const std::uint32_t formatCode
     )

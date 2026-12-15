@@ -200,8 +200,9 @@ namespace moho
     }
     const rn::ChannelStats& stats = channel.Stats();
     if (net_DebugLevel >= 2 && stats.rtoBackoff != gc->loggedBackoff) {
-      // Engine addition (issue #529 follow-up): resend timeouts in a row on this connection, on the wall clock
-      // every process on the machine shares, to set against BEATIN/ACKIN lines when the game stands still.
+      // Added in our engine implementation (issue #529 follow-up): resend timeouts in a row on this
+      // connection, on the wall clock every process on the machine shares, to set against BEATIN/ACKIN lines
+      // when the game stands still.
       const double wallMs =
         std::chrono::duration<double, std::milli>(std::chrono::system_clock::now().time_since_epoch()).count();
       gpg::Debugf(
@@ -237,7 +238,6 @@ namespace moho
     if (stats.rttSamples > 0) {
       mPingTime = static_cast<float>(stats.rttSmoothedUs) / 1000.0f;
     }
-    // Retail keepalive bookkeeping: the channel keeps the link alive.
     mLastKeepAlive = nowUs;
 
     // Goodbye as shipped, once the stream's end is acked.

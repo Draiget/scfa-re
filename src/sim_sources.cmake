@@ -1,9 +1,9 @@
-# Engine addition (dedicated-server plan WPL.3, WPL.4, WPR.11): the simulation's
-# translation units, SCFA_SIM_SOURCES: SCFA_ENGINE_SOURCES (sources.cmake, which
-# must be included first) without the ones that exist only for the client
-# (window, render device, UI, audio output, movies, the script debugger,
-# the user world). The order of what remains is the engine's, so the
-# static-init order is the Windows build's.
+# Added in our engine implementation (dedicated-server plan WPL.3, WPL.4,
+# WPR.11): the simulation's translation units, SCFA_SIM_SOURCES:
+# SCFA_ENGINE_SOURCES (sources.cmake, which must be included first) without the
+# ones that exist only for the client (window, render device, UI, audio output,
+# movies, the script debugger, the user world). The order of what remains is the
+# engine's, so the static-init order is the Windows build's.
 #
 # A source is left out when it matches a _scfa_client_only_patterns entry and
 # none of the _scfa_sim_patterns entries (sim code that lives in a client

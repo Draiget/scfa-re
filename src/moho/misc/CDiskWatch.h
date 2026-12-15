@@ -38,27 +38,18 @@ namespace moho
   {
   public:
     /**
-     * Address: 0x00461EF0 (FUN_00461EF0, ??0CDiskDirWatch@Moho@@QAE@PAVCDiskWatch@1@VStrArg@gpg@@@Z)
-     *
-     * What it does:
      * Binds one watch source to a lower-cased/chopped directory path and opens
      * the Win32 directory handle used by disk watch polling.
      */
     CDiskDirWatch(CDiskWatch* owner, gpg::StrArg directoryPath);
 
     /**
-     * Address: 0x00462020 (FUN_00462020, ??1CDiskDirWatch@Moho@@QAE@XZ)
-     *
-     * What it does:
      * Closes the directory watch handle and releases watch-owned runtime
      * buffers.
      */
     ~CDiskDirWatch();
 
     /**
-     * Address: 0x004620B0 (FUN_004620B0, ?Update@CDiskDirWatch@Moho@@QAEXXZ)
-     *
-     * What it does:
      * Polls one directory watch source and dispatches any resulting disk events.
      */
     void Update();
@@ -68,9 +59,6 @@ namespace moho
 
   private:
     /**
-     * Address: 0x00462700 (FUN_00462700, ?DoRead@CDiskDirWatch@Moho@@AAEXXZ)
-     *
-     * What it does:
      * Queues one asynchronous `ReadDirectoryChangesW` read for this directory.
      */
     void DoRead();
@@ -84,18 +72,13 @@ namespace moho
     SDiskWatchOverlapped mReadOverlapped;       // +0x44
   };
 
-  /**
-   * Address: 0x00411320 (?FILE_Wild@Moho@@YA_NVStrArg@gpg@@0_ND@Z)
-   */
   bool FILE_Wild(gpg::StrArg path, gpg::StrArg pattern, bool caseSensitive = false, char pathSeparator = '\\');
 
   /**
-   * VFTABLE: 0x00E03474
-   *
-   * RTTI: `Listener<SDiskWatchEvent const&>` is a private base (attr 0x4d),
    * which is also why `OnEvent` below mangles as private (`EAE`). Its
-   * `DListItem` node at +0x04 is what `CDiskWatch::mListeners` rings; its own vtable (0x00E03484,
-   * one pure slot) is what `~CDiskWatchListener` restores before unlinking.
+   * `DListItem` node at +0x04 is what `CDiskWatch::mListeners` rings; its own
+   * vtable (one pure slot) is what `~CDiskWatchListener` restores before
+   * unlinking.
    */
   class CDiskWatchListener : private Listener<const SDiskWatchEvent&>
   {
@@ -103,60 +86,27 @@ namespace moho
 
   public:
     /**
-     * Address: 0x00461B10 (FUN_00461B10, ??0CDiskWatchListener@Moho@@QAE@VStrArg@gpg@@@Z)
-     *
-     * What it does:
      * Initializes listener storage and optionally auto-registers it using a wildcard pattern.
      */
     explicit CDiskWatchListener(gpg::StrArg patterns);
 
-    /**
-     * Address: 0x00461C30 (FUN_00461C30, ??1CDiskWatchListener@Moho@@QAE@XZ)
-     *
-     * What it does:
-     * Unregisters from the active watch, then clears pattern/event vectors.
-     *
-     * Not virtual, and the mangled name above says so itself: `??1...@QAE@XZ`
-     * is a public non-virtual member (a virtual one decorates `UAE`).
-     * ??_7CDiskWatchListener@Moho@@6B@ (0x00E03474) agrees -- three slots
-     * starting at OnEvent -- as does ResourceManager, which derives from this
-     * and whose table (0x00E07604) also starts at CDiskWatchListener::OnEvent.
-     * A virtual destructor here displaced OnEvent, FilterEvent and
-     * OnDiskWatchEvent by one in both classes. Nothing deletes through a
-     * `CDiskWatchListener*`.
-     */
+    /** Unregisters from the active watch, then clears pattern/event vectors. */
     ~CDiskWatchListener();
 
   private:
     /**
-     * Address: 0x00461DC0 (FUN_00461DC0, ?OnEvent@CDiskWatchListener@Moho@@EAEXABUSDiskWatchEvent@2@@Z)
-     *
-     * What it does:
      * `Listener` slot 0: filters one broadcast event and queues or handles it.
      */
     void OnEvent(const SDiskWatchEvent& event) override;
 
   public:
-    /**
-     * Address: 0x00461D00 (FUN_00461D00, ?FilterEvent@CDiskWatchListener@Moho@@UAE_NABUSDiskWatchEvent@2@@Z)
-     */
     virtual bool FilterEvent(const SDiskWatchEvent& event);
 
-    /**
-     * Address: 0x00461DF0 (FUN_00461DF0, ?OnDiskWatchEvent@CDiskWatchListener@Moho@@UAEXABUSDiskWatchEvent@2@@Z)
-     */
     virtual void OnDiskWatchEvent(const SDiskWatchEvent& event);
 
-    /**
-     * Address: 0x00461E90 (FUN_00461E90, ?AnyChangesPending@CDiskWatchListener@Moho@@QAE_NXZ)
-     */
     [[nodiscard]]
     bool AnyChangesPending();
 
-    /**
-     * Address: 0x00461E00 (FUN_00461E00,
-     * ?CopyAndClearPendingChanges@CDiskWatchListener@Moho@@QAE?AV?$vector@USDiskWatchEvent@Moho@@V?$allocator@USDiskWatchEvent@Moho@@@std@@@std@@XZ)
-     */
     void CopyAndClearPendingChanges(fa::vector<SDiskWatchEvent>& outEvents);
 
   public:
@@ -171,72 +121,46 @@ namespace moho
     /**
      * Lower-cased directory path -> the watcher reading that directory.
      *
-     * The node is 0x30 (allocator 0x00465920, `lea edx,[ecx+ecx*2]; shl edx,4`)
-     * with the key at `node+0x0C` -- `_Lbound` (0x00465010) hands `node+0x0C`
-     * to the comparison as `this` -- the watcher pointer at `node+0x28` and
-     * colour/nil at `+0x2C`/`+0x2D`. `_Insert`'s length guard (0x00464488)
+     * The node is 0x30 with the key at `node+0x0C` -- `_Lbound` hands
+     * `node+0x0C` to the comparison as `this` -- the watcher pointer at
+     * `node+0x28` and colour/nil at `+0x2C`/`+0x2D`. `_Insert`'s length guard
      * compares against `0x7FFFFFE` = `0xFFFFFFFF / 0x20 - 1`, so the pair is
      * 0x20 and nothing here is padded.
      */
     using DiskWatchMap = fa::map<fa::string, CDiskDirWatch*>;
 
     /**
-     * Address: 0x004627C0 (FUN_004627C0, ??0CDiskWatch@Moho@@QAE@XZ)
-     *
-     * What it does:
      * Initializes watch-list sentinel links and synchronization state.
      */
     CDiskWatch();
 
     /**
-     * Address: 0x004628C0 (FUN_004628C0, ??1CDiskWatch@Moho@@QAE@XZ)
-     *
-     * What it does:
      * Unlinks listeners, releases all watched directories, and tears down the
-     * lock/sentinel state (`0x00462870` is the local cleanup block).
+     * lock/sentinel state.
      */
     ~CDiskWatch();
 
-    /**
-     * Address: 0x00462A30 (FUN_00462A30, ?AddListener@CDiskWatch@Moho@@QAEXPAVCDiskWatchListener@2@@Z)
-     */
     void AddListener(CDiskWatchListener* listener);
 
-    /**
-     * Address: 0x00462A80 (FUN_00462A80, ?RemoveListener@CDiskWatch@Moho@@QAEXPAVCDiskWatchListener@2@@Z)
-     */
     void RemoveListener(CDiskWatchListener* listener);
 
     /**
-     * Address: 0x00462AC0 (FUN_00462AC0, ?AddDirectory@CDiskWatch@Moho@@QAE_NVStrArg@gpg@@@Z)
-     *
-     * What it does:
      * Adds one lower-cased directory watch source to the watch map when not
      * already present.
      */
     bool AddDirectory(gpg::StrArg directoryPath);
 
     /**
-     * Address: 0x00462DD0 (FUN_00462DD0, ?RemoveDirectoryW@CDiskWatch@Moho@@QAE_NVStrArg@gpg@@@Z)
-     *
-     * What it does:
      * Removes one lower-cased watch directory from the watch map and destroys
      * its owned `CDiskDirWatch` instance.
      */
     bool RemoveDirectoryW(gpg::StrArg directoryPath);
 
-    /**
-     * Address: 0x00462F80 (?EnablePrivileges@CDiskWatch@Moho@@ABE_NXZ)
-     */
     [[nodiscard]]
     bool EnablePrivileges() const;
 
   private:
     /**
-     * Address: 0x00463180 (FUN_00463180,
-     * ?EnablePrivilege@CDiskWatch@Moho@@ABE_NABV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@_N@Z)
-     *
-     * What it does:
      * Opens the current process token and enables/disables one named privilege.
      */
     [[nodiscard]]
@@ -244,9 +168,6 @@ namespace moho
 
   public:
     /**
-     * Address: 0x004629B0 (FUN_004629B0, ?WatchQuery@CDiskWatch@Moho@@QAEXXZ)
-     *
-     * What it does:
      * Locks the watch map and runs `CDiskDirWatch::Update()` for each registered
      * directory watcher entry.
      */
@@ -260,45 +181,25 @@ namespace moho
     DiskWatchMap mDirWatchMap;                      // +0x18
   };
 
-  /**
-   * Address: 0x004632B0 (?DISK_AddWatchDirectory@Moho@@YA_NVStrArg@gpg@@@Z)
-   */
   bool DISK_AddWatchDirectory(gpg::StrArg directoryPath);
 
-  /**
-   * Address: 0x004632E0 (?DISK_RemoveWatchDirectory@Moho@@YA_NVStrArg@gpg@@@Z)
-   */
   bool DISK_RemoveWatchDirectory(gpg::StrArg directoryPath);
 
-  /**
-   * Address: 0x00463310 (?DISK_AddWatchListener@Moho@@YAXPAVCDiskWatchListener@1@@Z)
-   */
   void DISK_AddWatchListener(CDiskWatchListener* listener);
 
-  /**
-   * Address: 0x00463340 (?DISK_RemoveWatchListener@Moho@@YAXPAVCDiskWatchListener@1@@Z)
-   */
   void DISK_RemoveWatchListener(CDiskWatchListener* listener);
 
-  /**
-   * Address: 0x004633D0 (?DISK_ResetWatch@Moho@@YAXXZ)
-   */
   void DISK_ResetWatch();
 
   /**
-   * Address: 0x004633A0 (FUN_004633A0, ?DISK_UpdateWatcher@Moho@@YAXXZ)
-   *
-   * What it does:
    * Ensures the global disk-watch singleton exists, then pumps one watch-query
    * update pass.
    */
   void DISK_UpdateWatcher();
 
   /**
-   * Engine addition: tells every disk-watch listener that these disk paths changed (a "modified" event each, as the
-   * directory watch reports one), and drops their cached file info. The launcher's game-file update without a restart
-   * calls it for the entries of the archives it replaced, so the resources, effects and textures read from them load
-   * again. Main thread.
+   * Added in our engine implementation: tells every disk-watch listener that these disk paths changed (a "modified"
+   * event each, as the directory watch reports one), and drops their cached file info.
    */
   void DISK_NotifyChanged(const fa::vector<fa::string>& paths);
 

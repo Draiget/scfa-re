@@ -168,8 +168,6 @@ namespace scfa::remote
     const std::string_view command
   )
   {
-    // The shipped engine's lobby and link commands (CLauncherLink::PullTask), the ICE adapter's and the native
-    // links' (moho/net/NetlinkPeers.cpp, netlink/EngineLinks.h).
     constexpr std::array<std::string_view, 9> kCommands{
       "CreateLobby",
       "HostGame",
@@ -308,11 +306,7 @@ namespace scfa::remote
 
       /**
        * Called by the stall cover's thread every `kStallCheckMs`: moves the link when the game's thread hasn't for
-       * `kStallStartUs`, up to `kStallCoverUs` into the stall. FAF's lobby screen is built in one Lua call that takes
-       * seconds (a window's 6-8 s, measured 2026-11-09); with no keepalives the server took the player for away
-       * (`--lobby-away-seconds`, 6 s) and handed the lobby's host role to the next player. FAF's own lobby links stay
-       * up the same way: `CNetUDPConnector` runs on its own thread. A game thread stuck for longer than the cover is
-       * let go, so the server still sees a hung client as away.
+       * `kStallStartUs`, up to `kStallCoverUs` into the stall.
        */
       void CoverStall()
       {
@@ -396,9 +390,7 @@ namespace scfa::remote
         NoteQueueing(now);
       }
 
-      // Issue #529: once a second, whether the round trip stays well over its lowest: a queue on the way (a busy home
-      // line fills the router's buffer; in the lab another device's download made the server player's orders take
-      // 689 ms instead of 208 ms with a router that has smart queue management). Said in the log and the panel.
+      // Issue #529: once a second.
       void NoteQueueing(
         const std::uint64_t now
       )
@@ -587,7 +579,8 @@ namespace scfa::remote
       std::expected<net::SEndpoint, std::string> result = std::unexpected(std::string("not looked up yet"));
     };
 
-    // Engine addition (in-game launcher): the stepped start's request, when it began, and its name lookup until done.
+    // Added in our engine implementation (in-game launcher): the stepped start's request, when it began, and its name
+    // lookup until done.
     SServerConnectRequest sConnectRequest;
     std::chrono::steady_clock::time_point sConnectStart;
     bool sConnecting = false;

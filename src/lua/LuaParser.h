@@ -17,23 +17,10 @@
  * across `LuaParser.cpp` and `LuaObject.cpp` in this tree - so the definition
  * has to be visible to both, and there has to be exactly one of it.
  *
- * Every offset below is asserted, and the ones the code generator actually
- * touches were read out of the shipped image rather than taken from upstream:
+ * Every offset below is asserted
  *
- *   FuncState::f          +0x00  `mov esi, [ebx]`            (0x0091AE92, indexupvalue)
- *   FuncState::h          +0x04  `mov eax, [esi+4]`          (0x00910400, addk; -> luaH_get)
- *   FuncState::ls         +0x0C  `mov eax, [ebx+0xC]`        (0x0091AEC1, -> luaX_checklimit)
- *   FuncState::L          +0x10  `mov ecx, [ebx+0x10]`       (0x0091AEF8, -> luaM_growaux)
- *   FuncState::freereg    +0x24  `mov ebx, [esi+0x24]`       (0x00910A85, discharge2anyreg)
- *   FuncState::nk         +0x28  `mov ecx, [esi+0x28]`       (0x0091041E, addk)
- *   FuncState::upvalues   +0x38  `mov [ebx+edx*4+0x38], ecx` (0x0091AF23, indexupvalue)
- *   LexState::lastline    +0x08  `mov ecx, [eax+8]`          (0x009109D0, discharge2reg)
- *
- * `upvalues` stride is 0x14: indexupvalue walks it with `add ecx, 0x14`
- * (0x0091AEBA) and indexes it with `lea edx, [eax+eax*4]` / `[ebx+edx*4+0x38]`
  * - i.e. `index * 5 * 4`. The same site copies a whole `expdesc` as five
- * consecutive dwords (0x0091AF23..0x0091AF40), which fixes `expdesc` at 0x14
- * with `k`/`info` first.
+ * consecutive dwords, which fixes `expdesc` at 0x14 with `k`/`info` first.
  *
  * The remaining `FuncState` fields (`prev`, `bl`, `pc`, `lasttarget`, `jpc`,
  * `np`, `nlocvars`, `nactvar`, `actvar`) keep their upstream order; the total
@@ -43,10 +30,12 @@
 
 namespace moho
 {
-  /// Engine addition (LuaObject.cpp): whether `f_parser` loads compiled chunks.
+  /// Added in our engine implementation (LuaObject.cpp): whether `f_parser`
+  /// loads compiled chunks.
   extern bool lua_AllowPrecompiledChunks;
-  /// Engine addition (ScriptChunkCache.cpp): set while this thread loads a chunk the engine compiled
-  /// itself from source and kept in its script cache; such a chunk is neither refused nor logged.
+  /// Added in our engine implementation (ScriptChunkCache.cpp): set while this thread loads a chunk
+  /// the engine compiled itself from source and kept in its script cache; such a chunk is neither
+  /// refused nor logged.
   extern thread_local bool lua_LoadingCachedChunk;
 } // namespace moho
 
@@ -54,8 +43,7 @@ namespace moho
 constexpr std::int32_t MAXVARS = 0xC8;
 
 /// Upvalues per closure (upstream `MAXUPVALUES`). Sets `FuncState::upvalues`.
-/// `indexupvalue` passes this same 0x20 to `luaX_checklimit` (`push 0x20`,
-/// 0x0091AEC9).
+/// `indexupvalue` passes this same 0x20 to `luaX_checklimit` (`push 0x20`).
 constexpr std::int32_t MAXUPVALUES = 0x20;
 
 /// Empty jump list / "no jump" sentinel (upstream `NO_JUMP`).
@@ -67,11 +55,9 @@ struct LexState;
 /**
  * How an `expdesc` currently holds its value, and what `info`/`aux` mean.
  *
- * Stock Lua 5.0 numbering, unchanged by the fork - confirmed against the
- * code generator: `discharge2reg` (0x00910970) switches on `k-1` over a
- * 0..10 jump table and stamps `VNONRELOC` as the literal 0xB
- * (`mov dword ptr [ebx], 0xb`), and `discharge2anyreg` (0x00910A75) tests
- * `cmp dword ptr [ebp], 0xb` for the already-in-a-register case.
+ * Stock Lua 5.0 numbering, unchanged by the fork - confirmed against the code
+ * generator: `discharge2reg` switches on `k-1` over a 0..10 jump table and
+ * stamps `VNONRELOC` as the literal 0xB.
  */
 enum expkind : std::int32_t
 {
@@ -157,9 +143,6 @@ SCFA_LAYOUT_ASSERT(sizeof(Token) == 0x08, "Token size must be 0x08");
 /**
  * Lexer state: the character stream, the current and lookahead tokens, and
  * the back-pointer to the function currently being compiled.
- *
- * `z` is the `ZIO` the chunk is being read from and `buff` the `Mbuffer` the
- * lexer accumulates a token's text in.
  */
 struct LexState
 {
@@ -193,10 +176,10 @@ SCFA_LAYOUT_ASSERT(sizeof(LexState) == 0x34, "LexState size must be 0x34");
  * Everything needed to generate code for one function body.
  *
  * `h` is the reverse index into `f->k`: it maps a constant back to the slot
- * already holding it, so `addk` (0x00910400) can reuse it instead of
- * appending a duplicate. `freereg` is the first register not currently
- * holding a live value, and `nk`/`np`/`nlocvars` are the live counts for the
- * `Proto` arrays that `luaM_growaux` grows in place.
+ * already holding it, so `addk` can reuse it instead of appending a duplicate.
+ * `freereg` is the first register not currently holding a live value, and
+ * `nk`/`np`/`nlocvars` are the live counts for the `Proto` arrays that
+ * `luaM_growaux` grows in place.
  */
 struct FuncState
 {

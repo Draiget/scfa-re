@@ -13,9 +13,6 @@ using namespace moho;
 
 namespace
 {
-  /**
-   * Address: 0x00BF5780 (FUN_00BF5780, atexit destructor of the EReconFlagsTypeInfo object)
-   */
   [[nodiscard]] EReconFlagsTypeInfo& Acquire()
   {
     static EReconFlagsTypeInfo sInstance;
@@ -32,7 +29,6 @@ namespace
   Bootstrap gBootstrap;
 } // namespace
 
-/** Address: 0x00564490 (FUN_00564490, sub_564490) */
 EReconFlagsTypeInfo::EReconFlagsTypeInfo()
   : gpg::REnumType()
 {
@@ -41,15 +37,11 @@ EReconFlagsTypeInfo::EReconFlagsTypeInfo()
 
 EReconFlagsTypeInfo::~EReconFlagsTypeInfo() = default;
 
-/** Address: 0x00564510 (FUN_00564510) */
 const char* EReconFlagsTypeInfo::GetName() const
 {
   return "EReconFlags";
 }
 
-/**
- * Address: 0x005644F0 (FUN_005644F0, Init)
- */
 void EReconFlagsTypeInfo::Init()
 {
   size_ = sizeof(EReconFlags);
@@ -59,12 +51,8 @@ void EReconFlagsTypeInfo::Init()
 }
 
 /**
- * Address: 0x00564550 (FUN_00564550, AddEnums)
- *
- * What it does:
- * Sets prefix `RECON_` and registers all 12 EReconFlags bitmask values:
- * None, Radar, Sonar, Omni, LOSNow, LOSEver, KnownFake, MaybeDead, plus
- * combinations Exposed (28), AnyPing (7), RadarSonar (3), AnySense (15).
+ * Sets prefix `RECON_` and registers all 12 EReconFlags bitmask values: None, Radar, Sonar, Omni, LOSNow, LOSEver,
+ * KnownFake, MaybeDead, plus combinations Exposed (28), AnyPing (7), RadarSonar (3), AnySense (15).
  */
 void EReconFlagsTypeInfo::AddEnums(
   gpg::REnumType* const enumType
@@ -85,9 +73,6 @@ void EReconFlagsTypeInfo::AddEnums(
   enumType->AddEnum(enumType->StripPrefix("RECON_AnySense"), RECON_AnySense);
 }
 
-/**
- * Address: 0x00BCA910 (FUN_00BCA910, register_EReconFlagsTypeInfo)
- */
 void moho::register_EReconFlagsTypeInfoStartup()
 {
   (void)Acquire();

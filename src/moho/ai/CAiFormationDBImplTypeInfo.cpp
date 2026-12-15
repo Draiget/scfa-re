@@ -21,9 +21,6 @@ using namespace moho;
 
 namespace
 {
-  /**
-   * Address: 0x00BF6830 (FUN_00BF6830, atexit destructor of the CAiFormationDBImplTypeInfo object)
-   */
   [[nodiscard]] CAiFormationDBImplTypeInfo* AcquireCAiFormationDBImplTypeInfo()
   {
     static CAiFormationDBImplTypeInfo sInstance;
@@ -42,9 +39,6 @@ namespace
 } // namespace
 
 /**
- * Address: 0x0059C510 (FUN_0059C510, ctor)
- *
- * What it does:
  * Preregisters `CAiFormationDBImpl` RTTI so lookup resolves to this type
  * helper.
  */
@@ -53,27 +47,16 @@ CAiFormationDBImplTypeInfo::CAiFormationDBImplTypeInfo()
   gpg::PreRegisterRType(typeid(CAiFormationDBImpl), this);
 }
 
-/**
- * Address: 0x0059C5C0 (FUN_0059C5C0, scalar deleting thunk)
- */
 CAiFormationDBImplTypeInfo::~CAiFormationDBImplTypeInfo() = default;
 
-/**
- * Address: 0x0059C5B0 (FUN_0059C5B0, ?GetName@CAiFormationDBImplTypeInfo@Moho@@UBEPBDXZ)
- */
 const char* CAiFormationDBImplTypeInfo::GetName() const
 {
   return "CAiFormationDBImpl";
 }
 
 /**
- * Address: 0x0059DB80 (FUN_0059DB80, Moho::CAiFormationDBImplTypeInfo::AddBase_IAiFormationDB)
- *
- * What it does:
- * Registers `IAiFormationDB` as this type's reflected base at offset 0.
- *
- * The null guard on the looked-up type is ours; the binary dereferences
- * unconditionally. Kept because a failed lookup would otherwise crash here.
+ * Registers `IAiFormationDB` as this type's reflected base at offset 0. The null guard on the looked-up type is ours.
+ * Kept because a failed lookup would otherwise crash here.
  */
 void CAiFormationDBImplTypeInfo::AddBase_IAiFormationDB(
   gpg::RType* const typeInfo
@@ -92,9 +75,6 @@ void CAiFormationDBImplTypeInfo::AddBase_IAiFormationDB(
   gpg::AddReflectedBaseType(typeInfo, baseType);
 }
 
-/**
- * Address: 0x0059C570 (FUN_0059C570, ?Init@CAiFormationDBImplTypeInfo@Moho@@UAEXXZ)
- */
 void CAiFormationDBImplTypeInfo::Init()
 {
   size_ = sizeof(CAiFormationDBImpl);
@@ -107,9 +87,6 @@ void CAiFormationDBImplTypeInfo::Init()
 }
 
 /**
- * Address: 0x0059CB50 (FUN_0059CB50)
- *
- * What it does:
  * Wires `newRef/ctorRef/delete/dtr` callback lanes for
  * `CAiFormationDBImpl` reflection ownership.
  */
@@ -125,9 +102,6 @@ gpg::RType* CAiFormationDBImplTypeInfo::InitializeAllocationCallbacks(
 }
 
 /**
- * Address: 0x0059D390 (FUN_0059D390, Moho::CAiFormationDBImplTypeInfo::NewRef)
- *
- * What it does:
  * Allocates a reflected `CAiFormationDBImpl` (its constructor nulls `mSim` and
  * arms the inline `mFormInstances` storage) and returns it as a typed `gpg::RRef`.
  */
@@ -138,9 +112,6 @@ gpg::RRef CAiFormationDBImplTypeInfo::NewRef()
 }
 
 /**
- * Address: 0x0059D430 (FUN_0059D430, Moho::CAiFormationDBImplTypeInfo::CtrRef)
- *
- * What it does:
  * Placement-constructs one `CAiFormationDBImpl` in caller storage and returns
  * a typed `gpg::RRef`.
  */
@@ -154,9 +125,6 @@ gpg::RRef CAiFormationDBImplTypeInfo::CtrRef(
 }
 
 /**
- * Address: 0x0059D410 (FUN_0059D410, Moho::CAiFormationDBImplTypeInfo::Delete)
- *
- * What it does:
  * Runs deleting-dtor behavior for one reflected `CAiFormationDBImpl`
  * storage lane.
  */
@@ -174,9 +142,6 @@ void CAiFormationDBImplTypeInfo::Delete(
 }
 
 /**
- * Address: 0x0059D4B0 (FUN_0059D4B0, Moho::CAiFormationDBImplTypeInfo::Destruct)
- *
- * What it does:
  * Runs in-place teardown for one reflected `CAiFormationDBImpl` storage lane
  * without freeing the backing allocation.
  */
@@ -193,9 +158,6 @@ void CAiFormationDBImplTypeInfo::Destruct(
 }
 
 /**
- * Address: 0x00BCC1B0 (FUN_00BCC1B0, register_CAiFormationDBImplTypeInfo)
- *
- * What it does:
  * Constructs startup-owned `CAiFormationDBImplTypeInfo` storage and installs
  * process-exit cleanup.
  */

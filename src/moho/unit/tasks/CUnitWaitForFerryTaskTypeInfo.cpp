@@ -17,9 +17,6 @@ namespace
 {
   using TypeInfo = moho::CUnitWaitForFerryTaskTypeInfo;
 
-  /**
-   * Address: 0x00BF9DD0 (FUN_00BF9DD0, atexit destructor of the CUnitWaitForFerryTaskTypeInfo object)
-   */
   [[nodiscard]] TypeInfo& AcquireTypeInfo()
   {
     static TypeInfo sInstance;
@@ -36,34 +33,19 @@ namespace
 
 namespace moho
 {
-  /**
-   * Address: 0x0060F830 (FUN_0060F830)
-   */
   CUnitWaitForFerryTaskTypeInfo::CUnitWaitForFerryTaskTypeInfo()
     : gpg::RType()
   {
     gpg::PreRegisterRType(typeid(moho::CUnitWaitForFerryTask), this);
   }
 
-  /**
-   * Address: 0x0060F8E0 (FUN_0060F8E0, scalar deleting thunk)
-   */
   CUnitWaitForFerryTaskTypeInfo::~CUnitWaitForFerryTaskTypeInfo() = default;
 
-  /**
-   * Address: 0x0060F8D0 (FUN_0060F8D0: `mov eax, ... ; "CUnitWaitForFerryTask"`)
-   *
-   * Retail's name, without a namespace, so its saves load; saves from builds that said `moho::CUnitWaitForFerryTask`
-   * are read through `REF_CurrentTypeName`.
-   */
   const char* CUnitWaitForFerryTaskTypeInfo::GetName() const
   {
     return "CUnitWaitForFerryTask";
   }
 
-  /**
-   * Address: 0x0060F890 (FUN_0060F890)
-   */
   void CUnitWaitForFerryTaskTypeInfo::Init()
   {
     size_ = sizeof(moho::CUnitWaitForFerryTask);
@@ -79,9 +61,6 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x00610530 (FUN_00610530, Moho::CUnitWaitForFerryTaskTypeInfo::AddBase_CCommandTask)
-   */
   void __stdcall CUnitWaitForFerryTaskTypeInfo::AddBase_CCommandTask(
     gpg::RType* const typeInfo
   )
@@ -89,9 +68,6 @@ namespace moho
     gpg::AddReflectedBase<moho::CCommandTask>(typeInfo);
   }
 
-  /**
-   * Address: 0x00610340 (FUN_00610340, Moho::CUnitWaitForFerryTaskTypeInfo::NewRef)
-   */
   gpg::RRef CUnitWaitForFerryTaskTypeInfo::NewRef()
   {
     auto* const object = new (std::nothrow) moho::CUnitWaitForFerryTask();
@@ -99,9 +75,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00610400 (FUN_00610400, Moho::CUnitWaitForFerryTaskTypeInfo::CtrRef)
-   *
-   * What it does:
    * Placement-constructs one wait-for-ferry task runtime lane in caller
    * storage and returns typed reflection reference.
    */
@@ -113,9 +86,6 @@ namespace moho
     return MakeCUnitWaitForFerryTaskRef(object);
   }
 
-  /**
-   * Address: 0x006103E0 (FUN_006103E0, Moho::CUnitWaitForFerryTaskTypeInfo::Delete)
-   */
   void CUnitWaitForFerryTaskTypeInfo::Delete(
     void* const objectStorage
   )
@@ -123,9 +93,6 @@ namespace moho
     delete static_cast<moho::CUnitWaitForFerryTask*>(objectStorage);
   }
 
-  /**
-   * Address: 0x006104A0 (FUN_006104A0, Moho::CUnitWaitForFerryTaskTypeInfo::Destruct)
-   */
   void CUnitWaitForFerryTaskTypeInfo::Destruct(
     void* const objectStorage
   )
@@ -138,9 +105,6 @@ namespace moho
     std::destroy_at(object);
   }
 
-  /**
-   * Address: 0x00BD0940 (FUN_00BD0940, register_CUnitWaitForFerryTaskTypeInfo)
-   */
   void register_CUnitWaitForFerryTaskTypeInfo()
   {
     (void)AcquireTypeInfo();

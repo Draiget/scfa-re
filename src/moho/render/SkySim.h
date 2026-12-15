@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// Engine addition, not in the shipped binary.
+// Added in our engine implementation.
 //
 // `ren_SkySim`: a computed sky in place of the sky dome's colour gradient (SkySimShader.h). Air, haze and ozone
 // scatter the map's sun; the zenith is brought to the map's own sky colour and the result is tinted towards the
@@ -40,9 +40,8 @@ namespace moho
     [[nodiscard]] static SkySim& Get();
 
     /**
-     * Draws the computed sky over the bound colour target's view at (`x`, `y`), `width` by `height` (the viewport
-     * must be set to it). `seconds` is game time, which moves the clouds. Returns false, having drawn nothing, when
-     * `ren_SkySim` is off or the renderer can't.
+     * Draws the computed sky over the bound colour target's view at (`x`, `y`), `width` by `height` (the viewport must
+     * be set to it). `seconds` is game time, which moves the clouds.
      */
     bool Render(const GeomCamera3& camera, const SkyDome& dome, float seconds, int x, int y, int width, int height);
 

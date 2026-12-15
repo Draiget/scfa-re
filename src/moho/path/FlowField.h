@@ -22,7 +22,7 @@ namespace moho
   class IPathTraveler;
 
   /**
-   * Engine addition, not in the binary (experimental, `EScfaSimFix::FlowFieldPathing`): flow-field pathing.
+   * Added in our engine implementation (experimental, `EScfaSimFix::FlowFieldPathing`): flow-field pathing.
    *
    * Units given one move order all search to the same goal. The original path queue runs one A* per unit, and each
    * of them pays again for the part of the search near the goal and on the cluster graph between. A flow field is
@@ -113,9 +113,7 @@ namespace moho
 
     /**
      * Settles cells until the window is done or `budget` cells are settled (each settled cell takes one). `traveler`
-     * answers the cell questions; any traveler whose key equals this field's gives the same answers. Settled cells
-     * are final, so a field can be joined before it is complete.
-     * @return Whether the field is complete.
+     * answers the cell questions; any traveler whose key equals this field's gives the same answers.
      */
     bool Build(int& budget, IPathTraveler& traveler, std::uint64_t& settledCount);
 
@@ -185,9 +183,8 @@ namespace moho
     static constexpr std::uint32_t kIdleTicks = 100;
     /// At most this many fields per army; the one used longest ago goes first.
     static constexpr std::size_t kMaxFields = 16;
-    /// A goal gets a field once this many queued travelers (the one starting included) share its key and start
-    /// within `CFlowField::kWindowMargin` of it: a field cell costs about a third of an A* expansion, so a field
-    /// pays only for a crowd. `path_FlowFieldMinGroup` changes it for measuring.
+    /// A goal gets a field once this many queued travelers (the one starting included) share its key and start within
+    /// `CFlowField::kWindowMargin` of it: a field cell costs about a third of an A* expansion.
     [[nodiscard]] static int MinGroup() noexcept;
 
     /// Field cells an army's queue may settle per tick, apart from the search budget: building a field never
@@ -230,11 +227,7 @@ namespace moho
   /// `path_LogLongSearches`: searches that took more A* expansions than this are logged (0 = none). For measuring.
   [[nodiscard]] int FLOW_LogLongSearches() noexcept;
 
-  /**
-   * `path_ShadowAStar`, for measuring only (it costs the time it measures): with flow-field pathing on, every
-   * finished request is also answered by the original search (no field, the army's cap) in a scratch search whose
-   * answer nobody reads. Its time is kept apart (`shadowNanoseconds`), so the queue's own time stays comparable.
-   */
+  /** `path_ShadowAStar`, for measuring only (it costs the time it measures): with flow-field pathing on. */
   [[nodiscard]] bool FLOW_ShadowAStar() noexcept;
 
   /// Set while the shadow search runs: the feature's own rules (the near-goal cap) stay out of it.

@@ -13,9 +13,6 @@ namespace
 {
   using TypeInfo = moho::ISoundManagerTypeInfo;
 
-  /**
-   * Address: 0x00C01470 (FUN_00C01470, atexit destructor of the TypeInfo object)
-   */
   [[nodiscard]] TypeInfo& GetISoundManagerTypeInfo() noexcept
   {
     static TypeInfo sInstance;
@@ -25,31 +22,19 @@ namespace
 
 namespace moho
 {
-  /**
-   * Address: 0x00760A90 (FUN_00760A90, Moho::ISoundManagerTypeInfo::ISoundManagerTypeInfo)
-   */
   ISoundManagerTypeInfo::ISoundManagerTypeInfo()
     : gpg::RType()
   {
     gpg::PreRegisterRType(typeid(ISoundManager), this);
   }
 
-  /**
-   * Address: 0x00760B20 (FUN_00760B20, Moho::ISoundManagerTypeInfo::dtr)
-   */
   ISoundManagerTypeInfo::~ISoundManagerTypeInfo() = default;
 
-  /**
-   * Address: 0x00760B10 (FUN_00760B10, Moho::ISoundManagerTypeInfo::GetName)
-   */
   const char* ISoundManagerTypeInfo::GetName() const
   {
     return "ISoundManager";
   }
 
-  /**
-   * Address: 0x00760AF0 (FUN_00760AF0, Moho::ISoundManagerTypeInfo::Init)
-   */
   void ISoundManagerTypeInfo::Init()
   {
     size_ = sizeof(ISoundManager);
@@ -58,9 +43,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00BDC4A0 (FUN_00BDC4A0, register_ISoundManagerTypeInfo)
-   *
-   * What it does:
    * Forces ISoundManagerTypeInfo startup construction and installs process-exit
    * cleanup.
    */

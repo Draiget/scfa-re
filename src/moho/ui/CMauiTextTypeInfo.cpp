@@ -13,9 +13,6 @@ using namespace moho;
 
 namespace
 {
-  /**
-   * Address: 0x00C03230 (FUN_00C03230, atexit destructor of the CMauiTextTypeInfo object)
-   */
   [[nodiscard]] CMauiTextTypeInfo& AcquireCMauiTextTypeInfo()
   {
     static CMauiTextTypeInfo sInstance;
@@ -32,15 +29,8 @@ namespace
   CMauiTextTypeInfoBootstrap gCMauiTextTypeInfoBootstrap;
 
   /**
-   * Address: 0x007A4280 (FUN_007A4280, Moho::CMauiTextTypeInfo::AddBase_CMauiControl)
-   *
-   * What it does:
-   * Declares CMauiControl as CMauiText's reflected base, at offset 0, resolving it
-   * through the cached `CMauiControl::sType` slot exactly as the binary does.
-   *
-   * Without the base edge the reflection graph has CMauiText standing alone, so
-   * `RType::IsDerivedFrom` cannot walk from it to CScriptObject and every
-   * reflected reference built from a CMauiText fails its upcast.
+   * Declares CMauiControl as CMauiText's reflected base, at offset 0. Without the base edge the reflection graph has
+   * CMauiText standing alone.
    */
   void AddCMauiControlBase(
     gpg::RType& typeInfo
@@ -50,38 +40,22 @@ namespace
   }
 } // namespace
 
-/**
- * Address: 0x007A2A90 (FUN_007A2A90, Moho::CMauiTextTypeInfo::CMauiTextTypeInfo)
- */
 CMauiTextTypeInfo::CMauiTextTypeInfo()
   : gpg::RType()
 {
   gpg::PreRegisterRType(typeid(CMauiText), this);
 }
 
-/**
- * Address: 0x007A2B30 (FUN_007A2B30, Moho::CMauiTextTypeInfo::dtr)
- */
 CMauiTextTypeInfo::~CMauiTextTypeInfo() = default;
 
-/**
- * Address: 0x007A2B20 (FUN_007A2B20, Moho::CMauiTextTypeInfo::GetName)
- */
 const char* CMauiTextTypeInfo::GetName() const
 {
   return "CMauiText";
 }
 
 /**
- * Address: 0x007A2AF0 (FUN_007A2AF0, Moho::CMauiTextTypeInfo::Init)
- *
- * IDA signature:
- * int __thiscall Moho::CMauiTextTypeInfo::Init(gpg::RType *this);
- *
- * What it does:
- * Sets the reflected size to 404 (0x194 - the size the binary hands to
- * `operator new` at the matching construction site), declares the CMauiControl
- * base, then runs the base initialiser and finishes the descriptor.
+ * Sets the reflected size to 404 (0x194), declares the CMauiControl base, then
+ * runs the base initialiser and finishes the descriptor.
  */
 void CMauiTextTypeInfo::Init()
 {
@@ -93,9 +67,6 @@ void CMauiTextTypeInfo::Init()
 }
 
 /**
- * Address: 0x00BDEFE0 (FUN_00BDEFE0, register_CMauiTextTypeInfoStartup)
- *
- * What it does:
  * Constructs the `CMauiText` type-info object.
  */
 void moho::register_CMauiTextTypeInfoStartup()

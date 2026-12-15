@@ -19,7 +19,7 @@
 #include "remote/wire/WireVersion.h"
 #include "moho/net/CClientBase.h"
 
-// Engine addition, server mode: see LoopbackLink.h.
+// Added in our engine implementation, server mode: see LoopbackLink.h.
 
 namespace scfa::remote::client
 {

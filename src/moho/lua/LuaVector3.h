@@ -2,7 +2,8 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// Engine addition: a Lua `{x, y, z}` table as a vector; anything else is zero.
+// Added in our engine implementation: a Lua `{x, y, z}` table as a vector;
+// anything else is zero.
 
 #include "lua/LuaObject.h"
 #include "moho/math/Vector3f.h"

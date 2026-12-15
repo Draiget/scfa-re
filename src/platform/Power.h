@@ -3,8 +3,9 @@
 #pragma once
 
 /**
- * Engine addition: the computer's power supply, on every platform (src/platform/sdl/PowerSdl.cpp, SDL3's power
- * information). Client only: the server and headless programs don't build src/platform/sdl.
+ * Added in our engine implementation: the computer's power supply, on every platform
+ * (src/platform/sdl/PowerSdl.cpp, SDL3's power information). Client only: the server and headless programs
+ * don't build src/platform/sdl.
  */
 
 namespace platform::power

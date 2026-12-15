@@ -13,9 +13,6 @@
 namespace gpg::gal
 {
   /**
-   * VFTABLE: 0x00D42180
-   * COL:     0x00E5EB7C
-   *
    * Where the device draws: either a 2D colour target (`surface`) or one face
    * of a cube target (`cubeTarget` + `face`), plus the depth/stencil target
    * that goes with it. `Device::ClearTarget` binds one; each device head owns
@@ -25,27 +22,18 @@ namespace gpg::gal
   {
   public:
     /**
-     * Address: 0x008E77B0 (FUN_008E77B0, gpg::gal::OutputContextInit)
-     *
-     * What it does:
      * Initializes one output context with empty target handles, leaving
      * `face` uninitialized.
      */
     OutputContext();
 
     /**
-     * Address: 0x008E77D0 (FUN_008E77D0)
-     *
-     * What it does:
      * Binds a 2D colour target and its depth/stencil target; the cube
      * handle stays empty. Both handles arrive by value (`ret 0x10`).
      */
     OutputContext(std::shared_ptr<RenderTarget> surface, std::shared_ptr<DepthStencilTarget> depthStencil);
 
     /**
-     * Address: 0x008E78C0 (FUN_008E78C0)
-     *
-     * What it does:
      * Binds one face of a cube target and its depth/stencil target; the 2D
      * surface handle stays empty. `ret 0x14`: two handles and the face.
      */
@@ -56,20 +44,12 @@ namespace gpg::gal
     );
 
     /**
-     * Address: 0x00430160 (FUN_00430160)
-     *
-     * What it does:
      * Copies one output context, retaining every target handle.
      */
     OutputContext(const OutputContext& other);
 
     /**
-     * Address: 0x008E76D0 (FUN_008E76D0, gpg::gal::OutputContext::~OutputContext)
-     * Address: 0x008E8250 (FUN_008E8250)
-     *
-     * What it does:
-     * Releases the three target handles; 0x008E8250 is the scalar/vector
-     * deleting destructor.
+     * Releases the three target handles.
      */
     virtual ~OutputContext();
 
@@ -82,13 +62,8 @@ namespace gpg::gal
   };
 
   /**
-   * Engine addition: a device's per-head output contexts, `count` of them constructed empty. Null for 0.
-   *
-   * The binary uses `new[]` and `delete[]`. clang-cl (LLVM 22) compiles that `delete[]` into a call to the
-   * deleting destructor in this class's vtable, and the one it puts there destroys one element and frees the
-   * array's own address, skipping the element count `new[]` stored in front of it. Every Direct3D 9 device
-   * reset then freed a pointer the heap never handed out: Windows' heap stops the game, and the small-block
-   * pool hid it until the pool handed that memory out twice (a crash in `CBloomRenderer::Init` after a reset).
+   * Added in our engine implementation: a device's per-head output contexts, `count` of them constructed empty. Null
+   * for 0.
    */
   [[nodiscard]] OutputContext* NewOutputContexts(std::uint32_t count);
 

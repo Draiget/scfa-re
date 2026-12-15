@@ -15,9 +15,6 @@ namespace
 {
   using TypeInfo = moho::CUnitUpgradeTaskTypeInfo;
 
-  /**
-   * Address: 0x00BF9360 (FUN_00BF9360, atexit destructor of the CUnitUpgradeTaskTypeInfo object)
-   */
   [[nodiscard]] TypeInfo& AcquireTypeInfo()
   {
     static TypeInfo sInstance;
@@ -36,31 +33,19 @@ namespace
 
 namespace moho
 {
-  /**
-   * Address: 0x005F8680 (FUN_005F8680, sub_5F8680)
-   */
   CUnitUpgradeTaskTypeInfo::CUnitUpgradeTaskTypeInfo()
     : gpg::RType()
   {
     gpg::PreRegisterRType(typeid(CUnitUpgradeTask), this);
   }
 
-  /**
-   * Address: 0x005F8730 (FUN_005F8730, Moho::CUnitUpgradeTaskTypeInfo::dtr)
-   */
   CUnitUpgradeTaskTypeInfo::~CUnitUpgradeTaskTypeInfo() = default;
 
-  /**
-   * Address: 0x005F8720 (FUN_005F8720, Moho::CUnitUpgradeTaskTypeInfo::GetName)
-   */
   const char* CUnitUpgradeTaskTypeInfo::GetName() const
   {
     return "CUnitUpgradeTask";
   }
 
-  /**
-   * Address: 0x005F86E0 (FUN_005F86E0, Moho::CUnitUpgradeTaskTypeInfo::Init)
-   */
   void CUnitUpgradeTaskTypeInfo::Init()
   {
     size_ = sizeof(CUnitUpgradeTask);
@@ -76,9 +61,6 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x005FD140 (FUN_005FD140, Moho::CUnitUpgradeTaskTypeInfo::AddBase_CCommandTask)
-   */
   void __stdcall CUnitUpgradeTaskTypeInfo::AddBase_CCommandTask(
     gpg::RType* const typeInfo
   )
@@ -86,18 +68,12 @@ namespace moho
     gpg::AddReflectedBase<moho::CCommandTask>(typeInfo);
   }
 
-  /**
-   * Address: 0x005FC240 (FUN_005FC240, Moho::CUnitUpgradeTaskTypeInfo::NewRef)
-   */
   gpg::RRef CUnitUpgradeTaskTypeInfo::NewRef()
   {
     auto* const task = new (std::nothrow) CUnitUpgradeTask();
     return MakeCUnitUpgradeTaskRef(task);
   }
 
-  /**
-   * Address: 0x005FC2E0 (FUN_005FC2E0, Moho::CUnitUpgradeTaskTypeInfo::CtrRef)
-   */
   gpg::RRef CUnitUpgradeTaskTypeInfo::CtrRef(
     void* const objectStorage
   )
@@ -106,9 +82,6 @@ namespace moho
     return MakeCUnitUpgradeTaskRef(task);
   }
 
-  /**
-   * Address: 0x005FC2C0 (FUN_005FC2C0, Moho::CUnitUpgradeTaskTypeInfo::Delete)
-   */
   void CUnitUpgradeTaskTypeInfo::Delete(
     void* const objectStorage
   )
@@ -116,9 +89,6 @@ namespace moho
     delete static_cast<CUnitUpgradeTask*>(objectStorage);
   }
 
-  /**
-   * Address: 0x005FC350 (FUN_005FC350, Moho::CUnitUpgradeTaskTypeInfo::Destruct)
-   */
   void CUnitUpgradeTaskTypeInfo::Destruct(
     void* const objectStorage
   )
@@ -131,9 +101,6 @@ namespace moho
     task->~CUnitUpgradeTask();
   }
 
-  /**
-   * Address: 0x00BCF8D0 (FUN_00BCF8D0, sub_BCF8D0)
-   */
   void register_CUnitUpgradeTaskTypeInfo()
   {
     (void)AcquireTypeInfo();

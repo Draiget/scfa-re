@@ -25,8 +25,7 @@ namespace
   }
 } // namespace
 
-// Retail's save hook marks the default skeleton owned (0x0054AAA0), so writing it through a shared_ptr, as a pose
-// holds it, stopped the save with "Shared/owned conflict while writing archive". Two poses on it, then a load.
+// Two poses on it, then a load.
 TEST(
   DefaultSkeletonArchive,
   SavedThroughSharedPointersAndLoadedAsTheSameSkeleton
@@ -38,7 +37,7 @@ TEST(
   ASSERT_NE(file, nullptr);
   {
     std::unique_ptr<gpg::WriteArchive> archive(gpg::CreateBinaryWriteArchive(file));
-    // As CAniPose::MemberSerialize (0x0054F4F0) writes its skeleton.
+    // As CAniPose::MemberSerialize writes its skeleton.
     const gpg::RRef ref =
       gpg::MakeDerivedRef(const_cast<moho::CAniSkel*>(skeleton.get()), gpg::RTypeOf<moho::CAniSkel>());
     EXPECT_NO_THROW(gpg::WriteRawPointer(archive.get(), ref, gpg::TrackedPointerState::Shared, gpg::RRef{}));

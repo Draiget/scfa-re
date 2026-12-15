@@ -10,9 +10,6 @@ using TypeInfo = gpg::RTypeTypeInfo;
 
 namespace
 {
-  /**
-   * Address: 0x00C09490 (FUN_00C09490, atexit destructor of the gpg::RTypeTypeInfo object)
-   */
   [[nodiscard]] TypeInfo& Acquire()
   {
     static TypeInfo sInstance;
@@ -29,7 +26,6 @@ namespace
   Bootstrap gBootstrap;
 } // namespace
 
-/** Address: 0x008E0580 */
 gpg::RTypeTypeInfo::RTypeTypeInfo()
   : gpg::RType()
 {
@@ -38,17 +34,12 @@ gpg::RTypeTypeInfo::RTypeTypeInfo()
 
 gpg::RTypeTypeInfo::~RTypeTypeInfo() = default;
 
-/** Address: 0x008E05F0 */
 const char* gpg::RTypeTypeInfo::GetName() const
 {
   return "RType";
 }
 
-/** Address: 0x008E1560 */
 /**
- * Address: 0x008E09C0 (FUN_008E09C0, gpg::RTypeTypeInfo::AddBase_RObject)
- *
- * What it does:
  * Registers `RObject` as `RType`'s reflected base at offset 0.
  */
 void gpg::RTypeTypeInfo::AddBase_RObject(
@@ -71,7 +62,6 @@ void gpg::RTypeTypeInfo::Init()
   Finish();
 }
 
-/** Address: 0x00BE9980 */
 void gpg::register_RTypeTypeInfoStartup()
 {
   (void)Acquire();

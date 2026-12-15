@@ -73,14 +73,6 @@ namespace
 
   constexpr std::uint32_t kWatchBoneEnabledFlag = 0x8000u;
 
-  // Address: 0x00BD2B60 (FUN_00BD2B60, register_CAniActorSerializer) -- MSVC's
-  // own compiler-generated dynamic initializer for this global runs the real
-  // `gpg::SerSaveLoadHelper<CAniActor>` ctor (self-links into `sNewHelpers`,
-  // binds `mLoadCallback`/`mSaveCallback` to the template's `Deserialize`/
-  // `Serialize`, installs the vtable) and registers the real destructor
-  // (0x00BFAD00, no recovered mangled name; body confirmed via raw asm to
-  // just call `ResetLinks()`) via `atexit`. Dead zero-xref COMDAT duplicate
-  // ctor: 0x0063C1E0.
   moho::CAniActorSerializer gCAniActorSerializer;
 
   [[noreturn]] void ThrowPointerTypeMismatch(
@@ -152,9 +144,6 @@ namespace
   }
 
   /**
-   * Address: 0x0063B7C0 (FUN_0063B7C0)
-   *
-   * What it does:
    * Finds the first watch-bone binding on `manipulator` whose skeleton bone
    * name wildcard-matches `bonePattern`, then toggles the active-flag bit.
    */
@@ -222,14 +211,8 @@ namespace
   }
 
   /**
-   * Address: 0x0063B990 (FUN_0063B990)
-   *
-   * What it does:
    * Checks whether one manipulator has at least one watched bone whose
-   * pose-bone name wildcard-matches `bonePattern`. The lookup traverses the
-   * actor's currently-active pose (`mOwnerActor->mPose->mBones`) and routes
-   * the bone-name fetch through `CAniPoseBone::GetBoneName()` so the linker
-   * keeps the FUN_0063A660 out-of-line emission bound from this call site.
+   * pose-bone name wildcard-matches `bonePattern`.
    */
   [[nodiscard]] bool ManipulatorHasWatchBonePattern(
     const moho::IAniManipulator* const manipulator,
@@ -296,12 +279,8 @@ namespace
   }
 
   /**
-   * Address: 0x0063B1E0 (FUN_0063B1E0)
-   *
-   * What it does:
-   * Reads owned IAniManipulator pointers from the archive until a null
-   * terminator is encountered, unlinking each from any prior list and
-   * appending it to the actor's manipulator-by-precedence list.
+   * Reads owned IAniManipulator pointers from the archive until a null terminator is encountered, unlinking each from
+   * any prior list and appending it to the actor's manipulator-by-precedence list.
    */
   void DeserializeManipulatorList(
     moho::CAniActor* const actor,
@@ -320,9 +299,6 @@ namespace
   }
 
   /**
-   * Address: 0x0063B160 (FUN_0063B160)
-   *
-   * What it does:
    * Walks the actor's manipulator-by-precedence list and writes each
    * IAniManipulator as an owned typed pointer, then writes a null terminator.
    */
@@ -357,9 +333,6 @@ namespace
     head->ListUnlink();
   }
 
-  /**
-   * Address: 0x00BFAC70 (FUN_00BFAC70, atexit destructor of the CAniActorTypeInfo object)
-   */
   [[nodiscard]] moho::CAniActorTypeInfo* AcquireCAniActorTypeInfo()
   {
     static moho::CAniActorTypeInfo sInstance;
@@ -371,9 +344,6 @@ namespace moho
 {
   gpg::RType* CAniActor::sType = nullptr;
 
-  /**
-   * Address: 0x0063A8F0 (FUN_0063A8F0, ??0CAniActor@Moho@@QAE@ABV?$shared_ptr@VCAniPose@Moho@@@boost@@0@Z)
-   */
   CAniActor::CAniActor(
     const std::shared_ptr<CAniPose>& pose,
     const std::shared_ptr<CAniPose>& priorPose
@@ -386,13 +356,10 @@ namespace moho
     RememberPoseLane();
   }
 
-  /**
-   * Address: 0x0063A930 (FUN_0063A930, ??1CAniActor@Moho@@QAE@XZ)
-   */
   CAniActor::~CAniActor()
   {
-    POSE_WaitFor(this); // engine addition (sim_ParallelPose): a queued update must not outlive us
-    UnwatchPoses();     // engine addition (sim_PoseEditWatch): poses others hold must not point here
+    POSE_WaitFor(this); // Added in our engine implementation (sim_ParallelPose): a queued update must not outlive us
+    UnwatchPoses();     // Added in our engine implementation (sim_PoseEditWatch): poses others hold must not point here
 
     auto* const listHead = static_cast<TDatListItem<IAniManipulator, void>*>(&mManipulatorsByPrecedence);
     while (listHead->mNext != listHead) {
@@ -406,9 +373,6 @@ namespace moho
     ResetActorListHeadLinks(this);
   }
 
-  /**
-   * Address: 0x0063B030 (FUN_0063B030, Moho::CAniActor::MemberConstruct)
-   */
   void CAniActor::MemberConstruct(
     gpg::ReadArchive&,
     const int,
@@ -419,9 +383,6 @@ namespace moho
     result.SetUnowned(gpg::MakeRRef(new CAniActor()), 0u);
   }
 
-  /**
-   * Address: 0x0063E200 (FUN_0063E200, sub_63E200)
-   */
   void CAniActor::MemberDeserialize(
     gpg::ReadArchive* const archive
   )
@@ -438,14 +399,11 @@ namespace moho
     archive->ReadPointerShared(&mPriorPose, &nullOwner);
     RememberPoseLane();
 #if SCFA_ARCH_64BIT
-    mPriorPoseMatches = false; // engine addition (sim_PoseSteadySkip)
+    mPriorPoseMatches = false; // Added in our engine implementation (sim_PoseSteadySkip)
 #endif
     DeserializeManipulatorList(this, archive);
   }
 
-  /**
-   * Address: 0x0063E2A0 (FUN_0063E2A0, sub_63E2A0)
-   */
   void CAniActor::MemberSerialize(
     gpg::WriteArchive* const archive
   ) const
@@ -462,61 +420,45 @@ namespace moho
     SerializeManipulatorList(this, archive);
   }
 
-  /**
-   * Address: 0x005E3CF0 (FUN_005E3CF0, ?GetSkeleton@CAniActor@Moho@@QBE?AV?$shared_ptr@$$CBVCAniSkel@Moho@@@boost@@XZ)
-   */
   std::shared_ptr<const CAniSkel> CAniActor::GetSkeleton() const
   {
-    POSE_WaitFor(this); // engine addition (sim_ParallelPose)
+    POSE_WaitFor(this); // Added in our engine implementation (sim_ParallelPose)
     return mPose->GetSkeleton();
   }
 
   /**
-   * Address: 0x005BDD50 (FUN_005BDD50, ?GetPoseShared@CAniActor@Moho@@QBE?AV?$shared_ptr@VCAniPose@Moho@@@boost@@XZ)
-   *
-   * What it does:
    * Returns one retained shared-ptr handle to this actor's current pose.
    */
   std::shared_ptr<CAniPose> CAniActor::GetPoseShared() const
   {
-    POSE_WaitFor(this); // engine addition (sim_ParallelPose)
+    POSE_WaitFor(this); // Added in our engine implementation (sim_ParallelPose)
     return mPose;
   }
 
   /**
-   * Address: 0x005BDD70 (FUN_005BDD70,
-   * ?GetPriorPoseShared@CAniActor@Moho@@QBE?AV?$shared_ptr@VCAniPose@Moho@@@boost@@XZ)
-   *
-   * What it does:
    * Returns one retained shared-ptr handle to this actor's prior pose.
    */
   std::shared_ptr<CAniPose> CAniActor::GetPriorPoseShared() const
   {
-    POSE_WaitFor(this); // engine addition (sim_ParallelPose)
+    POSE_WaitFor(this); // Added in our engine implementation (sim_ParallelPose)
     return mPriorPose;
   }
 
   /**
-   * Address: 0x0063AA20 (FUN_0063AA20)
-   *
-   * IDA signature:
-   * _DWORD *__usercall sub_63AA20@<eax>(_DWORD *result@<eax>, _DWORD *a2@<ebx>, _DWORD *a3@<esi>);
-   *
-   * What it does:
-   * Two `shared_ptr` assignments, current pose first; `Unit::SetPoses`
-   * (0x006ABB90) calls it.
+   * Two `shared_ptr` assignments, current pose first; `Unit::SetPoses` calls
+   * it.
    */
   void CAniActor::AssignPoses(
     const std::shared_ptr<CAniPose>& pose,
     const std::shared_ptr<CAniPose>& priorPose
   ) noexcept
   {
-    UnwatchPoses(); // engine addition (sim_PoseEditWatch)
+    UnwatchPoses(); // Added in our engine implementation (sim_PoseEditWatch)
     mPose = pose;
     mPriorPose = priorPose;
     RememberPoseLane();
 #if SCFA_ARCH_64BIT
-    mPriorPoseMatches = false; // engine addition (sim_PoseSteadySkip): new poses
+    mPriorPoseMatches = false; // Added in our engine implementation (sim_PoseSteadySkip): new poses
 #endif
   }
 
@@ -575,34 +517,26 @@ namespace moho
   }
 
   /**
-   * Address: 0x0063AA80 (FUN_0063AA80, ?UpdateManipulators@CAniActor@Moho@@QAEXABVVTransform@2@@Z)
-   *
-   * IDA signature:
-   * void __thiscall Moho::CAniActor::UpdateManipulators(Moho::CAniActor *this, struct Moho::VTransform *a2);
-   *
-   * What it does:
-   * Advances this actor one animation step: retires the current pose into
-   * `mPriorPose`, installs a fresh copy of it as `mPose`, rebuilds that copy's
-   * bone transforms under `worldTransform`, then runs every enabled manipulator
-   * in precedence order.
+   * Advances this actor one animation step: retires the current pose into `mPriorPose`, installs a fresh copy of it as
+   * `mPose`, rebuilds that copy's bone transforms under `worldTransform`.
    */
   void CAniActor::UpdateManipulators(
     const VTransform& worldTransform
   )
   {
 #if SCFA_ARCH_64BIT
-    // Engine addition (sim_PoseSteadySkip): when this update would give the pose the last one gave, and the prior
-    // pose already holds that pose too, the swap, the copy, the reset and the manipulators would leave every pose,
-    // manipulator and weapon field as it is: none of it runs. Not for an 11-bone pose (each update has to take a
-    // new block from SimBlockLane), nor while a tool's hook watches every update.
+    // Added in our engine implementation (sim_PoseSteadySkip): when this update would give the pose the last one
+    // gave, and the prior pose already holds that pose too, the swap, the copy, the reset and the manipulators
+    // would leave every pose, manipulator and weapon field as it is: none of it runs. Not for an 11-bone pose
+    // (each update has to take a new block from SimBlockLane), nor while a tool's hook watches every update.
     const bool trackSteady = sim_PoseSteadySkip && !mPoseInBinaryLane;
     const bool steady = trackSteady && IsSteadyPoseStep(worldTransform);
     if (steady && mPriorPoseMatches && gAniBoneWriteHook == nullptr && gAniPoseUpdatedHook == nullptr) {
       if (sim_PoseSleep && mPoseWatched) {
-        // Engine addition (sim_PoseSleep): the next updates skip without this test until a wake. Not with a storage
-        // manipulator, whose step follows the army's stored resources, nor with a foot plant manipulator or a collision
-        // manipulator checking the terrain, whose steps read its height (FlattenMapRect changes it): no wake here
-        // sees either. A script call that turns the terrain check on wakes the actor.
+        // Added in our engine implementation (sim_PoseSleep): the next updates skip without this test until a wake. Not
+        // with a storage manipulator, whose step follows the army's stored resources, nor with a foot plant manipulator
+        // or a collision manipulator checking the terrain, whose steps read its height (FlattenMapRect changes it): no
+        // wake here sees either. A script call that turns the terrain check on wakes the actor.
         bool unwatchedInput = false;
         for (auto* node = mManipulatorsByPrecedence.mNext;
              node != static_cast<TDatListItem<IAniManipulator, void>*>(&mManipulatorsByPrecedence);
@@ -633,31 +567,30 @@ namespace moho
 #endif
 
 #if SCFA_ARCH_64BIT
-    UnwatchPoses(); // engine addition (sim_PoseEditWatch): a pose may be released below; the end watches again
+    UnwatchPoses(); // Added in our engine implementation (sim_PoseEditWatch): a pose may be released below; the end
+                    // watches again
 #endif
-    // 0x0063AA9C-0x0063AAB5 exchanges both `(px,pi)` pairs with no refcount
-    // traffic: last frame's pose becomes the prior pose, and the lane it
-    // vacates is about to be overwritten anyway.
     mPose.swap(mPriorPose);
 
-    // 0x0063AAB0-0x0063AAE7: `mPose.reset(new CAniPose(*mPriorPose.px))`. The
-    // new frame starts as a copy of the pose just retired, under a fresh
-    // control block; the referent this lane held before the swap is released.
-    // Engine addition (sim_RecyclePose): when unique, overwrite in-place without heap reallocation.
-    // Not an 11-bone pose: the block order of the binary's allocator class depends on these (see SimBlockLane).
+    // `mPose.reset(new CAniPose(*mPriorPose.px))`. The new frame starts as a copy of the pose just
+    // retired, under a fresh control block; the referent this lane held before the swap is
+    // released. Added in our engine implementation (sim_RecyclePose): when unique, overwrite
+    // in-place without heap reallocation.
     bool started = false;
     if (
       sim_RecyclePose && mPose != nullptr && mPose.use_count() == 1 &&
       mPose->mBones.size() != CAniPoseBoneArray::kBinaryLaneBones
     ) {
-      started = mPose->StartFromRest(*mPriorPose, worldTransform); // engine addition (sim_PoseRestStart)
+      started =
+        mPose->StartFromRest(*mPriorPose, worldTransform); // Added in our engine implementation (sim_PoseRestStart)
       if (!started) {
         mPose->OverwritePose(*mPriorPose);
       }
     } else {
 #if SCFA_ARCH_64BIT
-      // Engine addition (sim_PoseDeltaRest): the pose and its use count in one block, so the recycle test above
-      // reads the pose's own first line instead of a separate count block. Not for an 11-bone pose (as above).
+      // Added in our engine implementation (sim_PoseDeltaRest): the pose and its use count in one block, so the
+      // recycle test above reads the pose's own first line instead of a separate count block. Not for an
+      // 11-bone pose (as above).
       if (sim_PoseDeltaRest && mPriorPose->mBones.size() != CAniPoseBoneArray::kBinaryLaneBones) {
         mPose = std::make_shared<CAniPose>(*mPriorPose);
       } else {
@@ -670,8 +603,8 @@ namespace moho
 
     RememberPoseLane();
     if (!started) {
-      mPose->UpdateBones();                     // 0x0063AAEE
-      mPose->SetWorldTransform(worldTransform); // 0x0063AAFA
+      mPose->UpdateBones();
+      mPose->SetWorldTransform(worldTransform);
     }
 
     const AniBoneWriteHook hook = gAniBoneWriteHook;
@@ -685,9 +618,7 @@ namespace moho
       IAniManipulator* const manipulator = ListNodeToManipulator(node);
       const bool enabled = manipulator != nullptr && manipulator->mEnabled;
 
-      // 0x0063AB1F advances the cursor ahead of the callback at 0x0063AB29, so
-      // a manipulator is free to unlink or delete itself from inside its own
-      // update. That ordering is load-bearing, not a scheduling artifact.
+      // That ordering is load-bearing, not a scheduling artifact.
       node = node->mNext;
 
       if (enabled) {
@@ -703,8 +634,9 @@ namespace moho
         }
 
 #if SCFA_ARCH_64BIT
-        // Engine addition (sim_PoseSteadySkip): where it ran and what it writes, before the update (which may
-        // call Lua and delete it); an animation manipulator's writes are known after it, and it calls no Lua.
+        // Added in our engine implementation (sim_PoseSteadySkip): where it ran and what it writes, before
+        // the update (which may call Lua and delete it); an animation manipulator's writes are known after
+        // it, and it calls no Lua.
         bool writesKnownAfter = false;
         if (trackSteady) {
           manipulator->mPoseRunStamp = mFullPoseUpdates;
@@ -739,13 +671,13 @@ namespace moho
     }
 
 #if SCFA_ARCH_64BIT
-    // Engine addition (sim_PoseSteadySkip): a steady update gave the pose the last one gave, so the prior pose now
-    // holds the same one; what wrote the poses so far is in the stamps.
+    // Added in our engine implementation (sim_PoseSteadySkip): a steady update gave the pose the last one gave, so
+    // the prior pose now holds the same one; what wrote the poses so far is in the stamps.
     mPoseRunCount = static_cast<std::uint8_t>(runCount < kPoseRunCountOverflow ? runCount : kPoseRunCountOverflow);
     mPriorPoseMatches = steady;
     mPoseEditStamp = mPose->EditCount();
     mPriorPoseEditStamp = mPriorPose->EditCount();
-    WatchPoses(); // engine addition (sim_PoseEditWatch)
+    WatchPoses(); // Added in our engine implementation (sim_PoseEditWatch)
 #endif
 
     if (const AniPoseUpdatedHook updated = gAniPoseUpdatedHook; updated != nullptr) {
@@ -754,19 +686,7 @@ namespace moho
   }
 
 #if SCFA_ARCH_64BIT
-  /**
-   * Engine addition (sim_PoseSteadySkip). Whether this update would give exactly the pose the last one gave (bones,
-   * flags, world transform, scale, max offset), and leave every manipulator, and every field of another object
-   * they write, as it is:
-   *  - nothing wrote either pose since the last full update (a script's bone visibility, a warp's world
-   *    transform, ...: `CAniPose::EditCount`);
-   *  - the world transform is the pose's own, bit for bit, so `SetWorldTransform` would keep it;
-   *  - the enabled manipulators are the ones that update ran, in the same order;
-   *  - each would change nothing and write into the pose what it wrote then (`POSE_ManipulatorSteady`).
-   * The rest state each update starts from depends only on the skeleton and the scale, which only new poses
-   * change (AssignPoses), and the visible flags carry over. By induction every manipulator then finds the bones
-   * as it found them last time, and writes them the same.
-   */
+  /** Added in our engine implementation (sim_PoseSteadySkip). */
   bool CAniActor::IsSteadyPoseStep(
     const VTransform& worldTransform
   ) const
@@ -967,9 +887,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0063AD40 (FUN_0063AD40, Moho::CAniActor::ResolveBoneIndex)
-   *
-   * What it does:
    * Resolves one Lua bone selector (index/name/nil) into a validated bone
    * index for this actor's current skeleton.
    */
@@ -1028,9 +945,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0063AB50 (FUN_0063AB50, Moho::CAniActor::EnableBoneIndex)
-   *
-   * What it does:
    * Enables/disables all manipulator watch-bone bindings that target one
    * exact bone index.
    */
@@ -1063,9 +977,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0063ABC0 (FUN_0063ABC0, Moho::CAniActor::EnableBoneString)
-   *
-   * What it does:
    * Enables/disables the first wildcard-matching watch-bone binding per
    * manipulator.
    */
@@ -1086,9 +997,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0063AC00 (FUN_0063AC00, Moho::CAniActor::KillManipulatorByBoneIndex)
-   *
-   * What it does:
    * Deletes each manipulator whose watch-bone list contains `index`.
    */
   void CAniActor::KillManipulatorByBoneIndex(
@@ -1101,9 +1009,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0063AC50 (FUN_0063AC50, Moho::CAniActor::KillManipulatorsByBonePattern)
-   *
-   * What it does:
    * Deletes each manipulator that has at least one watch bone whose skeleton
    * name wildcard-matches `bonePattern`.
    */
@@ -1117,9 +1022,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0063ACA0 (FUN_0063ACA0, Moho::CAniActor::KillManipulator)
-   *
-   * What it does:
    * Deletes the exact manipulator object when found in this actor's precedence
    * list.
    */
@@ -1143,30 +1045,18 @@ namespace moho
     }
   }
 
-  /**
-   * Address: 0x0063A770 (FUN_0063A770, ??0CAniActorTypeInfo@Moho@@QAE@@Z)
-   */
   CAniActorTypeInfo::CAniActorTypeInfo()
   {
     gpg::PreRegisterRType(typeid(CAniActor), this);
   }
 
-  /**
-   * Address: 0x0063A800 (FUN_0063A800, Moho::CAniActorTypeInfo::dtr)
-   */
   CAniActorTypeInfo::~CAniActorTypeInfo() = default;
 
-  /**
-   * Address: 0x0063A7F0 (FUN_0063A7F0, Moho::CAniActorTypeInfo::GetName)
-   */
   const char* CAniActorTypeInfo::GetName() const
   {
     return "CAniActor";
   }
 
-  /**
-   * Address: 0x0063A7D0 (FUN_0063A7D0, Moho::CAniActorTypeInfo::Init)
-   */
   void CAniActorTypeInfo::Init()
   {
     size_ = sizeof(CAniActor);
@@ -1175,9 +1065,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00BD2B00 (FUN_00BD2B00, register_CAniActorTypeInfo)
-   *
-   * What it does:
    * Constructs the static `CAniActorTypeInfo` object.
    */
   void register_CAniActorTypeInfo()
@@ -1186,13 +1073,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00BD2B60 (FUN_00BD2B60, register_CAniActorSerializer)
-   *
-   * What it does:
-   * Forces this translation unit's global `CAniActorSerializer` instance to
-   * link into the reflection bootstrap sequence. See the Doxygen comment on
-   * the declaration (CAniActor.h) and on `gCAniActorSerializer` above for why
-   * this function's body has no field-setting logic of its own.
+   * Forces this translation unit's global `CAniActorSerializer` instance to link into the reflection bootstrap
+   * sequence.
    */
   void register_CAniActorSerializer()
   {
@@ -1223,21 +1105,11 @@ GPG_PREREGISTER_INIT(
 
 namespace moho
 {
-  /**
-   * `gpg::SerConstructHelper<CAniActor>`, vtable 0x00E21EC4.
-   *
-   * Address: 0x00BD2B20 (FUN_00BD2B20 -- constructs the global and registers its destructor.)
-   * Address: 0x00BFACD0 (FUN_00BFACD0 -- the global's destructor.)
-   * Address: 0x0063C190 (FUN_0063C190 -- `Init`.)
-   * Address: 0x0063B020 (FUN_0063B020 -- `Construct`, a forward to `MemberConstruct`.)
-   * Address: 0x0063CAB0 (FUN_0063CAB0 -- `Delete`.)
-   */
   struct CAniActorConstruct : gpg::SerConstructHelper<CAniActor>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010B284C -- process-global `CAniActorConstruct` singleton.
   moho::CAniActorConstruct gCAniActorConstruct;
 } // namespace

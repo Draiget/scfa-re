@@ -23,7 +23,7 @@
 #include "remote/VisibilityOracle.h"
 #include "server/EffectOpRecorder.h"
 
-// Engine addition, server mode: see ReplayViewBench.h.
+// Added in our engine implementation, server mode: see ReplayViewBench.h.
 
 namespace scfa::headless
 {

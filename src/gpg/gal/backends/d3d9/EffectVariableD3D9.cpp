@@ -25,12 +25,8 @@ namespace gpg::gal
   } // namespace
 
   /**
-   * Address: 0x00943060 (FUN_00943060)
-   *
-   * What it does:
-   * Keeps `name`, a weak reference to `effect` and the parameter handle;
-   * throws "invalid effect specified" (EffectVariableD3D9.cpp:37) when the
-   * effect has already expired.
+   * Keeps `name`, a weak reference to `effect` and the parameter handle; throws "invalid effect specified"
+   * (EffectVariableD3D9.cpp:37) when the effect has already expired.
    */
   EffectVariableD3D9::EffectVariableD3D9(
     const char* const name,
@@ -47,19 +43,12 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00942FC0 (FUN_00942FC0)
-   * Address: 0x00943040 (FUN_00943040, the scalar deleting destructor)
-   *
-   * What it does:
    * Nothing of its own: the weak effect reference and the name go as
    * members, then the `EffectVariable` base.
    */
   EffectVariableD3D9::~EffectVariableD3D9() = default;
 
   /**
-   * Address: 0x00942F80 (FUN_00942F80)
-   *
-   * What it does:
    * Returns the parameter name.
    */
   fa::string* EffectVariableD3D9::GetName()
@@ -68,9 +57,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x009431E0 (FUN_009431E0)
-   *
-   * What it does:
    * Writes one boolean parameter into the backing D3DX effect variable handle.
    */
   void EffectVariableD3D9::SetBool(
@@ -85,9 +71,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x009433A0 (FUN_009433A0)
-   *
-   * What it does:
    * Writes one integer parameter into the backing D3DX effect variable handle.
    */
   void EffectVariableD3D9::SetInt(
@@ -102,9 +85,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00943710 (FUN_00943710)
-   *
-   * What it does:
    * Writes a single vector4 payload into the backing D3DX effect variable handle.
    */
   void EffectVariableD3D9::SetVector(
@@ -119,14 +99,8 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x009438D0 (FUN_009438D0)
-   *
-   * What it does:
-   * `ID3DXEffect::SetVectorArray` on this parameter, with the address of the
-   * `vectors4` parameter itself as the data (`lea edx, [esp+0xA8]` at
-   * 0x00943990, where slots 6, 7 and 12 load their pointer). D3DX therefore
-   * reads the pointer and the stack above it, not the caller's vectors. The
-   * D3D10 twin makes the same slip; nothing in the binary calls the slot.
+   * `ID3DXEffect::SetVectorArray` on this parameter, with the address of the `vectors4` parameter itself as the data
+   * (where slots 6, 7 and 12 load their pointer).
    */
   void EffectVariableD3D9::SetVectorArray(
     const std::uint32_t count,
@@ -142,9 +116,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00943550 (FUN_00943550)
-   *
-   * What it does:
    * Writes one float parameter into the backing D3DX effect variable handle.
    */
   void EffectVariableD3D9::SetFloat(
@@ -159,9 +130,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00943A90 (FUN_00943A90)
-   *
-   * What it does:
    * Writes a float-array payload into the backing D3DX effect variable handle.
    */
   void EffectVariableD3D9::SetFloatArray(
@@ -177,9 +145,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00943C50 (FUN_00943C50)
-   *
-   * What it does:
    * Writes an untyped byte payload into the backing D3DX effect variable handle.
    */
   void EffectVariableD3D9::SetValue(
@@ -195,9 +160,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00943E10 (FUN_00943E10)
-   *
-   * What it does:
    * Writes a 4x4 matrix payload into the backing D3DX effect variable handle.
    */
   void EffectVariableD3D9::SetMatrix4x4(
@@ -212,9 +174,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00943FD0 (FUN_00943FD0)
-   *
-   * What it does:
    * Writes a matrix-array payload into the backing D3DX effect variable handle.
    */
   void EffectVariableD3D9::SetMatrixArray(
@@ -231,9 +190,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x009441A0 (FUN_009441A0)
-   *
-   * What it does:
    * Binds a texture wrapper lane (2D/volume/cube) to the backing D3DX effect parameter.
    */
   void EffectVariableD3D9::SetTexture(
@@ -261,9 +217,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00944420 (FUN_00944420)
-   *
-   * What it does:
    * Binds a colour render target's texture (`RenderTargetD3D9::GetTexture`,
    * not its surface) to this effect parameter; a null target unbinds it.
    */
@@ -282,12 +235,8 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00944630 (FUN_00944630)
-   *
-   * What it does:
-   * Binds a cube render target's texture (`CubeRenderTargetD3D9::GetTexture`,
-   * 0x00941270, called at 0x00944705) to this effect parameter; a null
-   * target unbinds it.
+   * Binds a cube render target's texture (`CubeRenderTargetD3D9::GetTexture`)
+   * to this effect parameter; a null target unbinds it.
    */
   void EffectVariableD3D9::SetCubeRenderTarget(
     const std::shared_ptr<CubeRenderTarget> cubeTarget
@@ -304,9 +253,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00944840 (FUN_00944840)
-   *
-   * What it does:
    * Retrieves a boolean annotation from this parameter handle by name.
    */
   bool EffectVariableD3D9::GetAnnotationBool(
@@ -332,9 +278,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00944A10 (FUN_00944A10)
-   *
-   * What it does:
    * Retrieves an integer annotation from this parameter handle by name.
    */
   bool EffectVariableD3D9::GetAnnotationInt(
@@ -358,9 +301,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00944BD0 (FUN_00944BD0)
-   *
-   * What it does:
    * Retrieves a float annotation from this parameter handle by name.
    */
   bool EffectVariableD3D9::GetAnnotationFloat(
@@ -384,9 +324,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00944D90 (FUN_00944D90)
-   *
-   * What it does:
    * Retrieves a string annotation from this parameter handle by name.
    */
   bool EffectVariableD3D9::GetAnnotationString(

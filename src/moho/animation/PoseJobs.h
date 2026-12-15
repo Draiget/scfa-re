@@ -14,7 +14,7 @@ namespace moho
   class Unit;
 
   /**
-   * Engine addition, not in the binary: sim_ParallelPose. A unit's per-tick pose update
+   * Added in our engine implementation: sim_ParallelPose. A unit's per-tick pose update
    * (`CAniActor::UpdateManipulators`, from `Unit::MotionTick` in task stage A) runs on a sim worker
    * while the sim thread goes on with the next units, when every enabled manipulator of the unit
    * touches only its own pose and inputs copied at the moment the serial code would have run it.
@@ -67,8 +67,8 @@ namespace moho
   /// Whether the calling thread is running a pose job (where no Lua may be called).
   [[nodiscard]] bool POSE_InJob() noexcept;
 
-  /// Engine addition: whether pose updates asked for on this thread now go to the sim workers as jobs (sim_ParallelPose
-  /// on, workers running, not a worker itself). A unit that cannot be queued still runs here.
+  /// Added in our engine implementation: whether pose updates asked for on this thread now go to the sim workers as
+  /// jobs (sim_ParallelPose on, workers running, not a worker itself). A unit that cannot be queued still runs here.
   [[nodiscard]] bool POSE_JobsLikely() noexcept;
 
   /**
@@ -78,9 +78,8 @@ namespace moho
   void POSE_UpdateManipulators(Unit& unit);
 
   /**
-   * Called by a sim-thread reader before it reads `actor`'s pose: finishes that actor's queued
-   * update (runs it here if no worker took it yet). Nothing inside a pose job, on a worker or on
-   * the sim thread: a job reading its own pose must not wait for itself.
+   * Called by a sim-thread reader before it reads `actor`'s pose: finishes that actor's queued update (runs it here if
+   * no worker took it yet).
    */
   void POSE_WaitFor(const CAniActor* actor);
 
@@ -88,17 +87,14 @@ namespace moho
   void POSE_FinishStage();
 
   /**
-   * Engine addition (sim_PoseSteadySkip): whether `manipulator`'s update this tick would change nothing (its own
-   * fields, its weapon's, its event's waiters) and write into the pose what its last update wrote. Known for the
-   * aim, animation, storage, rotate, builder arm, slide, slave, foot plant, collision and thrust manipulators; any
-   * other type may change. Writes nothing.
+   * Added in our engine implementation (sim_PoseSteadySkip): whether `manipulator`'s update this tick would change
+   * nothing (its own fields, its weapon's, its event's waiters) and write into the pose what its last update wrote.
    */
   [[nodiscard]] bool POSE_ManipulatorSteady(const IAniManipulator& manipulator);
 
   /**
-   * Engine addition (sim_PoseSteadySkip): what the update about to run writes into the pose (the type's own
-   * `mPoseWriteKind` code, `kPoseWriteUnknown` when not known). `outKnownAfter`: it is known only after the update,
-   * from `POSE_PoseWriteKindAfter` (the animation manipulator's, whose update never deletes it).
+   * Added in our engine implementation (sim_PoseSteadySkip): what the update about to run writes into the pose (the
+   * type's own `mPoseWriteKind` code, `kPoseWriteUnknown` when not known).
    */
   [[nodiscard]] std::uint8_t POSE_PoseWriteKindBefore(const IAniManipulator& manipulator, bool& outKnownAfter);
   [[nodiscard]] std::uint8_t POSE_PoseWriteKindAfter(const IAniManipulator& manipulator);

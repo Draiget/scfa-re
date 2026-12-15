@@ -1184,7 +1184,6 @@ namespace
     gpg::WriteArchive* GetArchive() override
     {
       mStart = std::chrono::steady_clock::now();
-      // A retail-format save changes the sim (see gSimExactArchive); this one must not.
       gSimExactSaveCount.fetch_add(1u);
       gSimExactArchive.store(true);
       mFile = OpenScratchFile();

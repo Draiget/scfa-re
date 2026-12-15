@@ -1,12 +1,12 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// FAF addition, not in the shipped binary.
+// Added in our engine implementation.
 //
-// Engine addition (ren_RayTracedShadows, RayTracing.h): the Direct3D 12 side of the ray-traced scene. Needs
-// DXR tier 1.1 (inline ray queries) and shader model 6.5. Each piece of geometry gets a bottom-level
-// structure inside a few large buffers (a committed resource each would take 64 KB at least, and a map has
-// thousands of pieces); `SetRayInstances` rebuilds the top-level structure on the command list being
-// recorded, and every effect draw binds it at root parameter 3 (t0, space1).
+// Added in our engine implementation (ren_RayTracedShadows, RayTracing.h): the Direct3D 12 side of the
+// ray-traced scene. Needs DXR tier 1.1 (inline ray queries) and shader model 6.5. Each piece of geometry
+// gets a bottom-level structure inside a few large buffers (a committed resource each would take 64 KB at
+// least, and a map has thousands of pieces); `SetRayInstances` rebuilds the top-level structure on the
+// command list being recorded, and every effect draw binds it at root parameter 3 (t0, space1).
 
 #include "DeviceD3D12.h"
 
@@ -262,8 +262,8 @@ namespace gpg::gal
 
     D3D12_RAYTRACING_GEOMETRY_DESC geometry{};
     geometry.Type = D3D12_RAYTRACING_GEOMETRY_TYPE_TRIANGLES;
-    // Engine addition (ren_RayAlphaShadows): a piece with texture coordinates is cut out by its texture's alpha, so
-    // rays get to test its triangles (not opaque).
+    // Added in our engine implementation (ren_RayAlphaShadows): a piece with texture coordinates is cut out by its
+    // texture's alpha, so rays get to test its triangles (not opaque).
     const bool alphaTested = desc.uvs != nullptr && desc.uvStride >= 8U;
     geometry.Flags = alphaTested ? D3D12_RAYTRACING_GEOMETRY_FLAG_NONE : D3D12_RAYTRACING_GEOMETRY_FLAG_OPAQUE;
     geometry.Triangles.VertexBuffer.StartAddress = vertices.gpu;

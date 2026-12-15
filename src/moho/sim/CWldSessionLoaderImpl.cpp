@@ -33,9 +33,6 @@
 namespace moho
 {
   /**
-   * Address: 0x00885450 (FUN_00885450, ??1IWldSessionLoader@Moho@@QAE@@Z)
-   *
-   * What it does:
    * Base virtual destructor lane for world-session loader ownership.
    */
   IWldSessionLoader::~IWldSessionLoader() = default;
@@ -81,18 +78,8 @@ namespace moho
     }
 
     /**
-     * Null-guard head of 0x00412C70 (`func_UpdateLoadingProgress`). NOT a
-     * separate binary function and deliberately carries no `Address:` block -
-     * the binary has one function there, whose body is owned by
-     * `SWldScenarioLoadControl::UpdateLoadingProgress` in
-     * moho/sim/WldSessionInfo.cpp. The recovered source splits the `mHandle`
-     * null test off from the locking body; this is the test.
-     *
-     * What it does:
-     * Advances the loader's progress through its control handle. A load with no
-     * control attached simply has nothing to report to. This is also the abort
-     * point - the control throws `XBackgroundTaskAborted` when a stop has been
-     * requested, which unwinds the worker out of the load.
+     * The source splits the `mHandle` null test off from the locking body; this is the test. Advances the loader's
+     * progress through its control handle. A load with no control attached simply has nothing to report to.
      */
     void AdvanceLoadingProgress(
       CBackgroundTaskControl* const loadControl
@@ -104,10 +91,7 @@ namespace moho
     }
 
     /**
-     * What it does:
-     * Runs one named Lua init-form set against a state. The binary reaches
-     * `scr_CoreInits` / `scr_UserInits` directly; the sets are registered by
-     * name here, and a missing set means nothing was linked into it.
+     * Runs one named Lua init-form set against a state.
      */
     void RunLuaInitFormSet(
       const char* const setName,
@@ -162,11 +146,12 @@ namespace moho
     }
 
     /**
-     * Engine addition (`wld_LoadMapEarly`): the map load on a helper thread while the rules are
-     * built. It reads only the map file and runs `/lua/TerrainTypes.lua` in a table of its own in
-     * the session's Lua state, which nothing else uses until the rules are done, so the session's
-     * state is created first and the load joins the helper before anything else uses that state.
-     * An exception the helper throws (a cancelled load) is thrown again on the loader thread.
+     * Added in our engine implementation (`wld_LoadMapEarly`): the map load on a helper thread
+     * while the rules are built. It reads only the map file and runs `/lua/TerrainTypes.lua` in a
+     * table of its own in the session's Lua state, which nothing else uses until the rules are
+     * done, so the session's state is created first and the load joins the helper before anything
+     * else uses that state. An exception the helper throws (a cancelled load) is thrown again on
+     * the loader thread.
      */
     class EarlyMapLoad
     {
@@ -228,30 +213,8 @@ namespace moho
     }
 
     /**
-     * Address: 0x00885DE0 (FUN_00885DE0, func_WorldSessionUserLoad)
-     *
-     * IDA signature:
-     * void __usercall func_WorldSessionUserLoad(struct_ScenarioInfo *this@<ecx>,
-     *                                           Moho::CWaitHandleSet **a2);
-     *
-     * What it does:
-     * The scenario load worker - everything a skirmish needs before a session
-     * can be built. On the loader's worker thread it builds the game rules from
-     * the scenario's mod list, stands up a fresh Lua state and runs the core
-     * and user init-form sets against it, exports the rules into that state,
-     * runs `/lua/SessionInit.lua`, and finally loads the map. Each stage bumps
-     * the loading-progress control, which is also the abort check: the control
-     * throws `XBackgroundTaskAborted` out of here when the load is cancelled.
-     *
-     * This was an empty placeholder, so `SWldScenarioInfo` came back with null
-     * rules, state and map. `WLD_DoLoading` reads exactly that to decide the
-     * scenario failed, which is why a skirmish reported
-     * "map %s failed.  aborting session." the moment the frame machine was
-     * fixed enough to consult it.
-     *
-     * IDA types the second parameter `CWaitHandleSet**`; it is the
-     * background-task control the worker threads through the load, which is the
-     * same word seen without the one-pointer struct around it.
+     * The scenario load worker - everything a skirmish needs before a session can be built. On the loader's worker
+     * thread it builds the game rules from the scenario's mod list.
      */
     void WorldSessionUserLoad(
       SWldScenarioInfo* const scenario,
@@ -267,10 +230,10 @@ namespace moho
       platform::SetX87PrecisionControl(_PC_24);
       gEarlySimScenario.store(nullptr, std::memory_order_release); // a scenario at a freed one's address is not ready
 
-      // Engine addition: the load compiles each script and blueprint, which the script cache answers
-      // when the source is unchanged. Its archives stay open through the load task's
-      // CZipFileReadScope (SWldScenarioLoadControl::RunWorkerThread, res_ZipKeepOpen), and its hook
-      // lookups come from lua_HookProbeCache's listings.
+      // Added in our engine implementation: the load compiles each script and blueprint, which the
+      // script cache answers when the source is unchanged. Its archives stay open through the load
+      // task's CZipFileReadScope (SWldScenarioLoadControl::RunWorkerThread, res_ZipKeepOpen), and
+      // its hook lookups come from lua_HookProbeCache's listings.
       const ScriptChunkCacheBatch scriptChunks;
 
       {
@@ -278,15 +241,16 @@ namespace moho
         (void)marker;
       }
 
-      // Engine addition (wld_LoadMapEarly): the session's state first, and the map loading in it
-      // on a helper thread while the rules are built.
+      // Added in our engine implementation (wld_LoadMapEarly): the session's state first, and
+      // the map loading in it on a helper thread while the rules are built.
       std::optional<EarlyMapLoad> earlyMap;
       if (wld_LoadMapEarly) {
         CreateSessionLuaState(scenario, loadControl);
         earlyMap.emplace(scenario, loadControl);
       }
 
-      // Engine addition (RULE_SetKeepBetweenSessions): the last session's rules when the editor keeps them.
+      // Added in our engine implementation (RULE_SetKeepBetweenSessions): the last session's rules when the
+      // editor keeps them.
       RRuleGameRules* const createdRules = RULE_TakeOrCreate(scenario->mGameMods, loadControl);
       if (
         RRuleGameRules* const previousRules = scenario->mGameRules;
@@ -309,9 +273,10 @@ namespace moho
         (void)marker;
       }
 
-      // Engine addition (wld_StartSimEarly): with the rules and the map in hand, the map is the
-      // scenario's now and the sim's copy of the rules goes first, so a session can start its sim
-      // (WLD_GetEarlySimInputs) while the session's copy and SessionInit.lua run here.
+      // Added in our engine implementation (wld_StartSimEarly): with the rules and the map in
+      // hand, the map is the scenario's now and the sim's copy of the rules goes first, so a
+      // session can start its sim (WLD_GetEarlySimInputs) while the session's copy and
+      // SessionInit.lua run here.
       const bool startSimEarly = wld_StartSimEarly && loadedEarly != nullptr;
       if (startSimEarly) {
         AcceptMap(scenario, loadedEarly);
@@ -325,8 +290,9 @@ namespace moho
         const SCR_CopySharedTablesScope sharedTables;
         scenario->mGameRules->ExportToLuaState(scenario->mState);
       }
-      // Engine addition: with the session's copy done (or skipped), the sim's own copy of the rules
-      // starts on a helper thread, alongside SessionInit.lua and the map load below.
+      // Added in our engine implementation: with the session's copy done (or skipped), the sim's
+      // own copy of the rules starts on a helper thread, alongside SessionInit.lua and the map load
+      // below.
       if (!startSimEarly) {
         SIM_PrepareLuaState(scenario->mGameRules);
       }
@@ -337,9 +303,10 @@ namespace moho
         (void)marker;
       }
 
-      // Engine addition (wld_EarlyCommandLineSession): SessionInit.lua loads UserSync.lua, whose imports
-      // call GetFrame(0). Without the UI frames it stops there, and the session has no OnSync and no world
-      // view. A load begun before the frames waits for them here, and the map goes on loading.
+      // Added in our engine implementation (wld_EarlyCommandLineSession): SessionInit.lua loads
+      // UserSync.lua, whose imports call GetFrame(0). Without the UI frames it stops there, and the
+      // session has no OnSync and no world view. A load begun before the frames waits for them here, and
+      // the map goes on loading.
       while (gSessionScriptsHeld.load(std::memory_order_acquire)) {
         AdvanceLoadingProgress(loadControl); // the abort point, for a game that quits while it waits
         std::this_thread::sleep_for(std::chrono::milliseconds(1));
@@ -417,9 +384,6 @@ namespace moho
     return *outRules != nullptr && *outMap != nullptr;
   }
 
-  /**
-   * Address: 0x008855B0 (FUN_008855B0) init path (FUN_008855B0, func_GetWldSessionLoader)
-   */
   CWldSessionLoaderImpl::CWldSessionLoaderImpl()
     : mCreated(false)
     , mLoaded(false)
@@ -430,26 +394,17 @@ namespace moho
     , mActiveLoadScenario(nullptr)
   {}
 
-  /**
-   * Address: 0x00885660 (FUN_00885660, ??1CWldSessionLoaderImpl@Moho@@QAE@@Z_0)
-   */
   CWldSessionLoaderImpl::~CWldSessionLoaderImpl()
   {
     Finalize();
   }
 
-  /**
-   * Address: 0x00885890 (FUN_00885890)
-   */
   void CWldSessionLoaderImpl::SetCreated()
   {
     mLoaded = false;
     mCreated = true;
   }
 
-  /**
-   * Address: 0x00886200 (FUN_00886200, func_GetScenarioInfo)
-   */
   SWldScenarioInfo* CWldSessionLoaderImpl::FindOrCreateScenarioInfo(
     const char* const mapName,
     const fa::string& gameMods
@@ -469,9 +424,6 @@ namespace moho
     return created;
   }
 
-  /**
-   * Address: 0x008858A0 (FUN_008858A0)
-   */
   SWldScenarioInfo* CWldSessionLoaderImpl::GetScenarioInfo(
     const char* const mapName,
     fa::string* const gameMods,
@@ -497,9 +449,6 @@ namespace moho
     return result;
   }
 
-  /**
-   * Address: 0x00885920 (FUN_00885920)
-   */
   SWldScenarioInfo* CWldSessionLoaderImpl::CreateScenarioInfo(
     const char* const mapName,
     fa::string* const gameMods
@@ -515,9 +464,6 @@ namespace moho
     return scenario;
   }
 
-  /**
-   * Address: 0x00885970 (FUN_00885970)
-   */
   bool CWldSessionLoaderImpl::IsLoaded()
   {
     if (!mCreated || !mGameData || !mGameData->mLoaded) {
@@ -540,9 +486,6 @@ namespace moho
     return false;
   }
 
-  /**
-   * Address: 0x00886170 (FUN_00886170, func_MoveGameData)
-   */
   SWldGameData* CWldSessionLoaderImpl::MoveGameData(
     SWldScenarioInfo* const source,
     SWldGameData* const outData
@@ -583,16 +526,12 @@ namespace moho
     return outData;
   }
 
-  /**
-   * Address: 0x008859B0 (FUN_008859B0)
-   */
   SWldGameData* CWldSessionLoaderImpl::LoadGameData(
     SWldGameData* const outData
   )
   {
     // When no scenario has populated the game data yet, release any handles the
-    // caller was already carrying in `outData` before zeroing the slot. The
-    // binary SEH path (address 0x00885A20) performs the same teardown order.
+    // caller was already carrying in `outData` before zeroing the slot.
     if (mGameData == nullptr && outData != nullptr) {
       ReleaseWldGameDataHandles(outData);
     }
@@ -608,9 +547,6 @@ namespace moho
     return result;
   }
 
-  /**
-   * Address: 0x00885AD0 (FUN_00885AD0)
-   */
   void CWldSessionLoaderImpl::Update()
   {
     if (!mCreated) {
@@ -713,11 +649,9 @@ namespace moho
               canStartLoad = false;
               continue;
             case EWldScenarioLoadControlState::kReadyForDestroy:
-              // The binary falls straight through into the completed case, so the
-              // assert fires once and the scenario is then marked loaded. That
-              // mark is what stops Update reconsidering it: with a `break` here
-              // the state never moves and a load that aborted reopens the assert
-              // dialog on every single frame for the rest of the session.
+              // That mark is what stops Update reconsidering it: with a `break`
+              // here the state never moves and a load that aborted reopens the
+              // assert dialog on every single frame for the rest of the session.
               gpg::HandleAssertFailure(
                 "Reached the supposably unreachable.", 320, "c:\\work\\rts\\main\\code\\src\\user\\SessionLoader.cpp"
               );
@@ -741,9 +675,6 @@ namespace moho
     }
   }
 
-  /**
-   * Address: 0x008856E0 (FUN_008856E0)
-   */
   void CWldSessionLoaderImpl::Finalize()
   {
     if (mFinalized) {
@@ -785,22 +716,14 @@ namespace moho
     mFinalized = true;
   }
 
-  /**
-   * Alias of FUN_008855B0 (non-canonical helper lane).
-   */
   CWldSessionLoaderImpl* GetWldSessionLoader()
   {
     static CWldSessionLoaderImpl sWldSessionLoader{};
     return &sWldSessionLoader;
   }
 
-  // 0x00885630 used to live here as
   // ResetWldSessionLoaderSingletonToInterfaceVtable, placement-new-ing an
   // IWldSessionLoader over the singleton to "rebind the vtable lane". The
-  // binary body is two instructions -- install the base vftable pointer,
-  // return the object -- which is simply what MSVC emits for the abstract
-  // base's constructor. It is now cited on IWldSessionLoader::IWldSessionLoader
-  // in the header, where the derived loader's constructor invokes it. The
   // helper had no callers, and with the interface's virtuals correctly pure it
   // could not compile anyway: an abstract class cannot be constructed.
 } // namespace moho

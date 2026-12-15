@@ -30,45 +30,22 @@ namespace moho
   /**
    * The rebuild queue: encoded cell position (`x * 10000 + z`) -> the blueprint
    * to rebuild there.
-   *
-   * IDA types the emissions `fa::map<uint, RUnitBlueprint*>`; the node is
-   * 0x18 with the key at `node+0x0C`, the blueprint at `node+0x10` and
-   * colour/nil at `+0x14`/`+0x15`.
    */
   using SBuilderRebuildMap = fa::map<std::uint32_t, const RUnitBlueprint*>;
 
-  /**
-   * VFTABLE: 0x00E1B73C
-   * COL:  0x00E70E80
-   */
   class CAiBuilderImpl : public IAiBuilder
   {
   public:
-    // Engine addition (sim_UnitParts, 64-bit): one made for a unit while its part scope is open sits in the block
-    // behind the unit (moho/core/PartSlab.h).
+    // Added in our engine implementation (sim_UnitParts, 64-bit): one made for a unit while its part scope is
+    // open sits in the block behind the unit (moho/core/PartSlab.h).
     SCFA_PART_SLAB_ALLOCATED
-    /**
-     * Address: 0x0059FAB0 (FUN_0059FAB0, default ctor)
-     */
     CAiBuilderImpl();
 
-    /**
-     * Address: 0x0059F920 (FUN_0059F920, unit ctor)
-     */
     explicit CAiBuilderImpl(Unit* unit);
 
-    /**
-     * Address: 0x0059FB50 (FUN_0059FB50, scalar deleting thunk)
-     * Address: 0x0059F9C0 (FUN_0059F9C0, core dtor)
-     *
-     * VFTable SLOT: 0
-     */
     ~CAiBuilderImpl() override;
 
     /**
-     * Address: 0x0059FD90 (FUN_0059FD90)
-     *
-     * What it does:
      * Builds a new `CAiBuilderImpl` for an archive load and hands it back unowned; its
      * members are loaded over it afterwards.
      */
@@ -76,184 +53,69 @@ namespace moho
     MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
 
     /**
-     * Address: 0x005A2460 (FUN_005A2460, Moho::CAiBuilderImpl::MemberDeserialize)
-     *
-     * What it does:
      * Reads serialized builder state lanes and marks the factory queue dirty.
      */
     void MemberDeserialize(gpg::ReadArchive* archive);
 
     /**
-     * Address: 0x005A2550 (FUN_005A2550, Moho::CAiBuilderImpl::MemberSerialize)
-     *
-     * What it does:
      * Writes serialized builder state lanes.
      */
     void MemberSerialize(gpg::WriteArchive* archive) const;
 
-    /**
-     * Address: 0x0059FAA0 (FUN_0059FAA0)
-     *
-     * VFTable SLOT: 1
-     */
     [[nodiscard]]
     bool BuilderIsFactory() const override;
 
-    /**
-     * Address: 0x0059FA90 (FUN_0059FA90)
-     *
-     * VFTable SLOT: 2
-     */
     void BuilderSetIsFactory(bool isFactory) override;
 
-    /**
-     * Address: 0x0059EEF0 (FUN_0059EEF0)
-     *
-     * VFTable SLOT: 3
-     */
     void BuilderSetUpInitialRally() override;
 
-    /**
-     * Address: 0x0059F220 (FUN_0059F220)
-     *
-     * VFTable SLOT: 4
-     */
     void BuilderValidateFactoryCommandQueue() override;
 
-    /**
-     * Address: 0x0059F440 (FUN_0059F440)
-     *
-     * VFTable SLOT: 5
-     */
     [[nodiscard]]
     bool BuilderIsFactoryQueueEmpty() const override;
 
-    /**
-     * Address: 0x0059EED0 (FUN_0059EED0)
-     *
-     * VFTable SLOT: 6
-     */
     [[nodiscard]]
     bool BuilderIsFactoryQueueDirty() const override;
 
-    /**
-     * Address: 0x0059EEE0 (FUN_0059EEE0)
-     *
-     * VFTable SLOT: 7
-     */
     void BuilderSetFactoryQueueDirty(bool dirty) override;
-    /// `mFactoryQueueDirty = 1`, and the owner unit's queue hint (engine addition, sim_QueueHint).
+    /// `mFactoryQueueDirty = 1`, and the owner unit's queue hint (added in our engine
+    /// implementation, sim_QueueHint).
     void MarkFactoryQueueDirty() noexcept;
 
-    /**
-     * Address: 0x0059F470 (FUN_0059F470)
-     *
-     * VFTable SLOT: 8
-     */
     [[nodiscard]]
     fa::vector<WeakPtr<CUnitCommand>>& BuilderGetFactoryCommandQueue() override;
 
-    /**
-     * Address: 0x0059F480 (FUN_0059F480)
-     *
-     * VFTable SLOT: 9
-     */
     [[nodiscard]]
     bool BuilderIsBusy() const override;
 
-    /**
-     * Address: 0x0059F4D0 (FUN_0059F4D0)
-     *
-     * VFTable SLOT: 10
-     */
     void BuilderAddFactoryCommand(CUnitCommand* command, int index) override;
 
-    /**
-     * Address: 0x0059F500 (FUN_0059F500)
-     *
-     * VFTable SLOT: 11
-     */
     [[nodiscard]]
     bool BuilderContainsCommand(CUnitCommand* command) override;
 
-    /**
-     * Address: 0x0059F540 (FUN_0059F540)
-     *
-     * VFTable SLOT: 12
-     */
     [[nodiscard]]
     CUnitCommand* BuilderGetFactoryCommand(int index) override;
 
-    /**
-     * Address: 0x0059F580 (FUN_0059F580)
-     *
-     * VFTable SLOT: 13
-     */
     void BuilderRemoveFactoryCommand(CUnitCommand* command) override;
 
-    /**
-     * Address: 0x0059F5A0 (FUN_0059F5A0)
-     *
-     * VFTable SLOT: 14
-     */
     void BuilderClearFactoryCommandQueue() override;
 
-    /**
-     * Address: 0x0059F600 (FUN_0059F600)
-     *
-     * VFTable SLOT: 15
-     */
     void BuilderSetAimTarget(moho::math::Vector3f target) override;
 
-    /**
-     * Address: 0x0059F650 (FUN_0059F650)
-     *
-     * VFTable SLOT: 16
-     */
     [[nodiscard]]
     moho::math::Vector3f BuilderGetAimTarget() const override;
 
-    /**
-     * Address: 0x0059F670 (FUN_0059F670)
-     *
-     * VFTable SLOT: 17
-     */
     void BuilderSetOnTarget(bool onTarget) override;
 
-    /**
-     * Address: 0x0059F680 (FUN_0059F680)
-     *
-     * VFTable SLOT: 18
-     */
     [[nodiscard]]
     bool BuilderGetOnTarget() const override;
 
-    /**
-     * Address: 0x0059F690 (FUN_0059F690)
-     *
-     * VFTable SLOT: 19
-     */
     void BuilderAddRebuildStructure(const SOCellPos& cellPos, const RUnitBlueprint* blueprint) override;
 
-    /**
-     * Address: 0x0059F6C0 (FUN_0059F6C0)
-     *
-     * VFTable SLOT: 20
-     */
     void BuilderRemoveRebuildStructure(const SOCellPos& cellPos) override;
 
-    /**
-     * Address: 0x0059F710 (FUN_0059F710)
-     *
-     * VFTable SLOT: 21
-     */
     void BuilderClearRebuildStructure() override;
 
-    /**
-     * Address: 0x0059F740 (FUN_0059F740)
-     *
-     * VFTable SLOT: 22
-     */
     [[nodiscard]]
     const RUnitBlueprint* BuilderGetNextRebuildStructure(SOCellPos& outCellPos) override;
 

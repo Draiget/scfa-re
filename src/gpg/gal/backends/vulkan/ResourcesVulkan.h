@@ -2,8 +2,8 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// FAF addition, not in the shipped binary: textures, targets, buffers and
-// vertex formats of the Vulkan gal backend.
+// Added in our engine implementation: textures, targets, buffers and vertex
+// formats of the Vulkan gal backend.
 
 #include <cstdint>
 #include <vector>

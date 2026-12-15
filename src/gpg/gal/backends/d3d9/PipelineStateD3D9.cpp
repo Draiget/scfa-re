@@ -6,11 +6,6 @@ namespace gpg::gal
 {
 
   /**
-   * Address: 0x009460A0 (FUN_009460A0)
-   *
-   * bool,void const *,float,float,int
-   *
-   * What it does:
    * Applies fog enable/disable state and projection-fog payload lanes on the
    * retained state manager.
    */
@@ -44,12 +39,6 @@ namespace gpg::gal
     static_cast<void>(stateManager->SetTransform(D3DTS_PROJECTION, &projectionIdentity));
   }
 
-  /**
-   * Address: 0x009461C0 (FUN_009461C0)
-   *
-   * What it does:
-   * Selects and applies recovered D3D9 fill mode for wireframe toggle lanes.
-   */
   int PipelineStateD3D9::SetWireframeState(
     const bool enabled
   )
@@ -59,11 +48,7 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x009461F0 (FUN_009461F0)
-   *
-   * What it does:
-   * Rebuilds and applies retained color-write mask from two recovered toggle
-   * lanes.
+   * Rebuilds and applies retained color-write mask from two toggle lanes.
    */
   int PipelineStateD3D9::SetColorWriteState(
     const bool arg1,
@@ -80,9 +65,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00946260 (FUN_00946260)
-   *
-   * What it does:
    * Reapplies retained technique begin-state render-state defaults.
    */
   void PipelineStateD3D9::BeginTechnique()
@@ -99,18 +81,9 @@ namespace gpg::gal
     static_cast<void>(stateManager->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE));
   }
 
-  /**
-   * Address: 0x00946300 (FUN_00946300)
-   *
-   * What it does:
-   * Preserves the binary no-op end-technique lane.
-   */
   void PipelineStateD3D9::EndTechnique() {}
 
   /**
-   * Address: 0x00946240 (FUN_00946240)
-   *
-   * What it does:
    * Clears all 16 texture stages through the retained D3D9 state manager.
    */
   int PipelineStateD3D9::ClearTextures()
@@ -124,9 +97,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00946310 (FUN_00946310)
-   *
-   * What it does:
    * Returns the retained D3D9 state-manager interface pointer.
    */
   StateManagerD3D9* PipelineStateD3D9::GetStateManager()
@@ -135,9 +105,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00949F80 (FUN_00949F80)
-   *
-   * What it does:
    * Initializes pipeline-state defaults and binds one state-manager instance
    * to the supplied native D3D9 device.
    */
@@ -155,9 +122,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00945730 (FUN_00945730)
-   *
-   * What it does:
    * Reapplies baseline D3D9 render/sampler/texture-stage state defaults.
    */
   int PipelineStateD3D9::InitState()
@@ -284,12 +248,8 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x00946BE0 (FUN_00946BE0)
-   * Address: 0x00946F10 (FUN_00946F10, slot 0: the scalar deleting destructor)
-   *
-   * What it does:
-   * Releases the effect state manager, then the `PipelineState` base
-   * destructor runs (inlined, 0x00946C27).
+   * Releases the effect state manager, then the `PipelineState` base destructor
+   * runs (inlined).
    */
   PipelineStateD3D9::~PipelineStateD3D9()
   {

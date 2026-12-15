@@ -135,9 +135,6 @@ namespace
   constexpr const char* kUnitWeaponSetFireTargetLayerCapsHelpText = "UnitWeapon:SetFireTargetLayerCaps(mask)";
 
   /**
-   * Address: 0x006DD5B0 (FUN_006DD5B0)
-   *
-   * What it does:
    * Returns cached `UnitWeapon` metatable object from Lua object-factory
    * storage.
    */
@@ -149,9 +146,6 @@ namespace
   }
 
   /**
-   * Address: 0x006DEAE0 (FUN_006DEAE0)
-   *
-   * What it does:
    * Unlinks each blacklist-row weak-entity lane in `[begin, end)` from its
    * owner-chain intrusive list.
    */
@@ -161,30 +155,20 @@ namespace
   ) noexcept
   {
     for (; begin != end; ++begin) {
-      // The binary open-codes the splice here (0x006DEAE5-0x006DEAFC: load the
-      // slot, walk `while (*cursor != node) cursor = &(*cursor)->nextInOwner`,
-      // then `*cursor = node->nextInOwner`) and steps by 0x0C, which is
-      // sizeof(SBlackListInfo). That is WeakPtr<Entity>::UnlinkFromOwnerChain
-      // (0x005A6DE0) spelled inline, so it belongs on the node, not here.
+      // That is WeakPtr<Entity>::UnlinkFromOwnerChain spelled inline, so it
+      // belongs on the node, not here.
       //
-      // It also matters that our version clears the node afterwards, which the
-      // binary's does not (it leaves ownerLinkSlot pointing at a chain the node
-      // has just left). The original could afford that because its element
-      // destructor is trivial; ours is not -- ~WeakPtr gained a body in
-      // 8316e257 -- so the blacklist.clear() at the sole call site below would
-      // walk that stale chain a second time for a node no longer in it. The
-      // binary's walk has no termination guard (`75 F7 jne` loops until it
-      // finds the node), so on a freed owner that second pass is the dead-owner
-      // fault. UnlinkFromOwnerChain zeroes both words on success, which makes
-      // the destructor pass a no-op.
+      // It also matters that our version clears the node afterwards. The
+      // original could afford that because its element destructor is trivial;
+      // ours is not -- ~WeakPtr gained a body in 8316e257 -- so the
+      // blacklist.clear() at the sole call site below would walk that stale
+      // chain a second time for a node no longer in it. UnlinkFromOwnerChain
+      // zeroes both words on success, which makes the destructor pass a no-op.
       (void)begin->mEntity.UnlinkFromOwnerChain();
     }
   }
 
   /**
-   * Address: 0x006DBD70 (FUN_006DBD70)
-   *
-   * What it does:
    * Unlinks weak-owner lanes in the blacklist element range and rewinds the
    * logical vector end back to begin without releasing capacity storage.
    */
@@ -193,12 +177,8 @@ namespace
   ) noexcept
   {
     if (!blacklist.empty()) {
-      // The binary detaches explicitly here because its element destructor does
-      // not. Ours still calls this first -- the explicit pass is the recovered
-      // 0x006DEAE0 body and keeps the detach order identical -- but the node is
-      // left cleared, so the destructors clear() then runs are no-ops rather
-      // than a second walk. (The comment that used to sit here called the
-      // element destructor "trivial"; that stopped being true in 8316e257.)
+      // Ours still calls this first -- but the node is left cleared, so the destructors clear() then runs are no-ops
+      // rather than a second walk.
       UnlinkBlacklistWeakEntityRange(blacklist.begin(), blacklist.end());
       blacklist.clear();
     }
@@ -208,9 +188,7 @@ namespace
 
   /**
    * The `Sound{}` userdata holds a `CSndParams*`, so the reflection upcast
-   * yields the *slot*, not the object - `func_GetCObj_CSndParams` (0x004E4B40)
-   * is typed `CSndParams**` for that reason and ground truth dereferences it
-   * (`v8 = *CObj_CSndParams` in cfunc_UnitWeaponPlaySoundL, 0x006D7C50).
+   * yields the *slot*, not the object.
    *
    * A local copy of this resolver used to upcast to the *object* type and
    * return `upcast.mObj` undereferenced, handing back the address of the
@@ -226,15 +204,8 @@ namespace
   }
 
   /**
-   * Invoked from `UnitWeapon::TargetSolutionStatusGun` (0x006D5B40,
-   * `FUN_006D5B40`), which itself calls this via `UnitWeapon::TargetIsTooClose`
-   * (0x006D5D80) / `TargetSolutionStatusGun`'s own public overload.
-   *
-   * The unit heading is `ToAngle` (0x00565A30) on the current orientation:
-   * `fpatan` of `(z*x + w*y)*2` over `1 - (y*y + x*x)*2`, left unrounded and
-   * subtracted from the stored float target heading (0x006D5CD4). Rotating
-   * (0,0,1) and taking `atan2` of the result is the same angle algebraically
-   * but rounds the heading to float first and can flip the sign of zero.
+   * Invoked from `UnitWeapon::TargetSolutionStatusGun`, which itself calls this via `UnitWeapon::TargetIsTooClose` /
+   * `TargetSolutionStatusGun`'s own public overload.
    */
   [[nodiscard]] moho::ESolutionStatus EvaluateTargetSolutionStatusGun(
     moho::UnitWeapon* const weapon,
@@ -256,9 +227,8 @@ namespace
       distanceSq = (dx * dx) + (dz * dz);
     }
 
-    // 0x006D5B8E..0x006D5BB6: the max-radius lane is lazily squared and tested
-    // first; the min-radius lane (0x006D5BC4..0x006D5BDA) is only squared once
-    // the target is known to be inside max range.
+    // The max-radius lane is lazily squared and tested first; the min-radius
+    // lane is only squared once the target is known to be inside max range.
     const moho::RUnitBlueprintWeapon* const blueprint = weapon->mAttributes.mBlueprint;
     if (blueprint != nullptr && weapon->mAttributes.mMaxRadiusSq < 0.0f) {
       weapon->mAttributes.mMaxRadiusSq = blueprint->MaxRadius * blueprint->MaxRadius;
@@ -289,10 +259,9 @@ namespace
         muzzlePosition = weapon->mUnit->GetBoneWorldTransform(weapon->mBone).pos_;
       }
 
-      // 0x006D5CBB..0x006D5CD4: the target heading is stored as float; the
-      // unit heading comes from ToAngle (0x00565A30), whose own quaternion
-      // operands go straight into `fpatan`, and is subtracted while still on
-      // the x87 stack.
+      // The target heading is stored as float; the unit heading comes from
+      // ToAngle, whose own quaternion operands go straight into `fpatan`, and
+      // is subtracted while still on the x87 stack.
       const moho::math::Quaternionf& unitOrientation = weapon->mUnit->GetTransform().orient_;
       const float headingY = ((unitOrientation.z * unitOrientation.x) + (unitOrientation.w * unitOrientation.y)) * 2.0f;
       const float headingX =
@@ -329,9 +298,6 @@ namespace
   }
 
   /**
-   * Address: 0x006DAF30 (FUN_006DAF30, sub_6DAF30)
-   *
-   * What it does:
    * Tests whether one entity blueprint category-bit ordinal is present in one
    * category-set bit vector.
    */
@@ -345,9 +311,6 @@ namespace
   }
 
   /**
-   * Address: 0x006D5590 (FUN_006D5590, func_PickTargetPoint)
-   *
-   * What it does:
    * Validates one entity target against weapon layer/category constraints and
    * resolves above/below-water aim-point pick requirements.
    */
@@ -405,19 +368,8 @@ namespace
     }
 
     // `mCat1` is the blueprint's `TargetRestrictDisallow` set and `mCat2` its
-    // `TargetRestrictOnlyAllow` set (the weapon constructor at 0x006D4310 parses
-    // them in that order: 0x006D4621 guards the store to +0xF8, 0x006D46A0 the
-    // store to +0x120). So membership rejects for the first and *non*-membership
-    // rejects for the second, which is how the binary reads:
-    //
-    //   0x006D5690  cmp ecx,[ebx+0x10c]   ; mCat1 empty?
-    //   0x006D5696  je  0x6D56CB          ;   -> skip the test entirely
-    //   0x006D56BF  cmp edx,[eax+8]       ; find(bit) vs end()
-    //   0x006D56C2  jne 0x6D561E          ;   FOUND     -> reject
-    //   0x006D56D1  cmp ecx,[ebx+0x134]   ; mCat2 empty?
-    //   0x006D56D7  je  0x6D5709          ;   -> accept
-    //   0x006D5700  cmp edx,[eax+8]
-    //   0x006D5703  je  0x6D561E          ;   NOT FOUND -> reject
+    // `TargetRestrictOnlyAllow` set. So membership rejects for the first and
+    // *non*-membership rejects for the second
     //
     // Both tests were inverted here, which rejected almost every target: 463 of
     // the 538 weapon entries in `gamedata/units` carry a `TargetRestrictDisallow`
@@ -561,18 +513,16 @@ namespace
 
 namespace moho
 {
-  // Engine addition (dedicated-server plan WPL.4), declared in ID3DDeviceResources.h.
+  // Added in our engine implementation (dedicated-server plan WPL.4), declared in
+  // ID3DDeviceResources.h.
   DeviceTextureLookupHook sDeviceTextureLookup = nullptr;
 
   gpg::RType* UnitWeapon::sType = nullptr;
   gpg::RType* UnitWeapon::sPointerType = nullptr;
 
   /**
-   * Address: 0x006D5590 (FUN_006D5590, func_PickTargetPoint)
-   *
-   * Public entry point onto the recovered `CanWeaponAttackEntityTarget` body
-   * (file-static in this TU), so out-of-TU callers can invoke FUN_006D5590 by
-   * name.
+   * Public entry point onto the `CanWeaponAttackEntityTarget` body (file-static
+   * in this TU).
    */
   bool WeaponCanAttackEntityTarget(
     Entity* const targetEntity,
@@ -583,11 +533,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x006DBD70 (FUN_006DBD70)
-   *
-   * Public entry point onto the recovered `ResetBlacklistRangeToBegin` body
-   * (file-static in this TU), so out-of-TU callers can clear a weapon's target
-   * blacklist by name.
+   * Public entry point onto the `ResetBlacklistRangeToBegin` body (file-static in this TU), so out-of-TU callers can
+   * clear a weapon's target blacklist by name.
    */
   void WeaponResetBlacklist(
     UnitWeapon& weapon
@@ -596,8 +543,6 @@ namespace moho
     (void)ResetBlacklistRangeToBegin(weapon.mBlacklist);
   }
 
-  // Callback bodies are recovered in adjacent lanes; publishers are required
-  // here so startup thunk registration resolves to source-defined binders.
   int cfunc_UnitWeaponSetTargetEntity(lua_State* luaContext);
   int cfunc_UnitWeaponSetTargetEntityL(LuaPlus::LuaState* state);
   int cfunc_UnitWeaponSetTargetGround(lua_State* luaContext);
@@ -624,9 +569,6 @@ namespace moho
   int cfunc_UnitWeaponBeenDestroyed(lua_State* luaContext);
 
   /**
-   * Address: 0x006D7BD0 (FUN_006D7BD0, cfunc_UnitWeaponPlaySound)
-   *
-   * What it does:
    * Unwraps raw Lua callback context and forwards to
    * `cfunc_UnitWeaponPlaySoundL`.
    */
@@ -638,9 +580,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D7BF0 (FUN_006D7BF0, func_UnitWeaponPlaySound_LuaFuncDef)
-   *
-   * What it does:
    * Publishes `UnitWeapon:PlaySound(weapon,ParamTable)` Lua binder definition.
    */
   CScrLuaInitForm* func_UnitWeaponPlaySound_LuaFuncDef()
@@ -657,9 +596,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D7C50 (FUN_006D7C50, cfunc_UnitWeaponPlaySoundL)
-   *
-   * What it does:
    * Resolves `(weapon, soundParams)` and queues one weapon-owner sound request.
    */
   int cfunc_UnitWeaponPlaySoundL(
@@ -686,9 +622,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D7D70 (FUN_006D7D70, cfunc_UnitWeaponSetEnabled)
-   *
-   * What it does:
    * Unwraps raw Lua callback context and forwards to
    * `cfunc_UnitWeaponSetEnabledL`.
    */
@@ -700,9 +633,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D7D90 (FUN_006D7D90, func_UnitWeaponSetEnabled_LuaFuncDef)
-   *
-   * What it does:
    * Publishes `UnitWeapon:SetEnabled(enabled)` Lua binder definition.
    */
   CScrLuaInitForm* func_UnitWeaponSetEnabled_LuaFuncDef()
@@ -719,9 +649,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D7DF0 (FUN_006D7DF0, cfunc_UnitWeaponSetEnabledL)
-   *
-   * What it does:
    * Updates enabled state and unstages the fire task thread when re-enabled.
    */
   int cfunc_UnitWeaponSetEnabledL(
@@ -750,9 +677,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D7F20 (FUN_006D7F20, func_UnitWeaponSetTargetEntity_LuaFuncDef)
-   *
-   * What it does:
    * Publishes `UnitWeapon:SetTargetEntity(entity)` Lua binder definition.
    */
   CScrLuaInitForm* func_UnitWeaponSetTargetEntity_LuaFuncDef()
@@ -769,9 +693,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D7F00 (FUN_006D7F00, cfunc_UnitWeaponSetTargetEntity)
-   *
-   * What it does:
    * Unwraps raw Lua callback context and forwards to
    * `cfunc_UnitWeaponSetTargetEntityL`.
    */
@@ -783,11 +704,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D7F80 (FUN_006D7F80, cfunc_UnitWeaponSetTargetEntityL)
-   *
-   * What it does:
    * Resolves `(weapon, unitTarget)`, validates entity-targeting gates, and
-   * applies one recovered target transition when targeting is allowed.
+   * applies one target transition when targeting is allowed.
    */
   int cfunc_UnitWeaponSetTargetEntityL(
     LuaPlus::LuaState* const state
@@ -811,9 +729,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D80E0 (FUN_006D80E0, func_UnitWeaponSetTargetGround_LuaFuncDef)
-   *
-   * What it does:
    * Publishes `UnitWeapon:SetTargetGround(location)` Lua binder definition.
    */
   CScrLuaInitForm* func_UnitWeaponSetTargetGround_LuaFuncDef()
@@ -830,9 +745,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D80C0 (FUN_006D80C0, cfunc_UnitWeaponSetTargetGround)
-   *
-   * What it does:
    * Unwraps raw Lua callback context and forwards to
    * `cfunc_UnitWeaponSetTargetGroundL`.
    */
@@ -844,11 +756,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D8140 (FUN_006D8140, cfunc_UnitWeaponSetTargetGroundL)
-   *
-   * What it does:
    * Resolves `(weapon, position)`, validates ground-targeting gates, and
-   * applies one recovered target transition when targeting is allowed.
+   * applies one target transition when targeting is allowed.
    */
   int cfunc_UnitWeaponSetTargetGroundL(
     LuaPlus::LuaState* const state
@@ -877,9 +786,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D8340 (FUN_006D8340, func_UnitWeaponResetTarget_LuaFuncDef)
-   *
-   * What it does:
    * Publishes `UnitWeapon:ResetTarget()` Lua binder definition.
    */
   CScrLuaInitForm* func_UnitWeaponResetTarget_LuaFuncDef()
@@ -896,9 +802,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D8320 (FUN_006D8320, cfunc_UnitWeaponResetTarget)
-   *
-   * What it does:
    * Unwraps raw Lua callback context and forwards to
    * `cfunc_UnitWeaponResetTargetL`.
    */
@@ -910,12 +813,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D83A0 (FUN_006D83A0, cfunc_UnitWeaponResetTargetL)
-   *
-   * What it does:
-   * Resolves one weapon from Lua and retargets it to an empty `AITARGET_None`
-   * target through `UnitWeapon::SetTarget` (0x006D844C), so losing the target
-   * runs `OnLostTarget`, the shooter/blip bookkeeping and the aim-spot pick.
+   * Resolves one weapon from Lua and retargets it to an empty `AITARGET_None` target through `UnitWeapon::SetTarget`,
+   * so losing the target runs `OnLostTarget`, the shooter/blip bookkeeping and the aim-spot pick.
    */
   int cfunc_UnitWeaponResetTargetL(
     LuaPlus::LuaState* const state
@@ -937,9 +836,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D8490 (FUN_006D8490, cfunc_UnitWeaponCreateProjectile)
-   *
-   * What it does:
    * Unwraps raw Lua callback context and forwards to
    * `cfunc_UnitWeaponCreateProjectileL`.
    */
@@ -951,9 +847,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D84B0 (FUN_006D84B0, func_UnitWeaponCreateProjectile_LuaFuncDef)
-   *
-   * What it does:
    * Publishes `UnitWeapon:CreateProjectile(muzzlebone)` Lua binder definition.
    */
   CScrLuaInitForm* func_UnitWeaponCreateProjectile_LuaFuncDef()
@@ -970,9 +863,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D8510 (FUN_006D8510, cfunc_UnitWeaponCreateProjectileL)
-   *
-   * What it does:
    * Resolves `(weapon, muzzlebone)`, spawns one projectile, and pushes the
    * projectile Lua object when creation succeeds.
    */
@@ -999,9 +889,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D8630 (FUN_006D8630, func_UnitWeaponDoInstaHit_LuaFuncDef)
-   *
-   * What it does:
    * Publishes `UnitWeapon:DoInstaHit(...)` Lua binder definition.
    */
   CScrLuaInitForm* func_UnitWeaponDoInstaHit_LuaFuncDef()
@@ -1018,9 +905,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D8610 (FUN_006D8610, cfunc_UnitWeaponDoInstaHit)
-   *
-   * What it does:
    * Unwraps raw Lua callback context and forwards to
    * `cfunc_UnitWeaponDoInstaHitL`.
    */
@@ -1031,13 +915,6 @@ namespace moho
     return cfunc_UnitWeaponDoInstaHitL(moho::SCR_ResolveBindingState(luaContext));
   }
 
-  /**
-   * Address: 0x006D8690 (FUN_006D8690, cfunc_UnitWeaponDoInstaHitL)
-   *
-   * What it does:
-   * Validates Lua insta-hit argument lanes and resolves typed inputs for the
-   * deferred `UnitWeapon::DoInstaHit` recovery path.
-   */
   int cfunc_UnitWeaponDoInstaHitL(
     LuaPlus::LuaState* const state
   )
@@ -1078,12 +955,11 @@ namespace moho
       textureArg.TypeError("string");
       textureName = "";
     }
-    // Resolve the texture sheet handle up front; the binary (FUN_006D8690 0x006D88EC:
-    // D3D_GetDevice()->GetResources()->GetTexture(...allowFallback=true)) owns the
-    // handle across the DoInstaHit call. DoInstaHit hardcodes the beam texture and
-    // never dereferences the handle -- it just keeps it alive, then releases it.
-    // Engine addition (plan WPL.4): through the client's sDeviceTextureLookup
-    // (ID3DDeviceResources.h); without a client the handle stays empty.
+    // Resolve the texture sheet handle up front. DoInstaHit hardcodes the beam
+    // texture and never dereferences the handle -- it just keeps it alive, then
+    // releases it. Added in our engine implementation (plan WPL.4): through the
+    // client's sDeviceTextureLookup (ID3DDeviceResources.h); without a client the
+    // handle stays empty.
     ID3DDeviceResources::TextureResourceHandle textureSheet{};
     if (sDeviceTextureLookup != nullptr) {
       sDeviceTextureLookup(textureSheet, textureName);
@@ -1102,8 +978,7 @@ namespace moho
     };
     const float beamWidth = static_cast<float>(lua_tonumber(rawState, 7));
 
-    // Beam lifetime = seconds * 10 (ticks), floored at 1 tick (binary FUN_006D8690
-    // 0x006D8975 mulss *10.0, 0x006D8980 comiss vs 1.0).
+    // Beam lifetime = seconds * 10 (ticks), floored at 1 tick.
     const float scaledLifetime = static_cast<float>(lua_tonumber(rawState, 9)) * 10.0f;
     const float beamLifetime = (scaledLifetime > 1.0f) ? scaledLifetime : 1.0f;
 
@@ -1111,16 +986,7 @@ namespace moho
     return 0;
   }
 
-  /**
-   * Address: 0x006D7300 (FUN_006D7300)
-   *
-   * What it does:
-   * Applies one insta-hit's impact. If the beam struck a projectile, detonate it
-   * (Projectile::Impact); otherwise deal direct CDamage (instigator = firing unit,
-   * target = struck entity, amount = weapon damage, origin/vector from world
-   * positions) via SIM_Damage. Then, for realtime-stats-enabled units with a bound
-   * target, bump the army "RealTimeStats_<unit>_Shots_Hit"/"_Shots_Missed" int stat.
-   */
+  /** Applies one insta-hit's impact. If the beam struck a projectile, detonate it (Projectile::Impact). */
   void ApplyInstaHitDamageAndTrackShot(
     CollisionBeamHelper& helper,
     UnitWeapon& weapon
@@ -1170,16 +1036,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D75D0 (FUN_006D75D0, Moho::UnitWeapon::DoInstaHit)
-   *
-   * What it does:
-   * Fires one instant-hit beam from `bone`: resolves the collision result, applies
-   * impact damage / shot-tracking, then spawns a one-shot white beam from the bone
-   * world position to the collision point. `colorAndGlow` is the packed Lua
-   * color+glow quaternion ({w=glow, x=r, y=g, z=b}), copied into the beam spawn
-   * orientation. The texture is hardcoded to /textures/particles/beam_white_01.dds;
-   * the caller's looked-up textureSheet handle is unused beyond its owned lifetime,
-   * matching the binary keeping then releasing it.
+   * Fires one instant-hit beam from `bone`: resolves the collision result, applies impact damage / shot-tracking, then
+   * spawns a one-shot white beam from the bone world position to the collision point.
    */
   void UnitWeapon::DoInstaHit(
     const moho::math::Quaternionf& colorAndGlow,
@@ -1214,9 +1072,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D8C30 (FUN_006D8C30, func_UnitWeaponGetProjectileBlueprint_LuaFuncDef)
-   *
-   * What it does:
    * Publishes `blueprint = UnitWeapon:GetProjectileBlueprint()` Lua binder definition.
    */
   CScrLuaInitForm* func_UnitWeaponGetProjectileBlueprint_LuaFuncDef()
@@ -1233,9 +1088,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D8D90 (FUN_006D8D90, func_UnitWeaponHasTarget_LuaFuncDef)
-   *
-   * What it does:
    * Publishes `bool = UnitWeapon:HasTarget()` Lua binder definition.
    */
   CScrLuaInitForm* func_UnitWeaponHasTarget_LuaFuncDef()
@@ -1252,9 +1104,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D8ED0 (FUN_006D8ED0, func_UnitWeaponFireWeapon_LuaFuncDef)
-   *
-   * What it does:
    * Publishes `bool = UnitWeapon:FireWeapon()` Lua binder definition.
    */
   CScrLuaInitForm* func_UnitWeaponFireWeapon_LuaFuncDef()
@@ -1271,9 +1120,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D8EB0 (FUN_006D8EB0, cfunc_UnitWeaponFireWeapon)
-   *
-   * What it does:
    * Unwraps raw Lua callback context and forwards to
    * `cfunc_UnitWeaponFireWeaponL`.
    */
@@ -1285,9 +1131,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D8F30 (FUN_006D8F30, cfunc_UnitWeaponFireWeaponL)
-   *
-   * What it does:
    * Resolves one weapon from Lua and fires it through `UnitWeapon::Fire`.
    */
   int cfunc_UnitWeaponFireWeaponL(
@@ -1298,16 +1141,13 @@ namespace moho
 
     const LuaPlus::LuaObject weaponObject(LuaPlus::LuaStackObject(state, 1));
     UnitWeapon* const weapon = SCR_FromLua_UnitWeapon(weaponObject, state);
-    // 0x006D8FB9: `UnitWeapon::Fire` (0x006D61F0), which skips a stunned
-    // unit and records the realtime fire stats before `OnFire`.
+    // `UnitWeapon::Fire`, which skips a stunned unit and records the realtime
+    // fire stats before `OnFire`.
     weapon->Fire();
     return 0;
   }
 
   /**
-   * Address: 0x006D9170 (FUN_006D9170, func_UnitWeaponIsFireControl_LuaFuncDef)
-   *
-   * What it does:
    * Publishes `UnitWeapon:IsFireControl(label)` Lua binder definition.
    */
   CScrLuaInitForm* func_UnitWeaponIsFireControl_LuaFuncDef()
@@ -1324,9 +1164,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D91D0 (FUN_006D91D0, cfunc_UnitWeaponIsFireControlL)
-   *
-   * What it does:
    * Compares one label string against `UnitWeapon::mLabel` (case-insensitive)
    * and pushes one boolean result.
    */
@@ -1354,9 +1191,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D9150 (FUN_006D9150, cfunc_UnitWeaponIsFireControl)
-   *
-   * What it does:
    * Unwraps raw Lua callback context and forwards to
    * `cfunc_UnitWeaponIsFireControlL`.
    */
@@ -1368,9 +1202,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D9330 (FUN_006D9330, func_UnitWeaponGetCurrentTarget_LuaFuncDef)
-   *
-   * What it does:
    * Publishes `UnitWeapon:GetCurrentTarget()` Lua binder definition.
    */
   CScrLuaInitForm* func_UnitWeaponGetCurrentTarget_LuaFuncDef()
@@ -1387,9 +1218,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D94B0 (FUN_006D94B0, func_UnitWeaponGetCurrentTargetPos_LuaFuncDef)
-   *
-   * What it does:
    * Publishes `UnitWeapon:GetCurrentTargetPos()` Lua binder definition.
    */
   CScrLuaInitForm* func_UnitWeaponGetCurrentTargetPos_LuaFuncDef()
@@ -1406,9 +1234,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D9650 (FUN_006D9650, func_UnitWeaponCanFire_LuaFuncDef)
-   *
-   * What it does:
    * Publishes `UnitWeapon:CanFire()` Lua binder definition.
    */
   CScrLuaInitForm* func_UnitWeaponCanFire_LuaFuncDef()
@@ -1425,9 +1250,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006DA500 (FUN_006DA500, func_UnitWeaponSetTargetingPriorities_LuaFuncDef)
-   *
-   * What it does:
    * Publishes `UnitWeapon:SetTargetingPriorities(...)` Lua binder definition.
    */
   CScrLuaInitForm* func_UnitWeaponSetTargetingPriorities_LuaFuncDef()
@@ -1444,9 +1266,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006DA6D0 (FUN_006DA6D0, func_UnitWeaponGetFiringRandomness_LuaFuncDef)
-   *
-   * What it does:
    * Publishes `UnitWeapon:GetFiringRandomness()` Lua binder definition.
    */
   CScrLuaInitForm* func_UnitWeaponGetFiringRandomness_LuaFuncDef()
@@ -1463,9 +1282,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006DA980 (FUN_006DA980, func_UnitWeaponGetFireClockPct_LuaFuncDef)
-   *
-   * What it does:
    * Publishes `UnitWeapon:GetFireClockPct()` Lua binder definition.
    */
   CScrLuaInitForm* func_UnitWeaponGetFireClockPct_LuaFuncDef()
@@ -1482,9 +1298,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006DAB00 (FUN_006DAB00, func_UnitWeaponChangeProjectileBlueprint_LuaFuncDef)
-   *
-   * What it does:
    * Publishes `UnitWeapon:ChangeProjectileBlueprint(...)` Lua binder definition.
    */
   CScrLuaInitForm* func_UnitWeaponChangeProjectileBlueprint_LuaFuncDef()
@@ -1501,9 +1314,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006DACA0 (FUN_006DACA0, func_UnitWeaponTransferTarget_LuaFuncDef)
-   *
-   * What it does:
    * Publishes `UnitWeapon:TransferTarget(...)` Lua binder definition.
    */
   CScrLuaInitForm* func_UnitWeaponTransferTarget_LuaFuncDef()
@@ -1520,9 +1330,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006DAE10 (FUN_006DAE10, func_UnitWeaponBeenDestroyed_LuaFuncDef)
-   *
-   * What it does:
    * Publishes `UnitWeapon:BeenDestroyed()` Lua binder definition.
    */
   CScrLuaInitForm* func_UnitWeaponBeenDestroyed_LuaFuncDef()
@@ -1539,9 +1346,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D8C90 (FUN_006D8C90, cfunc_UnitWeaponGetProjectileBlueprintL)
-   *
-   * What it does:
    * Pushes the current projectile blueprint Lua table for this weapon.
    */
   int cfunc_UnitWeaponGetProjectileBlueprintL(
@@ -1559,9 +1363,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D8C10 (FUN_006D8C10, cfunc_UnitWeaponGetProjectileBlueprint)
-   *
-   * What it does:
    * Unwraps raw Lua callback context and forwards to
    * `cfunc_UnitWeaponGetProjectileBlueprintL`.
    */
@@ -1573,9 +1374,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D8DF0 (FUN_006D8DF0, cfunc_UnitWeaponHasTargetL)
-   *
-   * What it does:
    * Pushes whether this weapon currently has any non-none target payload.
    */
   int cfunc_UnitWeaponHasTargetL(
@@ -1595,9 +1393,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D8D70 (FUN_006D8D70, cfunc_UnitWeaponHasTarget)
-   *
-   * What it does:
    * Unwraps raw Lua callback context and forwards to
    * `cfunc_UnitWeaponHasTargetL`.
    */
@@ -1609,9 +1404,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D9390 (FUN_006D9390, cfunc_UnitWeaponGetCurrentTargetL)
-   *
-   * What it does:
    * Pushes the current target entity Lua object, or `nil` when target is empty.
    */
   int cfunc_UnitWeaponGetCurrentTargetL(
@@ -1634,9 +1426,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D9310 (FUN_006D9310, cfunc_UnitWeaponGetCurrentTarget)
-   *
-   * What it does:
    * Unwraps raw Lua callback context and forwards to
    * `cfunc_UnitWeaponGetCurrentTargetL`.
    */
@@ -1648,9 +1437,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D9510 (FUN_006D9510, cfunc_UnitWeaponGetCurrentTargetPosL)
-   *
-   * What it does:
    * Pushes current weapon target position or `nil` when target position is invalid.
    */
   int cfunc_UnitWeaponGetCurrentTargetPosL(
@@ -1675,9 +1461,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D9490 (FUN_006D9490, cfunc_UnitWeaponGetCurrentTargetPos)
-   *
-   * What it does:
    * Unwraps raw Lua callback context and forwards to
    * `cfunc_UnitWeaponGetCurrentTargetPosL`.
    */
@@ -1689,9 +1472,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D96B0 (FUN_006D96B0, cfunc_UnitWeaponCanFireL)
-   *
-   * What it does:
    * Evaluates target/silo/range gates and pushes one fire-availability boolean.
    */
   int cfunc_UnitWeaponCanFireL(
@@ -1718,9 +1498,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D9630 (FUN_006D9630, cfunc_UnitWeaponCanFire)
-   *
-   * What it does:
    * Unwraps raw Lua callback context and forwards to
    * `cfunc_UnitWeaponCanFireL`.
    */
@@ -1732,9 +1509,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006DA560 (FUN_006DA560, cfunc_UnitWeaponSetTargetingPrioritiesL)
-   *
-   * What it does:
    * Rebuilds `mTargetPriorities` from a Lua table of `EntityCategory` values.
    */
   int cfunc_UnitWeaponSetTargetingPrioritiesL(
@@ -1761,9 +1535,6 @@ namespace moho
         LuaPlus::LuaState::Error(state, "Passed in an invalid table to priority categories");
         return 0;
       }
-      // Route per-T push_back through the canonical helper (FUN_006DB010)
-      // so the MSVC8 vector<EntityCategorySet>::push_back template emission
-      // symbol shape is preserved.
       moho::PushBackEntityCategorySetVector(weapon->mTargetPriorities, *categorySet);
     }
 
@@ -1771,9 +1542,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006DA4E0 (FUN_006DA4E0, cfunc_UnitWeaponSetTargetingPriorities)
-   *
-   * What it does:
    * Unwraps raw Lua callback context and forwards to
    * `cfunc_UnitWeaponSetTargetingPrioritiesL`.
    */
@@ -1785,9 +1553,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006DA730 (FUN_006DA730, cfunc_UnitWeaponGetFiringRandomnessL)
-   *
-   * What it does:
    * Pushes the current weapon firing-randomness scalar.
    */
   int cfunc_UnitWeaponGetFiringRandomnessL(
@@ -1805,9 +1570,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006DA6B0 (FUN_006DA6B0, cfunc_UnitWeaponGetFiringRandomness)
-   *
-   * What it does:
    * Unwraps raw Lua callback context and forwards to
    * `cfunc_UnitWeaponGetFiringRandomnessL`.
    */
@@ -1819,9 +1581,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006DA9E0 (FUN_006DA9E0, cfunc_UnitWeaponGetFireClockPctL)
-   *
-   * What it does:
    * Pushes normalized fire cooldown progress in `[0, 1]`.
    */
   int cfunc_UnitWeaponGetFireClockPctL(
@@ -1845,9 +1604,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006DA960 (FUN_006DA960, cfunc_UnitWeaponGetFireClockPct)
-   *
-   * What it does:
    * Unwraps raw Lua callback context and forwards to
    * `cfunc_UnitWeaponGetFireClockPctL`.
    */
@@ -1859,9 +1615,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006DAB60 (FUN_006DAB60, cfunc_UnitWeaponChangeProjectileBlueprintL)
-   *
-   * What it does:
    * Resolves a projectile blueprint id from Lua text and updates this weapon.
    */
   int cfunc_UnitWeaponChangeProjectileBlueprintL(
@@ -1886,9 +1639,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006DAAE0 (FUN_006DAAE0, cfunc_UnitWeaponChangeProjectileBlueprint)
-   *
-   * What it does:
    * Unwraps raw Lua callback context and forwards to
    * `cfunc_UnitWeaponChangeProjectileBlueprintL`.
    */
@@ -1900,13 +1650,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x006DAD00 (FUN_006DAD00, cfunc_UnitWeaponTransferTargetL)
-   *
-   * What it does:
-   * Retargets the second weapon onto the first weapon's current target
-   * through `UnitWeapon::SetTarget` (0x006DADCE), so the full transition runs:
-   * same-target no-op, blacklist aging / `OnLostTarget` / `OnGotTarget`,
-   * shooter-set and target-blip upkeep, aim-spot pick and fire-task restage.
+   * Retargets the second weapon onto the first weapon's current target through `UnitWeapon::SetTarget`, so the full
+   * transition runs: same-target no-op, blacklist aging / `OnLostTarget` / `OnGotTarget`.
    */
   int cfunc_UnitWeaponTransferTargetL(
     LuaPlus::LuaState* const state
@@ -1925,9 +1670,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006DAC80 (FUN_006DAC80, cfunc_UnitWeaponTransferTarget)
-   *
-   * What it does:
    * Unwraps raw Lua callback context and forwards to
    * `cfunc_UnitWeaponTransferTargetL`.
    */
@@ -1939,9 +1681,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006DAE70 (FUN_006DAE70, cfunc_UnitWeaponBeenDestroyedL)
-   *
-   * What it does:
    * Pushes true when the passed weapon handle resolves to no live object.
    */
   int cfunc_UnitWeaponBeenDestroyedL(
@@ -1958,9 +1697,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006DADF0 (FUN_006DADF0, cfunc_UnitWeaponBeenDestroyed)
-   *
-   * What it does:
    * Unwraps raw Lua callback context and forwards to
    * `cfunc_UnitWeaponBeenDestroyedL`.
    */
@@ -1972,9 +1708,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D8AE0 (FUN_006D8AE0, cfunc_UnitWeaponGetBlueprintL)
-   *
-   * What it does:
    * Resolves a weapon from arg#1 and pushes the indexed `Weapon[]` blueprint
    * entry for that weapon.
    */
@@ -1996,9 +1729,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D8A60 (FUN_006D8A60, cfunc_UnitWeaponGetBlueprint)
-   *
-   * What it does:
    * Unwraps raw Lua callback context and forwards to
    * `cfunc_UnitWeaponGetBlueprintL`.
    */
@@ -2010,9 +1740,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D8A80 (FUN_006D8A80, func_UnitWeaponGetBlueprint_LuaFuncDef)
-   *
-   * What it does:
    * Publishes `blueprint = UnitWeapon:GetBlueprint()` Lua binder definition.
    */
   CScrLuaInitForm* func_UnitWeaponGetBlueprint_LuaFuncDef()
@@ -2029,9 +1756,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D8FE0 (FUN_006D8FE0, cfunc_UnitWeaponSetFireControl)
-   *
-   * What it does:
    * Unwraps raw Lua callback context and forwards to
    * `cfunc_UnitWeaponSetFireControlL`.
    */
@@ -2043,9 +1767,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D9000 (FUN_006D9000, func_UnitWeaponSetFireControl_LuaFuncDef)
-   *
-   * What it does:
    * Publishes `UnitWeapon:SetFireControl(label)` Lua binder definition.
    */
   CScrLuaInitForm* func_UnitWeaponSetFireControl_LuaFuncDef()
@@ -2062,9 +1783,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D9060 (FUN_006D9060, cfunc_UnitWeaponSetFireControlL)
-   *
-   * What it does:
    * Resolves `(weapon, label)` and rewrites `UnitWeapon::mLabel`.
    */
   int cfunc_UnitWeaponSetFireControlL(
@@ -2089,9 +1807,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D9840 (FUN_006D9840, cfunc_UnitWeaponChangeFiringToleranceL)
-   *
-   * What it does:
    * Resolves `(weapon, value)` and writes `CWeaponAttributes::mFiringTolerance`.
    */
   int cfunc_UnitWeaponChangeFiringToleranceL(
@@ -2114,9 +1829,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D97C0 (FUN_006D97C0, cfunc_UnitWeaponChangeFiringTolerance)
-   *
-   * What it does:
    * Unwraps raw Lua callback context and forwards to
    * `cfunc_UnitWeaponChangeFiringToleranceL`.
    */
@@ -2128,9 +1840,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D97E0 (FUN_006D97E0, func_UnitWeaponChangeFiringTolerance_LuaFuncDef)
-   *
-   * What it does:
    * Publishes `UnitWeapon:ChangeFiringTolerance(value)` Lua binder definition.
    */
   CScrLuaInitForm* func_UnitWeaponChangeFiringTolerance_LuaFuncDef()
@@ -2147,9 +1856,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D99A0 (FUN_006D99A0, cfunc_UnitWeaponChangeRateOfFireL)
-   *
-   * What it does:
    * Resolves `(weapon, value)` and writes `CWeaponAttributes::mRateOfFire`.
    */
   int cfunc_UnitWeaponChangeRateOfFireL(
@@ -2172,9 +1878,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D9920 (FUN_006D9920, cfunc_UnitWeaponChangeRateOfFire)
-   *
-   * What it does:
    * Unwraps raw Lua callback context and forwards to
    * `cfunc_UnitWeaponChangeRateOfFireL`.
    */
@@ -2186,9 +1889,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D9940 (FUN_006D9940, func_UnitWeaponChangeRateOfFire_LuaFuncDef)
-   *
-   * What it does:
    * Publishes `UnitWeapon:ChangeRateOfFire(value)` Lua binder definition.
    */
   CScrLuaInitForm* func_UnitWeaponChangeRateOfFire_LuaFuncDef()
@@ -2205,9 +1905,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D9B00 (FUN_006D9B00, cfunc_UnitWeaponChangeMinRadiusL)
-   *
-   * What it does:
    * Writes min radius and cached squared radius, then marks unit focus dirty.
    */
   int cfunc_UnitWeaponChangeMinRadiusL(
@@ -2235,9 +1932,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D9A80 (FUN_006D9A80, cfunc_UnitWeaponChangeMinRadius)
-   *
-   * What it does:
    * Unwraps raw Lua callback context and forwards to
    * `cfunc_UnitWeaponChangeMinRadiusL`.
    */
@@ -2249,9 +1943,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D9AA0 (FUN_006D9AA0, func_UnitWeaponChangeMinRadius_LuaFuncDef)
-   *
-   * What it does:
    * Publishes `UnitWeapon:ChangeMinRadius(value)` Lua binder definition.
    */
   CScrLuaInitForm* func_UnitWeaponChangeMinRadius_LuaFuncDef()
@@ -2268,9 +1959,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D9C80 (FUN_006D9C80, cfunc_UnitWeaponChangeMaxRadiusL)
-   *
-   * What it does:
    * Writes max radius and cached squared radius, then marks unit focus dirty.
    */
   int cfunc_UnitWeaponChangeMaxRadiusL(
@@ -2298,9 +1986,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D9C00 (FUN_006D9C00, cfunc_UnitWeaponChangeMaxRadius)
-   *
-   * What it does:
    * Unwraps raw Lua callback context and forwards to
    * `cfunc_UnitWeaponChangeMaxRadiusL`.
    */
@@ -2312,9 +1997,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D9C20 (FUN_006D9C20, func_UnitWeaponChangeMaxRadius_LuaFuncDef)
-   *
-   * What it does:
    * Publishes `UnitWeapon:ChangeMaxRadius(value)` Lua binder definition.
    */
   CScrLuaInitForm* func_UnitWeaponChangeMaxRadius_LuaFuncDef()
@@ -2331,9 +2013,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D9E00 (FUN_006D9E00, cfunc_UnitWeaponChangeMaxHeightDiffL)
-   *
-   * What it does:
    * Resolves `(weapon, value)` and writes `CWeaponAttributes::mMaxHeightDiff`.
    */
   int cfunc_UnitWeaponChangeMaxHeightDiffL(
@@ -2356,9 +2035,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D9D80 (FUN_006D9D80, cfunc_UnitWeaponChangeMaxHeightDiff)
-   *
-   * What it does:
    * Unwraps raw Lua callback context and forwards to
    * `cfunc_UnitWeaponChangeMaxHeightDiffL`.
    */
@@ -2370,9 +2046,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D9DA0 (FUN_006D9DA0, func_UnitWeaponChangeMaxHeightDiff_LuaFuncDef)
-   *
-   * What it does:
    * Publishes `UnitWeapon:ChangeMaxHeightDiff(value)` Lua binder definition.
    */
   CScrLuaInitForm* func_UnitWeaponChangeMaxHeightDiff_LuaFuncDef()
@@ -2389,9 +2062,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D9F60 (FUN_006D9F60, cfunc_UnitWeaponChangeDamageTypeL)
-   *
-   * What it does:
    * Resolves a weapon from arg#1 and rewrites its damage type string from arg#2.
    */
   int cfunc_UnitWeaponChangeDamageTypeL(
@@ -2415,9 +2085,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D9EE0 (FUN_006D9EE0, cfunc_UnitWeaponChangeDamageType)
-   *
-   * What it does:
    * Unwraps raw Lua callback context and forwards to
    * `cfunc_UnitWeaponChangeDamageTypeL`.
    */
@@ -2429,9 +2096,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D9F00 (FUN_006D9F00, func_UnitWeaponChangeDamageType_LuaFuncDef)
-   *
-   * What it does:
    * Publishes `UnitWeapon:ChangeDamageType(typeName)` Lua binder definition.
    */
   CScrLuaInitForm* func_UnitWeaponChangeDamageType_LuaFuncDef()
@@ -2448,9 +2112,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006DA0F0 (FUN_006DA0F0, cfunc_UnitWeaponChangeDamageRadiusL)
-   *
-   * What it does:
    * Resolves `(weapon, value)` and writes `CWeaponAttributes::mDamageRadius`.
    */
   int cfunc_UnitWeaponChangeDamageRadiusL(
@@ -2473,9 +2134,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006DA070 (FUN_006DA070, cfunc_UnitWeaponChangeDamageRadius)
-   *
-   * What it does:
    * Unwraps raw Lua callback context and forwards to
    * `cfunc_UnitWeaponChangeDamageRadiusL`.
    */
@@ -2487,9 +2145,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006DA090 (FUN_006DA090, func_UnitWeaponChangeDamageRadius_LuaFuncDef)
-   *
-   * What it does:
    * Publishes `UnitWeapon:ChangeDamageRadius(value)` Lua binder definition.
    */
   CScrLuaInitForm* func_UnitWeaponChangeDamageRadius_LuaFuncDef()
@@ -2506,9 +2161,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006DA260 (FUN_006DA260, cfunc_UnitWeaponChangeDamageL)
-   *
-   * What it does:
    * Resolves `(weapon, value)` and writes `CWeaponAttributes::mDamage`.
    */
   int cfunc_UnitWeaponChangeDamageL(
@@ -2531,9 +2183,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006DA1E0 (FUN_006DA1E0, cfunc_UnitWeaponChangeDamage)
-   *
-   * What it does:
    * Unwraps raw Lua callback context and forwards to `cfunc_UnitWeaponChangeDamageL`.
    */
   int cfunc_UnitWeaponChangeDamage(
@@ -2544,9 +2193,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006DA200 (FUN_006DA200, func_UnitWeaponChangeDamage_LuaFuncDef)
-   *
-   * What it does:
    * Publishes `UnitWeapon:ChangeDamage(value)` Lua binder definition.
    */
   CScrLuaInitForm* func_UnitWeaponChangeDamage_LuaFuncDef()
@@ -2563,9 +2209,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006DA870 (FUN_006DA870, cfunc_UnitWeaponSetFiringRandomnessL)
-   *
-   * What it does:
    * Resolves `(weapon, value)` and writes `UnitWeapon::mFiringRandomness`.
    */
   int cfunc_UnitWeaponSetFiringRandomnessL(
@@ -2588,9 +2231,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006DA7F0 (FUN_006DA7F0, cfunc_UnitWeaponSetFiringRandomness)
-   *
-   * What it does:
    * Unwraps raw Lua callback context and forwards to
    * `cfunc_UnitWeaponSetFiringRandomnessL`.
    */
@@ -2602,9 +2242,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006DA810 (FUN_006DA810, func_UnitWeaponSetFiringRandomness_LuaFuncDef)
-   *
-   * What it does:
    * Publishes `UnitWeapon:SetFiringRandomness(value)` Lua binder definition.
    */
   CScrLuaInitForm* func_UnitWeaponSetFiringRandomness_LuaFuncDef()
@@ -2621,9 +2258,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006DA3D0 (FUN_006DA3D0, cfunc_UnitWeaponSetFireTargetLayerCapsL)
-   *
-   * What it does:
    * Resolves `(weapon, layerName)` and writes one fire-target layer mask lane.
    */
   int cfunc_UnitWeaponSetFireTargetLayerCapsL(
@@ -2651,9 +2285,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006DA350 (FUN_006DA350, cfunc_UnitWeaponSetFireTargetLayerCaps)
-   *
-   * What it does:
    * Unwraps raw Lua callback context and forwards to
    * `cfunc_UnitWeaponSetFireTargetLayerCapsL`.
    */
@@ -2665,9 +2296,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006DA370 (FUN_006DA370, func_UnitWeaponSetFireTargetLayerCaps_LuaFuncDef)
-   *
-   * What it does:
    * Publishes `UnitWeapon:SetFireTargetLayerCaps(mask)` Lua binder definition.
    */
   CScrLuaInitForm* func_UnitWeaponSetFireTargetLayerCaps_LuaFuncDef()
@@ -2684,9 +2312,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0062FD70 (FUN_0062FD70, Moho::UnitWeapon::GetLabel)
-   *
-   * What it does:
    * Copies this weapon label into caller-provided output string storage.
    */
   fa::string* UnitWeapon::GetLabel(
@@ -2698,9 +2323,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006A4C70 (FUN_006A4C70, Moho::UnitWeapon::GetCat1)
-   *
-   * What it does:
    * Copies this weapon primary target category set into caller-provided
    * output storage.
    */
@@ -2713,9 +2335,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006A4CA0 (FUN_006A4CA0, Moho::UnitWeapon::GetCat2)
-   *
-   * What it does:
    * Copies this weapon secondary target category set into caller-provided
    * output storage.
    */
@@ -2728,9 +2347,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006A4C60 (FUN_006A4C60, Moho::UnitWeapon::GetBone)
-   *
-   * What it does:
    * Returns the configured muzzle/bone index lane.
    */
   std::int32_t UnitWeapon::GetBone() const
@@ -2739,9 +2355,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D53C0 (FUN_006D53C0, Moho::UnitWeapon::ChangeProjectileBlueprint)
-   *
-   * What it does:
    * Resolves one projectile blueprint id text into a projectile blueprint
    * resource and updates this weapon's silo-dependent projectile lane.
    */
@@ -2757,9 +2370,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D61E0 (FUN_006D61E0)
-   *
-   * What it does:
    * Dispatches the weapon script callback lane `OnGotTarget`.
    */
   void UnitWeapon::NotifyOnGotTarget()
@@ -2768,9 +2378,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D5330 (FUN_006D5330, Moho::UnitWeapon::GetTransform)
-   *
-   * What it does:
    * Writes this weapon world position into caller-provided output storage,
    * using muzzle-bone transform when a valid muzzle bone is configured.
    */
@@ -2791,9 +2398,6 @@ namespace moho
     return outPosition;
   }
 
-  /**
-   * Address: 0x006D4100 (FUN_006D4100, sub_6D4100)
-   */
   UnitWeapon::UnitWeapon()
     : CScriptEvent(LuaPlus::LuaObject{})
     , mSim(nullptr)
@@ -2832,12 +2436,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D4310 (FUN_006D4310, Moho::UnitWeapon::UnitWeapon)
-   *
-   * What it does:
-   * Binds this weapon to one attacker/blueprint lane, allocates and stages
-   * the fire task thread, creates script-object state, and applies parsed
-   * category restrictions from weapon blueprint text lanes.
+   * Binds this weapon to one attacker/blueprint lane, allocates and stages the fire task thread, creates script-object
+   * state, and applies parsed category restrictions from weapon blueprint text lanes.
    */
   UnitWeapon::UnitWeapon(
     CAiAttackerImpl* const attackerImpl,
@@ -2886,7 +2486,7 @@ namespace moho
     }
 
     mFireWeaponTask = new CFireWeaponTask(this);
-    // 0x006D45E2: `CTask::CreateTaskThread(task, stage, false)` (0x00409A40).
+    // `CTask::CreateTaskThread(task, stage, false)`.
     (void)CTask::CreateTaskThread(mFireWeaponTask, attackerImpl->GetTaskStage(), false);
 
     CreateInstance();
@@ -2905,9 +2505,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D4740 (FUN_006D4740, Moho::UnitWeapon::CreateInstance)
-   *
-   * What it does:
    * Resolves weapon script class from blueprint label/index and binds one Lua
    * script instance for this weapon object.
    */
@@ -2959,19 +2556,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x006DBB50 (FUN_006DBB50, std::vector<EntityCategorySet>::erase range lane)
-   *
-   * IDA signature:
-   * _DWORD *__userpurge sub_6DBB50@<eax>(int a1@<edi>, _DWORD *a2, int a3, int a4);
-   *
-   * What it does:
-   * Erases the half-open range `[rangeBegin, rangeEnd)` from the weapon's
-   * targeting-priorities vector lane by copying the surviving tail entries
-   * down over the erased window, unlinking any weak-link state held by the
-   * displaced entries, then shrinking the active end cursor. The result
-   * iterator is written to `*outIterator` and returned, matching the
-   * binary's tail-call shape used by the MSVC8 `std::vector::erase` range
-   * overload instantiation for `EntityCategorySet`.
+   * Erases the half-open range `[rangeBegin, rangeEnd)` from the weapon's targeting-priorities vector lane by copying
+   * the surviving tail entries down over the erased window.
    */
   EntityCategorySet* EraseTargetPrioritiesRange(
     UnitWeapon& weapon,
@@ -2989,10 +2575,8 @@ namespace moho
       // range has been erased.
       EntityCategorySet* const newEnd = std::copy(rangeEnd, liveEnd, rangeBegin);
 
-      // Shrink the active size lane to the new end. `fa::vector::resize`
-      // runs `~EntityCategorySet` on every slot in `[newEnd, liveEnd)`,
-      // mirroring the MSVC8 destructor dispatch that FUN_006DBB50 delegated
-      // to `sub_6DEB80`.
+      // Shrink the active size lane to the new end. `fa::vector::resize` runs
+      // `~EntityCategorySet` on every slot in `[newEnd, liveEnd)`.
       priorities.resize(static_cast<std::size_t>(newEnd - priorities.data()));
     }
 
@@ -3003,16 +2587,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D4A90 (FUN_006D4A90, Moho::UnitWeapon::~UnitWeapon)
-   * Address: 0x006D42C0 (FUN_006D42C0, vtable-slot-2 scalar deleting
-   * destructor: tail-calls the body below then conditionally frees the
-   * object -- ordinary C++ `delete` semantics, not modeled as a separate
-   * function here)
-   *
-   * What it does:
-   * Releases the owned fire-task lane and clears the target-priorities
-   * vector lane via the recovered range-erase helper before member/base
-   * teardown finishes the remaining containers.
+   * Releases the owned fire-task lane and clears the target-priorities vector lane via the range-erase helper before
+   * member/base teardown finishes the remaining containers.
    */
   UnitWeapon::~UnitWeapon()
   {
@@ -3029,27 +2605,17 @@ namespace moho
     }
 
     // Unlink each blacklist entry's mEntity WeakPtr from its owner chain before
-    // the fa::vector<SBlackListInfo> member destructor frees the storage
-    // (binary sub_6DBD70 at 0x006D4AA4). SBlackListInfo has no destructor and
-    // WeakPtr<Entity>::~WeakPtr is trivial, so the member vector teardown would
-    // leave every blacklisted entity's weak node dangling in its owner chain
-    // -> use-after-free when that entity later walks or tears down the chain.
+    // the fa::vector<SBlackListInfo> member destructor frees the storage.
+    // SBlackListInfo has no destructor and WeakPtr<Entity>::~WeakPtr is
+    // trivial, so the member vector teardown would leave every blacklisted
+    // entity's weak node dangling in its owner chain -> use-after-free when
+    // that entity later walks or tears down the chain.
     (void)ResetBlacklistRangeToBegin(mBlacklist);
   }
 
   /**
-   * Address: 0x006D4C80 (FUN_006D4C80, Moho::UnitWeapon::CanFire)
-   *
-   * What it does:
-   * Evaluates one weapon-owner fire gate lane (state, movement, water level,
-   * bomb-drop release timing, and heading constraints) for one target payload.
-   *
-   * The heading test's forward axis is expanded inline at
-   * 0x006D50BB..0x006D5135 -- `(w*y + z*x)*2`, `(z*y - w*x)*2`,
-   * `1 - (y*y + x*x)*2`, each pair summed BEFORE the `*2` (`QuatForwardAxis`).
-   * There is no `MultQuadVec` (0x00452D40) call in this function; that one
-   * pre-doubles a lane of each product (`QuatToMatrix`, 0x00452FD0) and so
-   * rounds differently whenever a product is denormal.
+   * Evaluates one weapon-owner fire gate lane (state, movement, water level, bomb-drop release timing, and heading
+   * constraints) for one target payload.
    */
   bool UnitWeapon::CanFire(
     UnitWeapon* const weapon,
@@ -3083,7 +2649,8 @@ namespace moho
         (ownerUnit->SimulationRef != nullptr) ? ownerUnit->SimulationRef->mMapData : nullptr;
       moho::math::Vector3f muzzlePosition{};
       weapon->GetTransform(&muzzlePosition);
-      // Engine addition (water bodies): the level at the muzzle.
+      // Added in our engine implementation (water bodies): the level at the
+      // muzzle.
       const float waterElevation =
         mapData != nullptr ? mapData->GetWaterElevationAt(muzzlePosition.x, muzzlePosition.z) : -10000.0f;
       const bool isAboveWater = muzzlePosition.y > waterElevation;
@@ -3123,8 +2690,6 @@ namespace moho
     moho::math::Vector3f targetPosition = targetData->GetTargetPosGun(false);
     if (unitBlueprint->Air.PredictAheadForBombDrop > 0.0f && targetData->targetIsMobile) {
       if (Entity* const targetEntity = targetData->GetEntity(); targetEntity != nullptr) {
-        // 0x006D4EF3..0x006D4EFA hand `IsUnit()` to PredictAheadBomb unchecked;
-        // for a non-unit it answers the shared zero vector (0x0062CD50).
         if (Unit* const targetUnit = targetEntity->IsUnit(); targetUnit != nullptr) {
           moho::math::Vector3f predictedTargetPosition{};
           targetUnit->PredictAheadBomb(&predictedTargetPosition, unitBlueprint->Air.PredictAheadForBombDrop);
@@ -3158,8 +2723,6 @@ namespace moho
     if (bombDropDistance >= bombDropThreshold * 2.0f) {
       return false;
     }
-    // 0x006D50A2 `comiss dist, threshold; jb` also takes the inner-window
-    // exit when the compare is unordered (NaN), so test the negated `>=`.
     if (!(bombDropDistance >= bombDropThreshold)) {
       return weapon->mCanFire != 0u;
     }
@@ -3167,8 +2730,7 @@ namespace moho
     const moho::math::Vector3f forward = moho::QuatForwardAxis(ownerUnit->GetTransform().orient_);
 
     // In the outer release window, the release point must have been passed
-    // while the target remains ahead. FUN_006D4C80 uses release-minus-unit
-    // for the <= 0 test and target-minus-unit for the >= 0.866 test.
+    // while the target remains ahead.
     const float releaseDot = (bombDz * forward.z) + (bombDx * forward.x);
     if (releaseDot > 0.0f) {
       return false;
@@ -3184,9 +2746,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D5200 (FUN_006D5200, sub_6D5200)
-   *
-   * What it does:
    * Computes this weapon forward vector from either owner transform or muzzle
    * bone world transform quaternion lanes.
    */
@@ -3218,9 +2777,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D78C0 (FUN_006D78C0, sub_6D78C0)
-   *
-   * What it does:
    * Returns whether `entity` is present in weapon blacklist rows.
    */
   bool UnitWeapon::IsEntityBlacklisted(
@@ -3242,9 +2798,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D5500 (FUN_006D5500, Moho::UnitWeapon::CheckSilo)
-   *
-   * What it does:
    * Returns true when this weapon does not require counted-projectile silo
    * storage, or when required silo storage is currently available.
    */
@@ -3262,9 +2815,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D5720 (FUN_006D5720, Moho::UnitWeapon::CanAttackTarget)
-   *
-   * What it does:
    * Validates whether `weapon` can attack the current `target` payload, with
    * entity-layer/category checks and ground height-vs-water gating.
    */
@@ -3304,7 +2854,8 @@ namespace moho
       return false;
     }
     const float terrainElevation = GetHeightFieldElevation(mapData->mHeightField, targetPosition.x, targetPosition.z);
-    const float waterElevation = mapData->GetWaterElevationAt(targetPosition.x, targetPosition.z); // engine addition
+    const float waterElevation =
+      mapData->GetWaterElevationAt(targetPosition.x, targetPosition.z); // Added in our engine implementation
 
     if (terrainElevation > waterElevation) {
       return (weapon->mFireTargetLayerCaps & LAYER_Land) != 0;
@@ -3317,9 +2868,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D5B40 (FUN_006D5B40, Moho::UnitWeapon::TargetSolutionStatusGun)
-   *
-   * What it does:
    * Evaluates one gun target-position lane and returns one range/heading
    * solution status.
    */
@@ -3332,9 +2880,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D5810 (FUN_006D5810, Moho::UnitWeapon::TargetIsTooCloseMelee)
-   *
-   * What it does:
    * Evaluates melee target reachability using collision-shell probes for large
    * mobile targets and footprint-edge touch checks for unit targets.
    */
@@ -3356,8 +2901,7 @@ namespace moho
         const moho::math::Vector3f& ownerPosition = mUnit->GetPosition();
         const float ownerHalfSizeX = static_cast<float>(ownerFootprint.mSizeX) * 0.5f;
         const float ownerHalfSizeZ = static_cast<float>(ownerFootprint.mSizeZ) * 0.5f;
-        // 0x006D58B0 / 0x006D58D5: `fld; fistp` (round to nearest), then the
-        // low 16 bits (`movsx word`).
+        // `fld; fistp` (round to nearest), then the low 16 bits (`movsx word`).
         const std::int16_t ownerGridMinX = static_cast<std::int16_t>(fa::RoundToInt(ownerPosition.x - ownerHalfSizeX));
         const std::int16_t ownerGridMinZ = static_cast<std::int16_t>(fa::RoundToInt(ownerPosition.z - ownerHalfSizeZ));
 
@@ -3407,9 +2951,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D5D40 (FUN_006D5D40, Moho::UnitWeapon::GetSolutionStatus)
-   *
-   * What it does:
    * Returns one melee/gun target-solution status for a direct target entity
    * lane.
    */
@@ -3430,9 +2971,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D5D80 (FUN_006D5D80, Moho::UnitWeapon::TargetIsTooClose)
-   *
-   * What it does:
    * Returns one melee/gun solution status for the current `CAiTarget` payload.
    */
   ESolutionStatus UnitWeapon::TargetIsTooClose(
@@ -3450,9 +2988,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00673580 (FUN_00673580, Moho::CollisionBeamHelper::~CollisionBeamHelper)
-   *
-   * What it does:
    * Unlinks the resolved-impact and bound-target weak-entity links from their
    * owner chains before teardown.
    */
@@ -3463,12 +2998,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D6B00 (FUN_006D6B00) sub-flow (inline init inside CreateCollisionBeamHelper)
-   *
-   * What it does:
-   * Zero-initializes the impact lane, the bound source target, and the resolved
-   * weak-entity link. `CreateCollisionBeamHelper` overwrites every other field
-   * before the helper is used, so only the link/impact lanes need defaulting.
+   * Zero-initializes the impact lane, the bound source target, and the resolved weak-entity link.
+   * `CreateCollisionBeamHelper` overwrites every other field before the helper is used.
    */
   CollisionBeamHelper::CollisionBeamHelper()
     : mImpactType(IMPACT_Invalid)
@@ -3481,12 +3012,8 @@ namespace moho
   {}
 
   /**
-   * Address: 0x006D78F0 (FUN_006D78F0, sub_6D78F0)
-   *
-   * What it does:
-   * Ages the per-weapon target blacklist: decrements each row's remaining-tick
-   * counter and erases rows whose entity is gone, has moved off its recorded
-   * spot, or whose counter has reached zero.
+   * Ages the per-weapon target blacklist: decrements each row's remaining-tick counter and erases rows whose entity is
+   * gone, has moved off its recorded spot, or whose counter has reached zero.
    */
   void UnitWeapon::AgeBlacklist()
   {
@@ -3516,9 +3043,6 @@ namespace moho
   namespace
   {
     /**
-     * Address: 0x00593220 (FUN_00593220, func_SetUnitStat)
-     *
-     * What it does:
      * Resolves one army-stat float lane by path, marks it float-typed, and
      * atomically replaces its stored value with `value`.
      */
@@ -3535,12 +3059,8 @@ namespace moho
     }
 
     /**
-     * Address: 0x006D31D0 (FUN_006D31D0, sub_6D31D0)
-     *
-     * What it does:
-     * Returns whether two AI targets currently resolve to the same target: same
-     * target type, same raw target entity, and (for ground targets only) the same
-     * ground position.
+     * Returns whether two AI targets currently resolve to the same target: same target type, same raw target entity,
+     * and (for ground targets only) the same ground position.
      */
     [[nodiscard]] bool AiTargetsAreSame(
       const CAiTarget& current,
@@ -3562,13 +3082,8 @@ namespace moho
     }
 
     /**
-     * Address: 0x006D5F30 (FUN_006D5F30) sub-flow (inline block inside SetTarget).
-     *
-     * What it does:
-     * When `weapon` is the unit's controlling weapon for its current target,
-     * rebinds the owning unit's target-blip lane: binds it directly to a recon
-     * blip target, resolves a unit target to its recon blip, or clears it
-     * otherwise. Marks the unit's sync-game-data lane dirty afterward.
+     * When `weapon` is the unit's controlling weapon for its current target, rebinds the owning unit's target-blip
+     * lane: binds it directly to a recon blip target, resolves a unit target to its recon blip, or clears it otherwise.
      */
     void MaintainTargetBlip(
       UnitWeapon& weapon
@@ -3616,13 +3131,8 @@ namespace moho
     }
 
     /**
-     * Address: 0x006D61F0 (FUN_006D61F0) sub-flow (inline block inside Fire).
-     *
-     * What it does:
-     * Records this weapon's realtime fire statistics for the owning unit:
-     * increments shots-fired, stores the configured max fire range, accumulates
-     * the actual target range into the total/average lanes. Mirrors the engine's
-     * `RealTimeStats_<unitName>_Shots_*` accounting.
+     * Records this weapon's realtime fire statistics for the owning unit: increments shots-fired, stores the configured
+     * max fire range, accumulates the actual target range into the total/average lanes.
      */
     void AccountFireRangeStats(
       Unit& unit,
@@ -3682,18 +3192,8 @@ namespace moho
   } // namespace
 
   /**
-   * Address: 0x006D5F30 (FUN_006D5F30, Moho::UnitWeapon::SetTarget)
-   *
-   * IDA signature:
-   * Moho::CTaskThread *__thiscall Moho::UnitWeapon::SetTarget(Moho::UnitWeapon *this, Moho::CAiTarget *target);
-   *
-   * What it does:
-   * Replaces this weapon's active AI target. No-ops when the new target equals
-   * the current one. Otherwise: ages the blacklist (or runs the `OnLostTarget`
-   * script when losing a target), maintains the old/new target entities' shooter
-   * sets, rebinds the owning unit's target-blip lane when this is the controlling
-   * weapon, re-aims, fires the `OnGotTarget` script on a fresh acquisition, and
-   * restages the fire task.
+   * Replaces this weapon's active AI target. No-ops when the new target equals the current one. Otherwise: ages the
+   * blacklist (or runs the `OnLostTarget` script when losing a target).
    */
   void UnitWeapon::SetTarget(
     CAiTarget* const target
@@ -3716,8 +3216,6 @@ namespace moho
       AgeBlacklist();
     }
 
-    // Drop this unit from the previous target entity's shooter set
-    // (0x006D5F89..0x006D5FBC: `prev->mShooters.Remove(unit + 8)`).
     if (Entity* const previousTargetEntity = mTarget.GetEntity(); previousTargetEntity != nullptr) {
       if (previousTargetEntity->mVarDat.mIsDead == 0u && previousTargetEntity->DestroyQueuedFlag == 0u) {
         if (mUnit != nullptr) {
@@ -3728,7 +3226,9 @@ namespace moho
 
     mTarget = *target;
 #if SCFA_ARCH_64BIT
-    POSE_WakeActor(mUnit != nullptr ? mUnit->AniActor : nullptr); // engine addition (sim_PoseSleep): aim input
+    POSE_WakeActor(
+      mUnit != nullptr ? mUnit->AniActor : nullptr
+    ); // Added in our engine implementation (sim_PoseSleep): aim input
 #endif
 
     MaintainTargetBlip(*this);
@@ -3760,16 +3260,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D61F0 (FUN_006D61F0, Moho::UnitWeapon::Fire)
-   *
-   * IDA signature:
-   * void __thiscall Moho::UnitWeapon::Fire(Moho::UnitWeapon *this);
-   *
-   * What it does:
-   * Performs one weapon fire when the owning unit is not stunned. When the unit
-   * has realtime-stats accounting enabled, records shots-fired, max/total/average
-   * fire-range statistics. Always runs the `OnFire` script and bumps the
-   * shots-at-target counter.
+   * Performs one weapon fire when the owning unit is not stunned. When the unit has realtime-stats accounting enabled,
+   * records shots-fired, max/total/average fire-range statistics.
    */
   void UnitWeapon::Fire()
   {
@@ -3787,9 +3279,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D6A00 (FUN_006D6A00, Moho::UnitWeapon::GetClosestCollision)
-   *
-   * What it does:
    * Scans collision candidates, applies script and ally filters, and returns
    * the nearest surviving collision lane.
    */
@@ -3830,8 +3319,8 @@ namespace moho
       }
 
       if (ignoreAlly && ownerUnit != nullptr) {
-        // 0x006D6A00's `v9 = a1->start[v7].entity` - re-read after the script,
-        // not the value loaded ahead of it.
+        // 's `v9 = a1->start[v7].entity` - re-read after the script, not the
+        // value loaded ahead of it.
         Entity* const allyCheckEntity = collisions->begin()[index].entity;
         Unit* const candidateUnit = (allyCheckEntity != nullptr) ? allyCheckEntity->IsUnit() : nullptr;
         if (
@@ -3863,9 +3352,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D5DE0 (FUN_006D5DE0, Moho::UnitWeapon::PickNewTargetAimSpot)
-   *
-   * What it does:
    * Logs and checksums current target lanes, then picks one target-point
    * according to weapon above/below-water targeting rules.
    */
@@ -3924,18 +3410,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D64E0 (FUN_006D64E0, Moho::UnitWeapon::CreateProjectile)
-   *
-   * What it does:
    * Spawns one projectile from the requested muzzle bone and applies launch
    * orientation/randomness, damage payload, velocity, and lifetime lanes.
-   *
-   * Ground truth (`FUN_006D64E0.c`) re-derived term-by-term for the jitter
-   * compose: `jitterOrientation` (from `COORDS_Orient`, already scalar-first)
-   * composed with `launchTransform.orient_` matches the engine scalar-first
-   * Hamilton product exactly, jitter left/first and the existing orientation
-   * right/second -- not the generic `moho::math::Quaternionf::Multiply` (`.w`-scalar
-   * on both operands).
    */
   Projectile* UnitWeapon::CreateProjectile(
     const std::int32_t muzzleBoneIndex
@@ -3947,7 +3423,7 @@ namespace moho
       const RUnitBlueprint* const unitBlueprint = (mUnit != nullptr) ? mUnit->GetBlueprint() : nullptr;
       const char* const unitName = (unitBlueprint != nullptr) ? unitBlueprint->mBlueprintId.c_str() : "UnknownUnit";
       gpg::Logf("%s:%s:CreateProjectile: no projectile blueprint, doing instahit instead.", unitName, weaponName);
-      // 0x006D6538..0x006D6592: width 0.1, lifetime 1, no texture, glow 1 / blue 0.25.
+      // Width 0.1, lifetime 1, no texture, glow 1 / blue 0.25.
       DoInstaHit(moho::math::Quaternionf{1.0f, 0.0f, 0.0f, 0.25f}, muzzleBoneIndex, 0.1f, 1.0f, {});
       return nullptr;
     }
@@ -3962,8 +3438,8 @@ namespace moho
     } else if (mWeaponBlueprint != nullptr && mWeaponBlueprint->UseFiringSolutionInsteadOfAimBone != 0u) {
       const moho::math::Vector3f& invalidAimingVector = GetRecoveredInvalidAimingVector();
       if (mAimingAt != invalidAimingVector) {
-        // 0x006D6626 / 0x006D662F: NormalizeVectorInto (zero at length <= 0),
-        // then COORDS_Orient unconditionally.
+        // NormalizeVectorInto (zero at length <= 0), then COORDS_Orient
+        // unconditionally.
         moho::math::Vector3f aimDirection{};
         (void)NormalizeVectorInto(&aimDirection, mAimingAt);
         launchTransform.orient_ = COORDS_Orient(aimDirection);
@@ -3975,12 +3451,10 @@ namespace moho
       const float pitchJitter = mSim->mRngState->FRandGaussian() * mFiringRandomness * kDegreesToRadians;
       const float headingJitter = mSim->mRngState->FRandGaussian() * mFiringRandomness * kDegreesToRadians;
       const moho::math::Quaternionf jitterOrientation = COORDS_Orient(headingJitter, pitchJitter);
-      // 0x006D66FF..0x006D672D forms the scalar term as
-      // `J0*L0 - J1*L1 - J2*L2 - J3*L3` (positive in lane 0), and
-      // 0x006D6731..0x006D675E gives `J0*L1 + J1*L0 + J3*L2 - J2*L3`, whose
-      // cross-term signs are `L * J` - the launch orientation on the LEFT and
-      // the jitter on the right, the same order every other composition site
-      // in this binary uses.
+      // `J0*L0 - J1*L1 - J2*L2 - J3*L3` (positive in lane 0), whose cross-term
+      // signs are `L * J` - the launch orientation on the LEFT and the jitter
+      // on the right, the same order every other composition site in this
+      // binary uses.
       launchTransform.orient_ = MultiplyQuat(launchTransform.orient_, jitterOrientation);
     }
 
@@ -4014,7 +3488,6 @@ namespace moho
       const float deltaX = launchTransform.pos_.x - targetPosition.x;
       const float deltaY = launchTransform.pos_.y - targetPosition.y;
       const float deltaZ = launchTransform.pos_.z - targetPosition.z;
-      // 0x006D68D4..0x006D68EE: (z*z + y*y) + x*x.
       const float targetDistance = std::sqrt(((deltaZ * deltaZ) + (deltaY * deltaY)) + (deltaX * deltaX));
 
       const float muzzleVelocity = mWeaponBlueprint->GetMuzzleVelocity(targetDistance, mSim->mRngState);
@@ -4029,7 +3502,6 @@ namespace moho
       projectile->SetLifetime(mWeaponBlueprint->ProjectileLifetime);
     }
 
-    // 0x006D6983 gates on the multiplier alone; MuzzleVelocity is divided by unchecked.
     if (mWeaponBlueprint != nullptr && mWeaponBlueprint->ProjectileLifetimeUsesMultiplier > 0.0f) {
       const float scaledLifetimeSeconds = (mWeaponBlueprint->MaxRadius / mWeaponBlueprint->MuzzleVelocity) *
         mWeaponBlueprint->ProjectileLifetimeUsesMultiplier;
@@ -4047,18 +3519,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D6B00 (FUN_006D6B00, Moho::UnitWeapon::CreateCollisionBeamHelper)
-   *
-   * IDA signature:
-   * Moho::CollisionBeamHelper *__thiscall Moho::UnitWeapon::CreateCollisionBeamHelper(
-   *   Moho::UnitWeapon *this, Moho::CollisionBeamHelper *outHelper, int bone);
-   *
-   * What it does:
-   * Places a beam center line from the requested muzzle bone along its forward
-   * axis, scaled to the weapon's maximum beam length, then resolves the nearest
-   * entity collision and terrain/water surface intersection along it. Fills
-   * `outHelper` with the resolved contact entity, contact point, beam length, and
-   * impact type.
+   * Places a beam center line from the requested muzzle bone along its forward axis, scaled to the weapon's maximum
+   * beam length, then resolves the nearest entity collision and terrain/water surface intersection along it.
    */
   void UnitWeapon::CreateCollisionBeamHelper(
     CollisionBeamHelper* const outHelper,
@@ -4068,8 +3530,6 @@ namespace moho
     // Resolve the beam reach: weapon blueprint override, else the (clamped)
     // attribute max radius, else the blueprint max radius.
     float beamReach = mWeaponBlueprint->MaximumBeamLength;
-    // 0x006D6B63 `comiss len, 0; ja` keeps the override only when it is
-    // strictly positive and ordered; NaN falls back like a non-positive value.
     if (!(beamReach > 0.0f)) {
       beamReach = mAttributes.mMaxRadius;
       if (beamReach < 0.0f) {
@@ -4084,8 +3544,7 @@ namespace moho
     outHelper->mBeamLength = maxBeamLength;
     outHelper->mImpactType = IMPACT_Invalid;
 
-    // Forward (Z) axis of the firing bone, 0x006D6C39..0x006D6CA0, in the
-    // binary's operand order.
+    // Forward (Z) axis of the firing bone.
     const VTransform boneTransform = mUnit->GetBoneWorldTransform(bone);
     const moho::math::Quaternionf& q = boneTransform.orient_;
     moho::math::Vector3f forward{
@@ -4109,7 +3568,7 @@ namespace moho
     const float planarLength = std::sqrt((planarDx * planarDx) + (planarDz * planarDz));
 
     float reachScale;
-    // 0x006D6D1B `fcomip; jbe` picks the unit scale for an unordered compare too.
+    // `fcomip; jbe` picks the unit scale for an unordered compare too.
     if (!(planarLength > 0.001f)) {
       reachScale = 1.0f;
     } else {
@@ -4215,9 +3674,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D34B0 (FUN_006D34B0)
-   *
-   * What it does:
    * Lazily resolves and caches reflected RTTI for `UnitWeapon`.
    */
   gpg::RType* UnitWeapon::StaticGetClass()
@@ -4232,15 +3688,8 @@ namespace moho
   namespace
   {
     /**
-     * Address: 0x005DDC00 (FUN_005DDC00)
-     * Address: 0x00BF8610 (FUN_00BF8610, atexit destructor of the RPointerType<UnitWeapon> object)
-     *
-     * What it does:
-     * Constructs the static `RPointerType<UnitWeapon>` descriptor (the
-     * binary's `Moho::UnitWeapon::PointerType`) on first use and
-     * pre-registers it under the `UnitWeapon*` type-info key so subsequent
-     * `LookupRType` queries from the lazy `GetPointerType` lane resolve to
-     * this descriptor.
+     * Constructs the static `RPointerType<UnitWeapon>` descriptor on first use and pre-registers it under the
+     * `UnitWeapon*` type-info key so subsequent `LookupRType` queries from the lazy `GetPointerType` lane resolve to.
      */
     void PreregisterUnitWeaponPointerType()
     {
@@ -4250,13 +3699,8 @@ namespace moho
   } // namespace
 
   /**
-   * Address: 0x005DCD70 (FUN_005DCD70, Moho::UnitWeapon::GetPointerType)
-   *
-   * What it does:
-   * On first call, constructs and pre-registers the static
-   * `RPointerType<UnitWeapon>` descriptor. After that, lazily caches the
-   * `LookupRType(typeid(UnitWeapon*))` result in `sPointerType` and returns
-   * it.
+   * On first call, constructs and pre-registers the static `RPointerType<UnitWeapon>` descriptor. After that, lazily
+   * caches the `LookupRType(typeid(UnitWeapon*))` result in `sPointerType` and returns it.
    */
   gpg::RType* UnitWeapon::GetPointerType()
   {
@@ -4275,9 +3719,6 @@ namespace moho
     return cached;
   }
 
-  /**
-   * Address: 0x006D3540 (FUN_006D3540)
-   */
   UnitWeapon* UnitWeapon::SetFiringRandomness(
     const float value
   )
@@ -4286,9 +3727,6 @@ namespace moho
     return this;
   }
 
-  /**
-   * Address: 0x006D3560 (FUN_006D3560)
-   */
   UnitWeapon* UnitWeapon::SetFireTargetLayerCaps(
     const ELayer layerMask
   )
@@ -4300,9 +3738,6 @@ namespace moho
     return this;
   }
 
-  /**
-   * Address: 0x006DF3A0 (FUN_006DF3A0, Moho::UnitWeapon::MemberDeserialize)
-   */
   void UnitWeapon::MemberDeserialize(
     gpg::ReadArchive* const archive
   )
@@ -4354,9 +3789,6 @@ namespace moho
     archive->ReadInt(&mShotsAtTarget);
   }
 
-  /**
-   * Address: 0x006DF6E0 (FUN_006DF6E0, Moho::UnitWeapon::MemberSerialize)
-   */
   void UnitWeapon::MemberSerialize(
     gpg::WriteArchive* const archive
   ) const
@@ -4402,14 +3834,8 @@ namespace
   /**
    * Drives this file's Lua binder definitions.
    *
-   * Each `func_*_LuaFuncDef` builds a function-local `CScrLuaBinder` and
-   * links it into its init-form set. In the shipped binary they are reached
-   * through compiler-generated dynamic initializers that the CRT's static-init
-   * array runs before `main`; nothing here reproduces that array, so a
-   * definition no source line names is never run - the binder is never
-   * constructed, the form never joins its set, and the Lua global or method it
-   * publishes is simply absent, with no diagnostic beyond FAF's own "access to
-   * nonexistent global variable".
+   * Each `func_*_LuaFuncDef` builds a function-local `CScrLuaBinder` and links
+   * it into its init-form set.
    *
    * This object is that call, and the source-level invocation that keeps these
    * definitions off the linker's dead-strip list.
@@ -4458,9 +3884,6 @@ namespace
 
 namespace moho
 {
-  /**
-   * Address: 0x006D7A80 (FUN_006D7A80)
-   */
   void UnitWeapon::MemberConstruct(
     gpg::ReadArchive&,
     const int,
@@ -4471,36 +3894,16 @@ namespace moho
     result.SetUnowned(gpg::MakeRRef(new UnitWeapon()), 0u);
   }
 
-  /**
-   * `gpg::SerConstructHelper<UnitWeapon>`, vtable 0x00E2E2FC.
-   *
-   * Address: 0x00BD88F0 (FUN_00BD88F0 -- constructs the global and registers its destructor.)
-   * Address: 0x00BFE7A0 (FUN_00BFE7A0 -- the global's destructor.)
-   * Address: 0x006DB960 (FUN_006DB960 -- `Init`.)
-   * Address: 0x006D7A70 (FUN_006D7A70 -- `Construct`, a forward to `MemberConstruct`.)
-   * Address: 0x006DD740 (FUN_006DD740 -- `Delete`.)
-   */
   struct UnitWeaponConstruct : gpg::SerConstructHelper<UnitWeapon>
   {};
 
-  /**
-   * `gpg::SerSaveLoadHelper<UnitWeapon>`, vtable 0x00E2E30C.
-   *
-   * Address: 0x00BD8930 (FUN_00BD8930 -- constructs the global and registers its destructor.)
-   * Address: 0x00BFE7D0 (FUN_00BFE7D0 -- the global's destructor.)
-   * Address: 0x006DB9E0 (FUN_006DB9E0 -- `Init`.)
-   * Address: 0x006D7B10 (FUN_006D7B10 -- `Deserialize`, a forward to `MemberDeserialize`.)
-   * Address: 0x006D7B20 (FUN_006D7B20 -- `Serialize`, a forward to `MemberSerialize`.)
-   */
   struct UnitWeaponSerializer : gpg::SerSaveLoadHelper<UnitWeapon>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010B76E4 -- process-global `UnitWeaponConstruct` singleton.
   moho::UnitWeaponConstruct gUnitWeaponConstruct;
 
-  // Address: 0x010B76F8 -- process-global `UnitWeaponSerializer` singleton.
   moho::UnitWeaponSerializer gUnitWeaponSerializer;
 } // namespace

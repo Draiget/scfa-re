@@ -15,30 +15,16 @@ namespace gpg
 {
   namespace gal
   {
-    /**
-     * VFTABLE: 0x00D489B0
-     * COL:  0x00E539E0
-     * Source hints:
-     *  - c:\work\rts\main\code\src\libs\gpggal\VertexBufferD3D10.cpp
-     */
     class VertexBufferD3D10 : public VertexBuffer
     {
     public:
       /**
-       * Address: 0x0094D990 (FUN_0094D990)
-       *
-       * What it does:
        * Initializes one empty D3D10 vertex-buffer wrapper with default context
        * and cleared native/staging/lock tracking lanes.
        */
       VertexBufferD3D10();
 
       /**
-       * Address: 0x0094DB50 (FUN_0094DB50)
-       *
-       * VertexBufferContext const *,void *,void *,void *
-       *
-       * What it does:
        * Initializes one D3D10 vertex-buffer wrapper from context + native/staging handles.
        */
       VertexBufferD3D10(
@@ -48,52 +34,30 @@ namespace gpg
         ID3D10Buffer* stagingBuffer
       );
       /**
-       * Address: 0x0094DA80 (FUN_0094DA80)
-       * Address: 0x0094DB30 (FUN_0094DB30, slot 0: the scalar deleting destructor)
-       *
-       * What it does:
        * Releases the device buffers and resets the context.
        */
       ~VertexBufferD3D10() override;
       /**
-       * Address: 0x0094D9F0 (FUN_0094D9F0)
-       * Slot: 1
-       *
-       * What it does:
        * Returns the context the buffer was created from.
        */
       VertexBufferContext* GetContext() override;
       /**
-       * Address: 0x0094DC00 (FUN_0094DC00)
-       *
-       * std::uint32_t,std::uint32_t,unsigned int
-       *
-       * What it does:
-       * Maps the staging buffer with recovered map-flag conversion and returns
-       * mapped pointer plus caller byte offset.
+       * std::uint32_t,std::uint32_t,unsigned int Maps the staging buffer with map-flag conversion and returns mapped
+       * pointer plus caller byte offset.
        */
       void* Lock(unsigned int offset, unsigned int size, MohoD3DLockFlags lockFlags) override;
 
       /**
-       * Address: 0x0094DE30 (FUN_0094DE30)
-       *
-       * What it does:
        * Unmaps the staging lane and dispatches one native copy from staging to GPU buffer.
        */
       void Unlock() override;
 
       /**
-       * Address: 0x0094DA00 (FUN_0094DA00)
-       *
-       * What it does:
        * Releases retained D3D10 buffer/device lanes and resets context metadata.
        */
       void DestroyState();
 
       /**
-       * Address: 0x0094DF90 (FUN_0094DF90)
-       *
-       * What it does:
        * Validates and returns the retained native vertex-buffer handle lane.
        */
       ID3D10Buffer* GetNativeBufferOrThrow();

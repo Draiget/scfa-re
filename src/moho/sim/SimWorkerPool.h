@@ -12,8 +12,8 @@
 namespace moho
 {
   /**
-   * Engine addition, not recovered from the binary: the floating-point control state that sim
-   * arithmetic runs under.
+   * Added in our engine implementation: the floating-point control state that sim arithmetic runs
+   * under.
    *
    * The Sim thread sets 24-bit x87 precision (`_controlfp(_PC_24, _MCW_PC)` in
    * `CSimDriver::ThreadCreateSim`) and inherits the default SSE MXCSR. A new thread starts with
@@ -37,7 +37,7 @@ namespace moho
   };
 
   /**
-   * Engine addition, not recovered from the binary: fixed worker pool for data-parallel sim phases.
+   * Added in our engine implementation: fixed worker pool for data-parallel sim phases.
    *
    * The contract is "execution order may vary, commit order may not":
    * - A job body may read shared sim state but writes only to storage owned by its own items.
@@ -56,23 +56,25 @@ namespace moho
    * A changed value takes effect at the next dispatch. Threads are created on first use.
    */
   /**
-   * Engine addition: `sim_Workers`, a user-side (process-local) console variable. It is never sent
-   * to the sim, so clients may differ; parallel phases produce the serial result either way.
-   * -1 until first use, then the `/simworkers` value (`gSimDefaultWorkers` when absent).
+   * Added in our engine implementation: `sim_Workers`, a user-side (process-local) console
+   * variable. It is never sent to the sim, so clients may differ; parallel phases produce the
+   * serial result either way. -1 until first use, then the `/simworkers` value
+   * (`gSimDefaultWorkers` when absent).
    */
   extern int sim_Workers;
 
   /**
-   * Engine addition: the worker count without `/simworkers`. 0 unless the exe sets it before the first sim:
-   * the game runs with workers (4) and the server with 2 (issue #529: they shorten the 70-tick Lua collection that
-   * holds a beat's views), while headless stays serial, as a full machine runs slower with them. Either way at most
-   * the process's CPUs less two.
+   * Added in our engine implementation: the worker count without `/simworkers`. 0 unless the exe sets it before the
+   * first sim: the game runs with workers (4) and the server with 2 (issue #529: they shorten the 70-tick Lua
+   * collection that holds a beat's views), while headless stays serial, as a full machine runs slower with them.
+   * Either way at most the process's CPUs less two.
    */
   extern int gSimDefaultWorkers;
 
   /**
-   * Engine addition: per-phase switches, user-side like `sim_Workers`, so any parallel phase can
-   * be forced back to its serial path for bisection. They only matter while `sim_Workers > 0`.
+   * Added in our engine implementation: per-phase switches, user-side like `sim_Workers`, so any
+   * parallel phase can be forced back to its serial path for bisection. They only matter while
+   * `sim_Workers > 0`.
    */
   extern bool sim_ParallelRecon;
   extern bool sim_ParallelSync;
@@ -80,11 +82,11 @@ namespace moho
   extern bool sim_ParallelUnitSyncRefresh; // Sim.cpp: units' own sync blocks refreshed on workers
 
   /**
-   * Engine addition, debug only: microseconds a worker thread waits before each chunk it takes
-   * (0, the default, waits nothing). The dispatching thread takes the first chunks itself and the
-   * workers come in late, so chunks overlap in other combinations than they do without it: a chunk
-   * that touches state another chunk owns shows up as a checksum mismatch instead of passing by
-   * luck. Results must not change with any value.
+   * Added in our engine implementation, debug only: microseconds a worker thread waits before each
+   * chunk it takes (0, the default, waits nothing). The dispatching thread takes the first chunks
+   * itself and the workers come in late, so chunks overlap in other combinations than they do
+   * without it: a chunk that touches state another chunk owns shows up as a checksum mismatch
+   * instead of passing by luck. Results must not change with any value.
    */
   extern int sim_WorkerJobDelayUs;
 
@@ -109,21 +111,14 @@ namespace moho
     [[nodiscard]] unsigned int WorkerCount() const noexcept;
 
     /**
-     * Runs `fn(context, begin, end)` over [0, count) in chunks of `grain` items. The calling
-     * thread helps, and the call returns once every chunk has finished.
-     * - If a chunk throws, the first exception is rethrown here after all chunks are done.
-     * - A nested call, or a call from a worker, runs serially on the calling thread.
-     * - Concurrent dispatchers are serialized.
+     * Runs `fn(context, begin, end)` over [0, count) in chunks of `grain` items. The calling thread helps, and the call
+     * returns once every chunk has finished. - If a chunk throws.
      */
     void Run(std::size_t count, std::size_t grain, RangeFunction fn, void* context);
 
     /**
-     * Starts `fn(context, begin, end)` over [0, count) on the workers and returns at once. The
-     * calling thread takes no chunk until `FinishAsync`, where it helps with the chunks left and
-     * waits for the rest; it must call `FinishAsync` before it returns from the phase. Meanwhile
-     * it must not touch what the chunks read or write, and a `Run` on this thread runs serially.
-     * With no workers, or a single chunk, the chunks run here before this returns and `FinishAsync`
-     * has nothing left to do. Returns true when chunks are still running.
+     * Starts `fn(context, begin, end)` over [0, count) on the workers and returns at once. The calling thread takes no
+     * chunk until `FinishAsync`, where it helps with the chunks left and waits for the rest.
      */
     bool StartAsync(std::size_t count, std::size_t grain, RangeFunction fn, void* context);
 

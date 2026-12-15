@@ -7,44 +7,23 @@
 
 namespace gpg::gal
 {
-  /**
-   * VFTABLE: 0x00D47C80
-   * COL:     0x00E53158
-   */
   class VertexBufferContext
   {
   public:
     /**
-     * Address: 0x00940850 (FUN_00940850)
-     *
-     * What it does:
      * Initializes vertex-buffer context metadata lanes to zero.
      */
     VertexBufferContext();
 
     /**
-     * Address: 0x00940870 (FUN_00940870, gpg::gal::VertexBufferContext::VertexBufferContext)
-     *
-     * What it does:
      * Initializes vertex-buffer context lanes from explicit
      * `vertexCount/stride/type/usage` payload values.
      */
     VertexBufferContext(std::uint32_t vertexCount, std::uint32_t stride, std::uint32_t type, std::uint32_t usage);
 
-    /**
-     * Address: 0x009408A0 (FUN_009408A0, gpg::gal::VertexBufferContext::~VertexBufferContext)
-     * Address: 0x009408B0 (FUN_009408B0, scalar deleting destructor thunk)
-     *
-     * What it does:
-     * Restores the vftable lane and owns the deleting-destructor thunk path
-     * for vertex-buffer context handles.
-     */
     virtual ~VertexBufferContext();
 
     /**
-     * Address: 0x008F5710 (FUN_008F5710)
-     *
-     * What it does:
      * Copies vertex-buffer metadata payload lanes from another context.
      */
     VertexBufferContext& AssignFrom(const VertexBufferContext& other);
@@ -52,9 +31,9 @@ namespace gpg::gal
   public:
     std::uint32_t type_ = 0;  // +0x04
     std::uint32_t usage_ = 0; // +0x08
-    // The buffer is `vertexCount_ * stride_` bytes (`CreateVertexBuffer`,
-    // 0x008FB8D0), and the stream setter binds `stride_` to
-    // `IASetVertexBuffers` and scales the start vertex by it (0x008F96CF).
+    // The buffer is `vertexCount_ * stride_` bytes (`CreateVertexBuffer`), and
+    // the stream setter binds `stride_` to `IASetVertexBuffers` and scales the
+    // start vertex by it.
     std::uint32_t vertexCount_ = 0; // +0x0C
     std::uint32_t stride_ = 0;      // +0x10
   };

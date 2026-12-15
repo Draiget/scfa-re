@@ -14,10 +14,6 @@
 namespace moho
 {
   /**
-   * Address: 0x00763050 (FUN_00763050, sub_763050 construct-and-preregister worker)
-   * Ctor body ICF-folded with 0x00401460 (Moho::BVIntSetTypeInfo::BVIntSetTypeInfo)
-   *
-   * What it does:
    * Constructs the descriptor and preregisters it for `SNavPath` RTTI lookup.
    */
   NavPathTypeInfo::NavPathTypeInfo()
@@ -26,23 +22,14 @@ namespace moho
     gpg::PreRegisterRType(typeid(SNavPath), this);
   }
 
-  /**
-   * Address: 0x007630E0 (FUN_007630E0, scalar deleting dtor lane)
-   */
   NavPathTypeInfo::~NavPathTypeInfo() = default;
 
-  /**
-   * Address: 0x007630D0 (FUN_007630D0, Moho::NavPathTypeInfo::GetName)
-   */
   const char* NavPathTypeInfo::GetName() const
   {
     return "NavPath";
   }
 
   /**
-   * Address: 0x007630B0 (FUN_007630B0, Moho::NavPathTypeInfo::Init)
-   *
-   * What it does:
    * Sets NavPath size metadata and finalizes reflection setup.
    */
   void NavPathTypeInfo::Init()
@@ -55,9 +42,6 @@ namespace moho
 
 namespace
 {
-  /**
-   * Address: 0x00C01710 (FUN_00C01710, atexit destructor of the NavPathTypeInfo object)
-   */
   [[nodiscard]] moho::NavPathTypeInfo* AcquireNavPathTypeInfo()
   {
     static moho::NavPathTypeInfo sInstance;
@@ -78,9 +62,6 @@ namespace
 namespace moho
 {
   /**
-   * Address: 0x00BDC670 (FUN_00BDC670, register_NavPathTypeInfo)
-   *
-   * What it does:
    * Constructs the startup `NavPathTypeInfo` object, which preregisters it.
    */
   void register_NavPathTypeInfo()

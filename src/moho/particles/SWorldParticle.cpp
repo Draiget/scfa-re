@@ -25,9 +25,6 @@ namespace
 namespace moho
 {
   /**
-   * Address: 0x0065B7F0 (FUN_0065B7F0, ??0SParticle@Moho@@QAE@@Z)
-   *
-   * What it does:
    * Initializes one world-particle payload with default resistance, size,
    * blend/z modes, texture lanes, and army-index sentinel.
    */
@@ -58,9 +55,6 @@ namespace moho
     , mZMode(ZMode::Mode0)
   {}
 
-  /**
-   * Address: 0x00490570 (FUN_00490570, Moho::SWorldParticle::MemberDeserialize)
-   */
   void SWorldParticle::MemberDeserialize(
     gpg::ReadArchive* const archive
   )
@@ -95,9 +89,6 @@ namespace moho
     archive->Read(ResolveSWorldParticleZModeType(), &mZMode, nullOwner);
   }
 
-  /**
-   * Address: 0x004907D0 (FUN_004907D0, Moho::SWorldParticle::MemberSerialize)
-   */
   void SWorldParticle::MemberSerialize(
     gpg::WriteArchive* const archive
   ) const
@@ -135,21 +126,11 @@ namespace moho
 
 namespace moho
 {
-  /**
-   * `gpg::SerSaveLoadHelper<SWorldParticle>`, vtable 0x00E063B0.
-   *
-   * Address: 0x00BC5480 (FUN_00BC5480 -- constructs the global and registers its destructor.)
-   * Address: 0x00BEFFE0 (FUN_00BEFFE0 -- the global's destructor.)
-   * Address: 0x0048FD30 (FUN_0048FD30 -- `Init`.)
-   * Address: 0x0048F8D0 (FUN_0048F8D0 -- `Deserialize`, a forward to `MemberDeserialize`.)
-   * Address: 0x0048F8E0 (FUN_0048F8E0 -- `Serialize`, a forward to `MemberSerialize`.)
-   */
   struct SWorldParticleSerializer : gpg::SerSaveLoadHelper<SWorldParticle>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010A8104 -- process-global `SWorldParticleSerializer` singleton.
   moho::SWorldParticleSerializer gSWorldParticleSerializer;
 } // namespace

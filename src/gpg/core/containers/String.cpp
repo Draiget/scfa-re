@@ -10,9 +10,6 @@ using namespace gpg;
 fa::string gpg::sWhitespaceChars{" \n\t\r"};
 
 /**
- * Address: 0x009380A0 (FUN_009380A0, gpg::STR_Utf8ByteOffset)
- *
- * What it does:
  * Advances `pos` UTF-8 codepoints (or to end-of-string) and returns the
  * resulting byte offset from the original string start.
  */
@@ -33,9 +30,6 @@ int gpg::STR_Utf8ByteOffset(
 }
 
 /**
- * Address: 0x00938070 (FUN_00938070, gpg::STR_Utf8Len)
- *
- * What it does:
  * Counts UTF-8 codepoints in `str` by walking codepoint boundaries via
  * `STR_NextUtf8Char` until the terminating NUL.
  */
@@ -51,9 +45,6 @@ int gpg::STR_Utf8Len(
 }
 
 /**
- * Address: 0x00938040 (FUN_00938040, gpg::STR_NextUtf8Char)
- *
- * What it does:
  * Advances to the next UTF-8 codepoint boundary, stopping at NUL.
  */
 const char* gpg::STR_NextUtf8Char(
@@ -70,9 +61,6 @@ const char* gpg::STR_NextUtf8Char(
 }
 
 /**
- * Address: 0x00938020 (FUN_00938020, gpg::STR_PreviousUtf8Char)
- *
- * What it does:
  * Walks backward to the previous UTF-8 codepoint boundary, bounded by
  * `start` when non-null.
  */
@@ -92,9 +80,6 @@ const char* gpg::STR_PreviousUtf8Char(
 }
 
 /**
- * Address: 0x009387D0 (FUN_009387D0, gpg::STR_Utf8SubString)
- *
- * What it does:
  * Walks UTF-8 codepoint boundaries to extract one `[pos, pos+len)` codepoint
  * range; throws `std::out_of_range` when `pos` is past end-of-string.
  */
@@ -127,9 +112,6 @@ fa::string gpg::STR_Utf8SubString(
 }
 
 /**
- * Address: 0x00937F90 (FUN_00937F90, gpg::STR_EncodeUtf8Char)
- *
- * What it does:
  * Encodes one wide character to UTF-8 (1-3 bytes) when `limit` permits and
  * returns the next write position; otherwise returns the original `dest`.
  */
@@ -160,9 +142,6 @@ char* gpg::STR_EncodeUtf8Char(
 }
 
 /**
- * Address: 0x00937EF0 (FUN_00937EF0, gpg::STR_DecodeUtf8Char)
- *
- * What it does:
  * Decodes one UTF-8 sequence and returns the pointer advanced past consumed
  * bytes, preserving binary continuation-byte validation behavior.
  */
@@ -221,9 +200,6 @@ const char* gpg::STR_DecodeUtf8Char(
 }
 
 /**
- * Address: 0x00938680 (FUN_00938680, gpg::STR_WideToUtf8)
- *
- * What it does:
  * Encodes one wide-character string as UTF-8 via `STR_EncodeUtf8Char`,
  * appending each codepoint until the terminating NUL.
  */
@@ -243,12 +219,8 @@ fa::string gpg::STR_WideToUtf8(
 }
 
 /**
- * Address: 0x00938720 (FUN_00938720, gpg::STR_Utf8ToWide)
- *
- * What it does:
- * Decodes a UTF-8 byte string into a wide-character string via
- * `STR_DecodeUtf8Char`, appending each codepoint until the terminating
- * NUL.
+ * Decodes a UTF-8 byte string into a wide-character string via `STR_DecodeUtf8Char`, appending each codepoint until the
+ * terminating NUL.
  */
 std::wstring gpg::STR_Utf8ToWide(
   StrArg str
@@ -266,9 +238,6 @@ std::wstring gpg::STR_Utf8ToWide(
 }
 
 /**
- * Address: 0x00938CB0 (FUN_00938CB0, gpg::STR_GetToken)
- *
- * What it does:
  * Skips delimiter characters, strongly assigns the next token to `dest`, and
  * advances the scan pointer past one trailing delimiter.
  */
@@ -284,8 +253,7 @@ bool gpg::STR_GetToken(
   }
   if (c) {
     // Run to the end of the token: advance while the character is NOT a
-    // delimiter, and stop on the first one that is. The binary breaks out of
-    // this loop on `strchr(str, c)` succeeding, so the test is negated here.
+    // delimiter, and stop on the first one that is.
     const char* start = find;
     c = *++find;
     while (c && strchr(str, c) == nullptr) {
@@ -303,9 +271,6 @@ bool gpg::STR_GetToken(
 }
 
 /**
- * Address: 0x00938F40 (FUN_00938F40, gpg::STR_GetTokens)
- *
- * What it does:
  * Reads tokens from one mutable scan pointer and appends each token to the
  * output vector.
  */
@@ -325,9 +290,6 @@ void gpg::STR_GetTokens(
 }
 
 /**
- * Address: 0x009384A0 (FUN_009384A0, gpg::STR_GetWordStartIndex)
- *
- * What it does:
  * Walks backward across UTF-8 codepoint boundaries from `pos` and returns the
  * start index of the current/previous word boundary.
  */
@@ -365,14 +327,6 @@ int gpg::STR_GetWordStartIndex(
 }
 
 /**
- * Address: 0x00938570 (FUN_00938570, gpg::STR_GetNextWordStartIndex)
- *
- * fa::string &, int
- *
- * IDA signature:
- * int __cdecl gpg::STR_GetNextWordStartIndex(std::string *str, int pos);
- *
- * What it does:
  * Scans forward from `pos` and returns the first non-whitespace codepoint
  * after the next whitespace separator; returns UTF-8 length when none exists.
  */
@@ -411,9 +365,6 @@ int gpg::STR_GetNextWordStartIndex(
 }
 
 /**
- * Address: 0x00938190 (FUN_00938190, gpg::STR_EndsWith)
- *
- * What it does:
  * Returns whether `str` has suffix `end`, requiring `str` to be strictly
  * longer than `end`.
  */
@@ -428,9 +379,6 @@ bool gpg::STR_EndsWith(
 }
 
 /**
- * Address: 0x00938210 (FUN_00938210, gpg::STR_StartsWith)
- *
- * What it does:
  * Returns whether `str` begins with `start`.
  */
 bool gpg::STR_StartsWith(
@@ -442,9 +390,6 @@ bool gpg::STR_StartsWith(
 }
 
 /**
- * Address: 0x00938250 (FUN_00938250, gpg::STR_EndsWithNoCase)
- *
- * What it does:
  * Returns whether `str` ends with `end` using ASCII case-insensitive
  * comparison.
  */
@@ -459,9 +404,6 @@ bool gpg::STR_EndsWithNoCase(
 }
 
 /**
- * Address: 0x009382B0 (FUN_009382B0, gpg::STR_StartsWithNoCase)
- *
- * What it does:
  * Returns whether `str` begins with `start` using ASCII case-insensitive
  * comparison.
  */
@@ -571,9 +513,6 @@ bool gpg::STR_EqualsNoCase(
 }
 
 /**
- * Address: 0x009382F0 (FUN_009382F0, gpg::STR_IsIdent)
- *
- * What it does:
  * Validates one identifier token using ASCII `[A-Za-z_]` start and
  * `[A-Za-z0-9_]*` tail rules.
  */
@@ -596,9 +535,6 @@ bool gpg::STR_IsIdent(
 }
 
 /**
- * Address: 0x00938B40 (FUN_00938B40, gpg::STR_Replace)
- *
- * What it does:
  * Replaces every occurrence of `what` in `str` with `with` while `unk` is
  * non-zero, returning the number of replacements performed.
  */
@@ -624,7 +560,6 @@ int gpg::STR_Replace(
   return replaceCount;
 }
 
-// 0x00938150
 int gpg::STR_ParseUInt32(
   const StrArg str
 )
@@ -638,17 +573,15 @@ int gpg::STR_ParseUInt32(
   return atoi(str);
 }
 
-// 0x009380F0
 int gpg::STR_Xtoi(
   StrArg str
 )
 {
   int res = 0;
   if (str != nullptr) {
-    // All three digit tests are `cmp dl, N / ja` - unsigned byte compares, so
-    // they only accept the digit ranges themselves. Spelling them as the signed
-    // `c - '0' <= 9` accepted every byte below '0' too and folded its negative
-    // value into the result instead of stopping at the first non-digit.
+    // Spelling them as the signed `c - '0' <= 9` accepted every byte below '0'
+    // too and folded its negative value into the result instead of stopping at
+    // the first non-digit.
     for (char c = *str; c != '\0'; c = *++str) {
       res *= 16;
       if (c >= '0' && c <= '9') {
@@ -708,9 +641,6 @@ namespace
   }
 
   /**
-   * Address: 0x00938350 (FUN_00938350)
-   *
-   * What it does:
    * Advances one wildcard match lane across literal/`?`/`*` tokens and reports
    * the state-machine transition result.
    */
@@ -758,14 +688,6 @@ namespace
     }
   }
 
-  /**
-   * Address: 0x009383D0 (FUN_009383D0, wildcard core matcher lane)
-   *
-   * What it does:
-   * Executes the binary wildcard state machine used by
-   * `gpg::STR_MatchWildcard`/`gpg::STR_WildcardValidPrefix`, including UTF-8
-   * aware `?` handling and `*` backtracking semantics.
-   */
   [[nodiscard]] int MatchWildcardPatternLane(
     const char* text,
     const char* pattern
@@ -780,9 +702,9 @@ namespace
       for (;; ++text) {
         const char patternChar = *pattern;
         if (patternChar != '*' && patternChar != '?') {
-          // 0x00938400-0x00938416: skip to the next character equal to the pattern's. The text's
-          // end is tested before each step, so when the pattern is used up (a star ended it) the
-          // scan stops on the terminator and the star takes the rest of the text (issue #530).
+          // Skip to the next character equal to the pattern's. The text's end is tested before
+          // each step, so when the pattern is used up (a star ended it) the scan stops on the
+          // terminator and the star takes the rest of the text (issue #530).
           char scanChar = *text;
           while (scanChar != patternChar) {
             if (scanChar == '\0') {
@@ -807,9 +729,6 @@ namespace
 } // namespace
 
 /**
- * Address: 0x00938450 (FUN_00938450, gpg::STR_MatchWildcard)
- *
- * What it does:
  * Calls the wildcard matcher in default case-sensitive mode.
  */
 bool gpg::STR_MatchWildcard(
@@ -868,9 +787,6 @@ bool gpg::STR_MatchWildcard(
 }
 
 /**
- * Address: 0x00938470 (FUN_00938470, gpg::STR_WildcardValidPrefix)
- *
- * What it does:
  * Calls wildcard-prefix validation in default case-sensitive mode.
  */
 bool gpg::STR_WildcardValidPrefix(
@@ -926,16 +842,12 @@ bool gpg::STR_WildcardValidPrefix(
   return true;
 }
 
-// 0x00938C80
 fa::string gpg::STR_GetWhitespaceCharacters()
 {
   return fa::string{sWhitespaceChars};
 }
 
 /**
- * Address: 0x00938BF0 (FUN_00938BF0, gpg::STR_Chop)
- *
- * What it does:
  * Returns `str` without its trailing `chr` delimiter (or without the last
  * character when `chr==0`).
  */
@@ -955,21 +867,13 @@ fa::string gpg::STR_Chop(
   }
 }
 
-/// Engine addition (`res_LowerInPlace`, String.h): STR_ToLower and STR_CanonizeFilename edit one copy in place.
+/// Added in our engine implementation (`res_LowerInPlace`, String.h): STR_ToLower and STR_CanonizeFilename
+/// edit one copy in place.
 bool gpg::str_LowerInPlace = true;
 
 /**
- * Address: 0x00938A80 (FUN_00938A80, gpg::STR_ToLower)
- *
- * What it does:
- * Produces one lowercase ASCII copy of the input string.
- *
- * The range test is `lea ecx, [eax-41h] / cmp ecx, 19h / ja`, an *unsigned*
- * compare - so it only fires for 'A'..'Z'. Writing that as the signed
- * `c - 'A' <= 25` made it fire for every byte below 'A' as well, which turned
- * ':' into 'Z' and '.' into 'N'. Canonizing "C:\ProgramData\...\SupComDataPath.lua"
- * then produced "cZ\programdata\...\supcomdatapathNlua", so no absolute path
- * could ever be opened and startup died in gpg::Die on the data-path script.
+ * Produces one lowercase ASCII copy of the input string. Writing that as the signed `c - 'A' <= 25` made it fire for
+ * every byte below 'A' as well, which turned ':' into 'Z' and '.' into 'N'.
  */
 fa::string gpg::STR_ToLower(
   StrArg str
@@ -987,8 +891,9 @@ fa::string gpg::STR_ToLower(
     return builder;
   }
 
-  // Engine addition (res_LowerInPlace): copied whole and lowered in place; appending one character
-  // at a time was a fifth of blueprint loading, through the path lookups that canonize every name.
+  // Added in our engine implementation (res_LowerInPlace): copied whole and lowered in place;
+  // appending one character at a time was a fifth of blueprint loading, through the path lookups
+  // that canonize every name.
   builder.assign_owned(std::string_view(str, strlen(str)));
   char* const text = builder.raw_data_mut_unsafe();
   for (std::size_t i = 0; i < builder.size(); ++i) {
@@ -1000,13 +905,7 @@ fa::string gpg::STR_ToLower(
 }
 
 /**
- * Address: 0x009389C0 (FUN_009389C0, gpg::STR_ToUpper)
- *
- * What it does:
  * Produces one uppercase ASCII copy of the input string.
- *
- * `lea ecx, [eax-61h] / cmp ecx, 19h / ja` - the same unsigned range test as
- * STR_ToLower, so only 'a'..'z' are touched.
  */
 fa::string gpg::STR_ToUpper(
   StrArg str
@@ -1056,9 +955,6 @@ void gpg::STR_NormalizeFilenameLowerSlash(
 }
 
 /**
- * Address: 0x0051E2E0 (FUN_0051E2E0, func_StringInitFilename)
- *
- * What it does:
  * Initializes destination string into empty SSO state, then canonicalizes one
  * filename/path token to lowercase backslash form.
  */
@@ -1085,9 +981,6 @@ fa::string* gpg::STR_SetFilename(
 }
 
 /**
- * Address: 0x0050E460 (FUN_0050E460, gpg::STR_CopyFilename)
- *
- * What it does:
  * Routes one source filename string through `STR_SetFilename` into `out`.
  */
 fa::string* gpg::STR_CopyFilename(
@@ -1099,9 +992,6 @@ fa::string* gpg::STR_CopyFilename(
 }
 
 /**
- * Address: 0x00458450 (FUN_00458450, gpg::STR_CanonizeFilename)
- *
- * What it does:
  * Lowercases one path and normalizes `/` separators to `\\`.
  */
 void gpg::STR_CanonizeFilename(
@@ -1123,9 +1013,9 @@ void gpg::STR_CanonizeFilename(
     return;
   }
 
-  // Engine addition (res_LowerInPlace): one copy, lowered and separated in place, rather than
-  // through a lowered temporary. A source inside `out` itself is already in place: assigning would
-  // free it first.
+  // Added in our engine implementation (res_LowerInPlace): one copy, lowered and separated in
+  // place, rather than through a lowered temporary. A source inside `out` itself is already in
+  // place: assigning would free it first.
   const char* const source = in ? in : "";
   const char* const current = out->raw_data_unsafe();
   if (source < current || source > current + out->size()) {
@@ -1144,9 +1034,6 @@ void gpg::STR_CanonizeFilename(
 }
 
 /**
- * Address: 0x009388C0 (FUN_009388C0, gpg::STR_TrimWhitespace)
- *
- * What it does:
  * Skips leading ASCII whitespace bytes, copies the remaining text, then trims
  * trailing ASCII whitespace bytes from the copied buffer.
  */
@@ -1176,10 +1063,6 @@ fa::string gpg::STR_TrimWhitespace(
 }
 
 /**
- * Address: 0x00938F10 (FUN_00938F10)
- * Mangled: ?STR_Printf@gpg@@YA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@PBDZZ
- *
- * What it does:
  * Starts one varargs lane at `fmt` and forwards formatting through `STR_Va`.
  */
 fa::string gpg::STR_Printf(
@@ -1196,10 +1079,6 @@ fa::string gpg::STR_Printf(
 }
 
 /**
- * Address: 0x00938E00 (FUN_00938E00)
- * Mangled: ?STR_Va@gpg@@YA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AAPBD@Z
- *
- * What it does:
  * Formats one vararg message into a 256-byte stack buffer first, then retries
  * in a growable heap buffer until `_vsnprintf` returns a concrete length.
  */
@@ -1218,16 +1097,13 @@ fa::string gpg::STR_Va(
   // message the engine formatted came out blank.
   //
   // Concatenation is the wrapper's supported route for longer strings.
-  // 0x00938E1F / 0x00938E6B call MSVC8's `_vsnprintf`, whose truncation signal
-  // is a -1 return; the binary's `while (n == -1)` loop is built on that.
   // `std::vsnprintf` here is the C99/UCRT function, which instead returns the
   // length the message WOULD have needed and only returns negative on an
   // encoding error. Comparing it against -1 therefore reports "it fit" for
   // every message longer than the buffer, and the length handed to the string
   // then runs off the end of the 256-byte stack array -- an out-of-bounds read
   // on any long diagnostic (a nested Lua lazy-var error clears 255 characters
-  // easily). Keep the binary's two-phase shape and its 2x growth, and spell the
-  // predicate the way `_vsnprintf`'s -1 actually meant it: it did not fit.
+  // easily).
   const auto didNotFit = [](const int written, const std::size_t capacity) {
     return written < 0 || static_cast<std::size_t>(written) >= capacity;
   };
@@ -1250,10 +1126,9 @@ fa::string gpg::STR_Va(
       formattedLength = std::vsnprintf(dynamicBuffer.data(), capacity, fmt, attempt);
       va_end(attempt);
       if (formattedLength < 0) {
-        // `_vsnprintf` only ever returned -1 for truncation, so the binary's
-        // loop always terminated. The C99 function also returns negative for a
-        // genuine encoding error, which would spin here forever; there is no
-        // message to recover in that case.
+        // `_vsnprintf` only ever returned -1 for truncation. The C99 function
+        // also returns negative for a genuine encoding error, which would spin
+        // here forever; there is no message to recover in that case.
         return fa::string{};
       }
     } while (didNotFit(formattedLength, capacity));

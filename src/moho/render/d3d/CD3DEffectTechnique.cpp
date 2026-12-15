@@ -89,11 +89,8 @@ namespace moho
     using TechniqueSet = CD3DEffect::TechniqueSet;
 
     /**
-     * MSVC8's `std::set` handed out a mutable iterator, so the shipped code
-     * edits a technique's implementation lanes in place through one. This
-     * container follows the modern rule and makes the element const, so the
-     * edit needs saying out loud - the key the tree orders on is `mName`, and
-     * nothing below touches it.
+     * MSVC8's `std::set` handed out a mutable iterator. This container follows the modern rule and makes the element
+     * const, so the edit needs saying out loud - the key the tree orders on is `mName`, and nothing below touches it.
      */
     [[nodiscard]] CD3DEffect::Technique& MutableTechnique(
       const TechniqueSet::iterator it
@@ -103,7 +100,7 @@ namespace moho
     }
 
     /**
-     * FAF addition, not in the shipped binary (issue #307).
+     * Added in our engine implementation (issue #307).
      *
      * The technique MSDF text draws with, appended to `primbatcher.fx`, which is FAF's game data. It
      * uses that file's vertex shader, sampler and variables. The distance range in screen pixels comes
@@ -152,15 +149,15 @@ technique TMsdfText
   namespace
   {
     /**
-     * Engine addition (ren_EditorMeshOutline, the map editor's hovered prop): appended to FAF's `mesh.fx`, using its
-     * vertex inputs, `ComputeWorldMatrix`, `CompatSwizzle`, `albedoSampler`, matrices and NormalMappedAlpha's shaders.
-     * `EditorOutline`: the model's front faces pushed out along their normals by a share of their distance to the
-     * camera, so the rim is about the same width on the screen at any zoom, in the instance's colour, drawn after the
-     * water and before the effects with no depth test. An inverted hull (back faces) drew nothing on FAF's rocks, open
-     * domes sunk into the ground with no back faces seen from above, and its rim was under the terrain anyway.
-     * `EditorPropOver`, NormalMappedAlpha's passes after the effects with no depth test, then draws the prop again
-     * over the shell's middle, so only the rim stays. `EditorOutlineAlpha` cuts out by the albedo's alpha as the
-     * alpha-tested props do (trees' leaf cards), with the pass states NormalMappedAlpha uses.
+     * Added in our engine implementation (ren_EditorMeshOutline, the map editor's hovered prop): appended to FAF's
+     * `mesh.fx`, using its vertex inputs, `ComputeWorldMatrix`, `CompatSwizzle`, `albedoSampler`, matrices and
+     * NormalMappedAlpha's shaders. `EditorOutline`: the model's front faces pushed out along their normals by a share
+     * of their distance to the camera, so the rim is about the same width on the screen at any zoom, in the instance's
+     * colour, drawn after the water and before the effects with no depth test. An inverted hull (back faces) drew
+     * nothing on FAF's rocks, open domes sunk into the ground with no back faces seen from above, and its rim was
+     * under the terrain anyway. `EditorPropOver`, NormalMappedAlpha's passes after the effects with no depth test,
+     * then draws the prop again over the shell's middle, so only the rim stays. `EditorOutlineAlpha` cuts out by the
+     * albedo's alpha as the alpha-tested props do (trees' leaf cards), with the pass states NormalMappedAlpha uses.
      */
     constexpr const char kEditorOutlineSource[] = R"fx(
 
@@ -888,14 +885,7 @@ technique EditorMeshFill
       return merged;
     }
 
-    /**
-     * Engine addition (ren_TerrainTessellation).
-     *
-     * The tessellated terrain techniques, `scfa/effects/terrain_tess.fx` next to the
-     * executable (data/scfa in the repository), appended to FAF's `terrain.fx` on Direct3D 12
-     * and Vulkan, the renderers with hull and domain shaders. Empty on any other renderer or when
-     * the file is missing.
-     */
+    /** Added in our engine implementation (ren_TerrainTessellation). */
     [[nodiscard]] gpg::MemBuffer<const char> TerrainTessellationSource(
       const gpg::gal::DeviceContext* const deviceContext,
       FWaitHandleSet* const waitHandleSet
@@ -918,11 +908,8 @@ technique EditorMeshFill
     }
 
     /**
-     * Engine addition (ren_WaterDetail).
-     *
-     * The detailed water technique, `scfa/effects/water_hd.fx` next to the executable
-     * (data/scfa in the repository), appended to FAF's `water2.fx` on Direct3D 9, 12 and Vulkan.
-     * Empty on any other renderer or when the file is missing.
+     * The detailed water technique, `scfa/effects/water_hd.fx` next to the executable (data/scfa in the repository),
+     * appended to FAF's `water2.fx` on Direct3D 9, 12 and Vulkan.
      */
     [[nodiscard]] gpg::MemBuffer<const char> WaterDetailSource(
       const gpg::gal::DeviceContext* const deviceContext,
@@ -947,15 +934,8 @@ technique EditorMeshFill
     }
 
     /**
-     * FAF addition, not in the shipped binary.
-     *
-     * What it does:
-     * Decides whether an effect is compiled with FAF_BONE_TEXTURE, which makes
-     * FAF's mesh.fx read the skinning palette from a vertex texture (see
-     * `HardwareMeshBatch::UsesBoneTexture`). The source has to mention the
-     * macro - any other effect would only gain a second cache file - the
-     * device has to be Direct3D 9 and able to read a float4 texture in a
-     * vertex shader, and /nobonetexture on the command line turns it off.
+     * Decides whether an effect is compiled with FAF_BONE_TEXTURE, which makes FAF's mesh.fx read the skinning palette
+     * from a vertex texture (see `HardwareMeshBatch::UsesBoneTexture`).
      */
     [[nodiscard]] bool WantsBoneTextureVariant(
       const gpg::gal::DeviceContext* const deviceContext,
@@ -980,32 +960,7 @@ technique EditorMeshFill
       return gpg::gal::SupportsVertexTextureFormat(gpg::gal::kTextureFormatFloat4);
     }
 
-    /**
-     * A lane counts as defined once it has been given a non-empty name.
-     *
-     * Every lane is constructed up front - Technique's constructor runs an eh
-     * vector constructor iterator over 3 x 0x38 (FUN_0042BE40) and each
-     * Implementation starts out as an empty SSO string with capacity 15
-     * (FUN_0042BB80) - so capacity cannot distinguish a defined lane from an
-     * untouched one. Length can, and length is what the binary reads.
-     *
-     * The word is lane+0x18. mName sits at lane+0x04 and fa::string keeps
-     * its allocator cookie at +0x00, so the layout is bx at lane+0x08,
-     * mySize at lane+0x18, myRes at lane+0x1C - which is exactly what the
-     * Implementation constructor stores (`mov [esi+1Ch], 0Fh` for the
-     * capacity, `mov [esi+18h], ebx` for the length, `mov [esi+8], bl` for
-     * the first buffer byte).
-     *
-     * Three independent sites agree on lane+0x18:
-     *   - FUN_0042BF40 tests this+0x38 / +0x70 / +0xA8 against lanes based at
-     *     this+0x20 / +0x58 / +0x90,
-     *   - FUN_0042C650 tests `v50[17 + 14k]` against lanes at `v50 + 11 + 14k`
-     *     (v50 is the TechniqueNode, whose mTechnique starts at +0x0C),
-     *   - FUN_0042D290 tests `v3[14 * fidelity + 17]` and then reads
-     *     `v3[14 * fidelity + 18] < 0x10` to pick between the SSO buffer and
-     *     the heap pointer. That capacity-versus-16 test one word higher is
-     *     what pins lane+0x1C as myRes and therefore lane+0x18 as mySize.
-     */
+    /** A lane counts as defined once it has been given a non-empty name. Every lane is constructed up front. */
     [[nodiscard]] bool HasConstructedLaneName(
       const Implementation& lane
     ) noexcept
@@ -1014,27 +969,12 @@ technique EditorMeshFill
     }
 
     /**
-     * Address family:
-     * - 0x004345A0 (FUN_004345A0)
-     * - 0x00434CA0 (FUN_00434CA0)
-     *
-     * What it does:
      * Performs one left rotation around the provided tree node.
      */
     /**
-     * Address family:
-     * - 0x00434550 (FUN_00434550)
-     * - 0x00434C50 (FUN_00434C50)
-     *
-     * What it does:
      * Performs one right rotation around the provided tree node.
      */
     /**
-     * Address family:
-     * - 0x00432B60 (FUN_00432B60)
-     * - 0x00433900 (FUN_00433900)
-     *
-     * What it does:
      * Restores red-black invariants after linking one freshly allocated node.
      */
     [[nodiscard]] bool IsDiskFileInfoNotOlder(
@@ -1052,13 +992,13 @@ technique EditorMeshFill
     }
 
     /**
-     * Engine addition (ren_TechniqueMemo): the techniques each effect's `SetTechnique` resolved. A lookup
-     * built a whole `Technique` (three lanes, each with a string and two maps) as its search key, then had
-     * the gal effect search its techniques by name and allocate a new technique object, for every batch of
-     * every pass. An effect's entry holds its gal effect and the fidelity it was resolved at, and is dropped
-     * when either changes, when the effect loads a file and when it is destroyed - before its gal effect is
-     * released, so no technique outlives the effect it came from. Only successful resolutions are kept, so
-     * an invalid fidelity definition still logs at each call.
+     * Added in our engine implementation (ren_TechniqueMemo): the techniques each effect's `SetTechnique`
+     * resolved. A lookup built a whole `Technique` (three lanes, each with a string and two maps) as its
+     * search key, then had the gal effect search its techniques by name and allocate a new technique object,
+     * for every batch of every pass. An effect's entry holds its gal effect and the fidelity it was resolved
+     * at, and is dropped when either changes, when the effect loads a file and when it is destroyed - before
+     * its gal effect is released, so no technique outlives the effect it came from. Only successful
+     * resolutions are kept, so an invalid fidelity definition still logs at each call.
      */
     bool ren_TechniqueMemo = true;
     TConVar<bool> gTConVar_ren_TechniqueMemo(
@@ -1109,19 +1049,11 @@ technique EditorMeshFill
   } // namespace
 
   /**
-   * Address: 0x0042BB80 (FUN_0042BB80)
-   * Mangled: ??0Implementation@Technique@CD3DEffect@Moho@@QAE@@Z
-   *
-   * What it does:
    * Initializes one technique implementation lane with empty annotation trees.
    */
   CD3DEffect::Technique::Implementation::Implementation() = default;
 
   /**
-   * Address: 0x0042BC10 (FUN_0042BC10)
-   * Mangled: ??0Implementation@Technique@CD3DEffect@Moho@@QAE@@Z_0
-   *
-   * What it does:
    * Initializes one implementation lane and copies one lane-name string.
    */
   CD3DEffect::Technique::Implementation::Implementation(
@@ -1132,10 +1064,6 @@ technique EditorMeshFill
   }
 
   /**
-   * Address: 0x0042BCB0 (FUN_0042BCB0)
-   * Mangled: ??1Implementation@Technique@CD3DEffect@Moho@@QAE@@Z
-   *
-   * What it does:
    * Destroys both annotation trees and releases the implementation name.
    */
   CD3DEffect::Technique::Implementation::~Implementation()
@@ -1144,11 +1072,6 @@ technique EditorMeshFill
   }
 
   /**
-   * Address: 0x0042C1D0 (FUN_0042C1D0)
-   *
-   * Implementation const &
-   *
-   * What it does:
    * Copies the lane name and both annotation trees from the source lane.
    */
   CD3DEffect::Technique::Implementation& CD3DEffect::Technique::Implementation::operator=(
@@ -1162,9 +1085,6 @@ technique EditorMeshFill
   }
 
   /**
-   * Address: 0x0042BDC0 (FUN_0042BDC0)
-   *
-   * What it does:
    * Looks up one integer annotation by key and writes the found value.
    */
   bool CD3DEffect::Technique::Implementation::TryGetIntegerAnnotation(
@@ -1182,9 +1102,6 @@ technique EditorMeshFill
   }
 
   /**
-   * Address: 0x0042BE00 (FUN_0042BE00)
-   *
-   * What it does:
    * Looks up one string annotation by key and copies the stored value.
    */
   bool CD3DEffect::Technique::Implementation::TryGetStringAnnotation(
@@ -1204,10 +1121,6 @@ technique EditorMeshFill
   void CD3DEffect::Technique::Implementation::UnknownVirtualSlot() {}
 
   /**
-   * Address: 0x0042BE40 (FUN_0042BE40)
-   * Mangled: ??0Technique@CD3DEffect@Moho@@QAE@@Z
-   *
-   * What it does:
    * Initializes one technique with name text and three implementation lanes.
    */
   CD3DEffect::Technique::Technique(
@@ -1218,10 +1131,6 @@ technique EditorMeshFill
   }
 
   /**
-   * Address: 0x0042BEC0 (FUN_0042BEC0)
-   * Mangled: ??1Technique@CD3DEffect@Moho@@UAE@XZ
-   *
-   * What it does:
    * Destroys all implementation lanes and releases the technique name.
    */
   CD3DEffect::Technique::~Technique()
@@ -1230,9 +1139,6 @@ technique EditorMeshFill
   }
 
   /**
-   * Address: 0x0042BF40 (FUN_0042BF40)
-   *
-   * What it does:
    * Fills missing fidelity lanes by cloning the first available implementation.
    */
   void CD3DEffect::Technique::FinalizeMissingImplementations()
@@ -1273,10 +1179,6 @@ technique EditorMeshFill
   }
 
   /**
-   * Address: 0x0042C430 (FUN_0042C430)
-   * Mangled: ??0CD3DEffect@Moho@@QAE@@Z
-   *
-   * What it does:
    * Initializes one effect object with empty technique tree and cleared shared handles.
    */
   CD3DEffect::CD3DEffect()
@@ -1289,23 +1191,14 @@ technique EditorMeshFill
   {}
 
   /**
-   * Address: 0x0042C520 (FUN_0042C520)
-   * Address: 0x00440BA0 (FUN_00440BA0, deleting thunk)
-   * Mangled: ??1CD3DEffect@Moho@@QAE@XZ
-   *
-   * What it does:
    * Releases effect/technique shared handles, clears metadata strings, destroys
    * technique tree storage, and unlinks attached callback links.
    */
   CD3DEffect::~CD3DEffect()
   {
-    // The binary releases these first, then the strings, the technique set
-    // and finally the attached links -- plain member destruction with the
-    // link walk last, which says the owner-link head is a base or first
-    // member with a destructor of its own (`WeakObject`). Until that head is
-    // modelled, the walk stays in this body and the handles are dropped here
-    // to keep them ahead of it.
-    ForgetEffectTechniques(this); // engine addition (ren_TechniqueMemo): before the gal effect goes
+    // Until that head is modelled, the walk stays in this body and the handles
+    // are dropped here to keep them ahead of it.
+    ForgetEffectTechniques(this); // Added in our engine implementation (ren_TechniqueMemo): before the gal effect goes
     mCurrentTechnique.reset();
     mEffect.reset();
 
@@ -1315,9 +1208,6 @@ technique EditorMeshFill
   }
 
   /**
-   * Address: 0x0042C3D0 (FUN_0042C3D0, Moho::CON_d3d_AntiAliasingSamples)
-   *
-   * What it does:
    * Parses one sample-count argument and forwards it to the active D3D device.
    */
   void CD3DEffect::CON_d3d_AntiAliasingSamples(
@@ -1342,10 +1232,6 @@ technique EditorMeshFill
   }
 
   /**
-   * Address: 0x0042C650 (FUN_0042C650)
-   * Mangled: ?InitEffectFromFile@CD3DEffect@Moho@@QAE_NPBD@Z
-   *
-   * What it does:
    * Loads one effect source file, merges compatibility preamble state,
    * creates one gal effect object, and rebuilds fidelity definitions.
    */
@@ -1354,7 +1240,9 @@ technique EditorMeshFill
   )
   {
     const fa::string engineVersion = GetEngineVersion();
-    ForgetEffectTechniques(this); // engine addition (ren_TechniqueMemo): the techniques belong to the old effect
+    ForgetEffectTechniques(
+      this
+    ); // Added in our engine implementation (ren_TechniqueMemo): the techniques belong to the old effect
     mEffect.reset();
 
     try {
@@ -1396,14 +1284,15 @@ technique EditorMeshFill
         std::copy_n(effectSourceBuffer.GetPtr(0U, 0U), effectByteCount, mergedBuffer.GetPtr(compatByteCount, 0U));
       }
 
-      // Engine addition (TerrainWaterLevelPatch.h): terrain.fx computes the tint under the water per pixel on a map
-      // with water bodies. It is the first patch of the chain (the shadow filter and the light patch continue from its
-      // text, which keeps all their anchors), independent of both; the cache name carries a tag.
-      // SCFA_NO_RENDER_ADDITIONS=1 leaves the effect alone.
+      // Added in our engine implementation (TerrainWaterLevelPatch.h): terrain.fx computes the tint under the water
+      // per pixel on a map with water bodies. It is the first patch of the chain (the shadow filter and the light
+      // patch continue from its text, which keeps all their anchors), independent of both; the cache name carries a
+      // tag. SCFA_NO_RENDER_ADDITIONS=1 leaves the effect alone.
       std::string terrainLevelVariant;
       std::string_view weatherSource{};
-      // Engine addition (ren_PropsGgx, PropsMaterialPatch.h, #512): mesh.fx's NormalMappedPS (props, trees) takes the
-      // sun's GGX lobe. Also the first patch of its chain (the light patch continues from its text); a tag of its own.
+      // Added in our engine implementation (ren_PropsGgx, PropsMaterialPatch.h, #512): mesh.fx's NormalMappedPS
+      // (props, trees) takes the sun's GGX lobe. Also the first patch of its chain (the light patch continues from its
+      // text); a tag of its own.
       if (std::strcmp(effectBaseName.c_str(), "mesh") == 0) {
         const bool propsWanted = deviceContext != nullptr &&
           gpg::gal::UsesD3D10EffectDialect(deviceContext->mDeviceType) && effectByteCount > 0U &&
@@ -1455,11 +1344,11 @@ technique EditorMeshFill
           }
         }
       }
-      // FAF addition (Shadow Filtering, docs/SHADOW_FILTERING.md): mesh.fx and terrain.fx get the filtered shadow-map
-      // lookup on the Direct3D 10 dialect backends (Direct3D 11, 12, Vulkan) while the Shadow Filtering option is not
-      // Off. It is the first patch of the chain: the light patch below continues from its text (and knows the lookups
-      // it leaves). The cache name carries a tag; a patched effect the backend compiler rejects is built again without
-      // the patch (see createEffect below). Unrecognised text compiles unpatched.
+      // Added in our engine implementation (Shadow Filtering, docs/SHADOW_FILTERING.md): mesh.fx and terrain.fx get
+      // the filtered shadow-map lookup on the Direct3D 10 dialect backends (Direct3D 11, 12, Vulkan) while the Shadow
+      // Filtering option is not Off. It is the first patch of the chain: the light patch below continues from its text
+      // (and knows the lookups it leaves). The cache name carries a tag; a patched effect the backend compiler rejects
+      // is built again without the patch (see createEffect below). Unrecognised text compiles unpatched.
       std::string shadowVariant;
       std::string shadowSource; // the effect's text with the shadow patch, when it has one
       const bool shadowEffect = deviceContext != nullptr && shadowfilter::Supported(deviceContext->mDeviceType) &&
@@ -1492,12 +1381,12 @@ technique EditorMeshFill
       const gpg::MemBuffer<char> plainBuffer = mergedBuffer;
       assembleShadow();
 
-      // FAF addition (Dynamic Lights, docs/DYNAMIC_LIGHTS.md): mesh.fx and terrain.fx get the light pass on the
-      // Direct3D 10 dialect backends (Direct3D 11, 12, Vulkan) while the Dynamic Lights option is not Off (or
-      // /dynlights is on the command line). The cache name carries a tag, so the lit and the shipped effect compile to
-      // files of their own. The lit text is built here, from the source as the file has it; a lit effect the backend
-      // compiler rejects is built again without the sun shadow reads of the terrain's PBR shaders, then without the
-      // light pass (see createEffect below).
+      // Added in our engine implementation (Dynamic Lights, docs/DYNAMIC_LIGHTS.md): mesh.fx and terrain.fx get the
+      // light pass on the Direct3D 10 dialect backends (Direct3D 11, 12, Vulkan) while the Dynamic Lights option is
+      // not Off (or /dynlights is on the command line). The cache name carries a tag, so the lit and the shipped
+      // effect compile to files of their own. The lit text is built here, from the source as the file has it; a lit
+      // effect the backend compiler rejects is built again without the sun shadow reads of the terrain's PBR shaders,
+      // then without the light pass (see createEffect below).
       std::string lightVariant;
       // the terrain's PBR shadow reads sample the light field; dropped when that does not compile (sampler limit).
       // Direct3D 11 has 16 samplers and never compiles them, so it does not try (the failed compile took 20 s at every
@@ -1547,12 +1436,12 @@ technique EditorMeshFill
       };
       assembleLit();
 
-      // Engine addition (ParticleEffectPatch.h): particle.fx gets the low-resolution twins of its large-particle
-      // techniques and the soft-particle pixel shaders on the Direct3D 10 dialect backends, while the soft particles or
-      // the large-particle quality are on (particlelowres::PatchWanted; the live switch builds it again when that
-      // changes). With both off, with a viewport too small for the low-resolution path, with /noparticlelowres or
-      // SCFA_NO_RENDER_ADDITIONS=1 the effect is the file's own; if the patched effect does not build, the original
-      // does (below).
+      // Added in our engine implementation (ParticleEffectPatch.h): particle.fx gets the low-resolution twins of its
+      // large-particle techniques and the soft-particle pixel shaders on the Direct3D 10 dialect backends, while the
+      // soft particles or the large-particle quality are on (particlelowres::PatchWanted; the live switch builds it
+      // again when that changes). With both off, with a viewport too small for the low-resolution path, with
+      // /noparticlelowres or SCFA_NO_RENDER_ADDITIONS=1 the effect is the file's own; if the patched effect does not
+      // build, the original does (below).
       bool patchedParticles = false;
       const gpg::MemBuffer<char> unpatchedBuffer = mergedBuffer;
       if (
@@ -1661,11 +1550,12 @@ technique EditorMeshFill
         mEffect = gpg::gal::Effect::Create(context);
       };
 
-      // FAF addition (Dynamic Lights): a lit effect the backend compiler rejects is built again without the sun shadow
-      // reads of the terrain's PBR shaders (each such read samples the light field: a shader model with 16 samplers
-      // cannot take them in a technique that already uses 15), and if that does not compile either, without the light
-      // pass. When the unlit build fails as well, the failure is not the lights': the lit state is put back for the
-      // caller (a variant that falls back on its own, such as the tessellated terrain), and the error goes on.
+      // Added in our engine implementation (Dynamic Lights): a lit effect the backend compiler rejects is built again
+      // without the sun shadow reads of the terrain's PBR shaders (each such read samples the light field: a shader
+      // model with 16 samplers cannot take them in a technique that already uses 15), and if that does not compile
+      // either, without the light pass. When the unlit build fails as well, the failure is not the lights': the lit
+      // state is put back for the caller (a variant that falls back on its own, such as the tessellated terrain), and
+      // the error goes on.
       const auto createEffectLit = [&](
                                      const bool boneTexture,
                                      const bool msdfText = false,
@@ -1713,9 +1603,9 @@ technique EditorMeshFill
         }
       };
 
-      // FAF addition (Shadow Filtering): an effect with the shadow patch that the backend compiler rejects (with or
-      // without the light pass: createEffectLit tries that) is built again without the shadow patch, and the filter
-      // stays off (Active() needs both effects patched).
+      // Added in our engine implementation (Shadow Filtering): an effect with the shadow patch that the backend
+      // compiler rejects (with or without the light pass: createEffectLit tries that) is built again without the
+      // shadow patch, and the filter stays off (Active() needs both effects patched).
       const auto createEffect = [&](
                                   const bool boneTexture,
                                   const bool msdfText = false,
@@ -1804,11 +1694,11 @@ technique EditorMeshFill
           mEffect.reset();
         }
       }
-      // Engine addition (ren_TerrainTessellation): terrain.fx with terrain_tess.fx on its end, on
-      // Direct3D 12 and Vulkan, when the switch is on as the effect loads and the device draws hull
-      // and domain shaders. Otherwise the terrain effect is the original one: the appended source
-      // shares one HLSL file with every terrain shader, and checking it costs a moment of loading.
-      // If it doesn't compile, the terrain is drawn as before.
+      // Added in our engine implementation (ren_TerrainTessellation): terrain.fx with
+      // terrain_tess.fx on its end, on Direct3D 12 and Vulkan, when the switch is on as the effect
+      // loads and the device draws hull and domain shaders. Otherwise the terrain effect is the
+      // checking it costs a moment of loading. If it doesn't compile, the terrain is drawn as
+      // before.
       gpg::gal::Device* const galDevice = gpg::gal::Device::GetInstance();
       const bool tessellationDrawn =
         galDevice != nullptr && (galDevice->GetGpuDrivenFeatures() & gpg::gal::kGpuFeatureTessellation) != 0U;
@@ -1846,8 +1736,9 @@ technique EditorMeshFill
           }
         }
       }
-      // Engine addition (ren_EditorMeshOutline, the map editor only): mesh.fx with the outline techniques on its end.
-      // Every one is compiled here so a mistake shows at once and the meshes fall back to the plain effect.
+      // Added in our engine implementation (ren_EditorMeshOutline, the map editor only): mesh.fx with the outline
+      // techniques on its end. Every one is compiled here so a mistake shows at once and the meshes fall back to the
+      // plain effect.
       if (!mEffect && ren_EditorMeshOutline && std::strcmp(mName.c_str(), "mesh") == 0) {
         try {
           createEffect(false, false, false, true);
@@ -1891,7 +1782,7 @@ technique EditorMeshFill
           mEffect.reset();
         }
       }
-      // FAF addition: water2.fx is patched as it is read, on the Direct3D 10 dialect backends
+      // Added in our engine implementation: water2.fx is patched as it is read, on the Direct3D 10 dialect backends
       // (docs/WATER_SIMULATION.md): the wave simulation (ripples that bend the normal, the projected grid, foam;
       // WaterSimulation.cpp), the filtered reflection / refraction lookups (Water Quality, WaterEffectPatch.cpp) and
       // what the water shows of the scene around it (screen-space reflections, real-depth thickness, caustics, sheen
@@ -2049,13 +1940,13 @@ technique EditorMeshFill
           }
         }
       }
-      // Engine addition (ren_WaterDetail): water2.fx with water_hd.fx on its end, on Direct3D 12 and Vulkan, whatever
-      // the switch says as the effect loads, so it can change live. FAF's high-fidelity water pass is pointed at
-      // water_hd.fx's WaterHdSelectPS, which draws FAF's HighFidelityPS or the detailed water by the
-      // `WaterHdEnabled` parameter (HighFidelityWater sets it from the switch on each draw). It stays FAF's own
-      // technique: drawing the water through a second technique of the same effect read the refraction copy as
-      // black on both Direct3D 12 and Vulkan. If anything here fails, the water is FAF's.
-      // The patches above (if any) are in mergedBuffer: the routing goes on top of them.
+      // Added in our engine implementation (ren_WaterDetail): water2.fx with water_hd.fx on its end, on Direct3D 12
+      // and Vulkan, whatever the switch says as the effect loads, so it can change live. FAF's high-fidelity water
+      // pass is pointed at water_hd.fx's WaterHdSelectPS, which draws FAF's HighFidelityPS or the detailed water by
+      // the `WaterHdEnabled` parameter (HighFidelityWater sets it from the switch on each draw). It stays FAF's own
+      // technique: drawing the water through a second technique of the same effect read the refraction copy as black
+      // on both Direct3D 12 and Vulkan. If anything here fails, the water is FAF's. The patches above (if any) are in
+      // mergedBuffer: the routing goes on top of them.
       if (!d3d9Water && (!mEffect || !waterVariant.empty()) && std::strcmp(mName.c_str(), "water2") == 0) {
         waterDetail = WaterDetailSource(deviceContext, waitHandleSet);
         if (waterDetail.Size() > 0U) {
@@ -2175,12 +2066,14 @@ technique EditorMeshFill
         }
       }
 
-      // FAF addition (Shadow Filtering): the filter learns whether the effect in use carries the patch.
+      // Added in our engine implementation (Shadow Filtering): the filter learns whether the effect in
+      // use carries the patch.
       if (shadowEffect) {
         shadowfilter::NoteEffectPatched(std::strcmp(mName.c_str(), "terrain") == 0, !shadowVariant.empty());
       }
 
-      // FAF addition (Dynamic Lights): the lights system learns whether the effect in use carries the light pass.
+      // Added in our engine implementation (Dynamic Lights): the lights system learns whether the effect in use
+      // carries the light pass.
       if (lights::EffectForName(std::string(effectBaseName.c_str())) != lights::PatchedEffect::None) {
         lights::NoteEffectPatched(std::string(effectBaseName.c_str()), !lightVariant.empty());
       }
@@ -2247,11 +2140,6 @@ technique EditorMeshFill
   }
 
   /**
-   * Address: 0x00431C60 (FUN_00431C60)
-   *
-   * Technique const &
-   *
-   * What it does:
    * Resolves one exact fidelity-definition node for the supplied technique.
    */
   CD3DEffect::TechniqueSet::iterator CD3DEffect::GetFidelityDefinitions(
@@ -2262,9 +2150,6 @@ technique EditorMeshFill
   }
 
   /**
-   * Address: 0x0042DB30 (FUN_0042DB30)
-   *
-   * What it does:
    * Queries the current effect for valid techniques and appends their names.
    */
   void CD3DEffect::EnumerateValidTechniques(
@@ -2280,9 +2165,6 @@ technique EditorMeshFill
   }
 
   /**
-   * Address: 0x0042D290 (FUN_0042D290, ?SetTechnique@CD3DEffect@Moho@@QAEXPBD@Z)
-   *
-   * What it does:
    * Selects one technique on the backing gal effect, preferring the current
    * fidelity implementation lane when present.
    */
@@ -2290,8 +2172,9 @@ technique EditorMeshFill
     const char* techniqueName
   )
   {
-    // Engine addition (ren_TerrainTessellation): a terrain technique with a tessellated twin
-    // "<name>Tess" (terrain_tess.fx, Direct3D 12 and Vulkan) draws through the twin.
+    // Added in our engine implementation (ren_TerrainTessellation): a terrain technique with
+    // a tessellated twin "<name>Tess" (terrain_tess.fx, Direct3D 12 and Vulkan) draws
+    // through the twin.
     fa::string tessellatedName{};
     if (ren_TerrainTessellation && std::strcmp(mName.c_str(), "terrain") == 0) {
       tessellatedName.assign(techniqueName, std::char_traits<char>::length(techniqueName));
@@ -2301,8 +2184,8 @@ technique EditorMeshFill
       }
     }
 
-    // Engine change (ren_TechniqueMemo): a technique this effect selected before is found without building the
-    // search key or a new gal technique.
+    // Changed in our engine implementation (ren_TechniqueMemo): a technique this effect selected before is
+    // found without building the search key or a new gal technique.
     const std::int32_t memoFidelity = ResolveGraphicsFidelityIndex();
     if (ren_TechniqueMemo && mEffect != nullptr) {
       TechniqueMemoTable& table = GetTechniqueMemoTable();
@@ -2363,11 +2246,6 @@ technique EditorMeshFill
   }
 
   /**
-   * Address: 0x0042D580 (FUN_0042D580)
-   * Mangled:
-   * ?GetImplAnnotation@CD3DEffect@Moho@@AAE_NAAHABV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@1@Z
-   *
-   * What it does:
    * Reads one integer annotation from one implementation technique lane.
    */
   bool CD3DEffect::GetImplAnnotation(
@@ -2384,11 +2262,6 @@ technique EditorMeshFill
   }
 
   /**
-   * Address: 0x0042D640 (FUN_0042D640)
-   * Mangled:
-   * ?GetIntegerAnnotation@CD3DEffect@Moho@@QAEHABV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@0H@Z
-   *
-   * What it does:
    * Returns one integer annotation for the selected technique/fidelity lane,
    * resolving from implementation annotation when cache is missing.
    */
@@ -2424,11 +2297,6 @@ technique EditorMeshFill
   }
 
   /**
-   * Address: 0x0042D780 (FUN_0042D780)
-   * Mangled:
-   * ?GetImplAnnotation@CD3DEffect@Moho@@AAE_NAAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@ABV34@1@Z
-   *
-   * What it does:
    * Reads one string annotation from one implementation technique lane.
    */
   bool CD3DEffect::GetImplAnnotation(
@@ -2445,11 +2313,6 @@ technique EditorMeshFill
   }
 
   /**
-   * Address: 0x0042D840 (FUN_0042D840)
-   * Mangled:
-   * ?GetStringAnnotation@CD3DEffect@Moho@@QAE?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@ABV34@00@Z
-   *
-   * What it does:
    * Returns one string annotation for the selected technique/fidelity lane,
    * resolving from implementation annotation when cache is missing.
    */
@@ -2485,9 +2348,6 @@ technique EditorMeshFill
   }
 
   /**
-   * Address: 0x00437E90 (FUN_00437E90, ?GetBaseEffect@CD3DEffect@Moho@@QAE?AV?$shared_ptr@VEffect@gal@gpg@@@boost@@XZ)
-   *
-   * What it does:
    * Returns a new reference to the gal effect.
    */
   std::shared_ptr<gpg::gal::Effect> CD3DEffect::GetBaseEffect()
@@ -2496,10 +2356,6 @@ technique EditorMeshFill
   }
 
   /**
-   * Address: 0x0042DA30 (FUN_0042DA30,
-   * ?SetTexture@CD3DEffect@Moho@@QAEXPBDV?$shared_ptr@VID3DTextureSheet@Moho@@@boost@@@Z)
-   *
-   * What it does:
    * Resolves one effect variable by name and binds one texture handle (or
    * clears the slot when texture is null).
    */

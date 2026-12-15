@@ -725,8 +725,7 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
 )HLSL";
 
     // The shader of the simulation: the shared noise of WaterShaderCommon.h, then the source above (the headless lab
-    // builds the same text). The variant for a map with water bodies has SCFA_DOMAINS defined in front of it; the other
-    // is the shader as it was before water bodies, instruction for instruction.
+    // builds the same text).
     std::string BuildSimSource(
       const bool domains
     )
@@ -858,8 +857,7 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
     }
 
     // Whether the local player sees this place now: a circle of the vision of the session's focus army (allies
-    // included) holds it. An observer (no focus army) sees all. What happens in the fog must not move the sea the
-    // player looks at: the waves would tell.
+    // included) holds it. An observer (no focus army) sees all.
     bool PlayerSees(
       const float x,
       const float z
@@ -898,8 +896,7 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
     }
 
     // The level the simulation is built for and whether there is any water to simulate: the sea; with water bodies and
-    // no sea, the first wet body. (A map with bodies has one sea level and one level per body: the simulation window
-    // follows the sea. The per-level domains are a later stage, see docs/WATER_SIMULATION.md "Water bodies".)
+    // no sea, the first wet body.
     bool ActiveMapWater(
       const STIMap* const map,
       float& elevation
@@ -2037,8 +2034,7 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
   namespace
   {
     // The part of the screen (the uv the grid vertex shader takes: 0 .. 1 over the screen with a margin of 25 % in x
-    // and 15 % in y, ScfaWaterGridPosition) that holds the rectangle of a water at its level, with a margin for the
-    // lift of the waves. False when it is off the screen. A corner behind the camera takes the whole screen.
+    // and 15 % in y, ScfaWaterGridPosition) that holds the rectangle of a water at its level.
     bool GridWindowOf(
       const GeomCamera3& camera,
       const GridLevel& level,

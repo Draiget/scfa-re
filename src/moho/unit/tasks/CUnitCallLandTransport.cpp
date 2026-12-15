@@ -55,13 +55,6 @@ namespace moho
   gpg::RType* CUnitCallLandTransport::sType = nullptr;
 
   /**
-   * Address: 0x006003F0 (FUN_006003F0, ??1CUnitCallLandTransport@Moho@@QAE@@Z)
-   * Address: 0x00600580 (FUN_00600580, vtable-slot-2 scalar deleting
-   * destructor: tail-calls the body below then conditionally frees the
-   * object -- ordinary C++ `delete` semantics, not modeled as a separate
-   * function here)
-   *
-   * What it does:
    * Tears down transport-call state, clears owner-unit transport flags,
    * finalizes dispatch result, and unlinks the target transport weak pointer.
    */
@@ -100,9 +93,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00600880 (FUN_00600880, Moho::CUnitCallLandTransport::TaskTick)
-   *
-   * What it does:
    * Runs land-transport call task state transitions from pickup assignment,
    * through beam-up alignment, to final transport attach completion.
    */
@@ -236,9 +226,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00600250 (FUN_00600250)
-   *
-   * What it does:
    * Initializes detached land-transport-call task state with identity
    * transforms and cleared weak-pointer/flag lanes.
    */
@@ -256,12 +243,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x006002D0 (FUN_006002D0, Moho::CUnitCallLandTransport::CUnitCallLandTransport)
-   *
-   * What it does:
-   * Initializes one parent-linked land-transport task, binds target transport
-   * weak pointer, snapshots source/destination transforms, and sets owner-unit
-   * transport-pending state.
+   * Initializes one parent-linked land-transport task, binds target transport weak pointer, snapshots
+   * source/destination transforms, and sets owner-unit transport-pending state.
    */
   CUnitCallLandTransport::CUnitCallLandTransport(
     CCommandTask* const parentTask,
@@ -290,9 +273,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00603AB0 (FUN_00603AB0)
-   *
-   * What it does:
    * Loads base command-task state plus land-transport serialization fields.
    */
   void CUnitCallLandTransport::MemberDeserialize(
@@ -317,9 +297,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00603BC0 (FUN_00603BC0)
-   *
-   * What it does:
    * Saves base command-task state plus land-transport serialization fields.
    */
   void CUnitCallLandTransport::MemberSerialize(
@@ -352,25 +329,11 @@ namespace gpg
 
 namespace moho
 {
-  /**
-   * `gpg::SerSaveLoadHelper<CUnitCallLandTransport>`, vtable 0x00E1FD5C.
-   *
-   * Address: 0x00BCFCC0 (FUN_00BCFCC0 -- constructs the global and registers its destructor.)
-   * Address: 0x00BF96B0 (FUN_00BF96B0 -- the global's destructor.)
-   * Address: 0x00602E80 (FUN_00602E80 -- an unreferenced copy of `Deserialize`.)
-   * Address: 0x00602E90 (FUN_00602E90 -- an unreferenced copy of `Serialize`.)
-   * Address: 0x00603170 (FUN_00603170 -- an unreferenced copy of `Deserialize`.)
-   * Address: 0x00603180 (FUN_00603180 -- an unreferenced copy of `Serialize`.)
-   * Address: 0x00602470 (FUN_00602470 -- `Init`.)
-   * Address: 0x00600700 (FUN_00600700 -- `Deserialize`, a forward to `MemberDeserialize`.)
-   * Address: 0x00600710 (FUN_00600710 -- `Serialize`, a forward to `MemberSerialize`.)
-   */
   struct CUnitCallLandTransportSerializer : gpg::SerSaveLoadHelper<CUnitCallLandTransport>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010B0FDC -- process-global `CUnitCallLandTransportSerializer` singleton.
   moho::CUnitCallLandTransportSerializer gCUnitCallLandTransportSerializer;
 } // namespace

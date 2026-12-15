@@ -108,84 +108,9 @@ namespace
   /**
    * The reflected read/write callbacks a type descriptor installs: resolve the
    * cached `RType` for `T`, then hand the object to the archive. MSVC emits one
-   * pair per element type; every recovered pair is cited here.
+   * pair per element type.
    */
   template <gpg::RType* (*ResolveType)()>
-  /**
-   * Address: 0x0050D190 (FUN_0050D190 -- the reflected `read` callback for `Rect2i`; zero callers, unreachable;
-   * formerly `ReadRect2iArchiveAdapter` in gpg/core/containers/ArchiveSerialization.cpp (RULE ONE), removed
-   * 2026-09-10.) Address: 0x0050D1D0 (FUN_0050D1D0 -- the reflected `read` callback for `ELayer`; zero callers,
-   * unreachable; formerly `ReadELayerArchiveAdapter` in gpg/core/containers/ArchiveSerialization.cpp (RULE ONE),
-   * removed 2026-09-10.) Address: 0x0050D2D0 (FUN_0050D2D0 -- the reflected `read` callback for `Rect2i`; zero callers,
-   * unreachable; formerly `ReadRect2iArchiveObjectLane1` in gpg/core/containers/ArchiveSerialization.cpp (RULE ONE),
-   * removed 2026-09-10.) Address: 0x0050D330 (FUN_0050D330 -- the reflected `read` callback for `ELayer`; zero callers,
-   * unreachable; formerly `ReadELayerArchiveObjectLane1` in gpg/core/containers/ArchiveSerialization.cpp (RULE ONE),
-   * removed 2026-09-10.) Address: 0x0064A040 (FUN_0064A040 -- the reflected `read` callback for `EEconResource`; zero
-   * callers, unreachable; formerly `ReadEEconResourceArchiveAdapter` in gpg/core/containers/ArchiveSerialization.cpp
-   * (RULE ONE), removed 2026-09-10.) Address: 0x0064A0C0 (FUN_0064A0C0 -- the reflected `read` callback for
-   * `EEconResource`; zero callers, unreachable; formerly `ReadEEconResourceArchiveObjectLane1` in
-   * gpg/core/containers/ArchiveSerialization.cpp (RULE ONE), removed 2026-09-10.) Address: 0x00658C20 (FUN_00658C20 --
-   * the reflected `read` callback for `CEffectImpl`; zero callers, unreachable; formerly
-   * `ReadCEffectImplArchiveAdapter` in gpg/core/containers/ArchiveSerialization.cpp (RULE ONE), removed 2026-09-10.)
-   * Address: 0x00658C60 (FUN_00658C60 -- the reflected `read` callback for `SEntAttachInfo`; zero callers, unreachable;
-   * formerly `ReadSEntAttachInfoArchiveAdapter` in gpg/core/containers/ArchiveSerialization.cpp (RULE ONE), removed
-   * 2026-09-10.) Address: 0x00658CA0 (FUN_00658CA0 -- the reflected `read` callback for `SWorldBeam`; zero callers,
-   * unreachable; formerly `ReadSWorldBeamArchiveAdapter` in gpg/core/containers/ArchiveSerialization.cpp (RULE ONE),
-   * removed 2026-09-10.) Address: 0x00688C50 (FUN_00688C50 -- the reflected `read` callback for `IdPool`; zero callers,
-   * unreachable; formerly `ReadIdPoolArchiveAdapter` in gpg/core/containers/ArchiveSerialization.cpp (RULE ONE),
-   * removed 2026-09-10.) Address: 0x00689190 (FUN_00689190 -- the reflected `read` callback for `IdPool`; zero callers,
-   * unreachable; formerly `ReadIdPoolArchiveObjectLane1` in gpg/core/containers/ArchiveSerialization.cpp (RULE ONE),
-   * removed 2026-09-10.) Address: 0x00689B40 (FUN_00689B40 -- the reflected `read` callback for `MapUIntIdPool`; zero
-   * callers, unreachable; formerly `ReadMapUIntIdPoolArchiveAdapter` in gpg/core/containers/ArchiveSerialization.cpp
-   * (RULE ONE), removed 2026-09-10.) Address: 0x00689B80 (FUN_00689B80 -- the reflected `read` callback for
-   * `ListEntityPtr`; zero callers, unreachable; formerly `ReadListEntityPtrArchiveAdapter` in
-   * gpg/core/containers/ArchiveSerialization.cpp (RULE ONE), removed 2026-09-10.) Address: 0x00689C70 (FUN_00689C70 --
-   * the reflected `read` callback for `MapUIntIdPool`; zero callers, unreachable; formerly
-   * `ReadMapUIntIdPoolArchiveObjectLane1` in gpg/core/containers/ArchiveSerialization.cpp (RULE ONE), removed
-   * 2026-09-10.) Address: 0x00689CD0 (FUN_00689CD0 -- the reflected `read` callback for `ListEntityPtr`; zero callers,
-   * unreachable; formerly `ReadListEntityPtrArchiveObjectLane1` in gpg/core/containers/ArchiveSerialization.cpp (RULE
-   * ONE), removed 2026-09-10.) Address: 0x0071DB80 (FUN_0071DB80 -- the reflected `read` callback for
-   * `InfluenceMapEntry`; zero callers, unreachable; formerly `ReadInfluenceMapEntryArchiveObjectLane1` in
-   * gpg/core/containers/ArchiveSerialization.cpp (RULE ONE), removed 2026-09-10.) Address: 0x0071DBE0 (FUN_0071DBE0 --
-   * the reflected `read` callback for `SThreat`; zero callers, unreachable; formerly `ReadSThreatArchiveObjectLane1` in
-   * gpg/core/containers/ArchiveSerialization.cpp (RULE ONE), removed 2026-09-10.) Address: 0x0071E310 (FUN_0071E310 --
-   * the reflected `read` callback for `MapUIntInfluenceMapEntry`; zero callers, unreachable; formerly
-   * `ReadMapUIntInfluenceMapEntryArchiveAdapter` in gpg/core/containers/ArchiveSerialization.cpp (RULE ONE), removed
-   * 2026-09-10.) Address: 0x0071E350 (FUN_0071E350 -- the reflected `read` callback for `VectorSThreat`; zero callers,
-   * unreachable; formerly `ReadVectorSThreatArchiveAdapter` in gpg/core/containers/ArchiveSerialization.cpp (RULE ONE),
-   * removed 2026-09-10.) Address: 0x0071EEA0 (FUN_0071EEA0 -- the reflected `read` callback for
-   * `MapUIntInfluenceMapEntry`; zero callers, unreachable; formerly `ReadMapUIntInfluenceMapEntryArchiveObjectLane1` in
-   * gpg/core/containers/ArchiveSerialization.cpp (RULE ONE), removed 2026-09-10.) Address: 0x0071EF00 (FUN_0071EF00 --
-   * the reflected `read` callback for `VectorSThreat`; zero callers, unreachable; formerly
-   * `ReadVectorSThreatArchiveObjectLane1` in gpg/core/containers/ArchiveSerialization.cpp (RULE ONE), removed
-   * 2026-09-10.) Address: 0x0071FAE0 (FUN_0071FAE0 -- the reflected `read` callback for `MapUIntInt`; zero callers,
-   * unreachable; formerly `ReadMapUIntIntArchiveAdapter` in gpg/core/containers/ArchiveSerialization.cpp (RULE ONE),
-   * removed 2026-09-10.) Address: 0x0071FB20 (FUN_0071FB20 -- the reflected `read` callback for `VectorInfluenceGrid`;
-   * zero callers, unreachable; formerly `ReadVectorInfluenceGridArchiveAdapter` in
-   * gpg/core/containers/ArchiveSerialization.cpp (RULE ONE), removed 2026-09-10.) Address: 0x0071FDE0 (FUN_0071FDE0 --
-   * the reflected `read` callback for `MapUIntInt`; zero callers, unreachable; formerly
-   * `ReadMapUIntIntArchiveObjectLane1` in gpg/core/containers/ArchiveSerialization.cpp (RULE ONE), removed 2026-09-10.)
-   * Address: 0x0071FE40 (FUN_0071FE40 -- the reflected `read` callback for `VectorInfluenceGrid`; zero callers,
-   * unreachable; formerly `ReadVectorInfluenceGridArchiveObjectLane1` in gpg/core/containers/ArchiveSerialization.cpp
-   * (RULE ONE), removed 2026-09-10.) Address: 0x0072B620 (FUN_0072B620 -- the reflected `read` callback for
-   * `ESquadClass`; zero callers, unreachable; formerly `ReadESquadClassArchiveAdapter` in
-   * gpg/core/containers/ArchiveSerialization.cpp (RULE ONE), removed 2026-09-10.) Address: 0x0072B6A0 (FUN_0072B6A0 --
-   * the reflected `read` callback for `ESquadClass`; zero callers, unreachable; formerly
-   * `ReadESquadClassArchiveObjectLane1` in gpg/core/containers/ArchiveSerialization.cpp (RULE ONE), removed
-   * 2026-09-10.) Address: 0x006941E0 (FUN_006941E0 -- the reflected `read` callback for `EntitySetBase` (called with a
-   * null owner ref); zero callers, unreachable; formerly `ReadEntitySetBaseArchiveObjectWithNullOwner` in
-   * gpg/core/containers/ArchiveSerialization.cpp (RULE ONE), removed 2026-09-10.) Address: 0x005592D0 (FUN_005592D0 --
-   * the reflected `read` callback for `EntId` (called with a null owner ref); zero callers, unreachable; formerly
-   * `ReadEntIdArchiveObjectLane1` in gpg/core/containers/ArchiveSerialization.cpp (RULE ONE), removed 2026-09-10.)
-   * Address: 0x005596F0 (FUN_005596F0 -- the reflected `read` callback for `EntId` (called with a null owner ref); zero
-   * callers, unreachable; formerly `ReadEntIdArchiveObjectLane2` in gpg/core/containers/ArchiveSerialization.cpp (RULE
-   * ONE), removed 2026-09-10.) Address: 0x00763BA0 (FUN_00763BA0 -- the reflected `read` callback for `VectorHPathCell`
-   * (called with a null owner ref); zero callers, unreachable; formerly `ReadVectorHPathCellArchiveObjectWithNullOwner`
-   * in gpg/core/containers/ArchiveSerialization.cpp (RULE ONE), removed 2026-09-10.) Address: 0x0077A6D0 (FUN_0077A6D0
-   * -- the cached `RType` lookup those callbacks resolve through; callers ; formerly
-   * `ResolveInfluenceMapEntryArchiveAdapterType` in gpg/core/containers/ArchiveSerialization.cpp (RULE ONE), removed
-   * 2026-09-10.)
-   */
   gpg::ReadArchive* ReadArchiveObjectOfType(
     gpg::ReadArchive* const archive,
     void* const object,
@@ -200,79 +125,6 @@ namespace
    * The write half of the pair above.
    */
   template <gpg::RType* (*ResolveType)()>
-  /**
-   * Address: 0x0050D210 (FUN_0050D210 -- the reflected `write` callback for `Rect2i`; zero callers, unreachable;
-   * formerly `WriteRect2iArchiveAdapter` in gpg/core/containers/ArchiveSerialization.cpp (RULE ONE), removed
-   * 2026-09-10.) Address: 0x0050D250 (FUN_0050D250 -- the reflected `write` callback for `ELayer`; zero callers,
-   * unreachable; formerly `WriteELayerArchiveAdapter` in gpg/core/containers/ArchiveSerialization.cpp (RULE ONE),
-   * removed 2026-09-10.) Address: 0x0050D300 (FUN_0050D300 -- the reflected `write` callback for `Rect2i`; zero
-   * callers, unreachable; formerly `WriteRect2iArchiveObjectLane1` in gpg/core/containers/ArchiveSerialization.cpp
-   * (RULE ONE), removed 2026-09-10.) Address: 0x0050D360 (FUN_0050D360 -- the reflected `write` callback for `ELayer`;
-   * zero callers, unreachable; formerly `WriteELayerArchiveObjectLane1` in gpg/core/containers/ArchiveSerialization.cpp
-   * (RULE ONE), removed 2026-09-10.) Address: 0x0064A080 (FUN_0064A080 -- the reflected `write` callback for
-   * `EEconResource`; zero callers, unreachable; formerly `WriteEEconResourceArchiveAdapter` in
-   * gpg/core/containers/ArchiveSerialization.cpp (RULE ONE), removed 2026-09-10.) Address: 0x0064A0F0 (FUN_0064A0F0 --
-   * the reflected `write` callback for `EEconResource`; zero callers, unreachable; formerly
-   * `WriteEEconResourceArchiveObjectLane1` in gpg/core/containers/ArchiveSerialization.cpp (RULE ONE), removed
-   * 2026-09-10.) Address: 0x00658CE0 (FUN_00658CE0 -- the reflected `write` callback for `CEffectImpl`; zero callers,
-   * unreachable; formerly `WriteCEffectImplArchiveAdapter` in gpg/core/containers/ArchiveSerialization.cpp (RULE ONE),
-   * removed 2026-09-10.) Address: 0x00658D20 (FUN_00658D20 -- the reflected `write` callback for `SEntAttachInfo`; zero
-   * callers, unreachable; formerly `WriteSEntAttachInfoArchiveAdapter` in gpg/core/containers/ArchiveSerialization.cpp
-   * (RULE ONE), removed 2026-09-10.) Address: 0x00658D60 (FUN_00658D60 -- the reflected `write` callback for
-   * `SWorldBeam`; zero callers, unreachable; formerly `WriteSWorldBeamArchiveAdapter` in
-   * gpg/core/containers/ArchiveSerialization.cpp (RULE ONE), removed 2026-09-10.) Address: 0x00688C90 (FUN_00688C90 --
-   * the reflected `write` callback for `IdPool`; zero callers, unreachable; formerly `WriteIdPoolArchiveAdapter` in
-   * gpg/core/containers/ArchiveSerialization.cpp (RULE ONE), removed 2026-09-10.) Address: 0x006891C0 (FUN_006891C0 --
-   * the reflected `write` callback for `IdPool`; zero callers, unreachable; formerly `WriteIdPoolArchiveObjectLane1` in
-   * gpg/core/containers/ArchiveSerialization.cpp (RULE ONE), removed 2026-09-10.) Address: 0x00689BC0 (FUN_00689BC0 --
-   * the reflected `write` callback for `MapUIntIdPool`; zero callers, unreachable; formerly
-   * `WriteMapUIntIdPoolArchiveAdapter` in gpg/core/containers/ArchiveSerialization.cpp (RULE ONE), removed 2026-09-10.)
-   * Address: 0x00689C00 (FUN_00689C00 -- the reflected `write` callback for `ListEntityPtr`; zero callers, unreachable;
-   * formerly `WriteListEntityPtrArchiveAdapter` in gpg/core/containers/ArchiveSerialization.cpp (RULE ONE), removed
-   * 2026-09-10.) Address: 0x00689CA0 (FUN_00689CA0 -- the reflected `write` callback for `MapUIntIdPool`; zero callers,
-   * unreachable; formerly `WriteMapUIntIdPoolArchiveObjectLane1` in gpg/core/containers/ArchiveSerialization.cpp (RULE
-   * ONE), removed 2026-09-10.) Address: 0x00689D00 (FUN_00689D00 -- the reflected `write` callback for `ListEntityPtr`;
-   * zero callers, unreachable; formerly `WriteListEntityPtrArchiveObjectLane1` in
-   * gpg/core/containers/ArchiveSerialization.cpp (RULE ONE), removed 2026-09-10.) Address: 0x00694220 (FUN_00694220 --
-   * the reflected `write` callback for `EntitySetBase` (called with a null owner ref); zero callers, unreachable;
-   * formerly `WriteEntitySetBaseArchiveObjectWithNullOwner` in gpg/core/containers/ArchiveSerialization.cpp (RULE ONE),
-   * removed 2026-09-10.) Address: 0x00559310 (FUN_00559310 -- the reflected `write` callback for `EntId` (called with a
-   * null owner ref); zero callers, unreachable; formerly `WriteEntIdArchiveObjectLane1` in
-   * gpg/core/containers/ArchiveSerialization.cpp (RULE ONE), removed 2026-09-10.) Address: 0x00559730 (FUN_00559730 --
-   * the reflected `write` callback for `EntId` (called with a null owner ref); zero callers, unreachable; formerly
-   * `WriteEntIdArchiveObjectLane2` in gpg/core/containers/ArchiveSerialization.cpp (RULE ONE), removed 2026-09-10.)
-   * Address: 0x0071DBB0 (FUN_0071DBB0 -- the reflected `write` callback for `InfluenceMapEntry`; zero callers,
-   * unreachable; formerly `WriteInfluenceMapEntryArchiveObjectLane1` in gpg/core/containers/ArchiveSerialization.cpp
-   * (RULE ONE), removed 2026-09-10.) Address: 0x0071DC10 (FUN_0071DC10 -- the reflected `write` callback for `SThreat`;
-   * zero callers, unreachable; formerly `WriteSThreatArchiveObjectLane1` in
-   * gpg/core/containers/ArchiveSerialization.cpp (RULE ONE), removed 2026-09-10.) Address: 0x0071E390 (FUN_0071E390 --
-   * the reflected `write` callback for `MapUIntInfluenceMapEntry`; zero callers, unreachable; formerly
-   * `WriteMapUIntInfluenceMapEntryArchiveAdapter` in gpg/core/containers/ArchiveSerialization.cpp (RULE ONE), removed
-   * 2026-09-10.) Address: 0x0071E3D0 (FUN_0071E3D0 -- the reflected `write` callback for `VectorSThreat`; zero callers,
-   * unreachable; formerly `WriteVectorSThreatArchiveAdapter` in gpg/core/containers/ArchiveSerialization.cpp (RULE
-   * ONE), removed 2026-09-10.) Address: 0x0071EED0 (FUN_0071EED0 -- the reflected `write` callback for
-   * `MapUIntInfluenceMapEntry`; zero callers, unreachable; formerly `WriteMapUIntInfluenceMapEntryArchiveObjectLane1`
-   * in gpg/core/containers/ArchiveSerialization.cpp (RULE ONE), removed 2026-09-10.) Address: 0x0071EF30 (FUN_0071EF30
-   * -- the reflected `write` callback for `VectorSThreat`; zero callers, unreachable; formerly
-   * `WriteVectorSThreatArchiveObjectLane1` in gpg/core/containers/ArchiveSerialization.cpp (RULE ONE), removed
-   * 2026-09-10.) Address: 0x0071FB60 (FUN_0071FB60 -- the reflected `write` callback for `MapUIntInt`; zero callers,
-   * unreachable; formerly `WriteMapUIntIntArchiveAdapter` in gpg/core/containers/ArchiveSerialization.cpp (RULE ONE),
-   * removed 2026-09-10.) Address: 0x0071FBA0 (FUN_0071FBA0 -- the reflected `write` callback for `VectorInfluenceGrid`;
-   * zero callers, unreachable; formerly `WriteVectorInfluenceGridArchiveAdapter` in
-   * gpg/core/containers/ArchiveSerialization.cpp (RULE ONE), removed 2026-09-10.) Address: 0x0071FE10 (FUN_0071FE10 --
-   * the reflected `write` callback for `MapUIntInt`; zero callers, unreachable; formerly
-   * `WriteMapUIntIntArchiveObjectLane1` in gpg/core/containers/ArchiveSerialization.cpp (RULE ONE), removed
-   * 2026-09-10.) Address: 0x0071FE70 (FUN_0071FE70 -- the reflected `write` callback for `VectorInfluenceGrid`; zero
-   * callers, unreachable; formerly `WriteVectorInfluenceGridArchiveObjectLane1` in
-   * gpg/core/containers/ArchiveSerialization.cpp (RULE ONE), removed 2026-09-10.) Address: 0x0072B660 (FUN_0072B660 --
-   * the reflected `write` callback for `ESquadClass`; zero callers, unreachable; formerly
-   * `WriteESquadClassArchiveAdapter` in gpg/core/containers/ArchiveSerialization.cpp (RULE ONE), removed 2026-09-10.)
-   * Address: 0x0072B6D0 (FUN_0072B6D0 -- the reflected `write` callback for `ESquadClass`; zero callers, unreachable;
-   * formerly `WriteESquadClassArchiveObjectLane1` in gpg/core/containers/ArchiveSerialization.cpp (RULE ONE), removed
-   * 2026-09-10.) Address: 0x00763BE0 (FUN_00763BE0 -- the reflected `write` callback for `VectorHPathCell` (called with
-   * a null owner ref); zero callers, unreachable; formerly `WriteVectorHPathCellArchiveObjectWithNullOwner` in
-   * gpg/core/containers/ArchiveSerialization.cpp (RULE ONE), removed 2026-09-10.)
-   */
   gpg::WriteArchive* WriteArchiveObjectOfType(
     gpg::WriteArchive* const archive,
     const void* const object,
@@ -312,22 +164,14 @@ namespace
   SCFA_LAYOUT_ASSERT(sizeof(moho::SPathNeighbor) == 0x08, "SPathNeighbor size must be 0x08");
 
   /**
-   * Address: 0x0076D3C0 (FUN_0076D3C0, Moho::SPathNeighborTypeInfo::Init)
-   * Address: 0x0076D3E0 (FUN_0076D3E0, Moho::SPathNeighborTypeInfo::GetName)
-   * Address: 0x0076D3F0 (FUN_0076D3F0, Moho::SPathNeighborTypeInfo::dtr)
-   *
-   * What it does:
-   * Reflected leaf `RType` descriptor for `std::pair<Moho::HPathCell,float>`
+   * Reflected leaf `RType` descriptor for `std::pair<moho::HPathCell,float>`
    * (`moho::SPathNeighbor`, the `{cell, weight}` neighbour the A* pathfinder
    * reflects for save/load). Matches the same scalar-`RType`-leaf shape as
    * `moho::SCollisionInfoTypeInfo` (CAiPathSpline.h/.cpp) and
    * `SUnitOffsetInfoTypeInfo` (CAiFormationInstance.cpp): only `GetName`/
-   * `Init` are overridden - the dtor is the compiler-generated `~RType()`,
-   * and `GetLexical`/`SetLexical`/`IsIndexed`/`IsPointer`/`IsEnumType`/
-   * `Finish` keep the `gpg::RType` base implementation. RTTI-confirmed at
-   * `??_7SPathNeighborTypeInfo@Moho@@6B@` (0xE36130, 11 primary slots; only
-   * slots 2/3/9 diverge from the RType base, matching dtor/GetName/Init
-   * above).
+   * `Init` are overridden - the dtor is the compiler-generated `~RType()`, and
+   * `GetLexical`/`SetLexical`/`IsIndexed`/`IsPointer`/`IsEnumType`/ `Finish`
+   * keep the `gpg::RType` base implementation.
    */
   class SPathNeighborTypeInfo final : public gpg::RType
   {
@@ -348,20 +192,7 @@ namespace
   };
   SCFA_LAYOUT_ASSERT(sizeof(SPathNeighborTypeInfo) == 0x64, "SPathNeighborTypeInfo size must be 0x64");
 
-  /**
-   * Address: 0x0076D360 (FUN_0076D360, preregister_SPathNeighborTypeInfo)
-   *
-   * What it does:
-   * Constructs/preregisters RTTI metadata for
-   * `std::pair<Moho::HPathCell,float>`. Reached from `sub_BDCAD0`
-   * (`.CRT$XCL`/`__xc_a` static-init table), the same shape as every other
-   * scalar `RType` leaf preregistration this session. Fixes a real gap:
-   * `SerSaveLoadHelper<SPathNeighbor>::Init` resolves this
-   * type via a lazy `gpg::LookupRType(typeid(std::pair<moho::HPathCell,
-   * float>))`, which throws `std::runtime_error` if nothing preregistered
-   * the type first - this is what the real binary runs before that consumer
-   * can ever execute.
-   */
+  /** Constructs/preregisters RTTI metadata for `std::pair<moho::HPathCell,float>`. */
   [[nodiscard]] gpg::RType* preregister_SPathNeighborTypeInfo()
   {
     static SPathNeighborTypeInfo typeInfo;
@@ -370,92 +201,58 @@ namespace
   }
 
   /**
-   * `HPathCellSerializer`/`PathQueueSerializer`/`PathQueueImplSerializer`
-   * moved out of this file (2026-08-25 investigation): each is now a real
-   * `gpg::SerHelperBase`-derived class with a genuine `Init()` override,
-   * asm-confirmed against 0x007632D0 / 0x00767080 / 0x00767140 respectively.
-   * See `moho::HPathCellSerializer` (moho/ai/HPathCellSerializer.h/.cpp) and
+   * `HPathCellSerializer`/`PathQueueSerializer`/`PathQueueImplSerializer` moved
+   * out of this file (2026-08-25 investigation): each is now a real
+   * `gpg::SerHelperBase`-derived class with a genuine `Init()` override. See
+   * `moho::HPathCellSerializer` (moho/ai/HPathCellSerializer.h/.cpp) and
    * `PathQueueSerializerHelper` / `PathQueueImplSerializerHelper`
    * (moho/path/PathTables.cpp).
    *
-   * Demangled: gpg::SerSaveLoadHelper<class std::vector<Moho::HPathCell>>
+   * `NavPathSerializer` (real ctor `register_NavPathSerializer`, confirmed via
+   * vtable_writers class_name `NavPathSerializer@Moho`) is the
+   * previously-deferred one from the same investigation.
    *
-   * `NavPathSerializer` (real ctor `register_NavPathSerializer`,
-   * 0x00BDC690, confirmed via vtable_writers class_name
-   * `NavPathSerializer@Moho`) is the previously-deferred one from the same
-   * investigation. It is now fully recovered: raw asm for `Deserialize`
-   * (0x00763190) and `Serialize` (0x007631D0) shows both operate through
-   * the `std::vector<Moho::HPathCell>` RType (`gpg::LookupRType(typeid(
-   * fa::vector<moho::HPathCell>))`, cached), calling `archive->Read/
-   * Write(type, objectPtr, RRef{})` directly on the raw object pointer with
-   * NO field-offset adjustment and a *fresh empty* owner ref (the real
-   * caller's owner ref is not forwarded) -- so this recovery does not need
-   * to open up or reinterpret `moho::SNavPath`'s own fields at all; it just
-   * has to resolve the right RType and forward the archive call, exactly
-   * like every other vector-of-leaf serializer in this file.
-   *
-   * One real, still-open discrepancy this investigation surfaced but did
-   * NOT fix (out of scope for this recovery, doesn't affect its
-   * correctness): `moho::SNavPath` (`moho/ai/IAiNavigator.h`) types its
-   * `start`/`finish`/`capacity` triple as `SOCellPos*`, but the RTTI
-   * evidence above proves the real element type is `HPathCell`. Both are
-   * plain `{int16 x; int16 z;}`-shaped 4-byte cells (`SOCellPos` signed,
-   * `HPathCell` unsigned) so the byte layout is identical either way and
-   * nothing here is unsafe -- but `SNavPath`'s own typing is very likely a
-   * pre-existing naming mistake worth a dedicated pass (would ripple into
-   * `AppendCells`/`PrependCells`/`AssignCopy`'s `SOCellPos*` parameters and
-   * every caller of those methods, so not rushed here).
+   * One real, still-open discrepancy this investigation surfaced but did NOT
+   * fix (doesn't affect its correctness): `moho::SNavPath`
+   * (`moho/ai/IAiNavigator.h`) types its `start`/`finish`/`capacity` triple as
+   * `SOCellPos*`, but the RTTI evidence above proves the real element type is
+   * `HPathCell`. Both are plain `{int16 x; int16 z;}`-shaped 4-byte cells
+   * (`SOCellPos` signed, `HPathCell` unsigned) so the byte layout is identical
+   * either way and nothing here is unsafe -- but `SNavPath`'s own typing is
+   * very likely a pre-existing naming mistake worth a dedicated pass (would
+   * ripple into `AppendCells`/`PrependCells`/`AssignCopy`'s `SOCellPos*`
+   * parameters and every caller of those methods, so not rushed here).
    */
   class NavPathSerializer : public gpg::SerHelperBase
   {
   public:
     /**
-     * Address: 0x00BDC690 (FUN_00BDC690, register_NavPathSerializer)
-     *
-     * What it does:
-     * Default-constructs the `gpg::SerHelperBase` base and binds the
-     * load/save callback fields. The ctor's atexit target (`sub_C01770`)
-     * is a plain unlink thunk, not a mangled destructor, so it is modeled
-     * as the compiler's implicit static-destructor registration rather
-     * than an explicit call.
+     * Default-constructs the `gpg::SerHelperBase` base and binds the load/save callback fields. The ctor's atexit
+     * target is a plain unlink thunk.
      */
     NavPathSerializer();
 
     /**
-     * What it does:
      * Unlinks this helper node from whatever intrusive list it currently
      * sits in and restores a self-linked sentinel state.
      */
     ~NavPathSerializer();
 
     /**
-     * Address: 0x00763190 (FUN_00763190, Moho::NavPathSerializer::Deserialize)
-     *
-     * What it does:
-     * Reads one `std::vector<HPathCell>` payload directly at `objectPtr`
-     * through the reflected vector type. `version` and the incoming
-     * `ownerRef` are unused -- the real body passes a fresh empty `RRef`
-     * to the nested archive call rather than forwarding either.
+     * Reads one `std::vector<HPathCell>` payload directly at `objectPtr` through the reflected vector type. `version`
+     * and the incoming `ownerRef` are unused.
      */
     static void Deserialize(gpg::ReadArchive* archive, void* objectPtr, int version, gpg::RRef* ownerRef);
 
     /**
-     * Address: 0x007631D0 (FUN_007631D0, Moho::NavPathSerializer::Serialize)
-     *
-     * What it does:
      * Writes one `std::vector<HPathCell>` payload directly at `objectPtr`
      * through the reflected vector type, mirroring `Deserialize`.
      */
     static void Serialize(gpg::WriteArchive* archive, void* objectPtr, int version, gpg::RRef* ownerRef);
 
     /**
-     * Address: 0x00763370 (FUN_00763370, gpg::SerSaveLoadHelper_NavPath::Init)
-     *
-     * What it does:
-     * Lazily resolves the `Moho::NavPath` RTTI (registered under
-     * `typeid(moho::SNavPath)` by `NavPathTypeInfo`, whose `GetName()`
-     * returns `"NavPath"`) and installs load/save callbacks from this
-     * helper object into the type descriptor.
+     * Lazily resolves the `moho::NavPath` RTTI (registered under `typeid(moho::SNavPath)` by `NavPathTypeInfo`, whose
+     * `GetName()` returns `"NavPath"`) and installs load/save callbacks from this helper object into the type.
      */
     void Init() override;
 
@@ -515,12 +312,8 @@ namespace
 
   NavPathSerializer gNavPathSerializerHelper;
   /**
-   * `moho::SPathNeighborSerializer`, a `gpg::SerSaveLoadHelper<std::pair<Moho::HPathCell,float>>`:
-   *
-   * Address: 0x0076D4D0 (FUN_0076D4D0 -- the dynamic initializer constructing this global.)
-   * Address: 0x0076D6D0 (FUN_0076D6D0 -- `Init`.)
-   * Address: 0x0076D4A0 (FUN_0076D4A0 -- `Deserialize`, into `moho::SerLoadMembers`.)
-   * Address: 0x0076D4B0 (FUN_0076D4B0 -- `Serialize`, into `moho::SerSaveMembers`.)
+   * `moho::SPathNeighborSerializer`, a
+   * `gpg::SerSaveLoadHelper<std::pair<moho::HPathCell,float>>`:
    */
   moho::SPathNeighborSerializer gSPathNeighborSerializerHelper;
 
@@ -536,9 +329,6 @@ GPG_PREREGISTER_INIT(
 namespace gpg
 {
   /**
-   * Address: 0x00756130 (FUN_00756130, sub_756130)
-   *
-   * What it does:
    * Thin wrapper that materializes a temporary `RRef_Sim` and copies lanes
    * out.
    */
@@ -555,9 +345,6 @@ namespace gpg
   }
 
   /**
-   * Address: 0x0055D590 (FUN_0055D590)
-   *
-   * What it does:
    * Writes one contiguous `UnitWeaponInfo` payload by saving the element count
    * and each reflected lane in order.
    */
@@ -582,31 +369,21 @@ namespace gpg
     );
   }
 
-  // DB-integrity fix: this file previously carried two more unwired
-  // duplicates here, `SaveFastVectorSOffsetInfo` (wrongly claiming Address:
-  // 0x0056DF80, and using `moho::SUnitOffsetInfo` -- the wrong element type)
-  // and `SaveFastVectorSAssignedLocInfo` (wrongly claiming Address:
-  // 0x0056E0A0, and using `moho::SFormationOccupiedSlot` -- also the wrong
-  // element type). Both real bodies are `moho::SaveFastVectorSOffsetInfo`/
+  // DB-integrity fix: this file previously carried two more unwired duplicates
+  // here, `SaveFastVectorSOffsetInfo` (and using `moho::SUnitOffsetInfo` -- the
+  // wrong element type) and `SaveFastVectorSAssignedLocInfo` (and using
+  // `moho::SFormationOccupiedSlot` -- also the wrong element type). Both real
+  // bodies are `moho::SaveFastVectorSOffsetInfo`/
   // `moho::SaveFastVectorSAssignedLocInfo` in CAiFormationInstance.cpp (using
   // the correctly-named `moho::SOffsetInfo`/`moho::SAssignedLocInfo`), which
   // are also the ones actually wired into `FastVectorUIntReflection.cpp`'s
-  // `serSaveFunc_ = &moho::SaveFastVectorSOffsetInfo` / `&moho::
-  // SaveFastVectorSAssignedLocInfo` (`RFastVectorType<...>::Init()`).
+  // `serSaveFunc_ = &moho::SaveFastVectorSOffsetInfo` /
+  // `&moho:: SaveFastVectorSAssignedLocInfo` (`RFastVectorType<...>::Init()`).
 
   // DB-integrity fix: this file previously carried a second, unwired
-  // `SaveFastVectorCPathPoint` here, wrongly claiming Address: 0x005B4FF0.
-  // The real 0x005B4FF0 body (confirmed against the .c/.asm: a direct
-  // `(end-begin)/28` count with a plain per-element `WriteArchive::Write`
-  // loop, no a runtime-view overlay / `SaveContiguousArchiveVectorPayload`
-  // calls anywhere) is `moho`-anonymous-namespace `SaveFastVectorCPathPoint`
-  // in CAiPathSpline.cpp, which is also the one actually wired into
-  // `FastVectorCPathPointTypeInfo::Init()`'s `serSaveFunc_`.
+  // `SaveFastVectorCPathPoint` here.
 
   /**
-   * Address: 0x005C5860 (FUN_005C5860)
-   *
-   * What it does:
    * Writes one contiguous `vector<SPerArmyReconInfo>` payload by saving the
    * element count and each reflected lane in order.
    */
@@ -632,26 +409,8 @@ namespace gpg
   }
 
   /**
-   * Address: 0x005C5700 (FUN_005C5700)
-   *
-   * What it does:
-   * Reads one contiguous `vector<SPerArmyReconInfo>` payload: element count,
-   * then that many reflected `moho::SPerArmyReconInfo` values read into a
-   * fresh temporary vector, which replaces the destination vector's storage
-   * (releasing the old buffer). Bound as `RType::serLoadFunc_`; `version`/
-   * `ownerRef` are unused by this body, mirroring `gpg::
-   * DeserializeSimArmyPtrVector` (Reflection.cpp). Unlike its `Save*`
-   * sibling above, the binary body has no `archive`/`objectPtr` null guard
-   * -- every real call site (`ReadArchive::Read` dispatch through this
-   * type's `serLoadFunc_`) always supplies both, so none is added here.
-   * The element type is resolved through `moho::SPerArmyReconInfo::sType`
-   * directly (lazily populated via `gpg::LookupRType` on first use) rather
-   * than through this file's generic `CachedCompatRType<T>()` helper --
-   * a real, deliberate difference from the `Save` side confirmed against
-   * the `.c`/`.asm` (`Moho::SPerArmyReconInfo::sType` is read and, if null,
-   * assigned from `gpg::LookupRType`, matching the class's own public
-   * `static gpg::RType* sType` member already used by `gpg::
-   * RRef_SPerArmyReconInfo`).
+   * Reads one contiguous `vector<SPerArmyReconInfo>` payload: element count, then that many reflected
+   * `moho::SPerArmyReconInfo` values read into a fresh temporary vector.
    */
   void LoadVectorSPerArmyReconInfo(
     gpg::ReadArchive* const archive,
@@ -713,12 +472,8 @@ namespace
 } // namespace
 
 /**
- * Address: 0x0094F5E0 (FUN_0094F5E0, gpg::SerConstructResult::SetOwned)
- *
- * What it does:
- * Transitions one construct-result lane from `RESERVED` to `OWNED`, stores the
- * reflected object reference, and clears the member-load flag when bit 0 in
- * `flags` is set.
+ * Transitions one construct-result lane from `RESERVED` to `OWNED`, stores the reflected object reference, and clears
+ * the member-load flag when bit 0 in `flags` is set.
  */
 void gpg::SerConstructResult::SetOwned(
   const RRef& ref,
@@ -738,12 +493,8 @@ void gpg::SerConstructResult::SetOwned(
 }
 
 /**
- * Address: 0x0094F630 (FUN_0094F630, gpg::SerConstructResult::SetUnowned)
- *
- * What it does:
- * Transitions one construct-result lane from `RESERVED` to `UNOWNED`, stores
- * the reflected object reference, and clears the member-load flag when bit 0
- * in `flags` is set.
+ * Transitions one construct-result lane from `RESERVED` to `UNOWNED`, stores the reflected object reference, and clears
+ * the member-load flag when bit 0 in `flags` is set.
  */
 void gpg::SerConstructResult::SetUnowned(
   const RRef& ref,
@@ -763,13 +514,8 @@ void gpg::SerConstructResult::SetUnowned(
 }
 
 /**
- * Address: 0x0094F680 (FUN_0094F680, gpg::SerConstructResult::SetShared)
- * Mangled: ?SetShared@SerConstructResult@gpg@@QAEXABVRRef@2@I@Z_0
- *
- * What it does:
- * Transitions one construct-result lane from `RESERVED` to `SHARED`, stores
- * the reflected object reference lane directly, and clears the member-load
- * flag when bit 0 in `flags` is set.
+ * Transitions one construct-result lane from `RESERVED` to `SHARED`, stores the reflected object reference lane
+ * directly, and clears the member-load flag when bit 0 in `flags` is set.
  */
 void gpg::SerConstructResult::SetShared(
   const RRef& ref,
@@ -789,12 +535,8 @@ void gpg::SerConstructResult::SetShared(
 }
 
 /**
- * Address: 0x0094F6D0 (FUN_0094F6D0, gpg::SerConstructResult::SetShared)
- *
- * What it does:
- * Transitions one construct-result lane from `RESERVED` to `SHARED`, takes a
- * reference on `object` and stores it as the reflected object, and clears the
- * member-load flag when bit 0 in `flags` is set.
+ * Transitions one construct-result lane from `RESERVED` to `SHARED`, takes a reference on `object` and stores it as the
+ * reflected object, and clears the member-load flag when bit 0 in `flags` is set.
  */
 void gpg::SerConstructResult::SetShared(
   const std::shared_ptr<void>& object,
@@ -816,10 +558,6 @@ void gpg::SerConstructResult::SetShared(
 }
 
 /**
- * Address: 0x0094F750 (FUN_0094F750, gpg::SerSaveConstructArgsResult::SetOwned)
- * Mangled: ?SetOwned@SerSaveConstructArgsResult@gpg@@QAEXI@Z_0
- *
- * What it does:
  * Transitions one save-construct result lane from `RESERVED` to `OWNED`
  * and clears the write-members flag when bit 0 in `flags` is set.
  */
@@ -838,9 +576,6 @@ void gpg::SerSaveConstructArgsResult::SetOwned(
 }
 
 /**
- * Address: 0x0094F790 (FUN_0094F790, gpg::SerSaveConstructArgsResult::SetUnowned)
- *
- * What it does:
  * Transitions one save-construct result lane from `RESERVED` to `UNOWNED`
  * and clears the write-members flag when bit 0 in `flags` is set.
  */
@@ -859,9 +594,6 @@ void gpg::SerSaveConstructArgsResult::SetUnowned(
 }
 
 /**
- * Address: 0x0094F7D0 (FUN_0094F7D0, gpg::SerSaveConstructArgsResult::SetShared)
- *
- * What it does:
  * Transitions one save-construct result lane from `RESERVED` to `SHARED`
  * and clears the write-members flag when bit 0 in `flags` is set.
  */
@@ -880,10 +612,6 @@ void gpg::SerSaveConstructArgsResult::SetShared(
 }
 
 /**
- * Address: 0x00953320 (FUN_00953320)
- * Demangled: gpg::WriteArchive::WriteRawPointer
- *
- * What it does:
  * Writes tracked-pointer token payload and serializes newly seen pointees.
  */
 void gpg::WriteRawPointer(
@@ -902,7 +630,8 @@ void gpg::WriteRawPointer(
     return;
   }
 
-  // Engine addition: a fast archive keeps these in a hash index (see TrackedPointerIndex).
+  // Added in our engine implementation: a fast archive keeps these in a hash index (see
+  // TrackedPointerIndex).
   TrackedPointerIndex* const fastRefs = archive->mFastObjRefs;
   WriteArchive::TrackedPointerRecord* record = nullptr;
   if (fastRefs != nullptr) {
@@ -944,9 +673,9 @@ void gpg::WriteRawPointer(
     // A type with a save-construct hook writes its own construction arguments
     // here, and may then declare that the member payload must be skipped -- the
     // reader will rebuild the object from those arguments alone. `CSndParams`
-    // does exactly that (`SaveConstructArgs` at 0x004E0CD0 writes one
-    // `SParamKey` and calls `SetOwned(1)`), which is why the reader can hand
-    // back the one shared descriptor for that key instead of a fresh object.
+    // does exactly that (`SaveConstructArgs` writes one `SParamKey` and calls
+    // `SetOwned(1)`), which is why the reader can hand back the one shared
+    // descriptor for that key instead of a fresh object.
     SerSaveConstructArgsResult saveResult{};
 
     if (objectType->serSaveConstructArgsFunc_) {
@@ -991,7 +720,8 @@ void gpg::WriteRawPointer(
 
   if (state == TrackedPointerState::Owned) {
     if (record->ownership != TrackedPointerState::Unowned) {
-      // Engine addition: the type name (retail's message has none), to find which pointer is saved twice as owned.
+      // Added in our engine implementation: the type name, to find which
+      // pointer is saved twice as owned.
       ThrowSerializationError(
         STR_Printf("Ownership conflict while writing archive (type \"%s\").", SafeTypeName(objectRef.mType))
       );
@@ -1008,10 +738,6 @@ void gpg::WriteRawPointer(
 }
 
 /**
- * Address: 0x00953720 (FUN_00953720)
- * Demangled: gpg::ReadArchive::ReadRawPointer
- *
- * What it does:
  * Reads pointer token payload and resolves a tracked pointer reference.
  */
 TrackedPointerInfo& gpg::ReadRawPointer(
@@ -1057,13 +783,11 @@ TrackedPointerInfo& gpg::ReadRawPointer(
     );
   }
 
-  // The slot is claimed BEFORE the type handle is read, exactly as the binary
-  // does it (0x00953720 computes the index and pushes an empty record before
-  // `ReadTypeHandle`). It matters as soon as construct hooks run: `CSndParams`'s
-  // hook reads an `SParamKey` out of the stream, and anything nested in there
-  // takes the next index. The writer reserves its index at the same point
-  // (0x00953320 inserts the record before `WriteRefCounts`), so back-references
-  // only line up if both sides claim first and fill in after.
+  // The slot is claimed BEFORE the type handle is read. It matters as soon as
+  // construct hooks run: `CSndParams`'s hook reads an `SParamKey` out of the
+  // stream, and anything nested in there takes the next index. The writer
+  // reserves its index at the same point, so back-references only line up if
+  // both sides claim first and fill in after.
   const size_t trackedIndex = archive->mTrackedPtrs.size();
   archive->mTrackedPtrs.push_back(TrackedPointerInfo{});
 
@@ -1131,11 +855,7 @@ namespace
 namespace
 {
   /**
-   * Address: 0x0069EF60 (FUN_0069EF60)
-   *
-   * What it does:
-   * Writes one intrusive-list-head-adjusted
-   * `gpg::RRef_ManyToOneListener_EProjectileImpactEvent` lane as `unowned`
+   * Writes one intrusive-list-head-adjusted `gpg::RRef_ManyToOneListener_EProjectileImpactEvent` lane as `unowned`
    * tracked-pointer state into one write archive lane.
    */
   void SaveUnownedRawPointerFromManyToOneListener_EProjectileImpactEventIntrusiveHeadLane1_Impl(
@@ -1155,11 +875,7 @@ namespace
   }
 
   /**
-   * Address: 0x00675170 (FUN_00675170)
-   *
-   * What it does:
-   * Writes one intrusive-list-head-adjusted
-   * `gpg::RRef_ManyToOneListener_ECollisionBeamEvent` lane as `unowned`
+   * Writes one intrusive-list-head-adjusted `gpg::RRef_ManyToOneListener_ECollisionBeamEvent` lane as `unowned`
    * tracked-pointer state into one write archive lane.
    */
   void SaveUnownedRawPointerFromManyToOneListener_ECollisionBeamEventIntrusiveHeadLane1_Impl(
@@ -1189,25 +905,7 @@ namespace
 
 namespace gpg
 {
-  /**
-   * Address: 0x0069EF60 (FUN_0069EF60,
-   *   `gpg::SaveUnownedRawPointerFromManyToOneListener_EProjectileImpactEventIntrusiveHeadLane1`)
-   *
-   * File-scope trampoline that exposes the global mangled symbol the
-   * cross-TU caller expects. The real body lives in an anonymous
-   * namespace earlier in this TU (around line 6488) so it has
-   * internal linkage; the call site at
-   * `ProjectileStartupRegistrations.cpp:511` looks up the symbol as
-   * `gpg::Save...` (forward-decl-in-`namespace gpg` ABI) and
-   * previously fell back to the no-op stub in
-   * `EngineUnrecoveredStubs.cpp`.
-   *
-   * Caller body audit
-   * (`ProjectileStartupRegistrations.cpp:508`):
-   * the address is stored as `&gpg::SaveUnowned...` into a
-   * reflection-table save-callback slot — no rewire needed; the
-   * symbol resolution now reaches the real body.
-   */
+  /** The real body lives in an anonymous namespace earlier in this TU (around line 6488) so it has internal linkage. */
   void SaveUnownedRawPointerFromManyToOneListener_EProjectileImpactEventIntrusiveHeadLane1(
     gpg::WriteArchive* archive,
     void* objectPtr,
@@ -1224,20 +922,8 @@ namespace gpg
   }
 
   /**
-   * Address: 0x00675170 (FUN_00675170,
-   *   `gpg::SaveUnownedRawPointerFromManyToOneListener_ECollisionBeamEventIntrusiveHeadLane1`)
-   *
-   * File-scope trampoline that exposes the global mangled symbol the
-   * cross-TU caller expects. The real body lives in an anonymous
-   * namespace earlier in this TU (around line 7684, now suffixed
-   * `_Impl`) so it has internal linkage; the call site is
-   * `CollisionBeamStartupRegistrations.cpp`'s
-   * `RManyToOneBroadcasterCollisionBeamEventTypeInfo::Init`, which stores
-   * `&gpg::SaveUnownedRawPointerFromManyToOneListener_ECollisionBeamEventIntrusiveHeadLane1`
-   * into the `serSaveFunc_` reflection-table save-callback slot -- the
-   * exact sibling pattern already established for
-   * `SaveUnownedRawPointerFromManyToOneListener_EProjectileImpactEventIntrusiveHeadLane1`
-   * immediately above.
+   * The real body lives in an anonymous namespace earlier in this TU (around line 7684, now suffixed `_Impl`) so it has
+   * internal linkage.
    */
   void SaveUnownedRawPointerFromManyToOneListener_ECollisionBeamEventIntrusiveHeadLane1(
     gpg::WriteArchive* archive,
@@ -1256,22 +942,8 @@ namespace gpg
 } // namespace gpg
 
 /**
- * Address: 0x00923D20 (FUN_00923D20, func_serialize_fromstring)
- *
- * IDA signature:
- * int __cdecl func_serialize_fromstring(lua_State *L);
- *
- * What it does:
- * Implements the Lua-visible `serialize.fromstring(str)` entry point:
- * wraps the input string in a `std::stringstream`, builds a
- * `gpg::TextReadArchive` over it via `gpg::CreateTextReadArchive`, then
- * repeatedly deserializes one reflected `TObject` value per call and
- * pushes it onto the Lua stack until a void/terminator value is read,
- * returning the count of values pushed. Referenced as a `lua_CFunction`
- * from a registration table anchored at `??_7UdataSerializer@@6B@`+0x1C
- * (0x00D47074) -- this is a plain Lua C-function callback, not a
- * polymorphic virtual call (its calling convention has no implicit
- * `this`).
+ * Implements the Lua-visible `serialize.fromstring(str)` entry point: wraps the input string in a `std::stringstream`,
+ * builds a `gpg::TextReadArchive` over it via `gpg::CreateTextReadArchive`.
  */
 int LuaSerializeFromString(
   lua_State* const L
@@ -1318,23 +990,8 @@ int LuaSerializeFromString(
 }
 
 /**
- * Address: 0x00923AC0 (FUN_00923AC0, func_serialize_tostring)
- *
- * IDA signature:
- * int __cdecl func_serialize_tostring(lua_State *L);
- *
- * What it does:
- * Implements the Lua-visible `serialize.tostring(...)` entry point, the exact
- * inverse of `serialize.fromstring` above: drops the GC threshold, opens a
- * `gpg::TextWriteArchive` over a fresh `std::stringstream`, serializes every
- * argument currently on the stack as a reflected `TObject`, appends the
- * null-typed terminator value that `fromstring`'s read loop stops on, and
- * pushes the accumulated text back to Lua as a single string. Returns 1.
- *
- * Referenced as a `lua_CFunction` from the `serializelib` registration table
- * at 0x00D47068 (slot 0x00D4706C, keyed "tostring"), which
- * `luaopen_serialize` (0x00923690) hands to `luaL_openlib` - a plain C
- * callback, not a virtual, so there is no implicit `this`.
+ * Implements the Lua-visible `serialize.tostring(...)` entry point, the exact inverse of `serialize.fromstring` above:
+ * drops the GC threshold, opens a `gpg::TextWriteArchive` over a fresh `std::stringstream`.
  */
 int LuaSerializeToString(
   lua_State* const L
@@ -1344,10 +1001,9 @@ int LuaSerializeToString(
 
   const int argumentCount = lua_gettop(L);
 
-  // 0x00923AD8: operator new(0x88) then basic_stringstream(mode 3). The
-  // shared_ptr binds the ostream sub-object at +8 (0x00923B0C) while the
-  // control block owns the whole stringstream, so `buffer` stays valid for
-  // the str() read below.
+  // Operator new(0x88) then basic_stringstream(mode 3). The shared_ptr binds
+  // the ostream sub-object at +8 while the control block owns the whole
+  // stringstream, so `buffer` stays valid for the str() read below.
   std::stringstream* const buffer = new std::stringstream(std::ios_base::in | std::ios_base::out);
   const std::shared_ptr<std::ostream> stream(buffer);
 
@@ -1358,8 +1014,8 @@ int LuaSerializeToString(
     sObjectType = gpg::LookupRType(typeid(LuaPlus::TObject));
   }
 
-  // 0x00923B4A-0x00923BA8: walks the argument frame from base upward and stops
-  // early on the first slot whose type tag is zero.
+  // Walks the argument frame from base upward and stops early on the first slot
+  // whose type tag is zero.
   for (int index = 1; index <= argumentCount; ++index) {
     LuaPlus::TObject* const slot = &L->base[index - 1];
     if (slot->tt == 0) {
@@ -1372,14 +1028,14 @@ int LuaSerializeToString(
     archive->Write(sObjectType, slot, ownerRef);
   }
 
-  // 0x00923BC0-0x00923BF6: one trailing write of a null object through a null
-  // owner ref. This is the terminator LuaSerializeFromString's loop reads.
+  // One trailing write of a null object through a null owner ref. This is the
+  // terminator LuaSerializeFromString's loop reads.
   const void* terminator = nullptr;
   const gpg::RRef nullOwnerRef{};
   archive->Write(sObjectType, &terminator, nullOwnerRef);
 
-  // 0x00923BFB: std::stringstream::str(), which forwards to the embedded
-  // stringbuf at +0x0C (FUN_008D4A80 -> FUN_0047B610).
+  // std::stringstream::str(), which forwards to the embedded stringbuf at
+  // +0x0C.
   const std::string text = buffer->str();
   lua_pushlstring(L, text.data(), text.size());
 
@@ -1393,9 +1049,6 @@ int LuaSerializeToString(
 namespace moho
 {
   /**
-   * Address: 0x0076D760 (FUN_0076D760)
-   *
-   * What it does:
    * Reads the cell through its reflected type, then the weight.
    */
   void SerLoadMembers(
@@ -1408,9 +1061,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0076D7B0 (FUN_0076D7B0)
-   *
-   * What it does:
    * Writes the cell through its reflected type, then the weight.
    */
   void SerSaveMembers(

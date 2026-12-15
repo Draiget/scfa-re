@@ -12,7 +12,7 @@
 #include "moho/math/QuaternionMath.h"
 #include "moho/resource/RScaResource.h"
 
-// Engine addition, server mode: see AnimationTracks.h.
+// Added in our engine implementation, server mode: see AnimationTracks.h.
 
 namespace scfa::remote
 {
@@ -57,8 +57,8 @@ namespace scfa::remote
         resource.mEnd + sizeof(moho::SScaAnimDataHeader) + static_cast<std::size_t>(index) * stride;
       return reinterpret_cast<const moho::SScaAnimKey*>(frame + 8);
     }
-    // The two frames around `time` and the blend between them, as `ManipulatorUpdate` (0x00640006..0x00640265)
-    // picks them.
+    // The two frames around `time` and the blend between them, as
+    // `ManipulatorUpdate` picks them.
     struct SFramePick
     {
       const moho::SScaAnimKey* keys0 = nullptr;
@@ -94,8 +94,8 @@ namespace scfa::remote
       return pick;
     }
 
-    // One track's key between the picked frames: either frame within 0.001 of it, else the blend
-    // (0x00640265 / 0x00640291).
+    // One track's key between the picked frames: either frame within 0.001 of it, else the
+    // blend.
     [[nodiscard]] moho::VTransform KeyAt(
       const SFramePick& pick,
       const std::uint32_t t
@@ -180,7 +180,8 @@ namespace scfa::remote
     const SClip clip = ReadClip(*resource);
     binding.frames = clip.frames;
     binding.duration = clip.duration;
-    // `SetAnimationResource` (0x0063FBA0): each track's bone by its name in the clip's NUL-separated table.
+    // `SetAnimationResource`: each track's bone by its name in the clip's
+    // NUL-separated table.
     const char* name = resource->mStart + clip.namesOffset;
     binding.trackBones.reserve(clip.tracks);
     for (std::uint32_t track = 0; track < clip.tracks; ++track) {
@@ -225,8 +226,7 @@ namespace scfa::remote
     const std::span<std::uint8_t> written
   )
   {
-    // `CAniPose::UpdateBones` (sim_FastBoneUpdates' loop and the binary's give the same values): each bone's rest
-    // transform, its position scaled.
+    // `CAniPose::UpdateBones`: each bone's rest transform, its position scaled.
     const std::size_t restCount = std::min(bones.size(), static_cast<std::size_t>(skeleton.mBones.size()));
     const moho::SAniSkelBone* const skeletonBones = skeleton.mBones.begin();
     for (std::size_t i = 0; i < restCount; ++i) {
@@ -245,7 +245,8 @@ namespace scfa::remote
       bones[i] = moho::VTransform{};
     }
 
-    // Each track as `CAnimationManipulator::ManipulatorUpdate` (0x0063FDD0..0x0064035B) samples it at its time.
+    // Each track as `CAnimationManipulator::ManipulatorUpdate` samples it at
+    // its time.
     for (const SPlayedTrack& track : tracks) {
       if (track.binding == nullptr || !track.binding->Plays()) {
         continue;

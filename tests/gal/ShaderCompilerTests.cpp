@@ -122,9 +122,10 @@ TEST(
   }
 }
 
-// Engine addition (ren_ShadowCascades): the cascade lookups compile for both targets next to ordinary
-// samplers. HLSL converts between structs whose members match one for one, so a shadow sampler type built
-// from scfa_sampler's members made every tex2D call ambiguous (all of mesh.fx and terrain.fx failed).
+// Added in our engine implementation (ren_ShadowCascades): the cascade lookups compile for both targets
+// next to ordinary samplers. HLSL converts between structs whose members match one for one, so a shadow
+// sampler type built from scfa_sampler's members made every tex2D call ambiguous (all of mesh.fx and
+// terrain.fx failed).
 TEST(
   GalShaderCompiler,
   ShadowCascadeLookupsCompileBesideOrdinarySamplers
@@ -182,9 +183,9 @@ technique10 Lit
   }
 }
 
-// Engine addition (ren_RayTracedShadows): with a device that traces rays, the shadow lookups take the whole
-// shadow coordinate (mesh.fx's five-tap form included) and the effect compiles with inline ray queries for both
-// targets (shader model 6.5, SPIR-V for Vulkan 1.2).
+// Added in our engine implementation (ren_RayTracedShadows): with a device that traces rays, the shadow lookups
+// take the whole shadow coordinate (mesh.fx's five-tap form included) and the effect compiles with inline ray
+// queries for both targets (shader model 6.5, SPIR-V for Vulkan 1.2).
 TEST(
   GalShaderCompiler,
   RayTracedShadowLookupsCompileForBothTargets
@@ -271,8 +272,9 @@ technique10 Lit
   }
 }
 
-// Engine addition (ren_RayWaterReflections): water2.fx's sky lookup becomes a traced reflection mixed over the
-// sky, whatever its input parameter is called, and the effect compiles for both targets.
+// Added in our engine implementation (ren_RayWaterReflections): water2.fx's sky lookup becomes a traced
+// reflection mixed over the sky, whatever its input parameter is called, and the effect compiles for both
+// targets.
 namespace
 {
   // `withDepth`: the scene depth copy and its reader, as the water reflection patch declares them
@@ -397,8 +399,8 @@ TEST(
   }
 }
 
-// Engine addition (tessellation): the generated hull and domain entry points compile for both targets with the
-// vertex and pixel shaders of the same pass.
+// Added in our engine implementation (tessellation): the generated hull and domain entry points compile for
+// both targets with the vertex and pixel shaders of the same pass.
 TEST(
   GalShaderCompiler,
   TessellatedEffectCompilesToDxilAndSpirv

@@ -20,7 +20,7 @@ namespace
   gpg::time::Timer sResizeTimer;
 #endif
 
-  // The system-menu items CScApp's AppendLuaDebuggerSystemMenu (0x008D42E0) adds.
+  // The system-menu items CScApp's AppendLuaDebuggerSystemMenu adds.
   constexpr int kSupComFrameSysCommandToggleLogDialog = 1;
   constexpr int kSupComFrameSysCommandLuaDebugger = 2;
 
@@ -34,18 +34,8 @@ namespace
   constexpr const char* kSupComFrameCursorLockPreferenceKey = "lock_fullscreen_cursor_to_window";
 
   /**
-   * Address: 0x008CDBE0 (FUN_008CDBE0)
-   *
-   * What it does:
-   * Clamps SupCom frame client dimensions to drag minima, propagates size to
-   * the active viewport, then rebuilds one GAL context head and reinitializes
-   * D3D device state.
-   *
-   * Engine addition: returns InitContext's result (retail drops it), so the POSIX frame can try a
-   * failed bind again. On POSIX the window system has already sized the window: the client size is
-   * in pixels while SetClientSize takes the window system's points (SDL_SetWindowSize), so writing
-   * it back would grow the window on a scaled display, and the minimum clamp would fight a tiling
-   * window manager. A zero size (a window being unmapped) is skipped there.
+   * Clamps SupCom frame client dimensions to drag minima, propagates size to the active viewport, then rebuilds one GAL
+   * context head and reinitializes D3D device state.
    */
   bool SyncSupComFrameClientSizeAndViewport(
     WSupComFrame& frame
@@ -100,12 +90,8 @@ namespace
   }
 
   /**
-   * Address: 0x008D1D70 (FUN_008D1D70)
-   *
-   * What it does:
-   * Applies cursor clipping for active SupCom frame focus: locks to main
-   * window rectangle when one windowed head is active and the cursor-lock
-   * option is enabled, otherwise clears clip bounds.
+   * Applies cursor clipping for active SupCom frame focus: locks to main window rectangle when one windowed head is
+   * active and the cursor-lock option is enabled, otherwise clears clip bounds.
    */
   void UpdateSupComCursorClipForActivation()
   {
@@ -141,9 +127,8 @@ namespace
     ::ClipCursor(clipRectPtr);
   }
 
-  // True while the device's head 0 is a window (not full screen) the frame's size should follow.
-  // Head::mWindowed is the full-screen flag (CScApp::CreateAppFrame picks the full-screen frame style
-  // when it is set).
+  // True while the device's head 0 is a window (not full screen) the frame's size should follow. Head::mWindowed is the
+  // full-screen flag (CScApp::CreateAppFrame picks the full-screen frame style when it is set).
   [[nodiscard]] bool DeviceFollowsFrame()
   {
     if (moho::sDeviceLock || moho::ren_Viewport == nullptr || !gpg::gal::Device::IsReady()) {
@@ -172,15 +157,8 @@ namespace
 } // namespace
 
 /**
- * Address: 0x008CD8C0 (FUN_008CD8C0)
- * Mangled: ??0WSupComFrame@@QAE@PBDABVwxPoint@@ABVwxSize@@J@Z
- *
- * What it does:
- * Creates the frame (wxFrame at 0x008CD953, named wxFrameNameStr, the title
- * widened from UTF-8), clears the two maximize-sync flags, limits dragging to
- * wnd_MinDragWidth x wnd_MinDragHeight (0x00963560) and puts the
- * IDI_WIN_FAICON resource icon on it (0x009AA610, 0x0098C640). The first and
- * last flag bytes are left as they are.
+ * Creates the frame (named wxFrameNameStr, the title widened from UTF-8), clears the two maximize-sync flags, limits
+ * dragging to wnd_MinDragWidth x wnd_MinDragHeight and puts the IDI_WIN_FAICON resource icon on it.
  */
 WSupComFrame::WSupComFrame(
   const char* const title,
@@ -196,9 +174,7 @@ WSupComFrame::WSupComFrame(
   SetIcon(ShellIcon(SHELL_T("IDI_WIN_FAICON"), SHELL_BITMAP_TYPE_ICO_RESOURCE));
 }
 
-// Table 0x00DFE4EC = {&wxFrame::sm_eventTable (0x00D56F70), rows 0x00F5BB4C};
-// GetEventTable (0x008CE090) comes with it. The deleting destructor
-// (0x008CE060) is the compiler's.
+// The deleting destructor is the compiler's.
 BEGIN_EVENT_TABLE(
   WSupComFrame,
   ShellFrame
@@ -218,9 +194,6 @@ EVT_ACTIVATE(
 END_EVENT_TABLE()
 
 /**
- * Address: 0x008CDAA0 (FUN_008CDAA0, WSupComFrame::OnCloseWindow)
- *
- * What it does:
  * Exits the wx main loop when the frame is iconized; otherwise requests the
  * Moho escape dialog.
  */
@@ -239,9 +212,6 @@ void WSupComFrame::OnCloseWindow(
 }
 
 /**
- * Address: 0x008CDAD0 (FUN_008CDAD0, WSupComFrame::OnMove)
- *
- * What it does:
  * Persists SupCom frame position lanes to user preferences while device-lock
  * is disabled and the frame is not iconized.
  */
@@ -267,11 +237,8 @@ void WSupComFrame::OnMove(
 }
 
 /**
- * The size half of WSupComFrame::MSWWindowProc (0x008CDD40). The retail frame re-sized the
- * viewport and the device when Windows reported a maximize (WM_SIZE, SIZE_MAXIMIZED), a restore
- * from it, or the end of a drag of the frame's edge (WM_EXITSIZEMOVE after SC_SIZE), and saved
- * Windows.Main.width/height/maximized. The window system reports the finished size (one event for
- * a drag, WindowSdl.cpp); the frame follows it while the device is windowed.
+ * The size half of WSupComFrame::MSWWindowProc. The window system reports the finished size (one
+ * event for a drag, WindowSdl.cpp); the frame follows it while the device is windowed.
  */
 void WSupComFrame::OnSize(
   ShellSizeEvent& event
@@ -334,7 +301,6 @@ bool WSupComFrame::FollowClientSize()
     return true;
   }
 
-  // Retail went on to the preferences whatever InitContext returned; so does Windows here.
   [[maybe_unused]] const bool bound = !sizeChanged || SyncSupComFrameClientSizeAndViewport(*this);
 #if SCFA_PLATFORM_POSIX
   if (!bound) {
@@ -357,7 +323,7 @@ bool WSupComFrame::FollowClientSize()
 }
 
 /**
- * WM_ACTIVATEAPP in WSupComFrame::MSWWindowProc (0x008CDD40).
+ * WM_ACTIVATEAPP in WSupComFrame::MSWWindowProc.
  */
 void WSupComFrame::OnActivate(
   ShellActivateEvent& event
@@ -373,8 +339,8 @@ void WSupComFrame::OnActivate(
 }
 
 /**
- * WM_SYSCOMMAND in WSupComFrame::MSWWindowProc (0x008CDD40): the log window and the Lua debugger
- * items of the system menu.
+ * WM_SYSCOMMAND in WSupComFrame::MSWWindowProc: the log window and the Lua
+ * debugger items of the system menu.
  */
 void WSupComFrame::OnSystemCommand(
   const int command

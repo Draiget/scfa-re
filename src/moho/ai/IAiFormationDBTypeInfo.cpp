@@ -13,9 +13,6 @@ using namespace moho;
 
 namespace
 {
-  /**
-   * Address: 0x00BF67D0 (FUN_00BF67D0, atexit destructor of the IAiFormationDBTypeInfo object)
-   */
   [[nodiscard]] IAiFormationDBTypeInfo* AcquireIAiFormationDBTypeInfo()
   {
     static IAiFormationDBTypeInfo sInstance;
@@ -25,9 +22,6 @@ namespace
 } // namespace
 
 /**
- * Address: 0x0059C3D0 (FUN_0059C3D0, ctor)
- *
- * What it does:
  * Preregisters `IAiFormationDB` RTTI so lookup resolves to this type helper.
  */
 IAiFormationDBTypeInfo::IAiFormationDBTypeInfo()
@@ -35,22 +29,13 @@ IAiFormationDBTypeInfo::IAiFormationDBTypeInfo()
   gpg::PreRegisterRType(typeid(IAiFormationDB), this);
 }
 
-/**
- * Address: 0x0059C460 (FUN_0059C460, scalar deleting thunk)
- */
 IAiFormationDBTypeInfo::~IAiFormationDBTypeInfo() = default;
 
-/**
- * Address: 0x0059C450 (FUN_0059C450, ?GetName@IAiFormationDBTypeInfo@Moho@@UBEPBDXZ)
- */
 const char* IAiFormationDBTypeInfo::GetName() const
 {
   return "IAiFormationDB";
 }
 
-/**
- * Address: 0x0059C430 (FUN_0059C430, ?Init@IAiFormationDBTypeInfo@Moho@@UAEXXZ)
- */
 void IAiFormationDBTypeInfo::Init()
 {
   size_ = sizeof(IAiFormationDB);
@@ -59,9 +44,6 @@ void IAiFormationDBTypeInfo::Init()
 }
 
 /**
- * Address: 0x00BCC190 (FUN_00BCC190)
- *
- * What it does:
  * Constructs startup-owned `IAiFormationDBTypeInfo` storage and installs
  * process-exit cleanup.
  */

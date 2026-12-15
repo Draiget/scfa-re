@@ -17,7 +17,7 @@
 #include "moho/sim/Sim.h"
 #include "remote/VisibilityOracle.h"
 
-// Engine addition, server mode: see ReplayInboundCheck.h.
+// Added in our engine implementation, server mode: see ReplayInboundCheck.h.
 
 namespace scfa::headless
 {

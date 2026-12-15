@@ -2,9 +2,9 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// Engine addition (in-game launcher, issue #522): paths for the launcher. Text and paths convert only through
-// update/Utf8Path.h (shared with scfa-re-setup, issue #648). Then FAF's client's data folders, where the launcher finds
-// its replays and game files.
+// Added in our engine implementation (in-game launcher, issue #522): paths for the launcher. Text and paths convert
+// only through update/Utf8Path.h (shared with scfa-re-setup, issue #648). Then FAF's client's data folders, where the
+// launcher finds its replays and game files.
 
 #include <filesystem>
 #include <string>
@@ -15,17 +15,14 @@
 namespace moho
 {
   /**
-   * One of the engine's own folders (USER_GetReplayDir()) as std::filesystem takes it, without a separator at its
-   * end. The engine writes those paths with backslashes on every system; on POSIX only the Win32 file calls read them
-   * so, and a '\' is a letter of a name to std::filesystem.
+   * One of the engine's own folders (USER_GetReplayDir()) as std::filesystem takes it, without a separator at its end.
+   * The engine writes those paths with backslashes on every system; on POSIX only the Win32 file calls read them so.
    */
   [[nodiscard]] std::filesystem::path NativeFolder(const std::string& engineFolder);
 
   /**
-   * FAF's client's data folders (replays, gamedata, bin below them), each once: those whose bin folder one of the init
-   * files is in (ONLINE_InitFiles), and the client's default, %ProgramData%\FAForever on Windows and ~/.faforever
-   * elsewhere. On POSIX also the ones the init files' gamedata links into: scfa-launch starts the game with an init
-   * file in a folder of its own.
+   * On POSIX also the ones the init files' gamedata links into: scfa-launch starts the game with an init file in a
+   * folder of its own.
    */
   [[nodiscard]] std::vector<std::filesystem::path> FafDataFolders(const std::vector<std::filesystem::path>& initFiles);
 } // namespace moho

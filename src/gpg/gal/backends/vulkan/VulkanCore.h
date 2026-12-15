@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// FAF addition, not in the shipped binary.
+// Added in our engine implementation.
 //
 // Building blocks of the Vulkan gal backend: error reporting, the DXGI to
 // Vulkan format tables (the gal format tables are DXGI-based, shared with
@@ -45,8 +45,7 @@ namespace gpg::gal::vulkan
   [[nodiscard]] TextureFormat HeldTextureFormat(DXGI_FORMAT format, bool blockCompression) noexcept;
   /**
    * BC1 to BC3 data an R8G8B8A8 image holds, decoded on the CPU for a device without BC textures
-   * (DeviceVulkan::CreateTexture): the engine keeps the BC format and its bytes, uploads decode them, readbacks
-   * encode them.
+   * (DeviceVulkan::CreateTexture): the engine keeps the BC format and its bytes, uploads decode them.
    */
   [[nodiscard]] bool DecodedOnCpu(DXGI_FORMAT format, VkFormat imageFormat) noexcept;
   [[nodiscard]] VkFormat ToVulkanVertex(DXGI_FORMAT format) noexcept;

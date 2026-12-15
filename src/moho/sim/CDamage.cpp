@@ -42,9 +42,6 @@ namespace
 {
   bool gCDamageTypeInfoPreregistered = false;
 
-  /**
-   * Address: 0x00C00B10 (FUN_00C00B10, atexit destructor of the CDamageTypeInfo object)
-   */
   [[nodiscard]] moho::CDamageTypeInfo* AcquireCDamageTypeInfo()
   {
     static moho::CDamageTypeInfo sInstance;
@@ -61,9 +58,6 @@ namespace
   }
 
   /**
-   * Address: 0x00736DB0 (FUN_00736DB0)
-   *
-   * What it does:
    * Returns true when one shield owns a collision primitive and that
    * primitive contains the target entity world-position lane.
    */
@@ -114,9 +108,6 @@ namespace moho
   gpg::RType* CDamage::sType = nullptr;
 
   /**
-   * Address: 0x00736C40 (FUN_00736C40, ??0CDamage@Moho@@QAE@CDamage@Z)
-   *
-   * What it does:
    * Copy-constructs one detached damage payload and re-links copied
    * instigator/target weak lanes into owner intrusive weak chains.
    */
@@ -125,8 +116,8 @@ namespace moho
   )
     : CScriptObject()
     , mMethod(other.mMethod)
-    , mInstigator(other.mInstigator) // 0x00736C85: `WeakPtr`'s copy constructor, linked at the head
-    , mTarget(other.mTarget)         // 0x00736C9D
+    , mInstigator(other.mInstigator) // `WeakPtr`'s copy constructor, linked at the head
+    , mTarget(other.mTarget)
   {
     mRadius = other.mRadius;
     mMaxRadius = other.mMaxRadius;
@@ -140,9 +131,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x007384C0 (FUN_007384C0, ??0CDamage@Moho@@QAE@@Z)
-   *
-   * What it does:
    * Creates script-backed CDamage object state and initializes runtime fields
    * used by damage apply helpers.
    */
@@ -164,10 +152,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0064BAD0 (FUN_0064BAD0, ??1CDamage@Moho@@QAE@@Z)
-   * Deleting destructor thunk: 0x00736D50 (FUN_00736D50, Moho::CDamage::dtr)
-   *
-   * What it does:
    * Releases string storage and unlinks weak lanes before base teardown
    * (`InstanceCounter<CDamage>`'s -1, then `CScriptObject`).
    */
@@ -178,9 +162,6 @@ namespace moho
     mInstigator.ResetFromObject(nullptr);
   }
 
-  /**
-   * Address: 0x00736C00 (FUN_00736C00, Moho::CDamage::GetClass)
-   */
   gpg::RType* CDamage::GetClass() const
   {
     if (!sType) {
@@ -189,31 +170,19 @@ namespace moho
     return sType;
   }
 
-  /**
-   * Address: 0x00736C20 (FUN_00736C20, Moho::CDamage::GetDerivedObjectRef)
-   */
   gpg::RRef CDamage::GetDerivedObjectRef()
   {
     return gpg::MakeSelfRef(this);
   }
 
-  /**
-   * Address: 0x007382A0 (FUN_007382A0, Moho::CDamageTypeInfo::dtr)
-   */
   CDamageTypeInfo::~CDamageTypeInfo() = default;
 
-  /**
-   * Address: 0x00738290 (FUN_00738290, Moho::CDamageTypeInfo::GetName)
-   */
   const char* CDamageTypeInfo::GetName() const
   {
     return "CDamage";
   }
 
   /**
-   * Address: 0x0073A6B0 (FUN_0073A6B0, Moho::CDamageTypeInfo::AddBase_CScriptObject)
-   *
-   * What it does:
    * Adds reflected `CScriptObject` base lane at zero offset.
    */
   void CDamageTypeInfo::AddBaseScriptObject(
@@ -224,9 +193,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00738340 (FUN_00738340, Moho::CDamageTypeInfo::AddFields)
-   *
-   * What it does:
    * Publishes `CDamage` reflected lanes in binary call order.
    */
   void CDamageTypeInfo::AddFields(
@@ -244,9 +210,6 @@ namespace moho
     typeInfo->AddField<moho::math::Vector3f>("Vector", offsetof(CDamage, mVector));
   }
 
-  /**
-   * Address: 0x00738260 (FUN_00738260, Moho::CDamageTypeInfo::Init)
-   */
   void CDamageTypeInfo::Init()
   {
     size_ = sizeof(CDamage);
@@ -256,9 +219,6 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x00738200 (FUN_00738200, preregister_CDamageTypeInfo)
-   */
   gpg::RType* preregister_CDamageTypeInfo()
   {
     gpg::RType* const typeInfo = AcquireCDamageTypeInfo();
@@ -269,45 +229,14 @@ namespace moho
     return typeInfo;
   }
 
-  /**
-   * Address: 0x00BDB6F0 (FUN_00BDB6F0, register_CDamageTypeInfo)
-   */
   void register_CDamageTypeInfo()
   {
     (void)preregister_CDamageTypeInfo();
   }
 
   /**
-   * Address: 0x00737140 (FUN_00737140, Moho::SIM_DoDamagePoint)
-   * Mangled: ?SIM_DoDamagePoint@Moho@@YAXPAVSim@1@ABVCDamage@1@@Z
-   *
-   * IDA signature:
-   * void __cdecl Moho::SIM_DoDamagePoint(Moho::Sim *sim, const Moho::CDamage &damage);
-   *
-   * What it does:
-   * Applies one point-damage payload to a single target unit:
-   *   - When `sim_ShowDamage` is enabled, draws a debug arrow from impact
-   *     origin to the target and (when |amount| is large enough) an
-   *     amount-scaled wire sphere around the target.
-   *   - Skips the body entirely when `damage.mAmount == 0`.
-   *   - Walks one step through any projectile-launcher chain on the
-   *     instigator side and silently returns if the (possibly substituted)
-   *     instigator equals the target and `mDamageSelf` is false.
-   *   - If the target is a unit, applies `Unit::ProcessArmorOnDamage`,
-   *     divides by `(handicap + 1)`, fires the `OnDamageBy` script with
-   *     the instigator's army id, and fires `OnExtraDamageDealt` when the
-   *     post-armor amount is >= 2x the original.
-   *   - When the instigator has an army, accumulates
-   *     `DamageStats_TotalDamageDealt` and the per-blueprint
-   *     `Units_TotalDamageDealt` lane and adds `amount` to that army's
-   *     platoon-for-instigator `mDamageDealt` accumulator.
-   *   - When the target has an army, mirrors the same accumulation into
-   *     `DamageStats_TotalDamageReceived` /
-   *     `Units_TotalDamageReceive` and the target platoon's
-   *     `mDamageReceived`.
-   *   - When the post-armor amount is positive, logs
-   *     `"DealDamage(target=0x%08x, amt=%.1f)"`, packs `mVector` into a
-   *     Lua vec3, and invokes the target's `OnDamage` script callback.
+   * Applies one point-damage payload to a single target unit: - When `sim_ShowDamage` is enabled, draws a debug arrow
+   * from impact - Skips the body entirely when `damage.mAmount == 0`.
    */
   void SIM_DoDamagePoint(
     Sim* const sim,
@@ -479,8 +408,8 @@ namespace moho
     }
   }
 
-  // Moho::IArmy::IsAlly (0x005BD630) is shadowed on CArmyImpl by the same-named
-  // cached-flag data member (+0x128), so replicate the ally-bitset membership test.
+  // moho::IArmy::IsAlly is shadowed on CArmyImpl by the same-named cached-flag data
+  // member (+0x128), so replicate the ally-bitset membership test.
   [[nodiscard]] bool ArmyIsAlly(
     const CArmyImpl* const army,
     const std::uint32_t armyIndex
@@ -497,13 +426,10 @@ namespace moho
     const moho::math::Sphere3f& sphere
   ) noexcept
   {
-    // 0x00A49DB0: the deltas are rounded to float, their squares summed
-    // (x + y) + z on the x87 stack and stored as a float, the square root is
-    // stored as a float again, and the point is inside when the radius is not
-    // below that length (`fcompp` C0 clear; a NaN length counts as outside).
-    // 0x00A49DE4-0x00A49DF2 run under the sim's `_PC_24` control word, so every
-    // fmul/fadd rounds to single -- plain float math, not a double
-    // intermediate (which would double-round the sum).
+    // The deltas are rounded to float, their squares summed (x + y) + z on the
+    // x87 stack and stored as a float, the square root is stored as a float
+    // again, and the point is inside when the radius is not below that length
+    // (`fcompp` C0 clear; a NaN length counts as outside).
     const float dx = point.x - sphere.Center.x;
     const float dy = point.y - sphere.Center.y;
     const float dz = point.z - sphere.Center.z;
@@ -523,15 +449,8 @@ namespace moho
   SCFA_LAYOUT_ASSERT(sizeof(SShieldDamageEntry) == 0x08, "SShieldDamageEntry must be 0x08");
 
   /**
-   * Address: 0x00736EB0 (FUN_00736EB0, Moho::SIM_DoDamage)
-   *
-   * What it does:
-   * Collects the shields that stand between `damage.mOrigin` and the outside world:
-   * for every live shield in `sim->mShields` whose collision volume the damage
-   * sphere (mRadius, falling back to mMaxRadius for ring damage) intersects -- but
-   * which does not already contain the origin, and is not an ally of the instigator
-   * unless friendly fire is enabled -- the shield's script-driven absorption is
-   * queried and, when positive, the shield is appended to `absorbingShields`.
+   * Collects the shields that stand between `damage.mOrigin` and the outside world: for every live shield in
+   * `sim->mShields` whose collision volume the damage sphere (mRadius, falling back to mMaxRadius for ring damage).
    */
   void SIM_DoDamage(
     Sim* const sim,
@@ -590,10 +509,9 @@ namespace moho
       }
 
       if (damage.mAmount <= 0.0f) {
-        // Damage is already spent; the binary appends the shield with an
-        // uninitialized absorption dword on this path -- model as 0.0f (harmless,
-        // since ComputeShieldedDamage starts every entity from mAmount and no
-        // amount remains to absorb).
+        // Damage is already spent -- model as 0.0f (harmless, since
+        // ComputeShieldedDamage starts every entity from mAmount and no amount
+        // remains to absorb).
         absorbingShields.push_back(SShieldDamageEntry{shield, 0.0f});
       } else {
         const float absorbed =
@@ -606,12 +524,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00736E40 (FUN_00736E40, Moho::sub_736E40)
-   *
-   * What it does:
-   * Reduces `amount` by the absorption of every shield (from `absorbingShields`)
-   * whose collision volume contains `entity`'s position, and returns the residual
-   * damage that reaches the entity.
+   * Reduces `amount` by the absorption of every shield (from `absorbingShields`) whose collision volume contains
+   * `entity`'s position, and returns the residual damage that reaches the entity.
    */
   [[nodiscard]] float ComputeShieldedDamageForEntity(
     Entity* const entity,
@@ -635,12 +549,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00722560 (FUN_00722560, Moho::sub_722560)
-   *
-   * What it does:
-   * Gathers into `outResults` every entity in the annulus around `damage.mOrigin`
-   * that collides the outer sphere (radius mMaxRadius) but not the inner sphere
-   * (radius mRadius) -- the ring band a ring-effect damage payload strikes.
+   * Gathers into `outResults` every entity in the annulus around `damage.mOrigin` that collides the outer sphere
+   * (radius mMaxRadius) but not the inner sphere (radius mRadius).
    */
   void GatherEntitiesInDamageRing(
     const CDamage& damage,
@@ -656,10 +566,7 @@ namespace moho
     outerSphere.Center = damage.mOrigin;
     outerSphere.Radius = damage.mMaxRadius;
 
-    // Box around the outer sphere. The binary builds it around `mMaxRadius`
-    // on all three axes and inlines COGrid::GatherUnmarkedEntities over it:
-    // `func_AABoxToRect` (0x004FCBE0, called from 0x00722619) quantizes the
-    // X/Z footprint to collision cells, then the occupation manager gathers.
+    // Box around the outer sphere.
     const moho::math::AxisAlignedBox3f outerBounds{
       moho::math::Vector3f{
         damage.mOrigin.x - damage.mMaxRadius,
@@ -697,14 +604,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00737B30 (FUN_00737B30, Moho::func_DoDamageRing)
-   * Mangled: ?func_DoDamageRing (mMethod==CDamage_RING_EFFECT branch of SIM_Damage)
-   *
-   * What it does:
-   * Applies a ring-effect splash payload: first resolves the shields covering the
-   * origin (SIM_DoDamage), then for each entity in the ring band that is a valid
-   * (non-ally, non-"NOSPLASHDAMAGE") target, applies the origin damage reduced by
-   * the shields covering that entity via a single-target SIM_DoDamagePoint.
+   * Applies a ring-effect splash payload: first resolves the shields covering the origin (SIM_DoDamage), then for each
+   * entity in the ring band that is a valid (non-ally, non-"NOSPLASHDAMAGE") target.
    */
   void func_DoDamageRing(
     Sim* const sim,
@@ -760,16 +661,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00737680 (FUN_00737680, Moho::SIM_DoDamageArea)
-   * Mangled: ?SIM_DoDamageArea@Moho@@YAXPAVSim@1@ABVCDamage@1@@Z
-   *
-   * What it does:
-   * Applies an area-effect splash payload: resolves the shields covering the origin
-   * (SIM_DoDamage), gathers every entity in the damage sphere (radius mRadius) via
-   * COGrid::ForAllEntitiesIterator, and for each valid target (non-ally,
-   * non-"NOSPLASHDAMAGE") applies the shield-reduced origin damage as a single-target
-   * SIM_DoDamagePoint. Unlike the ring lane, it then also damages each absorbing
-   * shield itself by the amount that shield absorbed.
+   * Applies an area-effect splash payload: resolves the shields covering the origin (SIM_DoDamage), gathers every
+   * entity in the damage sphere (radius mRadius) via COGrid::ForAllEntitiesIterator.
    */
   void SIM_DoDamageArea(
     Sim* const sim,
@@ -844,9 +737,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00736DE0 (FUN_00736DE0, sub_736DE0)
-   *
-   * What it does:
    * Returns true when `entity`'s position lies inside any of the shields recorded
    * in the damage's absorbing-shield list.
    */
@@ -867,17 +757,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00737ED0 (FUN_00737ED0, Moho::SIM_MetaImpactArea)
-   * Mangled: ?SIM_MetaImpactArea@Moho@@YAXPAVSim@1@ABVCDamage@1@@Z
-   *
-   * What it does:
-   * Applies a physics knockback impulse (not damage) to every category-matching,
-   * non-shielded, live unit that has motion within the damage sphere (radius
-   * mRadius). The impulse points horizontally away from the origin with an upward
-   * lift that grows toward the centre, is normalized, then scaled by mAmount times a
-   * linear distance falloff. Allies of the instigator are spared unless friendly
-   * fire is enabled. Shields covering the origin still absorb (SIM_DoDamage), and a
-   * unit already inside one of those shields receives no impulse.
+   * Applies a physics knockback impulse (not damage) to every category-matching, non-shielded, live unit that has
+   * motion within the damage sphere (radius mRadius).
    */
   void SIM_MetaImpactArea(
     Sim* const sim,
@@ -942,16 +823,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00737E60 (FUN_00737E60, Moho::SIM_Damage)
-   * Mangled: ?SIM_Damage@Moho@@YAXPAVSim@1@ABVCDamage@1@@Z
-   *
-   * IDA signature:
-   * void __fastcall Moho::SIM_Damage(Moho::Sim *sim, const Moho::CDamage &damage);
-   *
-   * What it does:
-   * Dispatches one damage payload by `damage.mMethod` to the matching
-   * applier free function. The single-target lane additionally skips the
-   * call when the target entity is already dead.
+   * Dispatches one damage payload by `damage.mMethod` to the matching applier free function. The single-target lane
+   * additionally skips the call when the target entity is already dead.
    */
   void SIM_Damage(
     Sim* const sim,

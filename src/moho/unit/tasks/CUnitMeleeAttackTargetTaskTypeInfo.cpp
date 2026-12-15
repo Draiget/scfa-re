@@ -21,9 +21,6 @@ namespace
 namespace moho
 {
   /**
-   * Address: 0x00615270 (FUN_00615270)
-   *
-   * What it does:
    * Preregisters `CUnitMeleeAttackTargetTask` RTTI into the reflection
    * lookup table.
    */
@@ -34,13 +31,7 @@ namespace moho
   }
 
   /**
-   * Address: 0x00615270 (FUN_00615270, sub_615270)
-   * Address: 0x00BF9F30 (FUN_00BF9F30, atexit destructor of the CUnitMeleeAttackTargetTaskTypeInfo object; registered
-   * by 0x00BD0DE0)
-   *
-   * What it does:
-   * Constructs the static descriptor in place on first call and returns it,
-   * exactly as the binary's static-init lane does for `stru_10B17C8`.
+   * Constructs the static descriptor in place on first call and returns it.
    */
   gpg::RType* preregister_CUnitMeleeAttackTargetTaskTypeInfo()
   {
@@ -48,15 +39,9 @@ namespace moho
     return &sInstance;
   }
 
-  /**
-   * Address: 0x00615330 (FUN_00615330, scalar deleting thunk)
-   */
   CUnitMeleeAttackTargetTaskTypeInfo::~CUnitMeleeAttackTargetTaskTypeInfo() = default;
 
   /**
-   * Address: 0x00615320 (FUN_00615320)
-   *
-   * What it does:
    * Returns the reflected type name literal for
    * `CUnitMeleeAttackTargetTask`.
    */
@@ -66,9 +51,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006152D0 (FUN_006152D0, Moho::CUnitMeleeAttackTargetTaskTypeInfo::Init)
-   *
-   * What it does:
    * Sets reflected size (0x90), wires allocator callbacks, registers base
    * lanes, then finalizes reflection metadata.
    */
@@ -93,9 +75,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006179C0 (FUN_006179C0, Moho::CUnitMeleeAttackTargetTaskTypeInfo::AddBase_CCommandTask)
-   *
-   * What it does:
    * Registers `CCommandTask` as the primary reflection base.
    */
   void CUnitMeleeAttackTargetTaskTypeInfo::AddBase_CCommandTask(
@@ -106,9 +85,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00617A20 (FUN_00617A20, Moho::CUnitMeleeAttackTargetTaskTypeInfo::AddBase_Listener_EAiAttackerEvent)
-   *
-   * What it does:
    * Registers `Listener<EAiAttackerEvent>` as a secondary base at offset
    * `0x34`.
    */
@@ -122,9 +98,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00617A80 (FUN_00617A80, Moho::CUnitMeleeAttackTargetTaskTypeInfo::AddBase_Listener_ECommandEvent)
-   *
-   * What it does:
    * Registers `Listener<ECommandEvent>` as a secondary base at offset
    * `0x44`.
    */
@@ -138,9 +111,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006178A0 (FUN_006178A0, Moho::CUnitMeleeAttackTargetTaskTypeInfo::NewRef)
-   *
-   * What it does:
    * Allocates one `CUnitMeleeAttackTargetTask` and returns a typed reflection
    * ref.
    */
@@ -151,9 +121,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00617940 (FUN_00617940, Moho::CUnitMeleeAttackTargetTaskTypeInfo::CtrRef)
-   *
-   * What it does:
    * Placement-constructs one `CUnitMeleeAttackTargetTask` in caller-provided
    * storage and returns typed reflection ref.
    */
@@ -166,9 +133,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00617920 (FUN_00617920, Moho::CUnitMeleeAttackTargetTaskTypeInfo::Delete)
-   *
-   * What it does:
    * Deletes one heap-owned `CUnitMeleeAttackTargetTask`.
    */
   void CUnitMeleeAttackTargetTaskTypeInfo::Delete(
@@ -179,9 +143,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006179B0 (FUN_006179B0, Moho::CUnitMeleeAttackTargetTaskTypeInfo::Destruct)
-   *
-   * What it does:
    * Runs in-place destructor for one `CUnitMeleeAttackTargetTask` without
    * deallocating storage.
    */

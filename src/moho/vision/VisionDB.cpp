@@ -16,7 +16,8 @@ using namespace moho;
 
 namespace moho
 {
-  /// Engine addition: switch for the chain tail/predecessor hints (see gChainTails). Live.
+  /// Added in our engine implementation: switch for the chain tail/predecessor hints (see
+  /// gChainTails). Live.
   bool wld_VisionChainHints = true;
   TConVar<bool> gTConVar_wld_VisionChainHints(
     "wld_VisionChainHints",
@@ -24,7 +25,8 @@ namespace moho
     &wld_VisionChainHints
   );
 
-  /// Engine addition: switch for NewHandle's identical-entry shortcut (see gLastNewEntry). Live.
+  /// Added in our engine implementation: switch for NewHandle's identical-entry shortcut (see
+  /// gLastNewEntry). Live.
   bool wld_VisionRepeatInsert = true;
   TConVar<bool> gTConVar_wld_VisionRepeatInsert(
     "wld_VisionRepeatInsert",
@@ -38,9 +40,7 @@ namespace
 {
   /**
    * Whether `outer` encloses `inner` completely: the radius first, then the
-   * squared center distance against the squared radius difference. The
-   * binary keeps an uncalled out-of-line copy at 0x0081A7F0; `Entry::Contains`
-   * inlines it once per circle.
+   * squared center distance against the squared radius difference.
    */
   [[nodiscard]] bool CircleContains(
     const moho::math::Circle2f& outer,
@@ -58,9 +58,7 @@ namespace
   }
 
   /**
-   * The circle `t` of the way from `from` to `to`, componentwise. The binary
-   * keeps an uncalled out-of-line copy at 0x0081A840; `VisionDB::TryAdd`
-   * inlines it.
+   * The circle `t` of the way from `from` to `to`, componentwise.
    */
   [[nodiscard]] moho::math::Circle2f InterpolateCircle(
     const moho::math::Circle2f& from,
@@ -84,9 +82,8 @@ namespace
   };
 
   /**
-   * One step of `VisionDB::TryAdd`: interpolate the entry's circle, test it against `box`, and say
-   * whether it is outside, contributes its circle (real, visible emitter), or hands over to the
-   * entries it contains.
+   * One step of `VisionDB::TryAdd`: interpolate the entry's circle, test it against `box`, and say whether it is
+   * outside, contributes its circle (real, visible emitter), or hands over to the entries it contains.
    */
   [[nodiscard]] EVisionEntryResult EvaluateVisionEntry(
     const VisionDB::Entry& entry,
@@ -97,9 +94,6 @@ namespace
   {
     sampled = InterpolateCircle(entry.mPrevCircle, entry.mCurCircle, interpolant);
 
-    // The binary's `Wm3::IntrBox2Circle2f` keeps references to the two stack
-    // temporaries it builds at 0x0081B4F2/0x0081B504 before the ctor call at
-    // 0x0081B52C; moho::math::TestBox2Circle2 is that query's Test.
     if (!moho::math::TestBox2Circle2(box, sampled)) {
       return EVisionEntryResult::Outside;
     }
@@ -138,10 +132,10 @@ namespace
   constexpr int kVisionParallelMaxExpandDepth = 8;
 
   /**
-   * Engine addition (`ren_ParallelCull`): counts structural edits of the vision trees - a link
-   * added or removed, an entry freed, a tree built or torn down. The fog pass keeps array copies of
-   * the top chains of the tree while this count is unchanged, so it can hand their entries to the
-   * user workers without walking the linked chains on the main thread every frame.
+   * Added in our engine implementation (`ren_ParallelCull`): counts structural edits of the vision
+   * trees - a link added or removed, an entry freed, a tree built or torn down. The fog pass keeps
+   * array copies of the top chains of the tree while this count is unchanged, so it can hand their
+   * entries to the user workers without walking the linked chains on the main thread every frame.
    */
   std::uint64_t gVisionTreeEdits = 0u;
 
@@ -151,35 +145,33 @@ namespace
   }
 
   /**
-   * Engine addition (`ren_GpuFog`): counts changes of an emitter's circles or visibility
-   * (`Handle::Update` with new values). With `gVisionTreeEdits` it tells the GPU fog pass whether
-   * its collected emitters (`VisionDB::CollectEmitters`) are still current. Every writer runs on
-   * the main thread (the serial half of the sync apply).
+   * Added in our engine implementation (`ren_GpuFog`): counts changes of an emitter's circles or
+   * visibility (`Handle::Update` with new values). With `gVisionTreeEdits` it tells the GPU fog
+   * pass whether its collected emitters (`VisionDB::CollectEmitters`) are still current. Every
+   * writer runs on the main thread (the serial half of the sync apply).
    */
   std::uint64_t gVisionEntryEdits = 0u;
 
   /**
-   * Engine addition: shortcuts for the two linear walks the chains need. A chain is singly linked
-   * and the binary walks it to the tail on every append (`AddToChain`) and to the predecessor on
-   * every unlink (`RemoveFromChain`), so with thousands of emitters under one node every new
-   * entity paid thousands of steps (a quarter of the main thread in a 2k vs 2k air fight).
+   * Added in our engine implementation: shortcuts for the two linear walks the chains need.
    *
    * These are hints only. Each is checked before use - a tail must still belong to the same parent
    * and end its chain, a predecessor must still link to the node - and a stale or missing hint
-   * falls back to the original walk, so the tree comes out exactly as the binary builds it. Only
-   * the main thread edits the tree (the serial half of the sync apply).
+   * falls back to the original walk. Only the main thread edits the tree (the serial half of the
+   * sync apply).
    */
   std::unordered_map<const VisionDB::Entry*, VisionDB::Entry*> gChainTails;    // parent -> last node it contains
   std::unordered_map<const VisionDB::Entry*, VisionDB::Entry*> gChainPrevious; // node -> node linking to it
 
   /**
-   * Engine addition: the last entry `NewHandle` put in the tree, and the edit counts right after.
-   * Every new handle starts as two zero circles at the origin, and a fake unit (a recon blip)
-   * gets a fresh one on each data update and drops it again in its tick. So within one sync apply
-   * thousands of identical zero entries pile up, each one nested inside the previous: the walk
-   * from the root was a thousand levels deep. While nothing at all has changed in the trees since
-   * the previous insertion, an identical entry takes exactly the path the previous one took and
-   * then goes into it as its first child, so `NewHandle` puts it there directly.
+   * Added in our engine implementation: the last entry `NewHandle` put in the tree, and the edit
+   * counts right after. Every new handle starts as two zero circles at the origin, and a fake
+   * unit (a recon blip) gets a fresh one on each data update and drops it again in its tick. So
+   * within one sync apply thousands of identical zero entries pile up, each one nested inside the
+   * previous: the walk from the root was a thousand levels deep. While nothing at all has changed
+   * in the trees since the previous insertion, an identical entry takes exactly the path the
+   * previous one took and then goes into it as its first child, so `NewHandle` puts it there
+   * directly.
    */
   struct SLastNewEntry
   {
@@ -237,8 +229,9 @@ namespace
   }
 
   /**
-   * Engine addition (`ren_ParallelCull`): array copies of the chains under a tree's root and under
-   * each of the root's children, in chain order, valid while `gVisionTreeEdits` is unchanged.
+   * Added in our engine implementation (`ren_ParallelCull`): array copies of the chains under a
+   * tree's root and under each of the root's children, in chain order, valid while
+   * `gVisionTreeEdits` is unchanged.
    */
   struct VisionTopChains
   {
@@ -278,9 +271,6 @@ namespace
 } // namespace
 
 /**
- * Address: 0x0081AB70 (FUN_0081AB70)
- *
- * What it does:
  * Zeroes the links, both flags and both circles.
  */
 VisionDB::Entry::Entry() noexcept
@@ -301,10 +291,6 @@ bool VisionDB::Entry::Contains(
 }
 
 /**
- * Address: 0x0081A8C0 (FUN_0081A8C0)
- * Address: 0x103E38B0
- *
- * What it does:
  * Appends `entry` after the last node of the chain this node is in; `entry`
  * joins that chain's parent.
  */
@@ -312,8 +298,8 @@ void VisionDB::Entry::AddToChain(
   Entry* const entry
 ) noexcept
 {
-  // Engine addition: start from the remembered tail (see gChainTails); the walk below then
-  // finishes in one step instead of crossing the whole chain.
+  // Added in our engine implementation: start from the remembered tail (see gChainTails);
+  // the walk below then finishes in one step instead of crossing the whole chain.
   Entry* tail = ChainTailHint(mParent);
   if (tail == nullptr) {
     tail = this;
@@ -324,10 +310,10 @@ void VisionDB::Entry::AddToChain(
 
   tail->mNext = entry;
   entry->mParent = tail->mParent;
-  NoteVisionTreeEdit(); // engine addition, see gVisionTreeEdits
+  NoteVisionTreeEdit(); // Added in our engine implementation, see gVisionTreeEdits
 
-  // Engine addition: `entry` may head a run of nodes (`RemoveFromChain` hands over a contained
-  // chain), so the new tail is the end of that run.
+  // Added in our engine implementation: `entry` may head a run of nodes (`RemoveFromChain`
+  // hands over a contained chain), so the new tail is the end of that run.
   if (!wld_VisionChainHints) {
     return;
   }
@@ -354,9 +340,10 @@ void VisionDB::Entry::AddContained(
 
   mContained = entry;
   entry->mParent = this;
-  NoteVisionTreeEdit(); // engine addition, see gVisionTreeEdits
+  NoteVisionTreeEdit(); // Added in our engine implementation, see gVisionTreeEdits
 
-  // Engine addition: remember the new chain's tail (see gChainTails).
+  // Added in our engine implementation: remember the new chain's tail (see
+  // gChainTails).
   if (!wld_VisionChainHints) {
     return;
   }
@@ -368,26 +355,21 @@ void VisionDB::Entry::AddContained(
 }
 
 /**
- * Address: 0x0081A8E0 (FUN_0081A8E0)
- * Address: 0x103E38D0
- *
- * What it does:
- * Unlinks `entry` from the chain this node contains (`edi` is this node:
- * `[edi+4]` is read as the chain head and `edi` is stored into each moved
- * node's parent). The nodes `entry` contained move up into this node's chain,
- * and `entry` is left with no links.
+ * Unlinks `entry` from the chain this node contains. The nodes `entry`
+ * contained move up into this node's chain, and `entry` is left with no links.
  */
 void VisionDB::Entry::RemoveFromChain(
   Entry* const entry
 ) noexcept
 {
-  // Engine addition (see gChainTails): the node linking to `entry`, if it is the tail.
+  // Added in our engine implementation (see gChainTails): the node linking to `entry`,
+  // if it is the tail.
   Entry* newTail = nullptr;
   if (mContained == entry) {
     mContained = entry->mNext;
   } else {
-    // Engine addition: the remembered predecessor (see gChainPrevious) replaces the walk when it
-    // still links to `entry`.
+    // Added in our engine implementation: the remembered predecessor (see gChainPrevious)
+    // replaces the walk when it still links to `entry`.
     Entry* previous = ChainPreviousHint(this, entry);
     if (previous == nullptr) {
       for (Entry* sibling = mContained; sibling != nullptr; sibling = sibling->mNext) {
@@ -400,7 +382,6 @@ void VisionDB::Entry::RemoveFromChain(
     if (previous != nullptr) {
       previous->mNext = entry->mNext;
       if (!wld_VisionChainHints) {
-        // the binary's unlink, nothing remembered
       } else if (entry->mNext != nullptr) {
         gChainPrevious[entry->mNext] = previous;
       } else {
@@ -422,7 +403,7 @@ void VisionDB::Entry::RemoveFromChain(
   entry->mParent = nullptr;
   entry->mContained = nullptr;
   entry->mNext = nullptr;
-  NoteVisionTreeEdit(); // engine addition, see gVisionTreeEdits
+  NoteVisionTreeEdit(); // Added in our engine implementation, see gVisionTreeEdits
 }
 
 void VisionDB::Entry::Remove() noexcept
@@ -431,13 +412,8 @@ void VisionDB::Entry::Remove() noexcept
 }
 
 /**
- * Address: 0x0081B310 (FUN_0081B310, Moho::VisionDB::Entry::PutInChain)
- *
- * What it does:
  * Links this node under the deepest node, starting at `root`, whose circles
  * contain both of its own, or under `root` itself when nothing below it does.
- * The binary re-tests the chosen child at the top of the loop (`jmp 0x81B311`
- * at 0x0081B44C), the shape its tail-recursive source compiles to.
  */
 void VisionDB::Entry::PutInChain(
   Entry* root
@@ -459,28 +435,17 @@ void VisionDB::Entry::PutInChain(
 }
 
 /**
- * Address: 0x0081ACA0 (FUN_0081ACA0)
- * Mangled: ??0Pool@VisionDB@Moho@@QAE@@Z
- *
- * What it does:
  * Constructs both lists; each buys and self-links its header sentinel.
  */
 VisionDB::Pool::Pool()
 {
-  // Both members buy and self-link their own header sentinel; that is the
-  // whole body of 0x0081ACA0, and MSVC emits it.
+  // Both members buy and self-link their own header sentinel, and MSVC emits
+  // it.
 }
 
 /**
- * Address: 0x0081AD20 (FUN_0081AD20)
- * Address: 0x0081AD00 (FUN_0081AD00, scalar deleting destructor)
- * Address: 0x103E3CA0
- * Address: 0x103E3C80
- *
- * What it does:
- * `delete[]`s every entry block (the vector destructor iterator with the
- * block's stored count at 0x0081AD76, then `operator delete[]` on the
- * cookie); the two lists are destroyed after the body.
+ * `delete[]`s every entry block (then `operator delete[]` on the cookie); the
+ * two lists are destroyed after the body.
  */
 VisionDB::Pool::~Pool()
 {
@@ -490,12 +455,8 @@ VisionDB::Pool::~Pool()
 }
 
 /**
- * Address: 0x0081AA00 (FUN_0081AA00)
- *
- * What it does:
- * Takes the first free entry - allocating a block of 500 and queueing all of
- * them first when the free list is empty - and initialises it with the two
- * circles, the emitter flag, no links and not visible.
+ * Takes the first free entry - allocating a block of 500 and queueing all of them first when the free list is empty -
+ * and initialises it with the two circles, the emitter flag, no links and not visible.
  */
 VisionDB::Entry* VisionDB::Pool::NewEntry(
   const moho::math::Circle2f& previous,
@@ -525,10 +486,6 @@ VisionDB::Entry* VisionDB::Pool::NewEntry(
 }
 
 /**
- * Address: 0x0081ABF0 (FUN_0081ABF0)
- * Address: 0x103E3B70
- *
- * What it does:
  * Clears the entry's links and both flags (the circles are left as they
  * were) and appends it to the free list.
  */
@@ -542,13 +499,10 @@ void VisionDB::Pool::FreeEntry(
   entry->mIsReal = false;
   entry->mVisible = false;
   mFreeEntries.push_back(entry);
-  NoteVisionTreeEdit(); // engine addition, see gVisionTreeEdits
+  NoteVisionTreeEdit(); // Added in our engine implementation, see gVisionTreeEdits
 }
 
 /**
- * Address: 0x0081AE10 (FUN_0081AE10)
- *
- * What it does:
  * Stores the owning database and the entry.
  */
 VisionDB::Handle::Handle(
@@ -560,11 +514,6 @@ VisionDB::Handle::Handle(
 {}
 
 /**
- * Address: 0x0081AE60 (FUN_0081AE60)
- * Address: 0x0081AE20 (FUN_0081AE20, scalar deleting destructor)
- * Address: 0x103E3DA0
- *
- * What it does:
  * Takes the entry out of the tree and returns it to the database's pool.
  */
 VisionDB::Handle::~Handle()
@@ -574,9 +523,6 @@ VisionDB::Handle::~Handle()
 }
 
 /**
- * Address: 0x008B83B0 (FUN_008B83B0, Moho::VisionDB::Handle::Update)
- *
- * What it does:
  * Stores the visibility bit and both circles, then moves the entry back down
  * from the root when its parent no longer contains it.
  */
@@ -589,7 +535,7 @@ void VisionDB::Handle::Update(
 {
   const moho::math::Circle2f previousCircle{previous, radius};
   const moho::math::Circle2f currentCircle{next, radius};
-  // Engine addition, see gVisionEntryEdits.
+  // Added in our engine implementation, see gVisionEntryEdits.
   if (
     mEntry->mVisible != visible || !SameCircle(mEntry->mPrevCircle, previousCircle) ||
     !SameCircle(mEntry->mCurCircle, currentCircle)
@@ -608,27 +554,19 @@ void VisionDB::Handle::Update(
 }
 
 /**
- * Address: 0x0081AE90 (FUN_0081AE90, sub_81AE90)
- *
- * What it does:
  * Constructs the pool and clears the root.
  */
 VisionDB::VisionDB()
   : pool_()
   , rootNode_(nullptr)
 {
-  NoteVisionTreeEdit(); // engine addition, see gVisionTreeEdits
-  ForgetChainHints();   // engine addition, see gChainTails
+  NoteVisionTreeEdit(); // Added in our engine implementation, see gVisionTreeEdits
+  ForgetChainHints();   // Added in our engine implementation, see gChainTails
 }
 
 /**
- * Address: 0x0081AF00 (FUN_0081AF00, Moho::VisionDB::Init)
- *
- * What it does:
- * Allocates the root entry covering a circle whose center is `(width/2, height/2)`
- * and bounding radius `2*sqrt((width/2)^2 + (height/2)^2)`, stores it in
- * `rootNode_`, and recursively subdivides the area via `GenerateQuadTree`
- * starting at level 0 with maxLevel 1.
+ * Allocates the root entry covering a circle whose center is `(width/2, height/2)` and bounding radius
+ * `2*sqrt((width/2)^2 + (height/2)^2)`, stores it in `rootNode_`.
  */
 void VisionDB::Init(
   const float width,
@@ -636,13 +574,13 @@ void VisionDB::Init(
 )
 {
   rootNode_ = nullptr;
-  NoteVisionTreeEdit(); // engine addition, see gVisionTreeEdits
-  ForgetChainHints();   // engine addition, see gChainTails
+  NoteVisionTreeEdit(); // Added in our engine implementation, see gVisionTreeEdits
+  ForgetChainHints();   // Added in our engine implementation, see gChainTails
 
   const moho::math::Vector2f halfSize{width * 0.5f, height * 0.5f};
   const float halfDiag = std::sqrt((halfSize.x * halfSize.x) + (halfSize.y * halfSize.y));
 
-  // The root covers the whole area; the binary stores the doubled radius.
+  // The root covers the whole area.
   const moho::math::Circle2f rootCircle{halfSize, halfDiag * 2.0f};
   Entry* const root = pool_.NewEntry(rootCircle, rootCircle, false);
   rootNode_ = root;
@@ -650,18 +588,7 @@ void VisionDB::Init(
   GenerateQuadTree(root, halfSize, 0, 1);
 }
 
-/**
- * Address: 0x0081B080 (FUN_0081B080, Moho::VisionDB::GenerateQuadTree)
- *
- * What it does:
- * Recursively subdivides `parent` into four quadrant child nodes (NW, SW, NE,
- * SE) when `level < maxLevel`. Each child covers a half-size sub-rectangle
- * centered at the corresponding quadrant offset from the parent's stored
- * circle center, with bounding-circle radius equal to the half-diagonal of
- * the new sub-rectangle. Each new node is linked into the parent's contained
- * chain (the four inlined `AddContained`s call 0x0081A8C0 at 0x0081B146,
- * 0x0081B1CD, 0x0081B258 and 0x0081B2D6), then subdivided itself.
- */
+/** Recursively subdivides `parent` into four quadrant child nodes (NW, SW, NE, SE) when `level < maxLevel`. */
 void VisionDB::GenerateQuadTree(
   Entry* const parent,
   const moho::math::Vector2f& size,
@@ -692,12 +619,8 @@ void VisionDB::GenerateQuadTree(
 }
 
 /**
- * Address: 0x0081AFD0 (FUN_0081AFD0, Moho::VisionDB::NewHandle)
- *
- * What it does:
- * Takes an emitter entry from the pool for the previous/current positions
- * (radius 0 until the first `Handle::Update`), puts it in the tree from the
- * root and wraps it in a new `Handle`.
+ * Takes an emitter entry from the pool for the previous/current positions (radius 0 until the first `Handle::Update`),
+ * puts it in the tree from the root and wraps it in a new `Handle`.
  */
 VisionDB::Handle* VisionDB::NewHandle(
   const moho::math::Vector2f& current,
@@ -706,8 +629,8 @@ VisionDB::Handle* VisionDB::NewHandle(
 {
   Entry* const entry = pool_.NewEntry(moho::math::Circle2f{previous, 0.0f}, moho::math::Circle2f{current, 0.0f}, true);
 
-  // Engine addition (see gLastNewEntry): with no edit since the last insertion, an identical
-  // entry would walk to that entry and become its first child.
+  // Added in our engine implementation (see gLastNewEntry): with no edit since the last
+  // insertion, an identical entry would walk to that entry and become its first child.
   Entry* const last = gLastNewEntry.mEntry;
   if (
     wld_VisionRepeatInsert && last != nullptr && gLastNewEntry.mDb == this &&
@@ -725,40 +648,18 @@ VisionDB::Handle* VisionDB::NewHandle(
 }
 
 /**
- * Address: 0x0081AEB0 (FUN_0081AEB0)
- * Address: 0x103E3E30
- *
- * What it does:
  * Clears the root pointer then tears down `Pool`.
  */
 VisionDB::~VisionDB()
 {
   rootNode_ = nullptr;
-  NoteVisionTreeEdit(); // engine addition, see gVisionTreeEdits
-  ForgetChainHints();   // engine addition: the pool's entries are about to go
+  NoteVisionTreeEdit(); // Added in our engine implementation, see gVisionTreeEdits
+  ForgetChainHints();   // Added in our engine implementation: the pool's entries are about to go
 }
 
 /**
- * Address: 0x0081B490 (FUN_0081B490, Moho::VisionDB::Entry::TryAdd)
- *
- * IDA signature:
- * void __stdcall Moho::VisionDB::struct1::TryAdd(gpg::fastvector_Circle2f *accum,
- *         Moho::VisionDB::Entry *a2, const Wm3::Box3f *box, float amt);
- *
- * What it does:
- * Interpolates one vision entry's circle between its previous and current
- * samples, tests the result against the query box, and either accumulates the
- * circle (real + visible emitter) or walks the entry's contained chain.
- *
- * Field displacements taken from the shipped body:
- *   +0x04 mContained (0x0081B585), +0x08 mNext (0x0081B5A2),
- *   +0x0C mIsReal (0x0081B546),    +0x0D mVisible (0x0081B54C),
- *   +0x10/+0x14/+0x18 mPrevCircle  (0x0081B4BC/0x0081B4C1/0x0081B4ED),
- *   +0x1C/+0x20/+0x24 mCurCircle   (0x0081B4C6/0x0081B4CB/0x0081B4DC).
- *
- * The append at 0x0081B57E is the inline-backed vector's own `push_back`
- * (0x0081B6E0), so `accumulator` keeps its `fastvector_n` type; see the
- * header for what the plain base type did.
+ * Interpolates one vision entry's circle between its previous and current samples, tests the result against the query
+ * box, and either accumulates the circle (real + visible emitter) or walks the entry's contained chain.
  */
 void VisionDB::TryAdd(
   gpg::fastvector_n<moho::math::Circle2f, kVisibleCircleInlineCapacity>& accumulator,

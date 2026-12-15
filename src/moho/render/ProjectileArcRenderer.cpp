@@ -22,8 +22,7 @@ namespace
   /**
    * The high nibble of a `SCreateEntityParams::mEntityId` carries the entity
    * kind; `1` is the one this pass draws. `SpatialDB_MeshInstance::Collect`
-   * already narrows to projectiles, so this is the binary's own second check
-   * (0x00860250) that the id really is one and not a recycled slot.
+   * already narrows to projectiles.
    */
   constexpr std::uint32_t kEntityIdKindMask = 0xF0000000u;
   constexpr std::uint32_t kEntityIdKindProjectile = 0x10000000u;
@@ -32,8 +31,8 @@ namespace
   constexpr std::uint32_t kTrailVertexColor = 0xFFFFFFFFu;
 
   /**
-   * The arc table. Its head node is the global at 0x010C4318, so the map
-   * object itself starts at 0x010C4314 (`{proxy, head, size}`).
+   * The arc table. Its head node is the global, so the map object itself starts
+   * (`{proxy, head, size}`).
    */
   [[nodiscard]] moho::ProjectileArcTable& ArcTable()
   {
@@ -44,22 +43,16 @@ namespace
 
 namespace moho
 {
-  /** Address: 0x010A645C (?UI_RenProjectileArcs@Moho@@3_NA) - tested by CUIWorldView::Render. */
   bool UI_RenProjectileArcs = false;
 
-  /** Address: 0x00F57B50 (?UI_RenProjectileArcsSampleInterval@Moho@@3HA). */
   std::int32_t UI_RenProjectileArcsSampleInterval = 5;
 
-  /** Address: 0x00F57B48 (?UI_RenProjectileTrailColor@Moho@@3HA) - ARGB 0x80A80000. */
   std::int32_t UI_RenProjectileTrailColor = static_cast<std::int32_t>(0x80A80000u);
 
-  /** Address: 0x00F57B4C (?UI_RenProectileTrailWidth@Moho@@3MA) - the binary's own spelling. */
   float UI_RenProectileTrailWidth = 2.0f;
 
   /**
-   * Address: 0x008600E0 (FUN_008600E0, Moho::RenderProjectileArcs)
-   *
-   * What it does: see the header.
+   * see the header.
    */
   void RenderProjectileArcs(
     CWldSession* const session,
@@ -72,7 +65,7 @@ namespace moho
     const float viewportHeight = static_cast<float>(static_cast<std::int32_t>(camera->viewport.r[3].w));
 
     primBatcher->SetProjectionMatrix(MakeViewportPixelProjection(*camera));
-    primBatcher->SetViewMatrix(VMatrix4::Identity()); // 0x00860204 (sIdentity)
+    primBatcher->SetViewMatrix(VMatrix4::Identity());
     (void)primBatcher->Setup("TAlphaBlendLinearSampleNoDepth");
 
     ProjectileArcTable& arcTable = ArcTable();
@@ -98,7 +91,7 @@ namespace moho
       }
 
       // The icon is loaded but never bound: this is a residency check, and a
-      // projectile whose icon will not load aborts the whole pass (0x0086035E).
+      // projectile whose icon will not load aborts the whole pass.
       const std::shared_ptr<CD3DBatchTexture> icon =
         CD3DBatchTexture::FromFile(blueprint->mStrategicIconName.c_str(), 0u);
       if (!icon) {
@@ -110,8 +103,6 @@ namespace moho
         continue;
       }
 
-      // 0x0086044B: `movss xmm1, [ebp+14h]`, the fraction the world view hands
-      // down, is the interpolant.
       const VTransform transform = entity->GetInterpolatedTransform(tickFraction);
       const bool visible = meshBlueprint->mIconFadeInZoom <= camera->viewport.ProjectViewportDepthRow1(transform.pos_);
 
@@ -159,10 +150,8 @@ namespace moho
 
       if (track.mVisible) {
         const auto sampleCount = static_cast<std::int32_t>(track.mSamples.size());
-        // The binary guards on `!= 1`, so a track that has not sampled yet
-        // still runs one iteration and draws a segment out of its untouched
-        // inline storage (0x008607C6). Kept, including the do/while shape that
-        // tests the bound only after the first segment.
+        // Kept, including the do/while shape that tests the bound only after
+        // the first segment.
         if (sampleCount != 1) {
           const moho::math::Vector3f* const samples = track.mSamples.begin();
           std::int32_t index = 0;

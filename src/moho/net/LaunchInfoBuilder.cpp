@@ -18,10 +18,9 @@
 #include "moho/sim/RRuleGameRules.h"
 #include "moho/sim/SSTICommandSource.h"
 
-// Engine addition: see LaunchInfoBuilder.h. The body is the launch-info half of
-// `CMatchLobby::LaunchGame` (0x007C38C0), in the binary's order. `CLaunchRoster` repeats the lobby's
-// per-peer bookkeeping (`CMatchLobby::AssignClientIndex` 0x007C4E80, `CMatchLobby::AssignCommandSource`
-// 0x007C4F60) on a list.
+// Added in our engine implementation: see LaunchInfoBuilder.h. The body is the
+// launch-info half of `CMatchLobby::LaunchGame`. `CLaunchRoster` repeats the
+// lobby's per-peer bookkeeping on a list.
 
 namespace moho
 {
@@ -144,7 +143,7 @@ namespace moho
     std::int32_t& localIndex
   )
   {
-    // As `CMatchLobby::AssignClientIndex` (0x007C4E80).
+    // As `CMatchLobby::AssignClientIndex`.
     if (ownerId == mLocalUid) {
       if (localIndex == -1) {
         localIndex = clientIndex++;
@@ -171,7 +170,7 @@ namespace moho
     std::uint32_t& localSource
   )
   {
-    // As `CMatchLobby::AssignCommandSource` (0x007C4F60).
+    // As `CMatchLobby::AssignCommandSource`.
     if (mLocalUid == ownerId) {
       if (localSource == kInvalidCommandSourceId) {
         localSource = static_cast<std::uint32_t>(commandSources.size());
@@ -283,9 +282,6 @@ namespace moho
     }
 
     if (!playerOptions.empty()) {
-      // The retail MSVC8 sort (legacy/algorithms/Sort.h), not the host library's: slots that tie (a
-      // non-integral or non-numeric PlayerOptions key gives slot -1) keep the same order on every
-      // platform, and the players and command sources are built in this order.
       fa::sort(
         playerOptions.data(),
         playerOptions.data() + playerOptions.size(),
@@ -395,9 +391,9 @@ namespace moho
       observerIt.Next();
     }
 
-    // Engine addition (as in the lobby): without the local participant the local client index
-    // stays -1, which the client manager uses as an array index; client indices and command
-    // sources each travel as one byte (0xFF being "no source").
+    // Added in our engine implementation (as in the lobby): without the local participant the
+    // local client index stays -1, which the client manager uses as an array index; client
+    // indices and command sources each travel as one byte (0xFF being "no source").
     if (localClientIndex == -1) {
       throw std::runtime_error("LaunchGame: the local player is neither a player nor an observer.");
     }

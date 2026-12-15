@@ -56,20 +56,8 @@ namespace
 } // namespace
 
 /**
- * Address: 0x0040D860 (FUN_0040D860, ??0struct_Line@@QAE@@Z)
- *
- * IDA signature:
- * void __thiscall struct_Line::struct_Line(int step, struct_Line *line,
- *   float xEnd, float xStart, float zStart, float zEnd);
- *
- * What it does:
- * Initializes grid-walker line state from segment endpoints and step size.
- * Each axis whose end lies before its start is negated so the walk always runs
- * in the increasing direction, and the flip is recorded in that axis' mask.
- *
- * This is the one out-of-line definition; the binary has a real function here,
- * so it is deliberately not header-inline. The type and the three inlined
- * walker helpers live in moho/sim/GridTraversalLine.h.
+ * Initializes grid-walker line state from segment endpoints and step size. Each axis whose end lies before its start is
+ * negated so the walk always runs in the increasing direction, and the flip is recorded in that axis' mask.
  */
 void moho::InitGridTraversalLine(
   GridTraversalLine& line,
@@ -83,7 +71,6 @@ void moho::InitGridTraversalLine(
   {
     line.step = step;
 
-    // 0x0040D873: `comiss xEnd, xStart; jb flip` -- unordered also flips.
     if (!(xEnd >= xStart)) {
       line.x0 = -xStart;
       line.x1 = -xEnd;
@@ -95,7 +82,6 @@ void moho::InitGridTraversalLine(
     }
 
     std::int32_t zMask = 0;
-    // 0x0040D8B0: `comiss zEnd, zStart; jb flip` -- unordered also flips.
     if (!(zEnd >= zStart)) {
       line.z0 = -zStart;
       line.z1 = -zEnd;
@@ -110,19 +96,12 @@ void moho::InitGridTraversalLine(
     line.zMask = zMask;
 
     const std::int32_t alignMask = -step;
-    // 0x0040D908, 0x0040D93A: the binary's inlined floor.
     line.xEdge = fa::FloorToIntX87(line.x0) & alignMask;
     line.zEdge = fa::FloorToIntX87(line.z0) & alignMask;
   }
 }
 
 /**
- * Address: 0x00475FD0 (FUN_00475FD0, sub_475FD0)
- *
- * IDA signature:
- * int __usercall sub_475FD0@<eax>(int result@<eax>);
- *
- * What it does:
  * Advances one grid-boundary edge (X or Z) based on segment crossing order.
  */
 void moho::AdvanceGridTraversalEdge(
@@ -134,8 +113,6 @@ void moho::AdvanceGridTraversalEdge(
 
   const float xMetric = (static_cast<float>(nextXEdge) - line.x1) * line.dz;
   const float zMetric = (static_cast<float>(nextZEdge) - line.z1) * line.dx;
-  // 0x00475FFA (and the inlined copy at 0x004FD3A1): `comiss zMetric, xMetric;
-  // jbe -> advance z`, so an unordered compare advances z.
   if (zMetric > xMetric) {
     line.xEdge = nextXEdge;
   } else {
@@ -144,12 +121,6 @@ void moho::AdvanceGridTraversalEdge(
 }
 
 /**
- * Address: 0x00476050 (FUN_00476050)
- *
- * IDA signature:
- * int *__usercall sub_476050@<eax>(int *result@<eax>, _DWORD *a2@<ecx>);
- *
- * What it does:
  * Decodes current signed cell coordinates from masked traversal edge state.
  */
 void moho::GetGridTraversalCell(
@@ -163,9 +134,6 @@ void moho::GetGridTraversalCell(
 }
 
 /**
- * Address: 0x00476070 (FUN_00476070)
- *
- * What it does:
  * Returns true once traversal edges move past the segment end coordinates.
  */
 bool moho::IsGridTraversalBeyondEnd(
@@ -181,17 +149,16 @@ namespace
   constexpr float kWorldToOccupancyCellScale = 0.25f;
 
   /**
-   * Engine addition, not recovered from the binary: per-thread dedup for occupancy gathers run on
+   * Added in our engine implementation: per-thread dedup for occupancy gathers run on
    * CSimWorkerPool workers.
    *
-   * The binary dedups a gather through the shapes themselves. It sets `CollisionShapeBase::mMarked`
-   * on each shape it collects and clears the marks after the walk (0x004FD200, 0x004FD000). Every
-   * query is therefore a write to shared shapes, and two gathers running at once would corrupt each
-   * other's marks.
+   * It sets `CollisionShapeBase::mMarked` on each shape it collects and clears the marks after the
+   * walk. Every query is therefore a write to shared shapes, and two gathers running at once would
+   * corrupt each other's marks.
    *
    * On a worker, the same walk dedups through this thread-private set instead: same shapes, same
-   * order, no shared writes. The Sim thread keeps the binary's mark path. A generation stamp makes
-   * `Begin` O(1), so the table is never cleared between queries.
+   * order, no shared writes. A generation stamp makes `Begin` O(1), so the table is never cleared
+   * between queries.
    */
   class GatherVisitSet
   {
@@ -265,8 +232,7 @@ namespace
   thread_local GatherVisitSet tGatherVisits;
 
   /**
-   * Claims `shape` for the current gather. On the owning thread this is the binary's
-   * `if (!mMarked) { mMarked = 1; ... }`; on a pool worker it is a thread-private set test.
+   * Claims `shape` for the current gather.
    */
   [[nodiscard]] bool ClaimGatherShape(
     moho::CollisionShapeBase* const shape,
@@ -284,22 +250,8 @@ namespace
   }
 
   /**
-   * Address: 0x004FD200 (FUN_004FD200)
-   *
-   * What it does:
-   * Walks the occupancy grid along a 2-D line between (lineEnd.x, lineStart.z)
-   * and (lineStart.x, lineEnd.z), gathering each unmarked
-   * `CollisionShapeBase*` it visits into `outSpans`. The entity-bucket
-   * sweep filters by `kLineQueryEntitySpanTypeMask`; the unit-bucket sweep
-   * accepts everything not already marked. After the march, each freshly
-   * gathered shape has its mark cleared. The output holds the bucket payload,
-   * `CollisionShapeBase*`; `GatherUnmarkedEntitiesInLine` (0x00722E30) maps
-   * each to its owning `Entity`.
-   *
-   * IDA signature:
-   *   sub_4FD200(Wm3::Vector3f *p2, Wm3::Vector3f *p1,
-   *              gpg::fastvector_CollisionShapeBase *a3,
-   *              Moho::EntityOccupationManager *a4)
+   * Walks the occupancy grid along a 2-D line between (lineEnd.x, lineStart.z) and (lineStart.x, lineEnd.z), gathering
+   * each unmarked `CollisionShapeBase*` it visits into `outSpans`.
    */
   std::int32_t MarchLineAndGatherCollisionSpans(
     moho::EntityOccupationManager& manager,
@@ -369,10 +321,8 @@ namespace
     return count;
   }
 
-  /// The binary gathers the shapes into the caller's entity vector and rewrites each
-  /// in place as its owning entity (`CollisionShape<Entity>`, the binary's `-0x4C`).
-  /// Here the shapes go into a vector of their own, sized like the binary's
-  /// (`FastVectorN<pointer, 20>`), and the owners into the caller's.
+  /// Here the shapes go into a vector of their own, and the owners into the
+  /// caller's.
   using GatheredShapes = gpg::core::FastVectorN<moho::CollisionShapeBase*, 20>;
 
   std::int32_t CopyGatheredOwners(
@@ -388,12 +338,8 @@ namespace
   }
 
   /**
-   * Address: 0x00722E30 (FUN_00722E30)
-   *
-   * What it does:
-   * Runs `MarchLineAndGatherCollisionSpans` (0x004FD200) on the caller's own
-   * vector, then rewrites each `CollisionShapeBase*` in place as its owning
-   * `Entity*` (`add reg, -4Ch`, the `CollisionShape<Entity>` base offset).
+   * Runs `MarchLineAndGatherCollisionSpans` on the caller's own vector, then rewrites each `CollisionShapeBase*` in
+   * place as its owning `Entity*` (`add reg, -4Ch`, the `CollisionShape<Entity>` base offset).
    */
   std::int32_t GatherUnmarkedEntitiesInLine(
     moho::EntityOccupationManager& manager,
@@ -464,9 +410,6 @@ namespace
 
 namespace moho
 {
-  /**
-   * Address: 0x007205B0 (FUN_007205B0, Moho::COGrid::COGrid)
-   */
   COGrid::COGrid(
     Sim* const simArg
   )
@@ -477,9 +420,6 @@ namespace moho
     , mOccupation(GetCoGridMapWidthMinusOne(simArg), GetCoGridMapHeightMinusOne(simArg))
   {}
 
-  /**
-   * Address: 0x004FCD20 (FUN_004FCD20, Moho::EntityOccupationManager::EntityOccupationManager)
-   */
   EntityOccupationManager::EntityOccupationManager(
     const std::uint32_t width,
     const std::uint32_t height
@@ -502,9 +442,6 @@ namespace moho
     const std::size_t bucketCount = static_cast<std::size_t>(mLastIndex + 1);
     const std::size_t bucketBytes = bucketCount * sizeof(void*);
 
-    // 0x004FCD60 / 0x004FCD82 / 0x004FCDA4: `call 0x00A82130` (operator new[],
-    // a tail-jump to the scalar form), paired with operator delete[] in the
-    // destructor.
     mUnitBuckets = static_cast<EntityCollisionCellNode**>(::operator new[](bucketBytes));
     mPropBuckets = static_cast<EntityCollisionCellNode**>(::operator new[](bucketBytes));
     mEntityBuckets = static_cast<EntityCollisionCellNode**>(::operator new[](bucketBytes));
@@ -570,15 +507,9 @@ namespace moho
   }
 #endif
 
-  /**
-   * Address: 0x00720680 (FUN_00720680, Moho::COGrid::~COGrid)
-   */
   COGrid::~COGrid() = default;
 
   /**
-   * Address: 0x007206E0 (FUN_007206E0, Moho::COGrid::OccupyRect)
-   *
-   * What it does:
    * Marks `mOccupation` set over `rect` by filling the rectangle extents.
    */
   void COGrid::OccupyRect(
@@ -589,9 +520,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00720710 (FUN_00720710)
-   *
-   * What it does:
    * Clears `mOccupation` bits over `rect`.
    */
   void COGrid::VacateRect(
@@ -602,9 +530,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00720740 (FUN_00720740)
-   *
-   * What it does:
    * Returns whether any `mOccupation` bit over `rect` is set.
    */
   bool COGrid::IsRectOccupied(
@@ -614,21 +539,16 @@ namespace moho
     return mOccupation.GetRectOr(rect.x0, rect.z0, rect.x1 - rect.x0, rect.z1 - rect.z0, true);
   }
 
-  /**
-   * Address: 0x004FCE10 (FUN_004FCE10, ??1EntityOccupationManager@Moho@@QAE@@Z)
-   */
   EntityOccupationManager::~EntityOccupationManager()
   {
 #if SCFA_ARCH_64BIT
     ++gPropPlaceGeneration; // sim_PatrolCandidates
 #endif
-    // 0x004FCE15 / 0x004FCE1E / 0x004FCE27: `call 0x00A82542` (operator delete[]).
     ::operator delete[](mUnitBuckets);
     ::operator delete[](mPropBuckets);
     ::operator delete[](mEntityBuckets);
 
-    // 0x004FCE2C..0x004FCE59 (`call 0x00A82542` at 0x004FCE4C); the vector's
-    // own storage is released by ~vector (the `_Tidy` at 0x004FCE5C).
+    // ; the vector's own storage is released by ~vector.
     const int blockCount = static_cast<int>(mAllBlocks.size());
     for (int index = 0; index < blockCount; ++index) {
       ::operator delete[](mAllBlocks[index]);
@@ -636,9 +556,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x004FCE90 (FUN_004FCE90)
-   *
-   * What it does:
    * Ensures free-node list contains at least `requiredFreeNodes` entries by
    * allocating 0x2000-node chunks (0x10000 bytes each) and linking them.
    */
@@ -647,8 +564,7 @@ namespace moho
   )
   {
     while (mFreeNodeCount < requiredFreeNodes) {
-      // 0x2000 nodes: 0x10000 bytes on x86. 0x004FCEA5: `call 0x00A82130`
-      // (operator new[]); the destructor frees each block with delete[].
+      // 0x2000 nodes: 0x10000 bytes on x86.
       auto* chunk = static_cast<EntityCollisionCellNode*>(::operator new[](0x2000u * sizeof(EntityCollisionCellNode)));
       for (int i = 0; i < 0x1FFF; ++i) {
         chunk[i].next = &chunk[i + 1];
@@ -684,9 +600,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x004FCF20 (FUN_004FCF20)
-   *
-   * What it does:
    * Pops one node from the grid free-list, tags ownership to `shape`, then
    * prepends it to the selected collision bucket chain.
    */
@@ -701,7 +614,8 @@ namespace moho
 
     EntityCollisionCellNode** const bucketHeads = SelectBucketArray(*this, shape->mBucketFlags);
     if (bucketHeads == mUnitBuckets) {
-      // Engine addition (sim_ParallelPath): path searches running ahead read the unit buckets.
+      // Added in our engine implementation (sim_ParallelPath): path searches running ahead
+      // read the unit buckets.
       PATH_AheadBarrier(EPathAheadWrite::UnitGrid);
     }
     EntityCollisionCellNode* const node = mFreeNodeHead;
@@ -847,9 +761,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x004FCF90 (FUN_004FCF90)
-   *
-   * What it does:
    * Removes `shape`'s node from the selected bucket chain and returns the node
    * to the grid free-list.
    */
@@ -864,7 +775,8 @@ namespace moho
 
     EntityCollisionCellNode** const bucketHeads = SelectBucketArray(*this, shape->mBucketFlags);
     if (bucketHeads == mUnitBuckets) {
-      // Engine addition (sim_ParallelPath): path searches running ahead read the unit buckets.
+      // Added in our engine implementation (sim_ParallelPath): path searches running ahead
+      // read the unit buckets.
       PATH_AheadBarrier(EPathAheadWrite::UnitGrid);
     }
     EntityCollisionCellNode** link = &bucketHeads[bucketIndex];
@@ -902,10 +814,6 @@ namespace moho
 #endif
   }
 
-  /**
-   * The binary has no null test here; the guard predates this move and only
-   * matters for a shape whose grid was never set.
-   */
   CollisionShapeBase::~CollisionShapeBase()
   {
     if (mSpatialGrid != nullptr) {
@@ -914,9 +822,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x004FD420 (FUN_004FD420)
-   *
-   * What it does:
    * Adds current shape membership into collision buckets for all covered cells.
    */
   void CollisionShapeBase::Add()
@@ -936,9 +841,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x004FD490 (FUN_004FD490)
-   *
-   * What it does:
    * Removes current shape membership from collision buckets for all covered cells.
    */
   void CollisionShapeBase::Remove()
@@ -955,7 +857,8 @@ namespace moho
 
   namespace
   {
-    /// Engine addition (sim_ParallelCoords): this thread's relink deferral slot, see DeferredRelink.
+    /// Added in our engine implementation (sim_ParallelCoords): this thread's relink deferral slot,
+    /// see DeferredRelink.
     thread_local CollisionShapeBase::DeferredRelink* tDeferredRelink = nullptr;
   } // namespace
 
@@ -971,7 +874,8 @@ namespace moho
   )
   {
     if (tDeferredRelink != nullptr) {
-      // Engine addition: held back for the owner thread (sim_ParallelCoords).
+      // Added in our engine implementation: held back for the owner thread
+      // (sim_ParallelCoords).
       tDeferredRelink->shape = this;
       tDeferredRelink->rect = rect;
       return;
@@ -1002,9 +906,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x004FD4F0 (FUN_004FD4F0)
-   *
-   * What it does:
    * Reads primitive AABB, rebuilds quantized shape rectangle, and if changed:
    * removes old bucket membership, writes new rectangle, then re-adds membership.
    */
@@ -1020,9 +921,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x004FD590 (FUN_004FD590)
-   *
-   * What it does:
    * Rebuilds quantized collision-cell rectangle directly from bounds and
    * relinks bucket membership only when the rectangle changed.
    */
@@ -1035,8 +933,8 @@ namespace moho
     RelinkTo(rect);
   }
 
-  /// Engine addition: the occupation gather loads the next list node and the next cell's first node
-  /// while it handles the current one (same results, same order).
+  /// Added in our engine implementation: the occupation gather loads the next list node and the
+  /// next cell's first node while it handles the current one (same results, same order).
   bool sim_GatherPrefetch = true;
   TConVar<bool> gTConVar_sim_GatherPrefetch(
     "sim_GatherPrefetch",
@@ -1044,8 +942,9 @@ namespace moho
     &sim_GatherPrefetch
   );
 
-  /// Engine addition (64-bit builds): the occupation gather visits only the cells whose buckets hold an entity
-  /// (`EntityOccupationManager::mOccupiedBits`); same results, same order. x86 always walks every cell.
+  /// Added in our engine implementation (64-bit builds): the occupation gather visits only the cells whose
+  /// buckets hold an entity (`EntityOccupationManager::mOccupiedBits`); same results, same order. x86 always
+  /// walks every cell.
   std::uint64_t gUnitPlacesVersion = 0u;
 
   bool sim_GatherOccupiedCells = true;
@@ -1130,8 +1029,8 @@ namespace moho
       (flagBits & (ENTITYTYPE_Projectile | ENTITYTYPE_Entity)) != 0u && entityBuckets != nullptr;
     const bool prefetch = sim_GatherPrefetch;
 
-    // One cell: its units, then its props, then its entities and projectiles, as 0x004FD000 walks them.
-    // `nextIndex` is the cell visited next (-1: none), whose unit list the prefetch loads ahead.
+    // One cell: its units, then its props, then its entities and projectiles. `nextIndex` is the
+    // cell visited next (-1: none), whose unit list the prefetch loads ahead.
     const auto visitCell = [&](const int bucketIndex, const int nextIndex) {
       if (includeUnits) {
         if (prefetch && nextIndex >= 0) {
@@ -1168,19 +1067,20 @@ namespace moho
     };
 
 #if SCFA_ARCH_64BIT
-    // Engine addition (sim_GatherOccupiedCells): only the cells whose included buckets hold a node, found
-    // 64 at a time in `mOccupiedBits`, in the same ascending order. A skipped cell has empty buckets for every
-    // included family, so it adds nothing and the result is the same, element for element. Rows whose cells
-    // would wrap through `mLastIndex` take the walk below.
+    // Added in our engine implementation (sim_GatherOccupiedCells): only the cells whose included buckets hold
+    // a node, found 64 at a time in `mOccupiedBits`, in the same ascending order. A skipped cell has empty
+    // buckets for every included family, so it adds nothing and the result is the same, element for element.
+    // Rows whose cells would wrap through `mLastIndex` take the walk below.
     const bool occupiedOnly = sim_GatherOccupiedCells && zCount > 0 && xCount > 0 &&
       currentRowBase + (zCount - 1) * manager.mWidth + (xCount - 1) <= manager.mLastIndex;
     if (occupiedOnly) {
       const std::uint64_t* const unitBits = includeUnits ? manager.mOccupiedBits[0].data() : nullptr;
       const std::uint64_t* const propBits = includeProps ? manager.mOccupiedBits[1].data() : nullptr;
       const std::uint64_t* const entityBits = includeDynamic ? manager.mOccupiedBits[2].data() : nullptr;
-      // Engine addition (sim_TargetSkipAllyCells): a units-only gather that drops `skipArmies`' units skips a cell
-      // whose units are all theirs. Every unit that could come out of the gather and survive the caller sits in a
-      // visited cell, and the visited cells keep their order, so those units come out in the same order.
+      // Added in our engine implementation (sim_TargetSkipAllyCells): a units-only gather that drops `skipArmies`'
+      // units skips a cell whose units are all theirs. Every unit that could come out of the gather and survive
+      // the caller sits in a visited cell, and the visited cells keep their order, so those units come out in the
+      // same order.
       const std::uint64_t* const armyBits =
         (skipArmies != 0u && includeUnits && !includeProps && !includeDynamic) ? manager.mUnitArmyBits.data() : nullptr;
       const std::uint64_t keepArmies = ~skipArmies;
@@ -1247,9 +1147,6 @@ namespace moho
     return count;
   }
 
-  /**
-   * Address: 0x004FD000 (FUN_004FD000, Moho::EntityOccupationManager::GatherUnmarkedUnitsInRect)
-   */
   int EntityOccupationManager::GatherUnmarkedUnitsInRect(
     gpg::core::FastVectorInline<CollisionShapeBase*>& outSpans,
     const CollisionDBRect& rect,
@@ -1260,9 +1157,6 @@ namespace moho
     return GatherUnmarkedInRect(*this, outSpans, rect, flags, skipArmies);
   }
 
-  /**
-   * Address: 0x00722DF0 (FUN_00722DF0, Moho::EntityOccupationManager::GatherUnmarkedEntities)
-   */
   int EntityOccupationManager::GatherUnmarkedEntities(
     gpg::core::FastVectorInline<Entity*>& outEntities,
     const CollisionDBRect& rect,
@@ -1275,31 +1169,19 @@ namespace moho
     return CopyGatheredOwners(shapes, outEntities);
   }
 
-  /**
-   * Address: 0x00722B80 (FUN_00722B80, Moho::COGridTypeInfo::COGridTypeInfo)
-   */
   COGridTypeInfo::COGridTypeInfo()
     : gpg::RType()
   {
     gpg::PreRegisterRType(typeid(COGrid), this);
   }
 
-  /**
-   * Address: 0x00722C10 (FUN_00722C10, Moho::COGridTypeInfo::dtr)
-   */
   COGridTypeInfo::~COGridTypeInfo() = default;
 
-  /**
-   * Address: 0x00722C00 (FUN_00722C00, Moho::COGridTypeInfo::GetName)
-   */
   const char* COGridTypeInfo::GetName() const
   {
     return "COGrid";
   }
 
-  /**
-   * Address: 0x00722BE0 (FUN_00722BE0, Moho::COGridTypeInfo::Init)
-   */
   void COGridTypeInfo::Init()
   {
     size_ = sizeof(COGrid);
@@ -1307,9 +1189,6 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x00BDAA90 (FUN_00BDAA90, register_COGridTypeInfo)
-   */
   void register_COGridTypeInfo()
   {
     (void)GetCOGridTypeInfo();
@@ -1317,29 +1196,15 @@ namespace moho
 
   namespace
   {
-    // IDA showed `(caps & OC_TERRAIN)` where OC_TERRAIN was a stale-enum
-    // composite that does not exist in the recovered SDK enum — the binary
-    // actually tests the low three OC_* bits (land/seabed/sub) together as
-    // the "terrain" occupancy bucket. Expose the mask explicitly so recovered
-    // behavior code can keep using named bits instead of raw hex.
+    // Expose the mask explicitly so behavior code can keep using named bits
+    // instead of raw hex.
     constexpr std::uint8_t kTerrainOccupancyMask = std::to_underlying(EOccupancyCaps::OC_LAND) |
       std::to_underlying(EOccupancyCaps::OC_SEABED) | std::to_underlying(EOccupancyCaps::OC_SUB);
   } // namespace
 
   /**
-   * Address: 0x00721A90 (FUN_00721A90, Moho::COGrid::ExecuteOccupy)
-   *
-   * IDA signature:
-   * void __usercall Moho::COGrid::ExecuteOccupy(
-   *   Moho::EOccupancyCaps caps@<al>,
-   *   Moho::COGrid *this@<edi>,
-   *   gpg::Rect2i *rect@<esi>);
-   *
-   * What it does:
-   * Sets the occupancy bits for `rect` in the terrain and/or water
-   * bitmaps selected by `caps`, then asks the sim path tables to mark every
-   * path-cluster covering `rect` dirty so future path queries see the newly
-   * occupied cells.
+   * Sets the occupancy bits for `rect` in the terrain and/or water bitmaps selected by `caps`, then asks the sim path
+   * tables to mark every path-cluster covering `rect` dirty so future path queries see the newly occupied cells.
    */
   void COGrid::ExecuteOccupy(
     const EOccupancyCaps caps,
@@ -1360,15 +1225,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00721B30 (FUN_00721B30, Moho::COGrid::ReleaseOccupy)
-   *
-   * IDA signature:
-   * void __usercall sub_721B30(char caps@<al>, Moho::COGrid *this@<edi>, gpg::Rect2i *rect@<esi>);
-   *
-   * What it does:
-   * Mirror of `ExecuteOccupy` — clears the same occupancy bits over `rect`
-   * and dirties the covering path clusters. Freed cells become available for
-   * future construction / pathing again.
+   * Mirror of `ExecuteOccupy` — clears the same occupancy bits over `rect` and dirties the covering path clusters.
+   * Freed cells become available for future construction / pathing again.
    */
   void COGrid::ReleaseOccupy(
     const EOccupancyCaps caps,
@@ -1406,9 +1264,6 @@ namespace moho
   } // namespace
 
   /**
-   * Address: 0x00721AF0 (FUN_00721AF0)
-   *
-   * What it does:
    * Occupies the footprint's cells at `origin` with its own occupancy caps.
    */
   void COGrid::ExecuteOccupy(
@@ -1420,9 +1275,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00721B90 (FUN_00721B90)
-   *
-   * What it does:
    * Releases the footprint's cells at `origin`.
    */
   void COGrid::ReleaseOccupy(
@@ -1434,12 +1286,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00721BD0 (FUN_00721BD0)
-   *
-   * What it does:
-   * Converts one world-space collision bounds lane into a quantized
-   * collision-cell rectangle and gathers unmarked entity owners of `flags`
-   * from this grid's occupation manager into `outEntities`.
+   * Converts one world-space collision bounds lane into a quantized collision-cell rectangle and gathers unmarked
+   * entity owners of `flags` from this grid's occupation manager into `outEntities`.
    */
   int COGrid::GatherUnmarkedEntities(
     const moho::math::AxisAlignedBox3f& bounds,
@@ -1475,21 +1323,18 @@ namespace moho
 
   namespace
   {
-    // Inline window of the stack-local gather buffers below. The binary's
-    // locals hold 20 pointers and spill to the heap beyond that, which dense
-    // patrol boxes and unit blobs do on most calls. A gather fills the buffer
-    // in the same order whatever its capacity (the inline/heap choice only
-    // decides where the elements live), so a larger window changes nothing
+    // Inline window of the stack-local gather buffers below. A gather fills the
+    // buffer in the same order whatever its capacity (the inline/heap choice
+    // only decides where the elements live), so a larger window changes nothing
     // but the malloc/free pair. These locals are not part of any struct layout.
     constexpr std::size_t kGatherInlineCapacity = 256u;
-    // The binary's inline window of those gather buffers, used with `sim_GatherLargeBuffers` off.
     constexpr std::size_t kGatherBinaryCapacity = 20u;
     // `UnitIsBlocked`'s `CollisionResult` buffer (binary: 10 inline slots).
     constexpr std::size_t kUnitBlockedInlineCapacity = 32u;
 
     /**
-     * A gather's stack buffer: the large inline window, or with `sim_GatherLargeBuffers` off the
-     * binary's (20 pointers, 10 results). Both are built; `Get` hands out the one in use.
+     * A gather's stack buffer: the large inline window. Both are built; `Get` hands out the one
+     * in use.
      */
     template <class T, std::size_t LargeCapacity, std::size_t BinaryCapacity>
     struct GatherScratch
@@ -1515,13 +1360,12 @@ namespace moho
   }
 
   /**
-   * AABB overlap as CollectEntitiesInBox (0x00721EC0), func_GatherUnmarkedUnitsInBox (0x00721D00)
-   * and ForAllEntitiesIterator (0x00722171) test it: per axis `comiss boundsMin, entity.Max; ja`
-   * and `comiss entity.Min, boundsMax; ja` reject. Written as `!(a > b)`, not `a <= b`, so that a
-   * NaN bound compares unordered and passes, as the `ja` lets it.
+   * AABB overlap as CollectEntitiesInBox. Written as `!(a > b)`, not `a <= b`,
+   * so that a NaN bound compares unordered and passes, as the `ja` lets it.
    */
-  /// Engine addition: a collect loop loads ahead what it reads per candidate: the bounds four
-  /// candidates on, the collision primitive two on (same results, same order).
+  /// Added in our engine implementation: a collect loop loads ahead what it reads per
+  /// candidate: the bounds four candidates on, the collision primitive two on (same results,
+  /// same order).
   bool sim_CollectPrefetch = true;
   TConVar<bool> gTConVar_sim_CollectPrefetch(
     "sim_CollectPrefetch",
@@ -1573,12 +1417,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00721DC0 (FUN_00721DC0, Moho::COGrid::CollectEntitiesInBox)
-   *
-   * What it does:
-   * Gathers unmarked candidate entities in one query box's collision-cell
-   * range, prefilters by cached per-entity AABB overlap, then appends
-   * primitive `CollideBox` hits to `outCollisions`.
+   * Gathers unmarked candidate entities in one query box's collision-cell range, prefilters by cached per-entity AABB
+   * overlap, then appends primitive `CollideBox` hits to `outCollisions`.
    */
   void COGrid::CollectEntitiesInBox(
     gpg::core::FastVectorN<CollisionResult, 10>& outCollisions,
@@ -1949,18 +1789,8 @@ namespace moho
 #endif
 
   /**
-   * Address: 0x00721C00 (FUN_00721C00, Moho::func_GatherUnmarkedUnitsInBox)
-   *
-   * IDA signature:
-   * void __stdcall func_GatherUnmarkedUnitsInBox(Moho::COGrid *a1,
-   *     Wm3::AxisAlignedBox3f *box, gpg::fastvector_CollisionResult *into);
-   *
-   * What it does:
-   * Coarse AABB spatial query: gathers unmarked unit entities whose cached
-   * collision AABB overlaps `box` and appends one CollisionResult
-   * (sourceEntity = entity) per hit. Mirrors COGrid::CollectEntitiesInBox minus
-   * the precise CollideBox step. Matching the binary, the gathered candidate is
-   * NOT null-checked before the bounds test.
+   * Coarse AABB spatial query: gathers unmarked unit entities whose cached collision AABB overlaps `box` and appends
+   * one CollisionResult (sourceEntity = entity) per hit.
    */
   void GatherUnmarkedUnitsInBox(
     COGrid& grid,
@@ -1987,13 +1817,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00721340 (FUN_00721340, Moho::COGrid::UnitIsBlocked)
-   *
-   * IDA signature:
-   * char __thiscall Moho::COGrid::UnitIsBlocked(
-   *   Moho::SOCellPos* this, Moho::COGrid* a2, Moho::Unit* a3, int mode);
-   *
-   * What it does:
    * See the header declaration — footprint-AABB gather + per-candidate oriented
    * box intersection, first confirmed blocker wins.
    */
@@ -2026,11 +1849,11 @@ namespace moho
       return false; // the loop below would not run; skip building the query box
     }
 
-    // Loop-invariant, hoisted (exact): the binary re-derives these per
-    // candidate, but every input is fixed for the whole loop - `box` is local,
-    // and nothing in the loop writes `unit`'s blueprint or alt-footprint flags,
-    // so `unit->GetFootprint()` (a pure read; it already succeeded above)
-    // returns this same `queryFootprint`. The float expressions are unchanged.
+    // Loop-invariant, but every input is fixed for the whole loop - `box` is
+    // local, and nothing in the loop writes `unit`'s blueprint or alt-footprint
+    // flags, so `unit->GetFootprint()` (a pure read; it already succeeded
+    // above) returns this same `queryFootprint`. The float expressions are
+    // unchanged.
     const bool queryIgnoresStructures = (static_cast<std::uint8_t>(queryFootprint.mFlags) &
                                          static_cast<std::uint8_t>(EFootprintFlags::FPFLAG_IgnoreStructures)) != 0u;
 
@@ -2100,23 +1923,13 @@ namespace moho
   MultQuadVec(moho::math::Vector3f* dest, const moho::math::Vector3f* vec, const moho::math::Quaternionf* quat);
 
   // Quaternion rotating a movement direction 90 degrees about +Y (built from a
-  // 45-degree half-angle) — quat_45deg1 (register_quat_45deg1, FUN_00BDA970).
-  // Stored (w, x, y, z): cos(pi/4)=sin(pi/4)=0.70710677.
+  // 45-degree half-angle) — quat_45deg1 (register_quat_45deg1). Stored (w, x,
+  // y, z): cos(pi/4)=sin(pi/4)=0.70710677.
   constexpr moho::math::Quaternionf kSweptPathCrossRotation{0.70710677f, 0.0f, 0.70710677f, 0.0f};
 
   /**
-   * Address: 0x007216D0 (FUN_007216D0, Moho::SweptPathBlockedByUnit)
-   *
-   * IDA signature:
-   * char __stdcall sub_7216D0(COGrid* grid, Unit* unit, Wm3::Vector3f* fromCenter,
-   *   Wm3::Vector3f* toCenter, int mode);
-   *
-   * What it does:
-   * Sweeps the moving unit's footprint from `fromCenter` to `toCenter` as an
-   * oriented box (width = blueprint size, length = segment length, cross axis =
-   * direction rotated 90 degrees about Y) and reports whether any nearby mobile
-   * unit of a different formation-layer that is not an ignorable source unit
-   * lies inside the swept volume.
+   * Sweeps the moving unit's footprint from `fromCenter` to `toCenter` as an oriented box (width = blueprint size,
+   * length = segment length, cross axis = direction rotated 90 degrees about Y) and reports whether any nearby mobile.
    */
   [[nodiscard]] bool SweptPathBlockedByUnit(
     COGrid& grid,
@@ -2132,7 +1945,7 @@ namespace moho
       return false;
     }
 
-    // 0x0072173D: `NormalizeVectorInto` (0x0044F7E0) -- zero only at length 0.
+    // `NormalizeVectorInto` -- zero only at length 0.
     const moho::math::Vector3f segment{toCenter.x - fromCenter.x, 0.0f, toCenter.z - fromCenter.z};
     moho::math::Vector3f direction{};
     (void)NormalizeVectorInto(&direction, segment);
@@ -2159,10 +1972,10 @@ namespace moho
       halfLength
     );
 
-    // Engine change (sim_SweptProbeEarlyOut): the answer is "some candidate passes every test",
-    // and every test below only reads state, so the cheap unit tests run before the box overlap
-    // and the first blocker ends the scan. Same candidates, same tests, same answer as collecting
-    // every hit through CollectEntitiesInBox first.
+    // Changed in our engine implementation (sim_SweptProbeEarlyOut): the answer is "some
+    // candidate passes every test", and every test below only reads state, so the cheap unit
+    // tests run before the box overlap and the first blocker ends the scan. Same candidates, same
+    // tests, same answer as collecting every hit through CollectEntitiesInBox first.
     if (sim_SweptProbeEarlyOut) {
       const moho::math::AxisAlignedBox3f queryBounds = BuildAxisAlignedBoundsFromOrientedBox(sweptBox);
       GatherScratch<Entity*, kGatherInlineCapacity, kGatherBinaryCapacity> gatherScratch{};
@@ -2215,16 +2028,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00721990 (FUN_00721990, Moho::PathTransitionBlocked)
-   *
-   * IDA signature:
-   * char __userpurge sub_721990(__int16* toCell, SOCellPos* fromCell,
-   *   COGrid* grid, Unit* unit, int mode);
-   *
-   * What it does:
-   * Tests whether `unit` can occupy the transition from `fromCell` to `toCell`.
-   * For a same-cell move it defers to COGrid::UnitIsBlocked; otherwise it sweeps
-   * the footprint between the two cell centres (SweptPathBlockedByUnit).
+   * Tests whether `unit` can occupy the transition from `fromCell` to `toCell`. For a same-cell move it defers to
+   * COGrid::UnitIsBlocked; otherwise it sweeps the footprint between the two cell centres (SweptPathBlockedByUnit).
    */
   bool PathTransitionBlocked(
     const SOCellPos& toCell,
@@ -2253,12 +2058,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00721FB0 (FUN_00721FB0, Moho::COGrid::ForAllEntitiesIterator)
-   *
-   * What it does:
-   * Gathers unmarked candidate entities in one sphere bounds lane, then
-   * appends per-entity sphere collision results. For larger radii, first
-   * accepts entities whose cached bounds overlap a reduced inner box (0.707r).
+   * Gathers unmarked candidate entities in one sphere bounds lane, then appends per-entity sphere collision results.
+   * For larger radii, first accepts entities whose cached bounds overlap a reduced inner box (0.707r).
    */
   void COGrid::ForAllEntitiesIterator(
     gpg::core::FastVectorInline<CollisionResult>& outCollisions,
@@ -2275,7 +2076,6 @@ namespace moho
     outCollisions.ResetStorageToInline();
 
     CollisionResult collisionResult{};
-    // 0x007220CD: `comiss radius, 3.0; jbe small` -- an unordered radius takes the small path.
     if (!(sphere.Radius > 3.0f)) {
       for (int index = 0; index < gatheredCount; ++index) {
         Entity* const candidate = gatheredEntities.start_[index];
@@ -2310,10 +2110,7 @@ namespace moho
         continue;
       }
 
-      // 0x00722171..0x0072218F: per axis `comiss innerMin, entity.Max; ja reject` and
-      // `comiss entity.Min, innerMax; ja reject` -- an AABB *overlap* test, so any entity touching
-      // the inner box is accepted without the sphere test. (This site used to test containment,
-      // which sent such entities on to `CollideSphere` and could drop hits the binary keeps.)
+      // (This site used to test containment)
       if (AxisAlignedBoundsOverlapEntityBounds(innerBounds, *candidate)) {
         collisionResult.sourceEntity = candidate;
         outCollisions.PushBack(collisionResult);
@@ -2330,9 +2127,6 @@ namespace moho
     }
   }
 
-  /**
-   * Address: 0x007229C0 (FUN_007229C0, Moho::COGrid::GetEntityCollisionsInLine)
-   */
   void COGrid::GetEntityCollisionsInLine(
     gpg::core::FastVectorN<EntityLineCollision, 10>& outCollisions,
     const moho::math::Vector3f& lineStart,
@@ -2372,9 +2166,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x004FCA10 (FUN_004FCA10, Moho::CollisionDBRect::NotEqual)
-   *
-   * What it does:
    * Returns `true` when `this` and `other` differ in any lane.
    */
   bool CollisionDBRect::NotEqual(
@@ -2385,17 +2176,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x004FCB40 (FUN_004FCB40, Moho::func_Rect2fToInt16)
-   *
-   * IDA signature:
-   * Moho::CollisionDBRect *__usercall func_Rect2fToInt16@<eax>(
-   *   Moho::CollisionDBRect *out@<eax>, gpg::Rect2f *rect@<edx>);
-   *
-   * What it does:
-   * Quantizes a world-space `gpg::Rect2f` into a 16-bit cell-space
-   * `CollisionDBRect` by right-shifting each corner by 2 (4-world-unit
-   * cells: `kWorldToCollisionCellShift`), clamping the start corners into
-   * `[0, 0xFFFF]`, and ensuring the resulting width/height are at least 1.
+   * Quantizes a world-space `gpg::Rect2f` into a 16-bit cell-space `CollisionDBRect` by right-shifting each corner by 2
+   * (4-world-unit cells: `kWorldToCollisionCellShift`), clamping the start corners into `[0, 0xFFFF]`.
    */
   CollisionDBRect* func_Rect2fToInt16(
     CollisionDBRect* const out,
@@ -2449,27 +2231,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x004FCBE0 (FUN_004FCBE0, Moho::func_AABoxToRect)
-   *
-   * IDA signature:
-   * Moho::CollisionDBRect *__usercall func_AABoxToRect@<eax>(
-   *   Wm3::AxisAlignedBox3f *box@<eax>, Moho::CollisionDBRect *out@<ebx>);
-   *
-   * What it does:
-   * Quantizes the X/Z footprint of a world-space axis-aligned box into a
-   * cell-space `CollisionDBRect`.
-   *
-   * The binary derives each corner with `frndint` plus a compare-and-adjust
-   * rather than a library call -- `fld x; frndint; fld x; fcomip; cmovb
-   * eax,-1` at 0x004FCBFD is `floor`, and the `cmova eax,1` variants at
-   * 0x004FCC59 / 0x004FCC88 are `ceil`. Only the X and Z lanes are read
-   * (`[box+0]`, `[box+8]`, `[box+0Ch]`, `[box+14h]`); the Y extent plays no
-   * part, because collision cells tile the ground plane.
-   *
-   * Both extents are measured from the *clamped* start (`movzx esi, dx` at
-   * 0x004FCCCE re-reads the value already stored to the rect), so a box that
-   * starts past the last cell yields an empty rect rather than a negative
-   * width that would wrap when stored as `uint16_t`.
+   * Quantizes the X/Z footprint of a world-space axis-aligned box into a cell-space `CollisionDBRect`. Only the X and Z
+   * lanes are read (`[box+0]`, `[box+8]`, `[box+0Ch]`, `[box+14h]`); the Y extent plays no part.
    */
   CollisionDBRect* func_AABoxToRect(
     CollisionDBRect* const out,
@@ -2489,19 +2252,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00720770 (FUN_00720770, Moho::struct_poi::RectFreeOfUnits)
-   *
-   * IDA signature:
-   * bool callcnv_E3 struct_poi::RectFreeOfUnits@<al>(
-   *   gpg::Rect2f *rect@<ebx>, Moho::COGrid *this);
-   *
-   * What it does:
-   * Returns `true` when `rect` intersects any live non-mobile unit's skirt
-   * rectangle — despite the IDA name, the boolean is "has blocking unit",
-   * not "rect is free". Walks the collision-cell DB for units in the
-   * quantized rect, converts each collision span back to its owner
-   * entity, filters to non-mobile units, and tests their per-unit skirt
-   * rectangles against `rect` for overlap.
+   * Returns `true` when `rect` intersects any live non-mobile unit's skirt rectangle, the boolean is "has blocking
+   * unit", not "rect is free".
    */
   bool COGrid_RectHasBlockingUnit(
     const gpg::Rect2f& rect,
@@ -2515,8 +2267,7 @@ namespace moho
     gpg::core::FastVectorInline<CollisionShapeBase*>& gatheredSpans = gatherScratch.Get();
     (void)grid.mEntityOccupationManager.GatherUnmarkedUnitsInRect(gatheredSpans, cellRect, ENTITYTYPE_Unit);
 
-    // Each gathered shape is the `CollisionShape<Entity>` base of its entity
-    // (the binary's `-0x4C`).
+    // Each gathered shape is the `CollisionShape<Entity>` base of its entity.
     const int gatheredCount = static_cast<int>(gatheredSpans.end_ - gatheredSpans.start_);
     for (int index = 0; index < gatheredCount; ++index) {
       auto* const spanPtr = gatheredSpans.start_[index];
@@ -2541,10 +2292,9 @@ namespace moho
 
       if (
         unitSkirtRect.x1 > rect.x0 && rect.x1 > unitSkirtRect.x0 && unitSkirtRect.z1 > rect.z0 &&
-        rect.z1 > unitSkirtRect.z0 && rect.x1 > rect.x0 &&
-        !(rect.z0 >= rect.z1) && // 0x007208B6: jae rejects, NaN passes
+        rect.z1 > unitSkirtRect.z0 && rect.x1 > rect.x0 && !(rect.z0 >= rect.z1) &&
         unitSkirtRect.x1 > unitSkirtRect.x0 && !(unitSkirtRect.z0 >= unitSkirtRect.z1)
-      ) { // 0x007208C3: jb accepts NaN
+      ) {
         return true;
       }
     }
@@ -2552,22 +2302,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00722350 (FUN_00722350, func_EntitiesAroundPoint)
-   *
-   * IDA signature:
-   * void __userpurge func_EntitiesAroundPoint(
-   *   gpg::fastvector_CollisionResult *out@<esi>, float dist@<xmm0>,
-   *   Moho::COGrid *grid, Moho::EEntityType type, Wm3::Vector3f *pos);
-   *
-   * What it does:
-   * Collects entities of `type` whose XZ distance to `center` is within `radius`
-   * into `outResults` (one `CollisionResult` per hit, `sourceEntity` set). Builds
-   * a radius-sized AABB (Y spanning [-10000, 10000]), quantizes it via
-   * `func_AABoxToRect` (FUN_004FCBE0), gathers unmarked entities
-   * in that cell rect from the grid occupation manager
-   * (`GatherUnmarkedEntities` = FUN_00722DF0), clears `outResults`, then appends
-   * each entity that passes the squared-XZ range test with `push_back`, whose
-   * full arm is the `CollisionResult` `InsertAt` (FUN_00723090).
+   * Collects entities of `type` whose XZ distance to `center` is within `radius` into `outResults` (one
+   * `CollisionResult` per hit, `sourceEntity` set).
    */
   void EntitiesAroundPoint(
     gpg::core::FastVectorN<CollisionResult, 10>& outResults,
@@ -2580,8 +2316,8 @@ namespace moho
   {
     const float radiusSquared = radius * radius;
 
-    // AABB around the query centre with an effectively unbounded vertical extent
-    // (matches the binary's -10000 / +10000 Y lanes).
+    // AABB around the query centre with an effectively unbounded vertical
+    // extent.
     const moho::math::AxisAlignedBox3f queryBounds{
       moho::math::Vector3f{center.x - radius, -10000.0f, center.z - radius},
       moho::math::Vector3f{center.x + radius, 10000.0f, center.z + radius},
@@ -2598,9 +2334,9 @@ namespace moho
     // repopulating (binary frees the heap buffer and restores the inline
     // start/cap sentinel, then sets end == start).
     outResults.ResetStorageToInline();
-    // Engine change: room for every gathered entity up front, so a dense blob fills one block
-    // instead of growing 10, 20, 40, ... with a copy each time. The results are the same; only
-    // the allocations differ (as with kGatherInlineCapacity).
+    // Changed in our engine implementation: room for every gathered entity up front, so a
+    // dense blob fills one block instead of growing 10, 20, 40, ... with a copy each time. The
+    // results are the same; only the allocations differ (as with kGatherInlineCapacity).
     if (sim_GatherReserve) {
       outResults.reserve(gatheredEntities.size());
     }
@@ -2609,7 +2345,6 @@ namespace moho
     for (Entity* const entity : gatheredEntities) {
       const float deltaX = entity->mVarDat.mCurTransform.pos_.x - center.x;
       const float deltaZ = entity->mVarDat.mCurTransform.pos_.z - center.z;
-      // 0x007224B5: `comiss r*r, d*d; jbe skip` -- an unordered distance is skipped.
       if (!(radiusSquared > (deltaX * deltaX) + (deltaZ * deltaZ))) {
         continue;
       }

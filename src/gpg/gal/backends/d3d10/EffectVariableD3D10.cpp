@@ -6,11 +6,6 @@ namespace gpg::gal
 {
 
   /**
-   * Address: 0x0094C1F0 (FUN_0094C1F0)
-   *
-   * char const *,void *,void *
-   *
-   * What it does:
    * Initializes variable wrapper lanes and retains the backing effect interface.
    */
   EffectVariableD3D10::EffectVariableD3D10(
@@ -32,10 +27,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x0094C150 (FUN_0094C150)
-   * Address: 0x0094C1D0 (FUN_0094C1D0, the scalar deleting destructor)
-   *
-   * What it does:
    * Releases the native effect. The name then goes as a member; the variable
    * handle is left as it is.
    */
@@ -45,9 +36,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x0094C0E0 (FUN_0094C0E0)
-   *
-   * What it does:
    * Returns the variable-name string lane.
    */
   fa::string* EffectVariableD3D10::GetName()
@@ -56,9 +44,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x0094C0F0 (FUN_0094C0F0)
-   *
-   * What it does:
    * D3D10 cube render-target slot keeps an empty body and only owns by-value
    * `shared_ptr` release semantics.
    */
@@ -70,9 +55,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x0094CD00 (FUN_0094CD00)
-   *
-   * What it does:
    * Binds a render-target-backed shader-resource view into this effect slot.
    */
   void EffectVariableD3D10::SetRenderTarget(
@@ -89,9 +71,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x0094CBB0 (FUN_0094CBB0)
-   *
-   * What it does:
    * Binds a texture shader-resource view into this effect slot.
    */
   void EffectVariableD3D10::SetTexture(
@@ -107,9 +86,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x0094C9B0 (FUN_0094C9B0)
-   *
-   * What it does:
    * Converts to matrix lane and writes one matrix payload.
    */
   void EffectVariableD3D10::SetMatrix4x4(
@@ -123,9 +99,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x0094C310 (FUN_0094C310)
-   *
-   * What it does:
    * Converts to scalar lane and writes a boolean value.
    */
   void EffectVariableD3D10::SetBool(
@@ -139,9 +112,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x0094C400 (FUN_0094C400)
-   *
-   * What it does:
    * Converts to scalar lane and writes an integer value.
    */
   void EffectVariableD3D10::SetInt(
@@ -155,9 +125,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x0094C4F0 (FUN_0094C4F0)
-   *
-   * What it does:
    * Converts to scalar lane and writes a float value.
    */
   void EffectVariableD3D10::SetFloat(
@@ -171,9 +138,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x0094C5E0 (FUN_0094C5E0)
-   *
-   * What it does:
    * Converts to vector lane and writes one vector payload.
    */
   void EffectVariableD3D10::SetVector(
@@ -187,11 +151,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x0094C8C0 (FUN_0094C8C0)
-   *
-   * void const *,int
-   *
-   * What it does:
    * Writes `byteCount` raw bytes to the variable.
    */
   void EffectVariableD3D10::SetValue(
@@ -206,11 +165,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x0094C7D0 (FUN_0094C7D0)
-   *
-   * int,void const *
-   *
-   * What it does:
    * Writes `count` floats as raw bytes (`count * 4`).
    */
   void EffectVariableD3D10::SetFloatArray(
@@ -225,16 +179,8 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x0094CAA0 (FUN_0094CAA0)
-   *
-   * int,void const *
-   *
-   * What it does:
-   * `AsMatrix()->SetMatrixArray`, handed the address of the `matrices`
-   * parameter itself rather than its value (`lea edx, [esp+0xA8]` at
-   * 0x0094CAD8; the D3D9 twin passes the pointer). When that fails it falls
-   * back to `SetRawValue` with the pointer, but sized as `count` floats
-   * (`count * 4` bytes), not `count` matrices. Kept as the binary has it.
+   * `AsMatrix()->SetMatrixArray`, handed the address of the `matrices` parameter itself rather than its value (the D3D9
+   * twin passes the pointer).
    */
   void EffectVariableD3D10::SetMatrixArray(
     const std::uint32_t count,
@@ -252,15 +198,8 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x0094C6D0 (FUN_0094C6D0)
-   *
-   * int,unsigned int
-   *
-   * What it does:
-   * `AsVector()->SetFloatVectorArray`, handed the address of the `vectors4`
-   * parameter itself rather than its value (`lea edx, [esp+0xA0]` at
-   * 0x0094C704) -- the same slip as the D3D9 twin. Nothing in the binary
-   * calls the slot.
+   * int,unsigned int `AsVector()->SetFloatVectorArray`, handed the address of the `vectors4` parameter itself rather
+   * than its value -- the same slip as the D3D9 twin.
    */
   void EffectVariableD3D10::SetVectorArray(
     const std::uint32_t count,
@@ -275,9 +214,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x0094CE50 (FUN_0094CE50)
-   *
-   * What it does:
    * Reads a boolean annotation by name from this variable handle.
    */
   bool EffectVariableD3D10::GetAnnotationBool(
@@ -305,9 +241,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x0094CFE0 (FUN_0094CFE0)
-   *
-   * What it does:
    * Reads an integer annotation by name from this variable handle.
    */
   bool EffectVariableD3D10::GetAnnotationInt(
@@ -333,9 +266,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x0094D150 (FUN_0094D150)
-   *
-   * What it does:
    * Reads a float annotation by name from this variable handle.
    */
   bool EffectVariableD3D10::GetAnnotationFloat(
@@ -361,9 +291,6 @@ namespace gpg::gal
   }
 
   /**
-   * Address: 0x0094D2C0 (FUN_0094D2C0)
-   *
-   * What it does:
    * Reads a string annotation by name from this variable handle.
    */
   bool EffectVariableD3D10::GetAnnotationString(

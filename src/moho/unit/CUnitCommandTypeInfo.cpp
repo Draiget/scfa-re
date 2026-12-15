@@ -15,9 +15,6 @@ namespace
 {
   using TypeInfo = moho::CUnitCommandTypeInfo;
 
-  /**
-   * Address: 0x00BFEB80 (FUN_00BFEB80, atexit destructor of the TypeInfo object)
-   */
   [[nodiscard]] TypeInfo& GetCUnitCommandTypeInfo() noexcept
   {
     static TypeInfo sInstance;
@@ -40,9 +37,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006E7CF0 (FUN_006E7CF0, Moho::CUnitCommand::GetClass)
-   *
-   * What it does:
    * Returns the cached reflection descriptor for this `CUnitCommand`
    * instance (vtable slot 0).
    */
@@ -54,15 +48,8 @@ namespace moho
   namespace
   {
     /**
-     * Address: 0x006E37A0 (FUN_006E37A0)
-     * Address: 0x00BFEA30 (FUN_00BFEA30, atexit destructor of the RPointerType<CUnitCommand> object)
-     *
-     * What it does:
-     * Constructs the static `RPointerType<CUnitCommand>` descriptor (the
-     * binary's `Moho::CUnitCommand::PointerType`) on first use and
-     * pre-registers it under the `CUnitCommand*` type-info key so subsequent
-     * `LookupRType` queries from the lazy `GetPointerType` lane resolve to
-     * this descriptor.
+     * Constructs the static `RPointerType<CUnitCommand>` descriptor on first use and pre-registers it under the
+     * `CUnitCommand*` type-info key so subsequent `LookupRType` queries from the lazy `GetPointerType` lane resolve to.
      */
     void PreregisterCUnitCommandPointerType()
     {
@@ -72,13 +59,8 @@ namespace moho
   } // namespace
 
   /**
-   * Address: 0x006E35F0 (FUN_006E35F0, Moho::CUnitCommand::GetPointerType)
-   *
-   * What it does:
-   * On first call, constructs and pre-registers the static
-   * `RPointerType<CUnitCommand>` descriptor. After that, lazily caches the
-   * `LookupRType(typeid(CUnitCommand*))` result in `sPointerType` and
-   * returns it.
+   * On first call, constructs and pre-registers the static `RPointerType<CUnitCommand>` descriptor. After that, lazily
+   * caches the `LookupRType(typeid(CUnitCommand*))` result in `sPointerType` and returns it.
    */
   gpg::RType* CUnitCommand::GetPointerType()
   {
@@ -97,9 +79,6 @@ namespace moho
     return cached;
   }
 
-  /**
-   * Address: 0x006E7E90 (FUN_006E7E90, ??0CUnitCommandTypeInfo@Moho@@QAE@@Z)
-   */
   CUnitCommandTypeInfo::CUnitCommandTypeInfo()
     : gpg::RType()
   {
@@ -107,9 +86,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006E7F90 (FUN_006E7F90, CUnitCommandTypeInfo non-deleting cleanup body)
-   *
-   * What it does:
    * Clears reflected base/field vector lanes for one `CUnitCommandTypeInfo`
    * instance while preserving outer storage ownership.
    */
@@ -120,25 +96,16 @@ namespace moho
     gpg::ClearTypeLists(typeInfo);
   }
 
-  /**
-   * Address: 0x006E7F30 (FUN_006E7F30, Moho::CUnitCommandTypeInfo::dtr)
-   */
   CUnitCommandTypeInfo::~CUnitCommandTypeInfo()
   {
     DestroyCUnitCommandTypeInfoBody(this);
   }
 
-  /**
-   * Address: 0x006E7F20 (FUN_006E7F20, Moho::CUnitCommandTypeInfo::GetName)
-   */
   const char* CUnitCommandTypeInfo::GetName() const
   {
     return "CUnitCommand";
   }
 
-  /**
-   * Address: 0x006E7FD0 (FUN_006E7FD0, sub_6E7FD0)
-   */
   void CUnitCommandTypeInfo::ApplyLegacyBaseVersionLane(
     gpg::RType* const typeInfo
   )
@@ -148,9 +115,6 @@ namespace moho
     typeInfo->version_ = 2;
   }
 
-  /**
-   * Address: 0x006E7EF0 (FUN_006E7EF0, Moho::CUnitCommandTypeInfo::Init)
-   */
   void CUnitCommandTypeInfo::Init()
   {
     size_ = sizeof(CUnitCommand);
@@ -159,9 +123,6 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x006EB600 (FUN_006EB600, Moho::CUnitCommandTypeInfo::AddBase_CScriptObject)
-   */
   void CUnitCommandTypeInfo::AddBase_CScriptObject(
     gpg::RType* const typeInfo
   )
@@ -169,9 +130,6 @@ namespace moho
     gpg::AddReflectedBaseViaSlot<CScriptObject>(typeInfo);
   }
 
-  /**
-   * Address: 0x006EB660 (FUN_006EB660, Moho::CUnitCommandTypeInfo::AddBase_Broadcaster_ECommandEvent)
-   */
   void CUnitCommandTypeInfo::AddBase_Broadcaster_ECommandEvent(
     gpg::RType* const typeInfo
   )
@@ -188,9 +146,6 @@ namespace moho
     gpg::AddReflectedBaseType(typeInfo, baseType, gpg::BaseSubobjectOffset<CUnitCommand, Broadcaster<ECommandEvent>>());
   }
 
-  /**
-   * Address: 0x00BD8F30 (FUN_00BD8F30, register_CUnitCommandTypeInfo)
-   */
   void register_CUnitCommandTypeInfo()
   {
     (void)GetCUnitCommandTypeInfo();

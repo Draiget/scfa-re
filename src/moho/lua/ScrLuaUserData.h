@@ -8,8 +8,8 @@
 namespace moho
 {
   /**
-   * Engine addition: the reflected reference a Lua userdata holds, or an empty
-   * one for any other value.
+   * Added in our engine implementation: the reflected reference a Lua userdata
+   * holds, or an empty one for any other value.
    */
   [[nodiscard]] inline gpg::RRef SCR_UserDataRef(
     const LuaPlus::LuaObject& userDataObject

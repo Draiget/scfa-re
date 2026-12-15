@@ -14,9 +14,6 @@ namespace
 {
   using TypeInfo = moho::SPhysConstantsTypeInfo;
 
-  /**
-   * Address: 0x00BFD400 (FUN_00BFD400, atexit destructor of the TypeInfo object)
-   */
   [[nodiscard]] TypeInfo& GetSPhysConstantsTypeInfo() noexcept
   {
     static TypeInfo sInstance;
@@ -38,18 +35,12 @@ namespace
 namespace moho
 {
   /**
-   * Address: 0x00699A90 (FUN_00699A90, Moho::SPhysConstants::SPhysConstants)
-   *
-   * What it does:
    * Initializes gravity constants to `(0.0f, -4.9f, 0.0f)`.
    */
   SPhysConstants::SPhysConstants() noexcept
     : mGravity(0.0f, -4.9f, 0.0f)
   {}
 
-  /**
-   * Address: 0x00699AB0 (FUN_00699AB0, Moho::SPhysConstantsTypeInfo::SPhysConstantsTypeInfo)
-   */
   SPhysConstantsTypeInfo::SPhysConstantsTypeInfo()
     : gpg::RType()
   {
@@ -57,9 +48,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00699BC0 (FUN_00699BC0, SPhysConstantsTypeInfo non-deleting cleanup body)
-   *
-   * What it does:
    * Clears reflected base/field vector lanes for one `SPhysConstantsTypeInfo`
    * instance while preserving outer storage ownership.
    */
@@ -70,25 +58,16 @@ namespace moho
     gpg::ClearTypeLists(typeInfo);
   }
 
-  /**
-   * Address: 0x00699B60 (FUN_00699B60, Moho::SPhysConstantsTypeInfo::dtr)
-   */
   SPhysConstantsTypeInfo::~SPhysConstantsTypeInfo()
   {
     DestroySPhysConstantsTypeInfoBody(this);
   }
 
-  /**
-   * Address: 0x00699B50 (FUN_00699B50, Moho::SPhysConstantsTypeInfo::GetName)
-   */
   const char* SPhysConstantsTypeInfo::GetName() const
   {
     return "SPhysConstants";
   }
 
-  /**
-   * Address: 0x00699B10 (FUN_00699B10, Moho::SPhysConstantsTypeInfo::Init)
-   */
   void SPhysConstantsTypeInfo::Init()
   {
     size_ = sizeof(SPhysConstants);
@@ -103,18 +82,12 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x00699F60 (FUN_00699F60, Moho::SPhysConstantsTypeInfo::NewRef)
-   */
   gpg::RRef SPhysConstantsTypeInfo::NewRef()
   {
     auto* const object = new (std::nothrow) SPhysConstants();
     return MakeSPhysConstantsRef(object);
   }
 
-  /**
-   * Address: 0x00699FC0 (FUN_00699FC0, Moho::SPhysConstantsTypeInfo::CtrRef)
-   */
   gpg::RRef SPhysConstantsTypeInfo::CtrRef(
     void* const objectPtr
   )
@@ -127,9 +100,6 @@ namespace moho
     return MakeSPhysConstantsRef(object);
   }
 
-  /**
-   * Address: 0x00699FB0 (FUN_00699FB0, Moho::SPhysConstantsTypeInfo::Delete)
-   */
   void SPhysConstantsTypeInfo::Delete(
     void* const objectPtr
   )
@@ -137,17 +107,11 @@ namespace moho
     ::operator delete(objectPtr);
   }
 
-  /**
-   * Address: 0x0069A010 (FUN_0069A010, Moho::SPhysConstantsTypeInfo::Destruct)
-   */
   void SPhysConstantsTypeInfo::Destruct(
     void*
   )
   {}
 
-  /**
-   * Address: 0x00BD6030 (FUN_00BD6030, register_SPhysConstantsTypeInfo)
-   */
   void register_SPhysConstantsTypeInfo()
   {
     (void)GetSPhysConstantsTypeInfo();

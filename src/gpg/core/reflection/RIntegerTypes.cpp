@@ -13,11 +13,6 @@
 namespace
 {
 
-  // The binary emits one upcast function per reflected integer type
-  // (0x008E15B0 char .. 0x008E1AD0 uint) and every Copy/Construct/Move lane
-  // below funnels through it, so dispatch to those rather than re-deriving
-  // the lookup-and-throw here - a private copy would leave nine recovered
-  // `RRef::TryUpcast*` bodies with no caller.
   [[nodiscard]] inline char* UpcastIntegerLane(
     gpg::RRef& ref,
     char*
@@ -224,9 +219,6 @@ namespace
   }
 
   /**
-   * Address: 0x008DDA60 (FUN_008DDA60)
-   *
-   * What it does:
    * Parses one bounded lexical integer lane into one `char` destination.
    */
   [[nodiscard]] bool ParseRIntTypeCharLexical(
@@ -239,9 +231,6 @@ namespace
   }
 
   /**
-   * Address: 0x008DDCC0 (FUN_008DDCC0)
-   *
-   * What it does:
    * Parses one bounded lexical integer lane into one `short` destination.
    */
   [[nodiscard]] bool ParseRIntTypeShortLexical(
@@ -254,9 +243,6 @@ namespace
   }
 
   /**
-   * Address: 0x008DE0E0 (FUN_008DE0E0)
-   *
-   * What it does:
    * Parses one bounded lexical integer lane into one `long` destination.
    */
   [[nodiscard]] bool ParseRIntTypeLongLexical(
@@ -269,9 +255,6 @@ namespace
   }
 
   /**
-   * Address: 0x008DE340 (FUN_008DE340)
-   *
-   * What it does:
    * Parses one bounded lexical integer lane into one `signed char` destination.
    */
   [[nodiscard]] bool ParseRIntTypeSignedCharLexical(
@@ -284,9 +267,6 @@ namespace
   }
 
   /**
-   * Address: 0x008DE590 (FUN_008DE590)
-   *
-   * What it does:
    * Parses one bounded lexical integer lane into one `unsigned char`
    * destination.
    */
@@ -300,9 +280,6 @@ namespace
   }
 
   /**
-   * Address: 0x008DE7F0 (FUN_008DE7F0)
-   *
-   * What it does:
    * Parses one bounded lexical integer lane into one `unsigned short`
    * destination.
    */
@@ -316,9 +293,6 @@ namespace
   }
 
   /**
-   * Address: 0x008DEA50 (FUN_008DEA50)
-   *
-   * What it does:
    * Parses one bounded lexical integer lane into one `unsigned int`
    * destination.
    */
@@ -332,9 +306,6 @@ namespace
   }
 
   /**
-   * Address: 0x008DECB0 (FUN_008DECB0)
-   *
-   * What it does:
    * Parses one bounded lexical integer lane into one `unsigned long`
    * destination.
    */
@@ -348,80 +319,7 @@ namespace
   }
 
   /**
-   * Every reflected integer type binds the same six value-ref callbacks; the
-   * binary emits one copy per type:
-   *   0x008E1D00 RIntType_char::NewRef
-   *   0x008E1DC0 RIntType_char::CtrRef
-   *   0x008E1D30 RIntType_char::CpyRef
-   *   0x008E1DF0 RIntType_char::MovRef
-   *   0x008DDA40 RIntType_char::Delete
-   *   0x008DDA50 RIntType_char::Destruct
-   *   0x008E1E70 RIntType_short::NewRef
-   *   0x008E1F30 RIntType_short::CtrRef
-   *   0x008E1EA0 RIntType_short::CpyRef
-   *   0x008E1F60 RIntType_short::MovRef
-   *   0x008DDC90 RIntType_short::Delete
-   *   0x008DDCA0 RIntType_short::Destruct
-   *   0x008E1FE0 RIntType_int::NewRef
-   *   0x008E20A0 RIntType_int::CtrRef
-   *   0x008E2010 RIntType_int::CpyRef
-   *   0x008E20D0 RIntType_int::MovRef
-   *   0x008DDF00 RIntType_int::Delete
-   *   0x008DDF10 RIntType_int::Destruct
-   *   0x008E2150 RIntType_long::NewRef
-   *   0x008E2210 RIntType_long::CtrRef
-   *   0x008E2180 RIntType_long::CpyRef
-   *   0x008E2240 RIntType_long::MovRef
-   *   0x008DE0B0 RIntType_long::Delete
-   *   0x008DE0C0 RIntType_long::Destruct
-   *   0x008E22C0 RIntType_schar::NewRef
-   *   0x008E2380 RIntType_schar::CtrRef
-   *   0x008E22F0 RIntType_schar::CpyRef
-   *   0x008E23B0 RIntType_schar::MovRef
-   *   0x008DE310 RIntType_schar::Delete
-   *   0x008DE320 RIntType_schar::Destruct
-   *   0x008E2430 RIntType_uchar::NewRef
-   *   0x008E24F0 RIntType_uchar::CtrRef
-   *   0x008E2460 RIntType_uchar::CpyRef
-   *   0x008E2520 RIntType_uchar::MovRef
-   *   0x008DE570 RIntType_uchar::Delete
-   *   0x008DE580 RIntType_uchar::Destruct
-   *   0x008E25A0 RIntType_ushort::NewRef
-   *   0x008E2660 RIntType_ushort::CtrRef
-   *   0x008E25D0 RIntType_ushort::CpyRef
-   *   0x008E2690 RIntType_ushort::MovRef
-   *   0x008DE7C0 RIntType_ushort::Delete
-   *   0x008DE7D0 RIntType_ushort::Destruct
-   *   0x008E2710 RIntType_uint::NewRef
-   *   0x008E27D0 RIntType_uint::CtrRef
-   *   0x008E2740 RIntType_uint::CpyRef
-   *   0x008E2800 RIntType_uint::MovRef
-   *   0x008DEA30 RIntType_uint::Delete
-   *   0x008DEA40 RIntType_uint::Destruct
-   *   0x008E2880 RIntType_ulong::NewRef
-   *   0x008E2940 RIntType_ulong::CtrRef
-   *   0x008E28B0 RIntType_ulong::CpyRef
-   *   0x008E2970 RIntType_ulong::MovRef
-   *   0x008DEC80 RIntType_ulong::Delete
-   *   0x008DEC90 RIntType_ulong::Destruct
-   *   0x008E2C30 (binds one callback subset)
-   *   0x008E2C60 (binds one callback subset)
-   *   0x008E2C90 (binds one callback subset)
-   *   0x008E2CC0 (binds one callback subset)
-   *   0x008E2CF0 (binds one callback subset)
-   *   0x008E2D20 (binds one callback subset)
-   *   0x008E2D50 (binds one callback subset)
-   *   0x008E2D80 (binds one callback subset)
-   *   0x008E2DB0 (binds one callback subset)
-   *   0x008E2DE0 (binds one callback subset)
-   *   0x008E2E10 (binds one callback subset)
-   *   0x008E2E40 (binds one callback subset)
-   *   0x008E2E70 (binds one callback subset)
-   *   0x008E2EA0 (binds one callback subset)
-   *   0x008E2ED0 (binds one callback subset)
-   *   0x008E2F00 (binds one callback subset)
-   *   0x008E2F30 (binds one callback subset)
-   *   0x008E2F60 (binds one callback subset)
+   * Every reflected integer type binds the same six value-ref callbacks
    */
   template <class T>
   void BindIntegerRefCallbacks(
@@ -443,18 +341,6 @@ namespace
 // ---------------------------------------------------------------------------
 
 /**
- * Address family - scalar deleting destructor thunks by specialization:
- *   0x008DDC20 (FUN_008DDC20, RIntType_char::dtr)
- *   0x008DDE90 (FUN_008DDE90, RIntType_short::dtr)
- *   0x008DE040 (FUN_008DE040, RIntType_int::dtr)
- *   0x008DE2A0 (FUN_008DE2A0, RIntType_long::dtr)
- *   0x008DE500 (FUN_008DE500, RIntType_schar::dtr)
- *   0x008DE750 (FUN_008DE750, RIntType_uchar::dtr)
- *   0x008DE9C0 (FUN_008DE9C0, RIntType_ushort::dtr)
- *   0x008DEC10 (FUN_008DEC10, RIntType_uint::dtr)
- *   0x008DEE70 (FUN_008DEE70, RIntType_ulong::dtr)
- *
- * What it does:
  * Reuses `gpg::RType` destruction semantics for integer reflection
  * specializations and participates in the deleting-thunk lane.
  */
@@ -462,22 +348,8 @@ template <class T>
 RIntType<T>::~RIntType() = default;
 
 /**
- * Address family - `RIntType<T>::GetLexical` per-type instantiations:
- *   0x008DDB50 (FUN_008DDB50, RIntType_char::GetLexical)
- *   0x008DDDC0 (FUN_008DDDC0, RIntType_short::GetLexical)
- *   0x008DDF70 (FUN_008DDF70, RIntType_int::GetLexical)
- *   0x008DE1D0 (FUN_008DE1D0, RIntType_long::GetLexical)
- *   0x008DE430 (FUN_008DE430, RIntType_schar::GetLexical)
- *   0x008DE680 (FUN_008DE680, RIntType_uchar::GetLexical)
- *   0x008DE8F0 (FUN_008DE8F0, RIntType_ushort::GetLexical)
- *   0x008DEB40 (FUN_008DEB40, RIntType_uint::GetLexical)
- *   0x008DEDA0 (FUN_008DEDA0, RIntType_ulong::GetLexical)
- *
- * What it does:
- * Formats the integer at `ref.mObj` as decimal into a 30-char fa::string
- * and truncates to the actual written length. The binary writes per-type
- * bodies with the matching printf width specifier; this template
- * consolidates all nine into one via `%lld` and explicit instantiation.
+ * Formats the integer at `ref.mObj` as decimal into a 30-char fa::string and
+ * truncates to the actual written length.
  */
 template <class T>
 fa::string RIntType<T>::GetLexical(
@@ -589,12 +461,6 @@ template class RIntType<unsigned long>;
   }
 
 /**
- * Address: 0x008DFAD0 (FUN_008DFAD0, charTypeInfo::charTypeInfo)
- * Address: 0x008E3140 (FUN_008E3140, charTypeInfo::Init)
- * Address: 0x00BE9800 (FUN_00BE9800, register_charTypeInfoStartup)
- * Address: 0x00C09010 (FUN_00C09010, atexit destructor of the charTypeInfo object)
- *
- * What it does:
  * Constructs and preregisters reflected integer-type metadata for `char`,
  * then initializes the descriptor with size/callback lanes and finalizes it.
  */
@@ -610,12 +476,6 @@ IMPLEMENT_INT_TYPE_INFO(
   &DestructIntegerValue<char>
 )
 /**
- * Address: 0x008DFE50 (FUN_008DFE50, signedcharTypeInfo::signedcharTypeInfo)
- * Address: 0x008E3240 (FUN_008E3240, signedcharTypeInfo::Init)
- * Address: 0x00BE9880 (FUN_00BE9880, register_signedcharTypeInfoStartup)
- * Address: 0x00C09190 (FUN_00C09190, atexit destructor of the signedcharTypeInfo object)
- *
- * What it does:
  * Constructs and preregisters reflected integer-type metadata for `signed char`,
  * then initializes the descriptor with size/callback lanes and finalizes it.
  */
@@ -631,12 +491,6 @@ IMPLEMENT_INT_TYPE_INFO(
   &DestructIntegerValue<signed char>
 )
 /**
- * Address: 0x008DFF30 (FUN_008DFF30, unsignedcharTypeInfo::unsignedcharTypeInfo)
- * Address: 0x008E3280 (FUN_008E3280, unsignedcharTypeInfo::Init)
- * Address: 0x00BE98A0 (FUN_00BE98A0, register_unsignedcharTypeInfoStartup)
- * Address: 0x00C091F0 (FUN_00C091F0, atexit destructor of the unsignedcharTypeInfo object)
- *
- * What it does:
  * Constructs and preregisters reflected integer-type metadata for `unsigned char`,
  * then initializes the descriptor with size/callback lanes and finalizes it.
  */
@@ -652,12 +506,6 @@ IMPLEMENT_INT_TYPE_INFO(
   &DestructIntegerValue<unsigned char>
 )
 /**
- * Address: 0x008DFBB0 (FUN_008DFBB0, shortTypeInfo::shortTypeInfo)
- * Address: 0x008E3180 (FUN_008E3180, shortTypeInfo::Init)
- * Address: 0x00BE9820 (FUN_00BE9820, register_shortTypeInfoStartup)
- * Address: 0x00C09070 (FUN_00C09070, atexit destructor of the shortTypeInfo object)
- *
- * What it does:
  * Constructs and preregisters reflected integer-type metadata for `short`,
  * then initializes the descriptor with size/callback lanes and finalizes it.
  */
@@ -673,12 +521,6 @@ IMPLEMENT_INT_TYPE_INFO(
   &DestructIntegerValue<short>
 )
 /**
- * Address: 0x008E0010 (FUN_008E0010, unsignedshortTypeInfo::unsignedshortTypeInfo)
- * Address: 0x008E32C0 (FUN_008E32C0, unsignedshortTypeInfo::Init)
- * Address: 0x00BE98C0 (FUN_00BE98C0, register_unsignedshortTypeInfoStartup)
- * Address: 0x00C09250 (FUN_00C09250, atexit destructor of the unsignedshortTypeInfo object)
- *
- * What it does:
  * Constructs and preregisters reflected integer-type metadata for `unsigned short`,
  * then initializes the descriptor with size/callback lanes and finalizes it.
  */
@@ -694,12 +536,6 @@ IMPLEMENT_INT_TYPE_INFO(
   &DestructIntegerValue<unsigned short>
 )
 /**
- * Address: 0x008DFC90 (FUN_008DFC90, intTypeInfo::intTypeInfo)
- * Address: 0x008E31C0 (FUN_008E31C0, intTypeInfo::Init)
- * Address: 0x00BE9840 (FUN_00BE9840, register_intTypeInfoStartup)
- * Address: 0x00C090D0 (FUN_00C090D0, atexit destructor of the intTypeInfo object)
- *
- * What it does:
  * Constructs and preregisters reflected integer-type metadata for `int`,
  * then initializes the descriptor with size/callback lanes and finalizes it.
  */
@@ -715,12 +551,6 @@ IMPLEMENT_INT_TYPE_INFO(
   &DestructIntegerValue<int>
 )
 /**
- * Address: 0x008E00F0 (FUN_008E00F0, unsignedintTypeInfo::unsignedintTypeInfo)
- * Address: 0x008E3300 (FUN_008E3300, unsignedintTypeInfo::Init)
- * Address: 0x00BE98E0 (FUN_00BE98E0, register_unsignedintTypeInfoStartup)
- * Address: 0x00C092B0 (FUN_00C092B0, atexit destructor of the unsignedintTypeInfo object)
- *
- * What it does:
  * Constructs and preregisters reflected integer-type metadata for `unsigned int`,
  * then initializes the descriptor with size/callback lanes and finalizes it.
  */
@@ -736,12 +566,6 @@ IMPLEMENT_INT_TYPE_INFO(
   &DestructIntegerValue<unsigned int>
 )
 /**
- * Address: 0x008DFD70 (FUN_008DFD70, longTypeInfo::longTypeInfo)
- * Address: 0x008E3200 (FUN_008E3200, longTypeInfo::Init)
- * Address: 0x00BE9860 (FUN_00BE9860, register_longTypeInfoStartup)
- * Address: 0x00C09130 (FUN_00C09130, atexit destructor of the longTypeInfo object)
- *
- * What it does:
  * Constructs and preregisters reflected integer-type metadata for `long`,
  * then initializes the descriptor with size/callback lanes and finalizes it.
  */
@@ -757,12 +581,6 @@ IMPLEMENT_INT_TYPE_INFO(
   &DestructIntegerValue<long>
 )
 /**
- * Address: 0x008E01D0 (FUN_008E01D0, unsignedlongTypeInfo::unsignedlongTypeInfo)
- * Address: 0x008E3340 (FUN_008E3340, unsignedlongTypeInfo::Init)
- * Address: 0x00BE9900 (FUN_00BE9900, register_unsignedlongTypeInfoStartup)
- * Address: 0x00C09310 (FUN_00C09310, atexit destructor of the unsignedlongTypeInfo object)
- *
- * What it does:
  * Constructs and preregisters reflected integer-type metadata for `unsigned long`,
  * then initializes the descriptor with size/callback lanes and finalizes it.
  */

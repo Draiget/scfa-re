@@ -6,10 +6,11 @@
 
 #include "moho/command/ICommandSink.h"
 
-// Engine addition, server mode (plan WP11.1): the server end of the loopback command path. The
-// remote driver sends each command as the `CMarshaller` message a networked client sends; the
-// engine's `CDecoder` decodes it into this sink, which hands it to the session's lockstep driver
-// (the stand-in server), as the server's per-client intake will hand it to the sim (WP3).
+// Added in our engine implementation, server mode (plan WP11.1): the server end of the loopback
+// command path. The remote driver sends each command as the `CMarshaller` message a networked
+// client sends; the engine's `CDecoder` decodes it into this sink, which hands it to the
+// session's lockstep driver (the stand-in server), as the server's per-client intake will hand
+// it to the sim (WP3).
 
 namespace moho
 {

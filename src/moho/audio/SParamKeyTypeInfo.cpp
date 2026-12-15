@@ -11,9 +11,6 @@ namespace
 {
   using TypeInfo = moho::SParamKeyTypeInfo;
 
-  /**
-   * Address: 0x00BF0DF0 (FUN_00BF0DF0, atexit destructor of the SParamKeyTypeInfo object)
-   */
   [[nodiscard]] TypeInfo& GetSParamKeyTypeInfo()
   {
     static TypeInfo sInstance;
@@ -23,31 +20,19 @@ namespace
 
 namespace moho
 {
-  /**
-   * Address: 0x004DEE90 (FUN_004DEE90)
-   */
   SParamKeyTypeInfo::SParamKeyTypeInfo()
     : gpg::RType()
   {
     gpg::PreRegisterRType(typeid(SParamKey), this);
   }
 
-  /**
-   * Address: 0x004DEF20 (FUN_004DEF20, Moho::SParamKeyTypeInfo::dtr)
-   */
   SParamKeyTypeInfo::~SParamKeyTypeInfo() = default;
 
-  /**
-   * Address: 0x004DEF10 (FUN_004DEF10, Moho::SParamKeyTypeInfo::GetName)
-   */
   const char* SParamKeyTypeInfo::GetName() const
   {
     return "SParamKey";
   }
 
-  /**
-   * Address: 0x004DEEF0 (FUN_004DEEF0, Moho::SParamKeyTypeInfo::Init)
-   */
   void SParamKeyTypeInfo::Init()
   {
     size_ = sizeof(SParamKey);
@@ -55,9 +40,6 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x00BC6840 (FUN_00BC6840, register_SParamKeyTypeInfo)
-   */
   void register_SParamKeyTypeInfo()
   {
     (void)GetSParamKeyTypeInfo();

@@ -2,9 +2,10 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// Engine addition (in-game launcher plan, WP5/WP6, the launcher's Replays and Mods pages): FAF's replay vault and mod
-// vault as its clients search them (the Rust client's infra/replay/vault.rs and infra/mods.rs; notes in the plan's
-// working folder): the JSON:API query for a page of games or mods, and that page read into plain rows.
+// Added in our engine implementation (in-game launcher plan, WP5/WP6, the launcher's Replays and Mods pages): FAF's
+// replay vault and mod vault as its clients search them (the Rust client's infra/replay/vault.rs and infra/mods.rs;
+// notes in the plan's working folder): the JSON:API query for a page of games or mods, and that page read into plain
+// rows.
 
 #include <expected>
 #include <optional>
@@ -123,9 +124,7 @@ namespace scfa::online
 
   /**
    * A map's file on FAF's content server by its folder name: <contentBase>/maps/<subfolder><folder, lower case,
-   * escaped><extension>, as FAF's client names them (MapService.getDownloadUrl: vault.mapDownloadUrlFormat
-   * "<content>/maps/%s.zip"; getPreviewUrl: "<content>/maps/previews/<size>/%s.png"). Empty for a generated map
-   * (neroxis_map_generator_...), which isn't there, and for an empty or over-long name.
+   * escaped><extension>.
    */
   [[nodiscard]] std::string MapContentUrl(
     const std::string& contentBase,

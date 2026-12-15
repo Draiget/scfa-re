@@ -1,9 +1,9 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// Engine addition (issues #256, #407): what the SDL3 window layer (src/platform/sdl/WindowSdl.cpp)
-// needs on POSIX systems. The engine's Win32 window, cursor and message-box calls go
-// to the POSIX <Windows.h> (src/platform/posix/Win32WindowPosix.cpp), which answers from the state
-// published here and acts through the hooks set here.
+// Added in our engine implementation (issues #256, #407): what the SDL3 window layer
+// (src/platform/sdl/WindowSdl.cpp) needs on POSIX systems. The engine's Win32 window, cursor and
+// message-box calls go to the POSIX <Windows.h> (src/platform/posix/Win32WindowPosix.cpp), which
+// answers from the state published here and acts through the hooks set here.
 
 #include "platform/sdl/WindowSdlPlatform.h"
 
@@ -228,8 +228,7 @@ namespace
   }
 
   // Calls the game's activity's (android/app's GameActivity) method `name` of `signature` with `call`, which gets the
-  // JNI environment, the activity and the method, from any thread SDL's JNI attaches. False where the app has no such
-  // method or it threw: the game goes on, and the caller does without.
+  // JNI environment, the activity and the method, from any thread SDL's JNI attaches.
   template <class Call>
   bool CallActivity(
     const char* const name,

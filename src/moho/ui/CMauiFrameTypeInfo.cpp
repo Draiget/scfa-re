@@ -13,9 +13,6 @@ using namespace moho;
 
 namespace
 {
-  /**
-   * Address: 0x00C02E50 (FUN_00C02E50, atexit destructor of the CMauiFrameTypeInfo object)
-   */
   [[nodiscard]] CMauiFrameTypeInfo& AcquireCMauiFrameTypeInfo()
   {
     static CMauiFrameTypeInfo sInstance;
@@ -32,15 +29,9 @@ namespace
   CMauiFrameTypeInfoBootstrap gCMauiFrameTypeInfoBootstrap;
 
   /**
-   * Address: 0x00796DF0 (FUN_00796DF0, Moho::CMauiFrameTypeInfo::AddBase_CMauiControl)
-   *
-   * What it does:
    * Declares CMauiControl as CMauiFrame's reflected base, at offset 0.
    *
-   * Without this the reflection graph has CMauiFrame standing alone, so
-   * `RType::IsDerivedFrom` cannot walk from it to CScriptObject and every
-   * `gpg::RRef_CScriptObject` handed a CMauiFrame trips the binary's own
-   * "isDer" assertion at reflection.h:458.
+   * Without this the reflection graph has CMauiFrame standing alone.
    */
   [[nodiscard]] gpg::RType* CachedCMauiControlType()
   {
@@ -67,31 +58,19 @@ namespace
   }
 } // namespace
 
-/**
- * Address: 0x00796060 (Moho::CMauiFrameTypeInfo::CMauiFrameTypeInfo)
- */
 CMauiFrameTypeInfo::CMauiFrameTypeInfo()
   : gpg::RType()
 {
   gpg::PreRegisterRType(typeid(CMauiFrame), this);
 }
 
-/**
- * Address: 0x00796100
- */
 CMauiFrameTypeInfo::~CMauiFrameTypeInfo() = default;
 
-/**
- * Address: 0x007960F0
- */
 const char* CMauiFrameTypeInfo::GetName() const
 {
   return "CMauiFrame";
 }
 
-/**
- * Address: 0x007960C0
- */
 void CMauiFrameTypeInfo::Init()
 {
   SCFA_LAYOUT_ASSERT(sizeof(moho::CMauiFrame) == 0x134, "moho::CMauiFrame is 0x134 bytes on x86");
@@ -102,9 +81,6 @@ void CMauiFrameTypeInfo::Init()
 }
 
 /**
- * Address: 0x00BDE5B0 (FUN_00BDE5B0, register_CMauiFrameTypeInfoStartup)
- *
- * What it does:
  * Constructs the `CMauiFrame` type-info object.
  */
 void moho::register_CMauiFrameTypeInfoStartup()

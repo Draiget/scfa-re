@@ -17,9 +17,6 @@ namespace
 {
   using TypeInfo = moho::CUnitFormAndMoveTaskTypeInfo;
 
-  /**
-   * Address: 0x00BFA070 (FUN_00BFA070, atexit destructor of the CUnitFormAndMoveTaskTypeInfo object)
-   */
   [[nodiscard]] TypeInfo& AcquireTypeInfo()
   {
     static TypeInfo sInstance;
@@ -43,9 +40,6 @@ namespace
   }
 
   /**
-   * Address: 0x00619D70 (FUN_00619D70, callback shard)
-   *
-   * What it does:
    * Assigns allocator and placement-constructor callback lanes to this type
    * descriptor.
    */
@@ -58,9 +52,6 @@ namespace
   }
 
   /**
-   * Address: 0x00619D80 (FUN_00619D80, callback shard)
-   *
-   * What it does:
    * Assigns delete and in-place-destruct callback lanes to this type
    * descriptor.
    */
@@ -73,9 +64,6 @@ namespace
   }
 
   /**
-   * Address: 0x00619C90 (FUN_00619C90, callback shard)
-   *
-   * What it does:
    * Assigns all lifecycle callback lanes (`NewRef`, `CtrRef`, `Delete`,
    * `Destruct`) on this type descriptor.
    */
@@ -91,9 +79,6 @@ namespace
 namespace moho
 {
   /**
-   * Address: 0x00619850 (FUN_00619850, typeinfo ctor lane)
-   *
-   * What it does:
    * Constructs one type-info owner and preregisters
    * `CUnitFormAndMoveTask` RTTI binding.
    */
@@ -103,15 +88,9 @@ namespace moho
     gpg::PreRegisterRType(typeid(CUnitFormAndMoveTask), this);
   }
 
-  /**
-   * Address: 0x00619910 (FUN_00619910, scalar deleting thunk)
-   */
   CUnitFormAndMoveTaskTypeInfo::~CUnitFormAndMoveTaskTypeInfo() = default;
 
   /**
-   * Address: 0x00619900 (FUN_00619900, Moho::CUnitFormAndMoveTaskTypeInfo::GetName)
-   *
-   * What it does:
    * Returns the reflected type-name literal for `CUnitFormAndMoveTask`.
    */
   const char* CUnitFormAndMoveTaskTypeInfo::GetName() const
@@ -120,9 +99,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006198B0 (FUN_006198B0, Moho::CUnitFormAndMoveTaskTypeInfo::Init)
-   *
-   * What it does:
    * Sets reflected size/callback lanes, registers reflected base slices, and
    * finalizes type-info initialization.
    */
@@ -139,9 +115,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0061A1B0 (FUN_0061A1B0)
-   *
-   * What it does:
    * Registers `CCommandTask` as the reflected primary base.
    */
   void CUnitFormAndMoveTaskTypeInfo::AddBase_CCommandTask(
@@ -152,9 +125,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0061A210 (FUN_0061A210)
-   *
-   * What it does:
    * Registers `Listener<EAiNavigatorEvent>` as reflected secondary base at
    * offset `0x34`.
    */
@@ -170,9 +140,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0061A270 (FUN_0061A270)
-   *
-   * What it does:
    * Registers `Listener<EFormationdStatus>` as reflected secondary base at
    * offset `0x44`.
    */
@@ -188,9 +155,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0061A2D0 (FUN_0061A2D0)
-   *
-   * What it does:
    * Registers `Listener<ECommandEvent>` as reflected secondary base at
    * offset `0x54`.
    */
@@ -206,9 +170,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00619EF0 (FUN_00619EF0, Moho::CUnitFormAndMoveTaskTypeInfo::NewRef)
-   *
-   * What it does:
    * Allocates one `CUnitFormAndMoveTask` and returns a typed reflection ref.
    */
   gpg::RRef CUnitFormAndMoveTaskTypeInfo::NewRef()
@@ -218,9 +179,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00619F90 (FUN_00619F90, Moho::CUnitFormAndMoveTaskTypeInfo::CtrRef)
-   *
-   * What it does:
    * Placement-constructs one `CUnitFormAndMoveTask` in caller storage and
    * returns a typed reflection ref.
    */
@@ -233,9 +191,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00619F70 (FUN_00619F70, Moho::CUnitFormAndMoveTaskTypeInfo::Delete)
-   *
-   * What it does:
    * Deletes one heap-owned `CUnitFormAndMoveTask`.
    */
   void CUnitFormAndMoveTaskTypeInfo::Delete(
@@ -246,9 +201,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0061A000 (FUN_0061A000, Moho::CUnitFormAndMoveTaskTypeInfo::Destruct)
-   *
-   * What it does:
    * Runs in-place destructor for one `CUnitFormAndMoveTask` without
    * deallocating storage.
    */
@@ -265,9 +217,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00BD1090 (FUN_00BD1090, register_CUnitFormAndMoveTaskTypeInfo)
-   *
-   * What it does:
    * Constructs the global type-info owner.
    */
   void register_CUnitFormAndMoveTaskTypeInfo()

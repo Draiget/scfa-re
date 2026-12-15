@@ -15,9 +15,6 @@ namespace
 {
   bool gCEfxBeamTypeInfoRegistered = false;
 
-  /**
-   * Address: 0x00BFB8B0 (FUN_00BFB8B0, atexit destructor of the moho::CEfxBeamTypeInfo object)
-   */
   [[nodiscard]] moho::CEfxBeamTypeInfo* AcquireCEfxBeamTypeInfo()
   {
     static moho::CEfxBeamTypeInfo sInstance;
@@ -47,22 +44,13 @@ namespace
 
 namespace moho
 {
-  /**
-   * Address: 0x00655EB0 (FUN_00655EB0, Moho::CEfxBeamTypeInfo::dtr)
-   */
   CEfxBeamTypeInfo::~CEfxBeamTypeInfo() = default;
 
-  /**
-   * Address: 0x00655EA0 (FUN_00655EA0, Moho::CEfxBeamTypeInfo::GetName)
-   */
   const char* CEfxBeamTypeInfo::GetName() const
   {
     return "CEfxBeam";
   }
 
-  /**
-   * Address: 0x00655E60 (FUN_00655E60, Moho::CEfxBeamTypeInfo::Init)
-   */
   void CEfxBeamTypeInfo::Init()
   {
     size_ = sizeof(CEfxBeam);
@@ -74,17 +62,11 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x00658320 (FUN_00658320, Moho::CEfxBeamTypeInfo::NewRef)
-   */
   gpg::RRef CEfxBeamTypeInfo::NewRef()
   {
     return MakeCEfxBeamRef(new (std::nothrow) CEfxBeam());
   }
 
-  /**
-   * Address: 0x006583C0 (FUN_006583C0, Moho::CEfxBeamTypeInfo::CtrRef)
-   */
   gpg::RRef CEfxBeamTypeInfo::CtrRef(
     void* const objectStorage
   )
@@ -93,9 +75,6 @@ namespace moho
     return MakeCEfxBeamRef(object);
   }
 
-  /**
-   * Address: 0x006583A0 (FUN_006583A0, Moho::CEfxBeamTypeInfo::Delete)
-   */
   void CEfxBeamTypeInfo::Delete(
     void* const objectStorage
   )
@@ -103,9 +82,6 @@ namespace moho
     delete static_cast<CEfxBeam*>(objectStorage);
   }
 
-  /**
-   * Address: 0x00658430 (FUN_00658430, Moho::CEfxBeamTypeInfo::Destruct)
-   */
   void CEfxBeamTypeInfo::Destruct(
     void* const objectStorage
   )
@@ -113,9 +89,6 @@ namespace moho
     gpg::DestructInStorage<CEfxBeam>(objectStorage);
   }
 
-  /**
-   * Address: 0x00658570 (FUN_00658570, Moho::CEfxBeamTypeInfo::AddBase_CEffectImpl)
-   */
   void CEfxBeamTypeInfo::AddBase_CEffectImpl(
     gpg::RType* const typeInfo
   )
@@ -124,9 +97,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00655E00 (FUN_00655E00, register_CEfxBeamTypeInfo_00)
-   *
-   * What it does:
    * Constructs/preregisters startup RTTI metadata for `moho::CEfxBeam`.
    */
   gpg::RType* register_CEfxBeamTypeInfo_00()
@@ -137,9 +107,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00BD3F30 (FUN_00BD3F30, register_CEfxBeamTypeInfo)
-   *
-   * What it does:
    * Registers `CEfxBeam` RTTI bootstrap and installs process-exit cleanup.
    */
   void register_CEfxBeamTypeInfo()

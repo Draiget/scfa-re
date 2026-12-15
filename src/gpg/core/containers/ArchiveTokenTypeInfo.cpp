@@ -12,9 +12,6 @@
 namespace
 {
 
-  /**
-   * Address: 0x00C0A210 (FUN_00C0A210, atexit destructor of the gpg::ArchiveTokenTypeInfo object)
-   */
   [[nodiscard]] gpg::ArchiveTokenTypeInfo* AcquireArchiveTokenTypeInfo()
   {
     static gpg::ArchiveTokenTypeInfo sInstance;
@@ -34,31 +31,19 @@ namespace
 
 namespace gpg
 {
-  /**
-   * Address: 0x00952AB0 (FUN_00952AB0, ArchiveTokenTypeInfo::ArchiveTokenTypeInfo)
-   */
   ArchiveTokenTypeInfo::ArchiveTokenTypeInfo()
     : gpg::REnumType()
   {
     gpg::PreRegisterRType(typeid(ArchiveToken), this);
   }
 
-  /**
-   * Address: 0x00C0A210 (FUN_00C0A210, ArchiveTokenTypeInfo::~ArchiveTokenTypeInfo)
-   */
   ArchiveTokenTypeInfo::~ArchiveTokenTypeInfo() = default;
 
-  /**
-   * Address: 0x00952B10 (FUN_00952B10, ArchiveTokenTypeInfo::GetName)
-   */
   const char* ArchiveTokenTypeInfo::GetName() const
   {
     return "ArchiveToken";
   }
 
-  /**
-   * Address: 0x00952B20 (FUN_00952B20, ArchiveTokenTypeInfo::Init)
-   */
   void ArchiveTokenTypeInfo::Init()
   {
     size_ = sizeof(ArchiveToken);
@@ -67,9 +52,6 @@ namespace gpg
     Finish();
   }
 
-  /**
-   * Address: 0x0094E990 (FUN_0094E990, ArchiveTokenTypeInfo::AddEnums)
-   */
   void ArchiveTokenTypeInfo::AddEnums()
   {
     AddEnum(StripPrefix("OBJECT_TERMINATOR"), std::to_underlying(ArchiveToken::ObjectTerminator));
@@ -79,9 +61,6 @@ namespace gpg
     AddEnum(StripPrefix("OBJECT_START"), std::to_underlying(ArchiveToken::ObjectStart));
   }
 
-  /**
-   * Address: 0x00BEAAB0 (FUN_00BEAAB0, register_ArchiveTokenTypeInfo)
-   */
   void register_ArchiveTokenTypeInfoStartup()
   {
     (void)AcquireArchiveTokenTypeInfo();

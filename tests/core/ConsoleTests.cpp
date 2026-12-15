@@ -84,7 +84,7 @@ namespace
     std::vector<std::string> mLines;
   };
 
-  /** Keeps every console line, to read what a variable printed (CON_Printf, as the binary). */
+  /** Keeps every console line, to read what a variable printed (CON_Printf). */
   class ConsoleLines final : public moho::IConOutputHandler
   {
   public:
@@ -231,7 +231,6 @@ TEST(
   LineBreaksStayInsideTheirToken
 )
 {
-  // Retail splits on spaces and tabs only (0x0041C0E3, 0x0041C0F8), so SimLua code keeps its lines.
   EXPECT_EQ(
     Parse("SimLua local a = 1\n-- comment\r\nLOG('J1')"),
     (std::vector<std::string>{"SimLua", "local", "a", "=", "1\n--", "comment\r\nLOG('J1')"})

@@ -15,22 +15,6 @@ namespace moho
     using LuaFunction = int(__cdecl*)(lua_State*);
 
     /**
-     * Address: 0x10015970 (FUN_10015970)
-     *
-     * CScrLuaInitFormSet &, char const *, int (__cdecl *)(lua_State *),
-     * CScrLuaObjectFactory *, char const *, char const *
-     *
-     * IDA signature:
-     * Moho::CScrLuaBinder *__thiscall Moho::CScrLuaBinder::CScrLuaBinder(
-     *     Moho::CScrLuaBinder *this,
-     *     struct Moho::CScrLuaInitFormSet *a2,
-     *     const char *a3,
-     *     int (__cdecl *a4)(struct lua_State *),
-     *     struct Moho::CScrLuaObjectFactory *a5,
-     *     const char *a6,
-     *     const char *a7)
-     *
-     * What it does:
      * Builds a function binder init-form, wiring Lua C function and optional destination object factory.
      */
     CScrLuaBinder(
@@ -43,21 +27,11 @@ namespace moho
     );
 
     /**
-     * Address: 0x100159C0 (FUN_100159C0)
-     *
-     * CScrLuaBinder &, CScrLuaBinder const &
-     *
-     * What it does:
      * Copy-constructs binder metadata and all trailing binder fields.
      */
     CScrLuaBinder(const CScrLuaBinder& other);
 
     /**
-     * Address: 0x004CD3A0 (FUN_004CD3A0, Moho::CScrLuaBinder::Run)
-     *
-     * LuaState *
-     *
-     * What it does:
      * Registers a Lua C function either on globals or on a factory-provided object table.
      */
     void Run(LuaPlus::LuaState* state) override;

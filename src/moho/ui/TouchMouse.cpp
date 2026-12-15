@@ -1,8 +1,9 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// Engine addition (issue #480): a finger's input for the engine (TouchMouse.h), what the touch layer gives as a
-// mouse's. All of it comes to the main thread as tasks (src/platform/sdl/TouchSdl.h), as a tap has to (it looks at the
-// controls there): so all of it stays in the order it was given, and the cursor moves on that thread alone.
+// Added in our engine implementation (issue #480): a finger's input for the engine (TouchMouse.h), what the touch
+// layer gives as a mouse's. All of it comes to the main thread as tasks (src/platform/sdl/TouchSdl.h), as a tap has to
+// (it looks at the controls there): so all of it stays in the order it was given, and the cursor moves on that thread
+// alone.
 //
 // While Griff's own clicks run (the draft's tick's, the undo's), a finger's input does nothing: it would come between
 // them in their mode, with their selection and Shift, or move the cursor they aim with. The touch layer holds a finger
@@ -69,9 +70,8 @@ namespace
     host::MouseWheel(moho::touch::task::SignedCoordinate(turn, 2), Coordinate(turn, 0), Coordinate(turn, 1));
   }
 
-  /// On the game's thread, which knows what is under the finger and the ghost: a tap on the UI is the
-  /// UI's, and a ghost under the UI is not there to be tapped. A mouse's click places the building, and a
-  /// finger's only puts the ghost.
+  /// On the game's thread, which knows what is under the finger and the ghost: a tap on the UI is the UI's, and a ghost
+  /// under the UI is not there to be tapped. A mouse's click places the building, and a finger's only puts the ghost.
   void TapNearGhost(
     const Argument places
   )
@@ -135,8 +135,7 @@ namespace
   }
 
   /// On the game's thread: a finger's press that starts a drag goes where a tap's click would. Where a tap would click
-  /// nothing, a window's title, it stays where it landed: the title takes a drag. So it does on a scroll bar's thumb,
-  /// which a tap's help could give away to the arrow beside it.
+  /// nothing, a window's title, it stays where it landed: the title takes a drag.
   void PressNear(
     const Argument places
   )
@@ -182,9 +181,7 @@ namespace
   }
 
   /// On the game's thread, unless a finger has come since: the pointer leaves (LeaveNow). It stays with the cursor
-  /// Griff's own clicks aim with while they run, which a finger lifted before they began would take away; where Griff
-  /// holds the cursor for its Distribute orders' frame, the leave comes once it is freed
-  /// (moho::touch::clicks::CursorFreed).
+  /// Griff's own clicks aim with while they run, which a finger lifted before they began would take away.
   void PointerLeave(
     const Argument fingersDownThen
   )

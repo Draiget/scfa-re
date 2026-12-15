@@ -121,12 +121,8 @@ namespace
 namespace moho
 {
   /**
-   * Address: 0x00807740 (FUN_00807740, sub_807740)
-   *
-   * What it does:
-   * Creates one 128x1 dynamic texture sheet (`format = 18`), writes a
-   * cubic-blend lookup table into 128 RGBA texels, unlocks the sheet, and
-   * returns retained ownership.
+   * Creates one 128x1 dynamic texture sheet (`format = 18`), writes a cubic-blend lookup table into 128 RGBA texels,
+   * unlocks the sheet, and returns retained ownership.
    */
   std::shared_ptr<CD3DDynamicTextureSheet> CreateTerrainCubicBlendLookupTexture()
   {
@@ -134,12 +130,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00803720 (FUN_00803720, func_NewDynamicTextureSheet)
-   *
-   * What it does:
-   * Creates one 128x1 dynamic texture sheet (`format = 18`) through the
-   * non-tracked resource lane, writes the cubic-blend lookup table into 128
-   * RGBA texels, unlocks the sheet, and returns retained ownership.
+   * Creates one 128x1 dynamic texture sheet (`format = 18`) through the non-tracked resource lane, writes the
+   * cubic-blend lookup table into 128 RGBA texels, unlocks the sheet, and returns retained ownership.
    */
   std::shared_ptr<CD3DDynamicTextureSheet> CreateTerrainCubicBlendLookupTextureTransient()
   {

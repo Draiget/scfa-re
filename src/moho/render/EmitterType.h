@@ -7,9 +7,6 @@
 namespace moho
 {
   /**
-   * Address: 0x0065DF10 (FUN_0065DF10)
-   *
-   * What it does:
    * Opaque emitter-kind enum consumed by EmitterType RTTI metadata.
    *
    * Notes:

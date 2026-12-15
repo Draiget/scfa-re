@@ -174,9 +174,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0076D9F0 (FUN_0076D9F0, Moho::CIntelCounterHandle::CIntelCounterHandle)
-   *
-   * What it does:
    * Initializes counter-intel handle state, owner pointers, and type selector.
    */
   CIntelCounterHandle::CIntelCounterHandle(
@@ -198,9 +195,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0076DA60 (FUN_0076DA60, Moho::CIntelCounterHandle::~CIntelCounterHandle)
-   *
-   * What it does:
    * Removes currently applied counter-intel coverage and then tears down base
    * intel-handle ownership.
    */
@@ -211,15 +205,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00770120 (FUN_00770120, Moho::CIntelCounterHandle::MemberDeserialize)
-   *
-   * gpg::ReadArchive *
-   *
-   * IDA signature:
-   * void __usercall Moho::CIntelCounterHandle::MemberDeserialize(
-   *   gpg::ReadArchive *archive@<eax>, Moho::CIntelCounterHandle *this@<esi>);
-   *
-   * What it does:
    * Loads `mSim`, `mReconDB`, `mType`, then deserializes the
    * `CIntelPosHandle` base payload.
    */
@@ -244,15 +229,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x007701A0 (FUN_007701A0, Moho::CIntelCounterHandle::MemberSerialize)
-   *
-   * gpg::WriteArchive *
-   *
-   * IDA signature:
-   * void __usercall Moho::CIntelCounterHandle::MemberSerialize(
-   *   Moho::CIntelCounterHandle *this@<edi>, gpg::WriteArchive *archive@<esi>);
-   *
-   * What it does:
    * Saves `mSim` and `mReconDB` as unowned pointers, writes `mType`,
    * then serializes the `CIntelPosHandle` base payload.
    */
@@ -278,9 +254,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0076F5D0 (FUN_0076F5D0, Moho::CIntelCounterHandle::AddViz)
-   *
-   * What it does:
    * Applies this counter-intel radius to matching foreign-army recon grids.
    */
   void CIntelCounterHandle::AddViz()
@@ -293,9 +266,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0076F720 (FUN_0076F720, Moho::CIntelCounterHandle::SubViz)
-   *
-   * What it does:
    * Removes this counter-intel radius from matching foreign-army recon grids.
    */
   void CIntelCounterHandle::SubViz()
@@ -308,9 +278,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0076DAC0 (FUN_0076DAC0, Moho::CIntelCounterHandle::dtr)
-   *
-   * What it does:
    * Runs non-virtual destructor body and conditionally frees the object
    * allocation when `shouldDelete & 1` is set.
    */
@@ -320,16 +287,13 @@ namespace moho
   {
     this->CIntelCounterHandle::~CIntelCounterHandle();
     if ((shouldDelete & 1) != 0) {
-      SCFA_PART_SLAB_FREE(this); // engine addition, sim_UnitParts: the class's own allocation
+      SCFA_PART_SLAB_FREE(this); // Added in our engine implementation, sim_UnitParts: the class's own allocation
     }
   }
 } // namespace moho
 
 namespace moho
 {
-  /**
-   * Address: 0x0076F910 (FUN_0076F910)
-   */
   void CIntelCounterHandle::MemberConstruct(
     gpg::ReadArchive&,
     const int,
@@ -340,42 +304,22 @@ namespace moho
     result.SetUnowned(gpg::MakeRRef(new CIntelCounterHandle(0u, nullptr, INTELCOUNTER_None, nullptr)), 0u);
   }
 
-  /**
-   * `gpg::SerConstructHelper<CIntelCounterHandle>`, vtable 0x00E3635C.
-   *
-   * Address: 0x00BDCD50 (FUN_00BDCD50 -- constructs the global and registers its destructor.)
-   * Address: 0x00C01F60 (FUN_00C01F60 -- the global's destructor.)
-   * Address: 0x0076FBA0 (FUN_0076FBA0 -- `Init`.)
-   * Address: 0x0076F900 (FUN_0076F900 -- `Construct`, a forward to `MemberConstruct`.)
-   * Address: 0x0076FD90 (FUN_0076FD90 -- `Delete`.)
-   */
   struct CIntelCounterHandleConstruct : gpg::SerConstructHelper<CIntelCounterHandle>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010BB400 -- process-global `CIntelCounterHandleConstruct` singleton.
   moho::CIntelCounterHandleConstruct gCIntelCounterHandleConstruct;
 } // namespace
 
 namespace moho
 {
-  /**
-   * `gpg::SerSaveLoadHelper<CIntelCounterHandle>`, vtable 0x00E3636C.
-   *
-   * Address: 0x00BDCD90 (FUN_00BDCD90 -- constructs the global and registers its destructor.)
-   * Address: 0x00C01F90 (FUN_00C01F90 -- the global's destructor.)
-   * Address: 0x0076FC20 (FUN_0076FC20 -- `Init`.)
-   * Address: 0x0076F990 (FUN_0076F990 -- `Deserialize`, a forward to `MemberDeserialize`.)
-   * Address: 0x0076F9A0 (FUN_0076F9A0 -- `Serialize`, a forward to `MemberSerialize`.)
-   */
   struct CIntelCounterHandleSerializer : gpg::SerSaveLoadHelper<CIntelCounterHandle>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010BB48C -- process-global `CIntelCounterHandleSerializer` singleton.
   moho::CIntelCounterHandleSerializer gCIntelCounterHandleSerializer;
 } // namespace

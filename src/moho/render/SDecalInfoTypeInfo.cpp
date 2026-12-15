@@ -14,9 +14,6 @@
 // objects query SDecalInfo RTTI during static initialization.
 namespace
 {
-  /**
-   * Address: 0x00C027C0 (FUN_00C027C0, atexit destructor of the moho::SDecalInfoTypeInfo object)
-   */
   [[nodiscard]] moho::SDecalInfoTypeInfo* AcquireSDecalInfoTypeInfo()
   {
     static moho::SDecalInfoTypeInfo sInstance;
@@ -28,9 +25,6 @@ namespace
 namespace moho
 {
   /**
-   * Address: 0x00778CD0 (FUN_00778CD0, construct-and-preregister worker)
-   *
-   * What it does:
    * Preregisters `SDecalInfo` RTTI so lookup resolves to this type helper.
    */
   SDecalInfoTypeInfo::SDecalInfoTypeInfo()
@@ -39,15 +33,9 @@ namespace moho
     gpg::PreRegisterRType(typeid(SDecalInfo), this);
   }
 
-  /**
-   * Address: 0x00778D60 (FUN_00778D60, scalar deleting thunk)
-   */
   SDecalInfoTypeInfo::~SDecalInfoTypeInfo() = default;
 
   /**
-   * Address: 0x00778D50 (FUN_00778D50)
-   *
-   * What it does:
    * Returns the reflection type name literal for SDecalInfo.
    */
   const char* SDecalInfoTypeInfo::GetName() const
@@ -56,9 +44,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00778D30 (FUN_00778D30)
-   *
-   * What it does:
    * Writes `size_` for SDecalInfo, then performs base-init/finalization.
    */
   void SDecalInfoTypeInfo::Init()
@@ -69,9 +54,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00BDD800 (FUN_00BDD800, register_SDecalInfoTypeInfo)
-   *
-   * What it does:
    * Registers the `SDecalInfo` type-info object and installs process-exit cleanup.
    */
   void register_SDecalInfoTypeInfo()

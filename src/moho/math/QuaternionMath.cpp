@@ -9,9 +9,6 @@
 namespace moho
 {
   /**
-   * Address: 0x00452D40 (FUN_00452D40, Moho::MultQuadVec)
-   *
-   * What it does:
    * Expands `quat` into a row-major rotation matrix and multiplies `vec` by
    * its three rows, storing the rotated vector in `dest`.
    */
@@ -38,12 +35,8 @@ namespace moho
   }
 
   /**
-   * Scalar-first Hamilton product `a * b`. The accumulation order mirrors the
-   * emission inlined into `CAniPoseBone::Rotate` (0x0054BC00), decoded lane by
-   * lane: the scalar term subtracts left-to-right from `a.w*b.w`, and each
-   * vector lane accumulates as `(scalar-cross + own-scalar) + ...` before the
-   * single trailing subtraction. Float addition does not associate, so the
-   * grouping is kept rather than normalised.
+   * Scalar-first Hamilton product `a * b`. Float addition does not associate,
+   * so the grouping is kept rather than normalised.
    */
   moho::math::Quaternionf MultiplyQuat(
     const moho::math::Quaternionf& a,
@@ -54,15 +47,13 @@ namespace moho
     result.w = ((a.w * b.w - a.x * b.x) - a.y * b.y) - a.z * b.z;
     result.x = ((a.x * b.w + a.y * b.z) + a.w * b.x) - a.z * b.y;
     result.y = ((a.z * b.x + a.y * b.w) + a.w * b.y) - a.x * b.z;
-    // 0x0054BCDC..0x0054BD16: `a.z*b.w` joins the first sum and `a.w*b.z`
-    // comes third (also the compose at 0x006954E7..0x00695534).
+    // `a.z*b.w` joins the first sum and `a.w*b.z` comes third.
     result.z = ((a.x * b.y + a.z * b.w) + a.w * b.z) - a.y * b.x;
     return result;
   }
 
   /**
-   * Scalar-first conjugate: keep `.w`, negate `.x`/`.y`/`.z`, exactly as
-   * `VTransform::Inverse` (0x0046FBF0) does at 0x0046FBFB..0x0046FC12.
+   * Scalar-first conjugate: keep `.w`, negate `.x`/`.y`/`.z`.
    */
   moho::math::Quaternionf ConjugateQuat(
     const moho::math::Quaternionf& q
@@ -81,9 +72,6 @@ namespace moho
   } // namespace
 
   /**
-   * Address: 0x0062FB50 (FUN_0062FB50, func_NormalizeAngle)
-   *
-   * What it does:
    * Wraps an angle in radians into the signed range `[-pi, pi]`.
    */
   float NormalizeAngleSignedRadians(
@@ -95,10 +83,6 @@ namespace moho
     return NormalizeAngleSignedRadiansX87(angleRadians);
   }
 
-  /**
-   * Inlined form of 0x0062FB50 (e.g. 0x00630CC5..0x00630CFD in
-   * CAimManipulator::SetFiringArc), on an argument still on the x87 stack.
-   */
   float NormalizeAngleSignedRadiansX87(
     const double angleRadians
   ) noexcept
@@ -106,11 +90,10 @@ namespace moho
     constexpr float kPi = 3.1415927f;
     constexpr float kTwoPi = 6.2831855f;
 
-    // 0x0062FB59..0x0062FB67: the MSVC8 CRT `_CIfmod`, which maps a -0 angle
-    // to +0 (the host CRT kept -0).
+    // The MSVC8 CRT `_CIfmod`, which maps a -0 angle to +0 (the host CRT kept
+    // -0).
     const double remainder = fa::fmod(angleRadians, static_cast<double>(kTwoPi));
-    // 0x0062FB67 `fst` rounds the float copy, but 0x0062FB77 `fcompi` tests
-    // the unrounded remainder against -pi; 0x0062FB89 `comiss` tests the copy.
+    // `fst` rounds the float copy.
     const float wrapped = static_cast<float>(remainder);
     if (remainder < -kPi) {
       return wrapped + kTwoPi;
@@ -122,11 +105,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0062FBA0 (FUN_0062FBA0)
-   *
-   * Checked against retail by tools/difffuzz (targets_math.cpp).
-   *
-   * What it does:
    * Rotates one vector by the conjugate of one raw quaternion lane set.
    */
   moho::math::Vector3f* RotateVectorByConjugateQuaternionLanes(
@@ -135,9 +113,6 @@ namespace moho
     const moho::math::Vector3f* const sourceVector
   )
   {
-    // 0x0062FBA3 copies `[eax+0]` verbatim and 0x0062FBB8 / 0x0062FBC7 /
-    // 0x0062FBCC subtract `[eax+4]`, `[eax+8]` and `[eax+0Ch]` from the zero
-    // constant `dword_E4F748`: keep lane 0, negate lanes 1-3.
     moho::math::Quaternionf conjugate{};
     conjugate.w = quaternionLanes[0];
     conjugate.x = -quaternionLanes[1];
@@ -148,11 +123,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00694AF0 (FUN_00694AF0)
-   *
-   * Checked against retail by tools/difffuzz (targets_math.cpp).
-   *
-   * What it does:
    * Extracts the quaternion-derived Y-axis matrix column
    * `(m01, m11, m21)` into `outAxis` for one `(w,x,y,z)` quaternion lane.
    */
@@ -173,12 +143,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x004EDED0 (FUN_004EDED0, func_QuatsNearEqual)
-   *
-   * IDA signature:
-   * BOOL __usercall func_QuatsNearEqual@<eax>(Wm3::Quaternionf *a1@<edi>, Wm3::Quaternionf *a2@<esi>);
-   *
-   * What it does:
    * Returns true when every quaternion lane differs by at most 1e-6 from the
    * corresponding lane in rhs.
    */
@@ -193,15 +157,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x004EDAA0 (FUN_004EDAA0, func_NormalizeQuatInPlace)
-   *
-   * IDA signature:
-   * void __usercall func_NormalizeQuatInPlace(Wm3::Quaternionf *a1@<esi>);
-   *
-   * What it does:
-   * Renormalizes a quaternion in place; on degenerate input (length below
-   * 1e-6) every lane is zeroed instead of being reset to identity, matching
-   * the binary precisely.
+   * Renormalizes a quaternion in place; on degenerate input (length below 1e-6)
+   * every lane is zeroed instead of being reset to identity.
    */
   void NormalizeQuatInPlace(
     moho::math::Quaternionf* const quat
@@ -209,12 +166,10 @@ namespace moho
   {
     constexpr float kEps = 1.0e-6f;
 
-    // The binary adds squared lanes in storage order (w, x, y, z).
     // Changing that order changes the rounded length and simulation rotations.
     const float length =
       std::sqrt((quat->w * quat->w) + (quat->x * quat->x) + (quat->y * quat->y) + (quat->z * quat->z));
 
-    // `fcompi` + `jbe` at 0x004EDAF6..0x004EDAFA: a NaN length zeroes too.
     if (!(length > kEps)) {
       quat->x = 0.0f;
       quat->y = 0.0f;
@@ -230,17 +185,6 @@ namespace moho
     quat->w *= invLength;
   }
 
-  /**
-   * Address: 0x004EB3F0 (FUN_004EB3F0, func_MatrixToQuat)
-   *
-   * IDA signature:
-   * Wm3::Quaternionf *callcnv_F3 func_MatrixToQuat@<eax>(
-   *   Moho::VMatrix3 *a1@<eax>, Wm3::Quaternionf *dest@<esi>);
-   *
-   * What it does:
-   * Converts one 3x3 basis matrix (three row vectors) into a quaternion using
-   * the binary trace/max-diagonal branch logic.
-   */
   moho::math::Quaternionf* MatrixToQuat(
     const moho::math::Vector3f* const matrixRows,
     moho::math::Quaternionf* const out
@@ -295,9 +239,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x004F0CB0 (FUN_004F0CB0, sub_4F0CB0)
-   *
-   * What it does:
    * Converts one 3x3 basis matrix (row lanes) into quaternion output using
    * the canonical trace/dominant-axis branch variant.
    */
@@ -339,7 +280,6 @@ namespace moho
 
     const int axisB = kCrossShuffle[dominantAxis];
     const int axisC = kCrossShuffle[axisB];
-    // 0x004F0D91..0x004F0DA0 subtracts the other diagonal lanes separately.
     const float root = std::sqrt(((lane(dominantAxis, dominantAxis) - lane(axisB, axisB)) - lane(axisC, axisC)) + 1.0f);
     const float invRoot = 0.5f / root;
 
@@ -356,9 +296,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x004F0AE0 (FUN_004F0AE0, func_MatrixToQuat_0)
-   *
-   * What it does:
    * Transposes one 3x3 matrix from column lanes into row lanes, then converts
    * the transposed rows with `MatrixRowsToQuatCanonical`.
    */
@@ -375,19 +312,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x004EBA80 (FUN_004EBA80, func_QuatLERP)
-   *
-   * IDA signature:
-   * Wm3::Quaternionf *__usercall func_QuatLERP@<eax>(
-   *   Wm3::Quaternionf *q1@<eax>,
-   *   Wm3::Quaternionf *q2@<ecx>,
-   *   Wm3::Quaternionf *dest@<ebx>,
-   *   float amt);
-   *
-   * What it does:
-   * Clamps `amount` to `[0,1]`, flips one endpoint when needed for shortest
-   * hemisphere, performs normalized linear interpolation, and writes into
-   * `out`.
+   * Clamps `amount` to `[0,1]`, flips one endpoint when needed for shortest hemisphere, performs normalized linear
+   * interpolation, and writes into `out`.
    */
   moho::math::Quaternionf* QuatLERP(
     const moho::math::Quaternionf* const q1,
@@ -401,8 +327,6 @@ namespace moho
       return out;
     }
 
-    // `comiss 1.0, amount` + `ja keep` at 0x004EBABE..0x004EBAC1: anything
-    // not ordered-below 1 (NaN included) clamps to 1.
     if (!(amount < 1.0f)) {
       amount = 1.0f;
     }
@@ -415,7 +339,6 @@ namespace moho
     float q1z = q1->z;
     float q1w = q1->w;
     const float oneMinusAmount = 1.0f - amount;
-    // 0x004EBAD1..0x004EBB0F: summed in member order, w first.
     const float dot = (((q2->w * q1w) + (q2->x * q1x)) + (q2->y * q1y)) + (q2->z * q1z);
     if (dot < 0.0f) {
       q1x = -q1x;
@@ -432,24 +355,7 @@ namespace moho
     return out;
   }
 
-  /**
-   * Address: 0x004EBC00 (FUN_004EBC00, Moho::SLERP)
-   *
-   * IDA signature:
-   * Wm3::Quaternionf *__usercall Moho::SLERP@<eax>(
-   *     Wm3::Quaternionf *q2@<eax>,
-   *     Wm3::Quaternionf *q1@<ecx>,
-   *     Wm3::Quaternionf *out@<ebx>,
-   *     double t@<st0>,
-   *     float t);
-   *
-   * What it does:
-   * Spherical linear interpolation between two unit quaternions. Clamps t to
-   * [0, 1], picks the shortest arc by negating q2 when the dot product is
-   * negative, and falls back to a normalized linear blend when the angle is
-   * small or the sin is non-finite. Coincident inputs short-circuit to a copy
-   * of q1 into the output. Writes the result into *out and returns it.
-   */
+  /** Spherical linear interpolation between two unit quaternions. */
   moho::math::Quaternionf* SLERP(
     const moho::math::Quaternionf* const q2,
     const moho::math::Quaternionf* const q1,
@@ -466,8 +372,7 @@ namespace moho
       return out;
     }
 
-    // Clamp t into [0, 1] (binary order: clamp high then low). `comiss 1.0, t`
-    // + `ja keep` at 0x004EBC43..0x004EBC46: a NaN `t` clamps to 1.
+    // Clamp t into [0, 1] (binary order: clamp high then low).
     float tClamped = t;
     if (!(tClamped < 1.0f)) {
       tClamped = 1.0f;
@@ -477,7 +382,6 @@ namespace moho
     }
 
     moho::math::Quaternionf rhs{q2->w, q2->x, q2->y, q2->z};
-    // 0x004EBC80..0x004EBCA6 sums the dot in storage order, w first.
     float dot = (((q1->w * q2->w) + (q1->x * q2->x)) + (q1->y * q2->y)) + (q1->z * q2->z);
 
     // Take the shortest arc.
@@ -491,10 +395,10 @@ namespace moho
 
     const float oneMinusT = 1.0f - tClamped;
 
-    // Spherical path gates (0x004EBD34..0x004EBD93), each falling back to the
-    // lerp+normalize path: `1 - dot > 0.001`; the unrounded `acos(dot)` is
-    // `>= 0.001` (`fcomi` + `jb`); `pi - (float)angle >= 0.001`; and
-    // `_finite(angle)`. All three compares reject NaN.
+    // Spherical path gates, each falling back to the lerp+normalize path:
+    // `1 - dot > 0.001`; the unrounded `acos(dot)` is `>= 0.001` (`fcomi` +
+    // `jb`); `pi - (float)angle >= 0.001`; and `_finite(angle)`. All three
+    // compares reject NaN.
     constexpr float kSpreadEpsilon = 0.001f;
     constexpr float kPi = 3.1415927f;
     if ((1.0f - dot) > kSpreadEpsilon) {
@@ -504,10 +408,10 @@ namespace moho
         angleExact >= static_cast<double>(kSpreadEpsilon) && (kPi - angle) >= kSpreadEpsilon &&
         std::isfinite(angleExact)
       ) {
-        // 0x004EBD95..0x004EBDF2: the sines, `1/sin(angle)`, both weights
-        // and every `q1*w1 + rhs*w2` stay on the x87 stack (24-bit mantissa,
-        // extended exponent) until the one float store per lane. Rounding
-        // the weights to float first differed on denormal-range t / lanes.
+        // The sines, `1/sin(angle)`, both weights and every `q1*w1 + rhs*w2`
+        // stay on the x87 stack (24-bit mantissa, extended exponent) until the
+        // one float store per lane. Rounding the weights to float first
+        // differed on denormal-range t / lanes.
         fa::SlerpSphericalBlend(&out->w, &q1->w, &rhs.w, angle, oneMinusT, tClamped);
         return out;
       }
@@ -526,15 +430,7 @@ namespace moho
   }
 
   /**
-   * Address: 0x004EB740 (FUN_004EB740, fun_RotateQuat)
-   *
-   * IDA signature:
-   * char __usercall fun_RotateQuat@<al>(float *quat@<esi>, float rads);
-   *
-   * What it does:
-   * Modifies a quaternion in-place to represent a partial rotation around its own
-   * axis by the given angle (radians). Returns false and leaves the quaternion
-   * unchanged if the half-angle exceeds pi/2 or the axis component is too short.
+   * Modifies a quaternion in-place to represent a partial rotation around its own axis by the given angle (radians).
    */
   bool RotateQuatByAngle(
     moho::math::Quaternionf* quat,
@@ -554,7 +450,7 @@ namespace moho
 
     float sinHalf = fa::sinf(halfAngle);
     const float axisLenSq = (qz * qz) + (qx * qx) + (qy * qy);
-    // `comiss` + `jbe` at 0x004EB7C2: unordered (NaN) lanes reject too.
+    // `comiss` + `jbe`: unordered (NaN) lanes reject too.
     if (!(axisLenSq > (sinHalf * sinHalf))) {
       return false;
     }
@@ -578,33 +474,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x0069AA50 (FUN_0069AA50, func_QuatFromVecRot)
-   *
-   * IDA signature:
-   * void callcnv_F3 sub_69AA50(Wm3::Quaternionf *a1, Wm3::Vector3f *a2@<ecx>, float rads);
-   *
-   * What it does:
-   * Extracts the forward-axis column (z-column of the rotation matrix) from a
-   * quaternion, builds a cross-add delta quaternion between that forward axis and
-   * a reference vector, applies a partial rotation via RotateQuatByAngle, then
-   * pre-multiplies the delta into the source quaternion in-place.
-   * Used by Moho::Projectile::MotionTick and UpdateTracking.
-   *
-   * Both operands are scalar-first, and so is the result. Mapping
-   * `FUN_0069AA50.c`'s IDA field names to offsets (its `Wm3::Quaternionf`
-   * struct calls offset 0 `x`, so `a1->x` is lane 0 = `moho::math::Quaternion`'s `.w`), the
-   * column extraction is the textbook third column of the rotation matrix -
-   * `2(xz + wy)`, `2(yz - xw)`, `1 - 2(x^2 + y^2)` - and the final product is
-   * `delta * quat`, pre-multiplying the delta:
-   *   w = dw*ow - dx*ox - dy*oy - dz*oz
-   *   x = dw*ox + dx*ow + dy*oz - dz*oy
-   *   y = dw*oy + dy*ow + dz*ox - dx*oz
-   *   z = dw*oz + dz*ow + dx*oy - dy*ox
-   *
-   * A previous pass recorded these two operands as being in *different*
-   * conventions and reproduced that as a mixed-convention product. They are
-   * not: `RotateQuatByAngle` writes cos/sin scalar-first, `QuatCrossAdd`
-   * (0x0044F880) now does too, and this body consumes both that way.
+   * Extracts the forward-axis column (z-column of the rotation matrix) from a quaternion, builds a cross-add delta
+   * quaternion between that forward axis and a reference vector, applies a partial rotation via RotateQuatByAngle.
    */
   void QuatFromVecRot(
     moho::math::Quaternionf* quat,
@@ -620,14 +491,12 @@ namespace moho
     forwardAxis.y = ((quat->y * quat->z) - (quat->w * quat->x)) * 2.0f;
     forwardAxis.z = 1.0f - ((quat->x * quat->x) + (quat->y * quat->y)) * 2.0f;
 
-    // Build a delta quaternion that rotates forwardAxis toward refVec; the
-    // fallback axis for opposed inputs is +Y (0x0069AA6F/0x0069AA78/0x0069AA87
-    // store (0,1,0) at the slot `edi` points to at 0x0069AAF3).
+    // Build a delta quaternion that rotates forwardAxis toward refVec.
     moho::math::Quaternionf delta;
     (void)QuatCrossAdd(&delta, forwardAxis, refVec, {0.0f, 1.0f, 0.0f});
 
-    // Apply partial rotation to the delta quaternion; 0x0069AB15 ignores the
-    // returned flag, so a rejected step multiplies in the unclamped delta.
+    // Apply partial rotation to the delta quaternion, so a rejected step
+    // multiplies in the unclamped delta.
     (void)RotateQuatByAngle(&delta, rads);
 
     const float dw = delta.w;
@@ -640,8 +509,6 @@ namespace moho
     const float oy = quat->y;
     const float oz = quat->z;
 
-    // 0x0069AB1A..0x0069AC05: each lane keeps the binary's summation order;
-    // the x and y lanes start from the cross term, not the scalar product.
     quat->w = (dw * ow) - (dx * ox) - (dy * oy) - (dz * oz);
     quat->x = (((dy * oz) + (dw * ox)) + (dx * ow)) - (dz * oy);
     quat->y = (((dy * ow) + (dz * ox)) + (dw * oy)) - (dx * oz);
@@ -649,9 +516,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006C1070 (FUN_006C1070)
-   *
-   * What it does:
    * Extracts one axis-angle representation from a quaternion, returning the
    * normalized axis in `axisOut` and angle (radians) in `angleRadiansOut`.
    */
@@ -670,7 +534,6 @@ namespace moho
     const float axisLengthSquared =
       (quaternion.x * quaternion.x) + (quaternion.y * quaternion.y) + (quaternion.z * quaternion.z);
 
-    // `comiss` + `jbe` at 0x006C10A2..0x006C10AF: NaN takes this branch too.
     if (!(axisLengthSquared > kAxisEpsilon)) {
       axisOut->x = 1.0f;
       axisOut->y = 0.0f;
@@ -679,8 +542,8 @@ namespace moho
       return;
     }
 
-    // 0x006C10B5..0x006C10CE: `!(w > -1)` (NaN included) is a half turn,
-    // only an ordered `w < 1` reaches the acos.
+    // `!(w > -1)` (NaN included) is a half turn, only an ordered `w < 1`
+    // reaches the acos.
     float halfAngle = 0.0f;
     if (!(quaternion.w > -1.0f)) {
       halfAngle = kPi;
@@ -689,15 +552,12 @@ namespace moho
     }
 
     *angleRadiansOut = halfAngle * 2.0f;
-    // 0x006C10EF..0x006C1117: `fsqrt; fld1; fdivrp` keeps 1/|axis| on the x87
-    // stack (extended exponent) across the three multiplies.
+    // `fsqrt; fld1; fdivrp` keeps 1/|axis| on the x87 stack (extended exponent)
+    // across the three multiplies.
     fa::ScaleVectorToLengthX87(&axisOut->x, &quaternion.x, axisLengthSquared, 1.0f);
   }
 
   /**
-   * Address: 0x00697360 (FUN_00697360, func_VecToQuatB)
-   *
-   * What it does:
    * Converts one axis-angle vector into a quaternion. The vector direction is
    * normalized to become the axis and the magnitude becomes the rotation angle.
    */
@@ -711,32 +571,15 @@ namespace moho
     const float sinHalfAngle = fa::sinf(halfAngle);
 
     quat->w = fa::cosf(halfAngle);
-    // 0x00697393..0x006973AD: `axis * sin` multiplies on the x87 stack, one
-    // float store per lane (differs from SSE only for a denormal product).
+    // `axis * sin` multiplies on the x87 stack, one float store per lane
+    // (differs from SSE only for a denormal product).
     fa::ScaleVectorX87(&quat->x, &axisAngle.x, sinHalfAngle);
     return quat;
   }
 
   /**
-   * Address: 0x004EB830 (FUN_004EB830)
-   *
-   * IDA signature:
-   * float *__usercall sub_4EB830@<eax>(
-   *   float *goalOrientation@<ebx>, float *outOrientation@<edi>,
-   *   float *currentOrientation, float turnStepRadians, char *outNoStep);
-   *
-   * What it does:
-   * Computes the relative
-   *   `delta = goalOrientation * conjugate(currentOrientation)`,
-   * clamps `delta` to a maximum half-rotation of `turnStepRadians` via
-   * `RotateQuatByAngle`, and writes
-   *   `outOrientation = currentOrientation * clampedDelta`.
-   * If `RotateQuatByAngle` rejects the input (half-angle exceeds pi/2 or the
-   * axis lanes are too short to scale), copies `goalOrientation` into
-   * `outOrientation` and sets `*outNoStep = true`; otherwise sets
-   * `*outNoStep = false`. Reproduces the binary's `[w,x,y,z]` Hamilton-product
-   * lane order exactly. Shared by `CSlaveManipulator::ManipulatorUpdate` and
-   * `CThrustManipulator::MoveManipulator` for max-rate-limited reorientation.
+   * Computes the relative `delta = goalOrientation * conjugate(currentOrientation)`, clamps `delta` to a maximum
+   * half-rotation of `turnStepRadians` via `RotateQuatByAngle`.
    */
   moho::math::Quaternionf* BlendOrientationDeltaByMaxAngle(
     const moho::math::Quaternionf& goalOrientation,
@@ -750,16 +593,15 @@ namespace moho
       return nullptr;
     }
 
-    // Scalar-first lanes, as stored: [0]=w, [1]=x, [2]=y, [3]=z
-    // (0x004EB83F..0x004EB885 read `current` at ebx+0..0xC and `target` at
-    // ebp+0..0xC; the conjugate keeps lane 0 and forms lanes 1-3 as `-0.0 - t`).
+    // Scalar-first lanes, as stored: [0]=w, [1]=x, [2]=y, [3]=z (the conjugate
+    // keeps lane 0 and forms lanes 1-3 as `-0.0 - t`).
     const moho::math::Quaternionf& c = goalOrientation;
     const moho::math::Quaternionf& t = currentOrientation;
     const float tcx = -t.x;
     const float tcy = -t.y;
     const float tcz = -t.z;
 
-    // delta = current * conj(target), 0x004EB865..0x004EB942.
+    // delta = current * conj(target).
     moho::math::Quaternionf delta{};
     delta.w = ((c.w * t.w - c.x * tcx) - c.y * tcy) - c.z * tcz;
     delta.x = ((c.z * tcy + c.x * t.w) + c.w * tcx) - c.y * tcz;
@@ -767,7 +609,6 @@ namespace moho
     delta.z = ((c.z * t.w + c.y * tcx) + c.w * tcz) - c.x * tcy;
 
     if (!moho::RotateQuatByAngle(&delta, turnStepRadians)) {
-      // 0x004EBA55: clamp rejected - snap to the goal orientation.
       *outOrientation = goalOrientation;
       if (outNoStep != nullptr) {
         *outNoStep = true;
@@ -775,7 +616,6 @@ namespace moho
       return outOrientation;
     }
 
-    // out = target * clampedDelta, 0x004EB985..0x004EBA48.
     const moho::math::Quaternionf& d = delta;
     outOrientation->w = ((t.w * d.w - t.x * d.x) - t.y * d.y) - t.z * d.z;
     outOrientation->x = ((t.y * d.z + t.x * d.w) + t.w * d.x) - t.z * d.y;
@@ -788,12 +628,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D2680 (FUN_006D2680, sub_6D2680)
-   *
-   * IDA signature:
-   * float *__userpurge sub_6D2680@<eax>(float *result@<eax>, int a2, float *a3);
-   *
-   * What it does:
    * Multiplies two row-major 3x3 matrices (`result = a * b`), each stored as three
    * consecutive `moho::math::Vector3f` rows. `result` must not alias `a` or `b`.
    */
@@ -803,9 +637,9 @@ namespace moho
     const moho::math::Vector3f* const b
   ) noexcept
   {
-    // 0x006D26D2..0x006D26FA: each element starts from a `+0.0` accumulator
-    // and adds `product + acc` term by term, so three `-0` products sum to
-    // `+0` (a bare `p0 + p1 + p2` would keep `-0`).
+    // Each element starts from a `+0.0` accumulator and adds `product + acc`
+    // term by term, so three `-0` products sum to `+0` (a bare `p0 + p1 + p2`
+    // would keep `-0`).
     for (int row = 0; row < 3; ++row) {
       const float* const lhs = &a[row].x;
       float* const out = &result[row].x;
@@ -821,12 +655,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D1E30 (FUN_006D1E30, sub_6D1E30)
-   *
-   * IDA signature:
-   * void *__userpurge sub_6D1E30@<eax>(void *a1@<esi>, float a2, float a3, float a4);
-   *
-   * What it does:
    * Builds a row-major 3x3 rotation matrix (three `moho::math::Vector3f` rows) from
    * heading/pitch/roll Euler angles in radians: `outMatrix = headingY * pitchX * rollZ`.
    */
@@ -861,38 +689,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00452FD0 (FUN_00452FD0, func_QuatToMatrix)
-   *
-   * IDA signature:
-   * Moho::VMatrix3* func_QuatToMatrix(Wm3::Quaternionf* this, Moho::VMatrix3* a2);
-   *
-   * What it does:
-   * Expands a unit quaternion into a 3x3 rotation matrix - the plain textbook
-   * scalar-first form, with `.w` the scalar and `(.x, .y, .z)` the imaginary
-   * lanes. Transcribed store by store from the disassembly, which loads the
-   * four lanes as `[ecx+0]=w, [ecx+4]=x, [ecx+8]=y, [ecx+0Ch]=z` and writes:
-   *
-   *   [eax+00] 1-(zz+yy)   [eax+04] xy-wz     [eax+08] xz+wy
-   *   [eax+0C] xy+wz       [eax+10] 1-(zz+xx) [eax+14] yz-xw
-   *   [eax+18] xz-wy       [eax+1C] yz+xw     [eax+20] 1-(yy+xx)
-   *
-   * where each named product already carries the factor of two (the binary
-   * pre-doubles `x`, `y` and `z` at 0x00452FEE..0x00452FFF and multiplies the
-   * undoubled lane against those). The function computes **no `ww` term at
-   * all** - the diagonals pair only `x`, `y` and `z` with each other - which
-   * is the signature of `.w` being the scalar, not `.x`.
-   *
-   * A prior revision "re-derived" this into an scalar-first matrix. That form
-   * is self-consistent as a rotation matrix, but it is not what this function
-   * computes, and it disagrees with the quaternion product inlined into
-   * `HardwareMeshBatch::FillBatch` (0x007E7EA0), whose scalar term
-   * `c0*r0 - c1*r1 - c2*r2 - c3*r3` puts the scalar in lane 0 - corroborated
-   * there by the palette store order and by the identity seed `{0,0,0,1}`.
-   * Both operate on the same `VTransform::orient_`, so only one convention can
-   * hold, and the disassembly of both agrees it is scalar-in-lane-0.
-   *
-   * Float addition does not associate; the diagonal sums keep the binary's
-   * operand order (`zz+yy`, `zz+xx`, `yy+xx`).
+   * Expands a unit quaternion into a 3x3 rotation matrix - the plain textbook scalar-first form, with `.w` the scalar
+   * and `(.x, .y, .z)` the imaginary lanes.
    */
   moho::math::Vector3f* QuatToMatrix(
     const moho::math::Quaternionf* const quat,
@@ -933,12 +731,8 @@ namespace moho
   namespace
   {
     /**
-     * Address: 0x0050D140 (FUN_0050D140, fabs)
-     *
-     * What it does:
      * Returns one float absolute-value lane through the x87-compatible scalar
-     * path. Its only caller in the binary is `BuildTiltShortestArcDelta`
-     * below, which is why it travelled with it out of `Entity.cpp`.
+     * path.
      */
     [[nodiscard]] double CoordsAbsFloat(
       const float value
@@ -948,18 +742,8 @@ namespace moho
     }
 
     /**
-     * Address: 0x0050D150 (FUN_0050D150, inv_sqrt)
-     *
-     * What it does:
-     * `fld; fsqrt; fld1; fdivrp`: one reciprocal square root, returned in
-     * st(0). Both steps round the mantissa under the simulation's 24-bit
-     * precision control but keep the x87 exponent range, and its only caller
-     * multiplies that st(0) straight into two lanes (`fld st0; fmul; fstp`,
-     * 0x0050CC8C..0x0050CCA5 / 0x0050CCCD..0x0050CCE7). A float return rounds
-     * it to the float range first, which difffuzz caught as one-ulp misses on
-     * denormal outputs, so the reciprocal and both products are formed
-     * together: `outA = a / sqrt(lengthSq)`, `outB = b / sqrt(lengthSq)`.
-     * Same single caller as `CoordsAbsFloat`.
+     * `fld; fsqrt; fld1; fdivrp`: one reciprocal square root, returned in st(0). Both steps round the mantissa under
+     * the simulation's 24-bit precision control but keep the x87 exponent range.
      */
     void CoordsScaleByInvSqrt(
       const float lengthSq,
@@ -978,24 +762,8 @@ namespace moho
   } // namespace
 
   /**
-   * Address: 0x0050CB50 (FUN_0050CB50, sub_50CB50)
-   *
-   * What it does:
-   * Builds the shortest-arc delta rotating `currentUp` onto `targetNormal`.
-   *
-   * Lifted out of `Entity.cpp`'s anonymous namespace, which is where the body
-   * was recovered and where its `.w`-scalar lane order was established from
-   * `FUN_0050CB50.c` plus both callers' `moho::math::Quaternionf::Multiply` sites.
-   * `CThrustManipulator.cpp` carried a second copy of it that wrote the
-   * scalar to `.x` and cycled the three cross-product terms onto `.y/.z/.w` --
-   * the same value set, one field out. Two callers in two files means one
-   * definition, here.
-   *
-   * The degenerate branch runs on the x87 stack (0x0050CC3F..0x0050CCE7):
-   * under the simulation's 24-bit precision control every `fsqrt`, `fdivrp`
-   * and `fmul` there rounds its mantissa like float, but the reciprocal is
-   * never stored, so it keeps the x87 exponent range until the lane stores
-   * (see `CoordsScaleByInvSqrt`).
+   * Builds the shortest-arc delta rotating `currentUp` onto `targetNormal`. Lifted out of `Entity.cpp`'s anonymous
+   * namespace.
    */
   moho::math::Quaternionf* BuildTiltShortestArcDelta(
     const moho::math::Vector3f& targetNormal,
@@ -1014,8 +782,6 @@ namespace moho
     };
     (void)moho::math::Vector3f::Normalize(&halfAxis);
 
-    // 0x0050CBC4..0x0050CBDA sums the dot as `(z*z' + x*x') + y*y'`; float
-    // addition does not associate, so the x-first order lands an ULP away.
     const float scalar = ((currentUp.z * halfAxis.z) + (currentUp.x * halfAxis.x)) + (currentUp.y * halfAxis.y);
     outDelta->w = scalar;
     if (scalar == 0.0f) {
@@ -1023,8 +789,6 @@ namespace moho
       // perpendicular to whichever of the x/y lanes is shorter.
       const double upAbsX = CoordsAbsFloat(currentUp.x);
       const double upAbsY = CoordsAbsFloat(currentUp.y);
-      // `fcompi st0=|x|, st1=|y|` + `jb` at 0x0050CC65..0x0050CC6A: an
-      // unordered (NaN) pair takes the x = 0 branch too.
       if (!(upAbsX >= upAbsY)) {
         float yLane = 0.0f;
         float zLane = 0.0f;

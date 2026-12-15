@@ -17,9 +17,6 @@ namespace
 {
   using WeakPtrIEffectType = moho::RWeakPtrType<moho::IEffect>;
 
-  /**
-   * Address: 0x00BFC4F0 (FUN_00BFC4F0, atexit destructor of the WeakPtrIEffectType object)
-   */
   [[nodiscard]] WeakPtrIEffectType* AcquireWeakPtrIEffectType()
   {
     static WeakPtrIEffectType sInstance;
@@ -98,9 +95,6 @@ namespace
 namespace moho
 {
   /**
-   * Address: 0x0066A1D0 (FUN_0066A1D0)
-   *
-   * What it does:
    * Rebinds one `WeakPtr<IEffect>` node to a new owner link and updates the
    * intrusive owner chain in-place without allocating.
    */
@@ -117,9 +111,6 @@ namespace moho
     return weak;
   }
 
-  /**
-   * Address: 0x006751B0 (FUN_006751B0, Moho::WeakPtr_IEffect::Deserialize)
-   */
   void WeakPtr_IEffect::Deserialize(
     gpg::ReadArchive* const archive,
     void* const objectPtr,
@@ -136,9 +127,6 @@ namespace moho
     (void)RelinkWeakPtrIEffect(weak, ReadPointerIEffect(archive, owner));
   }
 
-  /**
-   * Address: 0x006751E0 (FUN_006751E0, Moho::WeakPtr_IEffect::Serialize)
-   */
   void WeakPtr_IEffect::Serialize(
     gpg::WriteArchive* const archive,
     void* const objectPtr,
@@ -157,10 +145,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006748B0 (FUN_006748B0, Moho::RWeakPtrType_IEffect::GetName)
-   * Address: 0x00BFC400 (FUN_00BFC400, atexit destructor of GetName's cached name)
-   *
-   * What it does:
    * Builds `WeakPtr<IEffect>` once and returns it.
    */
   const char* RWeakPtrType<IEffect>::GetName() const
@@ -169,9 +153,6 @@ namespace moho
     return sName.c_str();
   }
 
-  /**
-   * Address: 0x00674970 (FUN_00674970, Moho::RWeakPtrType_IEffect::GetLexical)
-   */
   fa::string RWeakPtrType<IEffect>::GetLexical(
     const gpg::RRef& ref
   ) const
@@ -190,25 +171,16 @@ namespace moho
     return gpg::STR_Printf("[%s]", inner.c_str());
   }
 
-  /**
-   * Address: 0x00674B00 (FUN_00674B00, Moho::RWeakPtrType_IEffect::IsIndexed)
-   */
   const gpg::RIndexed* RWeakPtrType<IEffect>::IsIndexed() const
   {
     return this;
   }
 
-  /**
-   * Address: 0x00674B10 (FUN_00674B10, Moho::RWeakPtrType_IEffect::IsPointer)
-   */
   const gpg::RIndexed* RWeakPtrType<IEffect>::IsPointer() const
   {
     return this;
   }
 
-  /**
-   * Address: 0x00674950 (FUN_00674950, Moho::RWeakPtrType_IEffect::Init)
-   */
   void RWeakPtrType<IEffect>::Init()
   {
     size_ = sizeof(WeakPtr<IEffect>);
@@ -217,9 +189,6 @@ namespace moho
     serSaveFunc_ = &WeakPtr_IEffect::Serialize;
   }
 
-  /**
-   * Address: 0x00674B50 (FUN_00674B50, Moho::RWeakPtrType_IEffect::SubscriptIndex)
-   */
   gpg::RRef RWeakPtrType<IEffect>::SubscriptIndex(
     void* const obj,
     const int ind
@@ -231,9 +200,6 @@ namespace moho
     return MakeIEffectRef(weak ? weak->GetObjectPtr() : nullptr);
   }
 
-  /**
-   * Address: 0x00674B20 (FUN_00674B20, Moho::RWeakPtrType_IEffect::GetCount)
-   */
   size_t RWeakPtrType<IEffect>::GetCount(
     void* const obj
   ) const
@@ -242,9 +208,6 @@ namespace moho
     return (weak && weak->HasValue()) ? 1u : 0u;
   }
 
-  /**
-   * Address: 0x00675A50 (FUN_00675A50, register_WeakPtr_IEffect_Type_00)
-   */
   gpg::RType* register_WeakPtr_IEffect_Type_00()
   {
     WeakPtrIEffectType* const type = AcquireWeakPtrIEffectType();
@@ -252,9 +215,6 @@ namespace moho
     return type;
   }
 
-  /**
-   * Address: 0x00BD4DD0 (FUN_00BD4DD0, register_WeakPtr_IEffect_Type)
-   */
   void register_WeakPtr_IEffect_Type()
   {
     (void)register_WeakPtr_IEffect_Type_00();

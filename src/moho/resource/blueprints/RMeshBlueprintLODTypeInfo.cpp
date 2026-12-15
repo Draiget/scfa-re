@@ -21,16 +21,10 @@ namespace
   class VectorTypeInfo final : public gpg::RType, public gpg::RIndexed
   {
   public:
-    /**
-     * Address: 0x0051A7C0 (FUN_0051A7C0, gpg::RVectorType_RMeshBlueprintLOD::dtr)
-     */
     ~VectorTypeInfo() override;
 
     [[nodiscard]] const char* GetName() const override;
     /**
-     * Address: 0x00519300 (FUN_00519300, gpg::RVectorType_RMeshBlueprintLOD::GetLexical)
-     *
-     * What it does:
      * Returns base lexical text plus reflected vector size for one
      * `fa::vector<moho::RMeshBlueprintLOD>` instance.
      */
@@ -47,9 +41,6 @@ namespace
   SCFA_LAYOUT_ASSERT(sizeof(VectorTypeInfo) == 0x68, "VectorTypeInfo size must be 0x68");
 
   /**
-   * Address: 0x0051A400 (FUN_0051A400)
-   *
-   * What it does:
    * Builds one `gpg::RRef` lane for an `RMeshBlueprintLOD*` and writes it
    * into caller-provided storage.
    */
@@ -73,9 +64,6 @@ namespace
   VectorTypeInfo::~VectorTypeInfo() = default;
 
   /**
-   * Address: 0x00519240 (FUN_00519240, gpg::RVectorType_RMeshBlueprintLOD::GetName)
-   *
-   * What it does:
    * Builds and caches lexical reflection name `vector<element>` for
    * `fa::vector<moho::RMeshBlueprintLOD>`.
    */
@@ -91,9 +79,6 @@ namespace
   }
 
   /**
-   * Address: 0x00519300 (FUN_00519300, gpg::RVectorType_RMeshBlueprintLOD::GetLexical)
-   *
-   * What it does:
    * Returns base lexical text plus reflected vector size for one
    * `fa::vector<moho::RMeshBlueprintLOD>` instance.
    */
@@ -121,9 +106,6 @@ namespace
   void AppendLoadedMeshBlueprintLod(LODVector& storage, const moho::RMeshBlueprintLOD& element);
 
   /**
-   * Address: 0x005198F0 (FUN_005198F0)
-   *
-   * What it does:
    * Ensures one `vector<RMeshBlueprintLOD>` has capacity for at least
    * `requestedCount` elements and returns previous capacity.
    */
@@ -145,9 +127,6 @@ namespace
   }
 
   /**
-   * Address: 0x00519620 (FUN_00519620, gpg::RVectorType_RMeshBlueprintLOD::SerLoad)
-   *
-   * What it does:
    * Deserializes one `vector<RMeshBlueprintLOD>` payload and replaces destination
    * storage in one assignment.
    */
@@ -189,9 +168,6 @@ namespace
   }
 
   /**
-   * Address: 0x00519B10 (FUN_00519B10)
-   *
-   * What it does:
    * Appends one deserialized `RMeshBlueprintLOD` element into the destination
    * vector, preserving the legacy append-and-grow lane used by `SerLoad`.
    */
@@ -204,9 +180,6 @@ namespace
   }
 
   /**
-   * Address: 0x00519750 (FUN_00519750, gpg::RVectorType_RMeshBlueprintLOD::SerSave)
-   *
-   * What it does:
    * Serializes one `vector<RMeshBlueprintLOD>` payload element-by-element.
    */
   void VectorTypeInfo::SerSave(
@@ -267,9 +240,6 @@ namespace
     return storage ? storage->size() : 0u;
   }
 
-  /**
-   * Address: 0x005193D0 (FUN_005193D0, gpg::RVectorType_RMeshBlueprintLOD::SetCount)
-   */
   void VectorTypeInfo::SetCount(
     void* const obj,
     const int count
@@ -309,9 +279,6 @@ namespace
 namespace moho
 {
   /**
-   * Address: 0x00518460 (FUN_00518460, Moho::RMeshBlueprintLODTypeInfo::RMeshBlueprintLODTypeInfo)
-   *
-   * What it does:
    * Constructs and preregisters the reflection descriptor for
    * `RMeshBlueprintLOD`.
    */
@@ -321,23 +288,14 @@ namespace moho
     gpg::PreRegisterRType(typeid(RMeshBlueprintLOD), this);
   }
 
-  /**
-   * Address: 0x005184F0 (FUN_005184F0, scalar deleting destructor thunk)
-   */
   RMeshBlueprintLODTypeInfo::~RMeshBlueprintLODTypeInfo() = default;
 
-  /**
-   * Address: 0x005184E0 (FUN_005184E0)
-   */
   const char* RMeshBlueprintLODTypeInfo::GetName() const
   {
     return "RMeshBlueprintLOD";
   }
 
   /**
-   * Address: 0x00518590 (FUN_00518590, Moho::RMeshBlueprintLODTypeInfo::AddFields)
-   *
-   * What it does:
    * Publishes reflected LOD field metadata with version/descriptions.
    */
   void RMeshBlueprintLODTypeInfo::AddFields(
@@ -386,9 +344,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x005184C0 (FUN_005184C0)
-   *
-   * What it does:
    * Sets `RMeshBlueprintLOD` size, initializes base reflection state,
    * publishes LOD field descriptors, and finalizes the descriptor.
    */
@@ -401,9 +356,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00BC8510 (FUN_00BC8510)
-   *
-   * What it does:
    * Materializes and startup-registers `RMeshBlueprintLODTypeInfo`, then
    * installs process-exit cleanup.
    */
@@ -413,9 +365,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0051A6D0 (FUN_0051A6D0)
-   *
-   * What it does:
    * Constructs/preregisters RTTI for `fa::vector<RMeshBlueprintLOD>`.
    */
   gpg::RType* preregister_VectorRMeshBlueprintLODType()
@@ -426,9 +375,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00BC85C0 (FUN_00BC85C0)
-   *
-   * What it does:
    * Registers `vector<RMeshBlueprintLOD>` reflection and installs process-exit
    * teardown.
    */

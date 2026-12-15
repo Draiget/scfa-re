@@ -34,27 +34,8 @@ namespace moho
 {
 
   /**
-   * Address: 0x0086EE00 (FUN_0086EE00, Moho::CUIWorldView::Render)
-   * Slot: 0
-   *
-   * IDA signature:
-   * void __thiscall Moho::CRenderWorldView::Render(CRenderWorldView* this,
-   *   CD3DPrimBatcher* batcher, int renderPass, CWldMap* map, float deltaT);
-   *
-   * What it does:
-   * Draws every world-space overlay this view owns for one frame, in the
-   * binary's order: resource splats, strategic icons, projectile icons and
-   * arcs, mesh previews, command splats, the economy readout, and finally the
-   * command graph through slot 2.
-   *
-   * Resource splats and strategic icons are suppressed together whenever the
-   * camera is being rotated or the free camera is active.
-   *
-   * Argument note: `[ebp+10h]` is `tickFraction` and `[ebp+14h]`
-   * `frameSeconds`, and both are only ever moved with `fld`/`fstp` (`D9 45 10`
-   * at 0x0086EE58/EE84/EEAC/EED4/EEF2/EF16, `D9 45 14` at 0x0086EE71/EF0C).
-   * Every pass that interpolates takes the fraction; only the projectile
-   * icons (their glow timer) and the slot-2 tail also take the frame time.
+   * Draws every world-space overlay this view owns for one frame, strategic icons, projectile icons and arcs, mesh
+   * previews, command splats, the economy readout, and finally the command graph through slot 2.
    */
   void CUIWorldView::Render(
     CD3DPrimBatcher* const batcher,
@@ -71,11 +52,7 @@ namespace moho
         }
       }
 
-      // `IsMiniMap()`'s result is NOT dropped: 0x0086EE5B pushes the returned
-      // `eax` as the last of the five stack slots this call site sets up, and
-      // `RenderStrategicIcons` forwards it to its custom-name and
-      // selection-set label passes so the minimap draws status bars without
-      // text. (An earlier pass recorded this dispatch as side-effect-only.)
+      // (An earlier pass recorded this dispatch as side-effect-only.)
       mWldSession->RenderStrategicIcons(mCamera.get(), batcher, tickFraction, IsMiniMap());
     }
 
@@ -89,13 +66,6 @@ namespace moho
       RenderProjectileArcs(mWldSession, const_cast<GeomCamera3*>(&mCamera->CameraGetView()), batcher, tickFraction);
     }
 
-    // The binary re-fetches the camera view before each of the next two
-    // passes; `RenderMeshPreviews` discards it (no camera argument), but the
-    // second fetch (0x0086EED7..0x0086EEE3) IS consumed - its result is one
-    // of the two explicit stack values `DrawCommandSplats` reads
-    // (0x0086EEE5..0x0086EEED pushes it alongside `batcher`), matching the
-    // same "IDA's declared zero-arg prototype undercounts the real args"
-    // pattern already documented on `DrawPathPreview`/`DrawEconomyOverlay`.
     (void)mCamera->CameraGetView();
     mWldSession->RenderMeshPreviews();
 
@@ -106,25 +76,12 @@ namespace moho
 
     RenderCommandGraph(batcher, gameTick, tickFraction, frameSeconds);
 
-    // FAF FA-Binary-Patches (hooks/HDraw.cpp): 0x0086EF2B jumps to CustomDraw
-    // with this view and `batcher` before the epilogue.
     RenderWorldShapes(batcher);
   }
 
   /**
-   * Address: 0x0086ECB0 (FUN_0086ECB0, Moho::CUIWorldView::Func1)
-   * Slot: 1
-   *
-   * IDA signature:
-   * int __thiscall sub_86ECB0(Moho::CRenderWorldView *this);
-   *
-   * What it does:
-   * Per-frame pre-render hook: re-runs the build-drag preview so the ghost
-   * meshes under the cursor track this frame's command mode and drag endpoints.
-   * Minimap views have no build drag, so they skip it.
-   *
-   * This is the slot `WRenViewport::RenderAllHeads` dispatches once per
-   * registered world view at the head of every frame.
+   * Per-frame pre-render hook: re-runs the build-drag preview so the ghost meshes under the cursor track this frame's
+   * command mode and drag endpoints. Minimap views have no build drag, so they skip it.
    */
   void CUIWorldView::Func1()
   {
@@ -136,10 +93,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0086EBF0 (FUN_0086EBF0, Moho::CUIWorldView::GetCamera)
-   * Slot: 3
-   *
-   * What it does:
    * Returns the camera this view renders through.
    */
   CameraImpl* CUIWorldView::GetCamera()
@@ -148,12 +101,7 @@ namespace moho
   }
 
   /**
-   * Address: 0x0086EBE0 (FUN_0086EBE0, Moho::CUIWorldView::GetCameraView)
-   * Slot: 4
-   *
-   * What it does:
-   * Forwards to the camera's view payload (a tail call through the camera's
-   * own vtable in the binary).
+   * Forwards to the camera's view payload.
    */
   GeomCamera3* CUIWorldView::GetCameraView()
   {
@@ -161,10 +109,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0086EC00 (FUN_0086EC00, Moho::CUIWorldView::GetCameraOffset)
-   * Slot: 5
-   *
-   * What it does:
    * Forwards to the camera's positional offset lane.
    */
   moho::math::Vector3f* CUIWorldView::GetCameraOffset()
@@ -172,47 +116,27 @@ namespace moho
     return const_cast<moho::math::Vector3f*>(&mCamera->CameraGetOffset());
   }
 
-  /**
-   * Address: 0x0086EC10 (FUN_0086EC10, Moho::CUIWorldView::CameraGetTargetZoom)
-   * Slot: 6
-   */
   float CUIWorldView::CameraGetTargetZoom()
   {
     return mCamera->CameraGetTargetZoom();
   }
 
-  /**
-   * Address: 0x0086EC20 (FUN_0086EC20, Moho::CUIWorldView::GetMaxZoom)
-   * Slot: 7
-   */
   float CUIWorldView::GetMaxZoom()
   {
     return mCamera->GetMaxZoom();
   }
 
-  /**
-   * Address: 0x0086EC30 (FUN_0086EC30, Moho::CUIWorldView::CameraGetZoom)
-   * Slot: 8
-   */
   float CUIWorldView::CameraGetZoom()
   {
     return mCamera->CameraGetZoom();
   }
 
-  /**
-   * Address: 0x0086DC90 (FUN_0086DC90, Moho::CUIWorldView::IsMiniMap)
-   * Slot: 10
-   */
   bool CUIWorldView::IsMiniMap()
   {
     return mIsMiniMap;
   }
 
   /**
-   * Address: 0x0086DC00 (FUN_0086DC00, Moho::CUIWorldView::SetOrthographic)
-   * Slot: 11
-   *
-   * What it does:
    * Stores the orthographic toggle and mirrors it onto the camera. Going
    * orthographic disables camera shake; leaving it re-enables shake.
    */
@@ -231,12 +155,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x0086DC60 (FUN_0086DC60, Moho::CUIWorldView::CanShake)
-   * Slot: 12
-   *
-   * What it does:
-   * Returns the stored orthographic toggle - the binary reuses this one byte
-   * for both lanes, so an orthographic view reports "can shake".
+   * Returns the stored orthographic toggle, so an orthographic view reports
+   * "can shake".
    */
   bool CUIWorldView::CanShake()
   {
@@ -244,25 +164,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x0082A120 (FUN_0082A120, sub_82A120)
-   *
-   * IDA signature:
-   * void __cdecl sub_82A120(int a1, int a2, int a3, _DWORD *a4, int a5, float a6);
-   *
-   * What it does:
-   * Ramer-Douglas-Peucker simplification of one path span. Finds the sampled
-   * point lying furthest from the straight line between `first` and `last`; if
-   * that distance clears `tolerance` the point is kept and the two halves are
-   * simplified in turn, otherwise the whole span collapses to its endpoints.
-   *
-   * The kept point is inserted *before* `insertBefore`, and the left half then
-   * recurses against the newly inserted node while the right half recurses
-   * against the original position - which is what leaves `simplified` in path
-   * order without a sort.
-   *
-   * Each sample's distance is a Wild Magic `DistVector3Segment3f` built per
-   * iteration (ctor 0x00A48030, `Get` 0x00A480E0) and destroyed after the
-   * farthest-point update (`~Distance` 0x00A38C40 at 0x0082A1EC).
+   * Ramer-Douglas-Peucker simplification of one path span. Finds the sampled point lying furthest from the straight
+   * line between `first` and `last`.
    */
   void SimplifyPathSpan(
     const fa::vector<moho::math::Vector3f>& points,
@@ -295,20 +198,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x0082A2B0 (FUN_0082A2B0, sub_82A2B0)
-   *
-   * IDA signature:
-   * int __usercall sub_82A2B0@<eax>(Moho::WeakSet_UserEntity *ebx0@<ebx>);
-   *
-   * What it does:
-   * Picks the unit a path preview should be drawn for: the deepest one in the
-   * selection, measured by its blueprint's Z size. Units still under
-   * construction and units whose blueprint has no resolved footprint are
-   * skipped, since neither can be path-found for.
-   *
-   * The binary reaches the blueprint through the `IUnit` sub-object at
-   * `UserUnit+0x148` (`sizeof(UserEntity)`), slot 7 `GetBlueprint`, and tests
-   * `IsBeingBuilt` through slot 13 of the primary vtable.
+   * Picks the unit a path preview should be drawn for: the deepest one in the selection, measured by its blueprint's Z
+   * size.
    */
   UserUnit* PickPathPreviewSubject(
     WeakSet<UserEntity>& selection
@@ -334,19 +225,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00854A30 (FUN_00854A30, sub_854A30)
-   *
-   * IDA signature:
-   * char __usercall sub_854A30@<al>(float *a1@<edi>, float *a2@<esi>);
-   *
-   * What it does:
-   * Structure-skirt adjacency test used by the build-drag adjacency-bonus
-   * highlighter: true when rectangle `a`'s footprint touches or overlaps
-   * rectangle `b`'s along either axis. First checks edge-to-edge contact
-   * along X (within 1 world unit) with a containing/overlapping Z span;
-   * then, symmetrically, edge-to-edge contact along Z with an overlapping X
-   * span. The `>= 0.0f` guards on the `fabs` results are NaN guards, not
-   * dead code - both are kept.
+   * Structure-skirt adjacency test used by the build-drag adjacency-bonus highlighter: true when rectangle `a`'s
+   * footprint touches or overlaps rectangle `b`'s along either axis.
    */
   [[nodiscard]] bool AreSkirtsAdjacent(
     const gpg::Rect2f& a,
@@ -363,39 +243,7 @@ namespace moho
       ((a.x0 >= b.x0 && b.x1 >= a.x1) || (b.x0 >= a.x0 && a.x1 >= b.x1));
   }
 
-  /**
-   * Address: 0x00854B70 (FUN_00854B70, sub_854B70)
-   *
-   * IDA signature:
-   * void __stdcall sub_854B70(CBuildDragPreview *buildDrag,
-   *   CD3DPrimBatcher *batcher, CameraImpl *camera);
-   *
-   * What it does:
-   * Draws every mobile unit in the camera frustum with a translucent skirt
-   * outline (0xD800D800), brightening it to opaque green (0xFF00FF00) the
-   * first time its footprint is adjacent to an unclaimed build-preview mesh
-   * that also grants that unit an adjacency bonus for the preview's
-   * blueprint - the same preview slot is never checked twice, matching the
-   * binary's "first unclaimed candidate wins" scan. Skips dead/queued-for-
-   * destruction/mobile units and anything beyond the active preview mesh's
-   * fade-in LOD distance. A second pass then draws every build-preview mesh
-   * itself at its current (possibly just-brightened) color.
-   *
-   * The IDA decompile of this function is flagged "local variable
-   * allocation has failed" and mis-structures the adjacency miss case as a
-   * `break` out of the per-unit loop with a dangling `goto` back into an
-   * already-exited inner loop - both artifacts of failed control-flow
-   * recovery. The real control flow (confirmed against the raw x86: the
-   * `jz`/`jnz` at 0x00854E05/0x00854E25 both land on the *same* per-preview
-   * loop back-edge at 0x00854E32, never on the outer per-unit loop's exit)
-   * is the ordinary "for each candidate, continue on miss, break on hit"
-   * shape recovered below.
-   *
-   * `buildDrag->mMeshes`/`mBlueprints` are guarded parallel arrays; a
-   * length mismatch returns immediately without drawing or flushing
-   * (0x00854C7C, `jnz` straight to the epilogue) - preserved as an early
-   * return rather than folded into the loop guards below.
-   */
+  /** Draws every mobile unit in the camera frustum with a translucent skirt outline (0xD800D800). */
   void DrawBuildDragAdjacencyHighlights(
     CBuildDragPreview& buildDrag,
     CD3DPrimBatcher* const batcher,
@@ -494,12 +342,8 @@ namespace moho
   }
 
   /**
-   * Engine addition (issue #480, docs/TOUCH_CONTROLS.md "The draft"): what FAF's build mode draws while it is armed,
-   * for the touch scheme Griff's draft (griff::skirts::gDraft), which ends that mode, as a finger's tap makes a plan
-   * there, not an order. As DrawCommandGraph and DrawBuildDragAdjacencyHighlights draw it for the build drag's meshes:
-   * the skirts of the buildings ordered unless Shift is held, of each structure in view as far out as the picked
-   * building's mesh is drawn, brighter where a building of the draft's in the colour of a place it takes gains
-   * adjacency from it (griff::skirts::Light), and the draft's buildings', in their colours.
+   * Added in our engine implementation (issue #480, docs/TOUCH_CONTROLS.md "The draft"): what FAF's build mode draws
+   * while it is armed, for the touch scheme Griff's draft (griff::skirts::gDraft), which ends that mode.
    */
   void DrawDraftSkirts(
     CameraImpl* const camera,
@@ -566,36 +410,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00853DC0 (FUN_00853DC0, Moho::DrawCommandGraph)
-   *
-   * IDA signature:
-   * void __fastcall Moho::DrawCommandGraph(CameraImpl *camera@<ecx>,
-   *   CBuildDragPreview *buildDrag@<edx>, CD3DPrimBatcher *batcher);
-   *
-   * What it does:
-   * The build-drag overlay pass, called once per frame from
-   * `CUIWorldView::RenderCommandGraph` regardless of whether the command
-   * graph itself is showing.
-   *
-   * Latches every queued-order ghost mesh's hidden flag to whether a command
-   * graph is currently active whenever that state changes, so ghosts hide
-   * while the full graph view is up. Then, while the cursor is over the
-   * world and the build-drag preview isn't invalidated: recomputes the
-   * current left-click command mode, draws every other unit's planned-build
-   * skirt unless Shift is held, draws this drag's own adjacency highlights,
-   * and - while placing an anchored build (`COMMOD_BuildAnchored`) - finds
-   * the first selected unit with a positive build-assist radius and draws
-   * that radius as a ground circle.
-   *
-   * The decompile is flagged "positive sp value has been detected" and its
-   * pseudocode mis-names two fields it gets from the wrong stack offset
-   * (`mCursorInfo.mInWorld` and `mode.mBlueprint`); both were re-derived from
-   * the raw x86: `cmp byte ptr [ecx+4B0h], 0` at 0x00853E44 is the session
-   * cursor's `MouseInfo::mHitValid` (`CWldSession::GetCursorInfo()`), and
-   * `cmp dword ptr [esp+44h], 3` at 0x00853EAA is
-   * `CommandModeData::mMode == COMMOD_BuildAnchored` (there is no
-   * `ERuleBPUnitCommandCaps` enumerant `3`, while `COMMOD_BuildAnchored`
-   * is a real, semantically exact match for "draw the build-assist radius").
+   * The build-drag overlay pass, called once per frame from `CUIWorldView::RenderCommandGraph` regardless of whether
+   * the command graph itself is showing.
    */
   void DrawCommandGraph(
     CameraImpl* const camera,
@@ -603,7 +419,7 @@ namespace moho
     CD3DPrimBatcher* const batcher
   )
   {
-    // Held for the whole pass and released on the way out (0x00853F0B).
+    // Held for the whole pass and released on the way out.
     const std::shared_ptr<UICommandGraph> graph = buildDrag.mSession->GetCommandGraph(false);
     const bool graphActive = static_cast<bool>(graph);
 
@@ -650,30 +466,17 @@ namespace moho
         }
       }
       // `mode` going out of scope here runs CommandModeData::~CommandModeData(),
-      // which unlinks mMouseDragStart/mMouseDragEnd - the binary inlines that
-      // unlink by hand at this exact point (0x00853E8B..0x00853EE8).
+      // which unlinks mMouseDragStart/mMouseDragEnd.
     } else {
-      // Engine addition (issue #480): the touch scheme Griff's draft, where FAF's build mode draws nothing.
+      // Added in our engine implementation (issue #480): the touch scheme Griff's draft, where FAF's build
+      // mode draws nothing.
       DrawDraftSkirts(camera, buildDrag.mSession, batcher);
     }
   }
 
   /**
-   * Address: 0x0086ECD0 (FUN_0086ECD0, Moho::CUIWorldView::RenderCommandGraph)
-   * Slot: 2
-   *
-   * What it does:
-   * With Shift held on a non-minimap view, takes and caches a strong hold on
-   * the session's command graph (creating it if need be), draws the graph's
-   * mesh through `CWldSession::RenderCommandGraph` (0x0085AF40, which looks the
-   * graph up again without creating one), and draws every pending mobile-build
-   * order's footprint skirt; otherwise lets the cached hold go. Always draws
-   * the local build-drag overlay.
-   *
-   * 0x0086ED3F is `shared_ptr::operator=` from `GetCommandGraph(true)`'s
-   * temporary, released at 0x0086ED50; 0x0086ED9E is `shared_ptr::reset()`.
-   * The graph-mesh pass gets `gameTick` and the `tickFraction` at
-   * `[ebp+10h]` (0x0086ED55..0x0086ED72); `frameSeconds` is not read.
+   * With Shift held on a non-minimap view, takes and caches a strong hold on the session's command graph (creating it
+   * if need be).
    */
   void CUIWorldView::RenderCommandGraph(
     CD3DPrimBatcher* const batcher,
@@ -683,8 +486,9 @@ namespace moho
   )
   {
     const bool shiftDown = MAUI_KeyIsDown(MKEY_SHIFT);
-    // Engine addition (`ui_TransportPreOrders`): with Shift up, pending transport pre-orders are
-    // drawn by a graph of their own; the session's command graph stays Shift-only, as retail.
+    // Added in our engine implementation (`ui_TransportPreOrders`): with Shift up, pending
+    // transport pre-orders are drawn by a graph of their own; the session's command graph stays
+    // Shift-only.
     const bool hasPreOrders = UserUnit::HasAnyTransportPreOrders();
     if (!mIsMiniMap && !shiftDown && hasPreOrders) {
       mWldSession->RenderPreOrderGraph(mCamera->CameraGetView(), batcher, gameTick, tickFraction);
@@ -712,36 +516,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00827A00 (FUN_00827A00, sub_827A00)
-   *
-   * IDA signature:
-   * int __userpurge sub_827A00@<eax>(float *p1@<ebx>, float *t0@<edi>,
-   *   float *t1@<esi>, CD3DPrimBatcher *batcher, float *p0, int width,
-   *   unsigned int color, float uStart, float aspectRatio);
-   *
-   * What it does:
-   * Subdivides one Hermite spline span between two command-graph anchors
-   * (`p0`..`p1`, tangents `t0`/`t1`, already scaled by the caller's
-   * smoothness radius) into `ui_CurveSegments+1` samples (minimum 2,
-   * verified against the raw asm's Hermite basis coefficients, which match
-   * the textbook h00/h01/h10/h11 polynomials exactly) and emits one ribbon
-   * quad per consecutive sample pair. Each sample's half-width offset is a
-   * 90-degree XZ rotation of *that sample's own* normalized tangent
-   * (`{tangent.z, 0, -tangent.x} * halfWidth`) rather than a single shared
-   * segment normal, so quads stay mitered along the curve and the ribbon
-   * only widens in the ground plane (Y offset is always zero). The running
-   * texture-U coordinate advances every iteration - including the first,
-   * against a zero-initialized "previous" position - by that step's chord
-   * length scaled by `1/width * aspectRatio` (the caller's sole caller,
-   * `DrawCommandOrderline`, passes `CommandGraphNode::mOrderlineAspectRatio`
-   * here - the time-based dash-scroll phase is already folded into
-   * `uStart` before the call, via `mOrderlineAnimRate`). This is a genuine
-   * binary quirk (a bogus origin-distance folded into the first real
-   * segment's U), preserved rather than "fixed".
-   *
-   * `width` arrives as a plain 4-byte slot the caller fills with a float's
-   * bit pattern (an IDA `int`-vs-`float` register-typing artifact, not a
-   * real integer parameter) - declared here as `float` directly.
+   * Subdivides one Hermite spline span between two command-graph anchors (`p0`..`p1`, tangents `t0`/`t1`, already
+   * scaled by the caller's smoothness radius) into `ui_CurveSegments+1` samples (minimum 2, verified against the raw.
    */
   void EmitHermiteRibbonSegments(
     CD3DPrimBatcher& batcher,

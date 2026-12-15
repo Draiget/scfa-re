@@ -1,9 +1,9 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// Engine addition (dedicated-server plan WPL.4, WPR.11): CDebugCanvas::Render,
-// which draws a sim debug canvas with the D3D primitive batcher and font, moved
-// unchanged out of Sim.cpp. The canvas and its Add* calls stay with the
-// simulation; drawing it is the client's.
+// Added in our engine implementation (dedicated-server plan WPL.4, WPR.11):
+// CDebugCanvas::Render, which draws a sim debug canvas with the D3D primitive
+// batcher and font, moved unchanged out of Sim.cpp. The canvas and its Add*
+// calls stay with the simulation; drawing it is the client's.
 #include "moho/sim/Sim.h"
 #include "legacy/math/X87Math.h"
 #include "gpg/core/algorithms/MD5.h"
@@ -158,9 +158,6 @@
 
 using namespace moho;
 
-/**
- * Address: 0x004516C0 (FUN_004516C0, ?Render@CDebugCanvas@Moho@@QBEXPAVCD3DPrimBatcher@2@ABVGeomCamera3@2@HH@Z)
- */
 void CDebugCanvas::Render(
   CD3DPrimBatcher* const primBatcher,
   const GeomCamera3& camera,

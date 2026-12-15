@@ -42,12 +42,6 @@ namespace
 
   using FormationStatusBroadcaster = moho::Broadcaster<moho::EFormationdStatus>;
 
-  // NOTE: 0x00570F10 (Moho::AddIFormationInstanceBaseField-shaped helper) is
-  // recovered and wired at its real caller, `CFormationInstanceTypeInfo::Init`
-  // (moho/ai/CFormationInstanceTypeInfo.cpp) -- not here. This file's
-  // FUN_00570F10 duplicate was an unwired [[maybe_unused]] orphan; removed
-  // in favor of the single canonical, actually-called citation.
-
   void EnsureIFormationInstanceTypeCacheInitialized(
     IFormationInstanceTypeCache& cache
   )
@@ -92,16 +86,13 @@ namespace
     const gpg::RRef& ownerRef
   )
   {
-    // 0x006EAAD1: `call 0x6EB9E0`, which marks the object shared. An instance only commands refer to
-    // has no owner, and left unowned `ReadArchive::EndSection` would delete it.
+    // An instance only commands refer to has no owner, and left unowned
+    // `ReadArchive::EndSection` would delete it.
     moho::IFormationInstance* instance = nullptr;
     (void)archive->ReadPointerWeak_IFormationInstance(&instance, &ownerRef);
     return instance;
   }
 
-  /**
-   * Address: 0x00BFED00 (FUN_00BFED00, atexit destructor of the RCountedPtrType<IFormationInstance> object)
-   */
   [[nodiscard]] CountedPtrType& GetCountedPtrType() noexcept
   {
     static CountedPtrType sInstance;
@@ -112,9 +103,6 @@ namespace
 namespace gpg
 {
   /**
-   * Address: 0x0059E640 (FUN_0059E640, gpg::RRef_IFormationInstance)
-   *
-   * What it does:
    * Builds a reflected reference for `IFormationInstance*` and normalizes the
    * object pointer to the runtime-derived base lane.
    */
@@ -184,44 +172,21 @@ namespace gpg
 namespace moho
 {
   /**
-   * Address: 0x00569450 (FUN_00569450, Moho::IFormationInstance::IFormationInstance)
-   *
-   * What it does:
-   * Nothing of its own. `mov [eax+4], 0` is `CountedObject()`, the
-   * `lea ecx, [eax+8]` plus two self-link stores are the broadcaster base's
-   * own constructor, and the vftable store at the end is the compiler's.
+   * Nothing of its own.
    */
   IFormationInstance::IFormationInstance() = default;
 
   /**
-   * Address: 0x00565C70 (FUN_00565C70, Moho::IFormationInstance::~IFormationInstance)
-   * Address: 0x00565CA0 (FUN_00565CA0, the slot-0 scalar deleting destructor
-   *   MSVC emits from this body: same vftable store, same unlink, same
-   *   `mov [esi], 0xE01810` handover to `~CountedObject`, then the
-   *   conditional `::operator delete`)
-   *
-   * What it does:
-   * Unlinks the `Broadcaster<EFormationdStatus>` base from its listener ring.
-   * The two vftable stores that bracket it are the compiler's, and the trailing
-   * one is `~CountedObject` inlined -- the same eight-instruction tail
-   * `~CFormationInstance` (0x00569880) ends with, which is what proves the
-   * unlink belongs here and not to its owner. The unlink itself is the
-   * `Broadcaster` base's `~TDatListItem`; the body is empty.
+   * Unlinks the `Broadcaster<EFormationdStatus>` base from its listener ring. The unlink itself is the `Broadcaster`
+   * base's `~TDatListItem`; the body is empty.
    */
   IFormationInstance::~IFormationInstance() = default;
 
   namespace
   {
     /**
-     * Address: 0x0059D5B0 (FUN_0059D5B0)
-     * Address: 0x00BF68F0 (FUN_00BF68F0, atexit destructor of the RPointerType<IFormationInstance> object)
-     *
-     * What it does:
-     * Constructs the static `RPointerType<IFormationInstance>` descriptor (the
-     * binary's `Moho::IFormationInstance::PointerType`) on first use and
-     * pre-registers it under the `IFormationInstance*` type-info key so
-     * subsequent `LookupRType` queries from the lazy `GetPointerType` lane
-     * resolve to this descriptor.
+     * Constructs the static `RPointerType<IFormationInstance>` descriptor on first use and pre-registers it under the
+     * `IFormationInstance*` type-info key so subsequent `LookupRType` queries from the lazy `GetPointerType` lane.
      */
     void PreregisterIFormationInstancePointerType()
     {
@@ -231,13 +196,8 @@ namespace moho
   } // namespace
 
   /**
-   * Address: 0x0059D010 (FUN_0059D010, Moho::IFormationInstance::GetPointerType)
-   *
-   * What it does:
-   * On first call, constructs and pre-registers the static
-   * `RPointerType<IFormationInstance>` descriptor. After that, lazily caches
-   * the `LookupRType(typeid(IFormationInstance*))` result in `sPointerType`
-   * and returns it.
+   * On first call, constructs and pre-registers the static `RPointerType<IFormationInstance>` descriptor. After that,
+   * lazily caches the `LookupRType(typeid(IFormationInstance*))` result in `sPointerType` and returns it.
    */
   gpg::RType* IFormationInstance::GetPointerType()
   {
@@ -257,16 +217,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00570D80 (FUN_00570D80, Moho::IFormationInstance::MemberDeserialize)
-   *
-   * What it does:
    * Loads reflected `Broadcaster<EFormationdStatus>` payload from archive into
    * this instance's broadcaster base subobject.
-   *
-   * The `xor ecx, ecx` / `cmp eax, ecx` / `lea esi, [eax + 8]` at the head is
-   * not a hand-written guard: it is exactly what MSVC emits for an upcast to
-   * a non-primary base, which is why the +8 and the null test arrive
-   * together.
    */
   void IFormationInstance::MemberDeserialize(
     IFormationInstance* const object,
@@ -284,12 +236,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00570DD0 (FUN_00570DD0, Moho::IFormationInstance::MemberSerialize)
-   *
-   * What it does:
-   * Saves reflected `Broadcaster<EFormationdStatus>` payload from this
-   * instance's broadcaster base subobject into archive. Same base upcast as
-   * `MemberDeserialize`, emitted identically at 0x00570DD3-0x00570DDF.
+   * Saves reflected `Broadcaster<EFormationdStatus>` payload from this instance's broadcaster base subobject into
+   * archive. Same base upcast as `MemberDeserialize`.
    */
   void IFormationInstance::MemberSerialize(
     const IFormationInstance* const object,
@@ -307,9 +255,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006EBF30 (FUN_006EBF30, Moho::RCountedPtrType<Moho::IFormationInstance>::RCountedPtrType)
-   *
-   * What it does:
    * Constructs the descriptor and preregisters it for `CountedPtr<IFormationInstance>`
    * RTTI lookup.
    */
@@ -320,16 +265,9 @@ namespace moho
     gpg::PreRegisterRType(typeid(moho::CountedPtr<moho::IFormationInstance>), this);
   }
 
-  /**
-   * Address: 0x006EC110 (FUN_006EC110, Moho::RCountedPtrType<Moho::IFormationInstance>::dtr)
-   */
   RCountedPtrType<moho::IFormationInstance>::~RCountedPtrType() = default;
 
   /**
-   * Address: 0x006E9D80 (FUN_006E9D80, Moho::RCountedPtrType<Moho::IFormationInstance>::GetName)
-   * Address: 0x00BFEC40 (FUN_00BFEC40, atexit destructor of GetName's cached name)
-   *
-   * What it does:
    * Builds `CountedPtr<IFormationInstance>` once from the pointee type's name
    * and returns it.
    */
@@ -340,9 +278,6 @@ namespace moho
     return sName.c_str();
   }
 
-  /**
-   * Address: 0x006E9E40 (FUN_006E9E40, Moho::RCountedPtrType<Moho::IFormationInstance>::GetLexical)
-   */
   fa::string RCountedPtrType<moho::IFormationInstance>::GetLexical(
     const gpg::RRef& ref
   ) const
@@ -357,25 +292,16 @@ namespace moho
     return gpg::STR_Printf("[%s]", inner.c_str());
   }
 
-  /**
-   * Address: 0x006E9FC0 (FUN_006E9FC0, Moho::RCountedPtrType<Moho::IFormationInstance>::IsIndexed)
-   */
   const gpg::RIndexed* RCountedPtrType<moho::IFormationInstance>::IsIndexed() const
   {
     return static_cast<const gpg::RIndexed*>(this);
   }
 
-  /**
-   * Address: 0x006E9FD0 (FUN_006E9FD0, Moho::RCountedPtrType<Moho::IFormationInstance>::IsPointer)
-   */
   const gpg::RIndexed* RCountedPtrType<moho::IFormationInstance>::IsPointer() const
   {
     return static_cast<const gpg::RIndexed*>(this);
   }
 
-  /**
-   * Address: 0x006E9E20 (FUN_006E9E20, Moho::RCountedPtrType<Moho::IFormationInstance>::Init)
-   */
   void RCountedPtrType<moho::IFormationInstance>::Init()
   {
     size_ = sizeof(moho::IFormationInstance*);
@@ -384,9 +310,6 @@ namespace moho
     serSaveFunc_ = &SerSave;
   }
 
-  /**
-   * Address: 0x006E9FF0 (FUN_006E9FF0, Moho::RCountedPtrType<Moho::IFormationInstance>::SubscriptIndex)
-   */
   gpg::RRef RCountedPtrType<moho::IFormationInstance>::SubscriptIndex(
     void* obj,
     int ind
@@ -397,9 +320,6 @@ namespace moho
     return MakeIFormationInstanceRef(slot ? *slot : nullptr);
   }
 
-  /**
-   * Address: 0x006E9FE0 (FUN_006E9FE0, Moho::RCountedPtrType<Moho::IFormationInstance>::GetCount)
-   */
   size_t RCountedPtrType<moho::IFormationInstance>::GetCount(
     void* obj
   ) const
@@ -409,19 +329,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x006EAAC0 (FUN_006EAAC0, Moho::RCountedPtrType<Moho::IFormationInstance>::SerLoad)
-   *
-   * What it does:
-   * Reads the referenced instance, and when it differs from the one already
-   * in the slot, drops a reference on the outgoing object and takes one on
-   * the incoming one.
-   *
-   * The counting is `CountedObject`'s non-atomic pair, not the atomic one:
-   * 0x006EAAE8 is a plain `add dword [ecx + 4], -1` with `jne` off its own
-   * flags, and the delete at zero is `mov edx,[ecx]` / `mov eax,[edx]` /
-   * `push 1` / `call eax` -- `delete this` through the slot-0 deleting
-   * destructor, which is precisely `ReleaseReference()`'s body. 0x006EAAFC is
-   * the matching `add dword [esi + 4], 1`.
+   * Reads the referenced instance, and when it differs from the one already in the slot, drops a reference on the
+   * outgoing object and takes one on the incoming one.
    */
   void RCountedPtrType<moho::IFormationInstance>::SerLoad(
     gpg::ReadArchive* archive,
@@ -451,9 +360,6 @@ namespace moho
     }
   }
 
-  /**
-   * Address: 0x006EAB10 (FUN_006EAB10, Moho::RCountedPtrType<Moho::IFormationInstance>::SerSave)
-   */
   void RCountedPtrType<moho::IFormationInstance>::SerSave(
     gpg::WriteArchive* archive,
     void* objectPtr,
@@ -467,9 +373,6 @@ namespace moho
     gpg::WriteRawPointer(archive, objectRef, gpg::TrackedPointerState::Shared, owner);
   }
 
-  /**
-   * Address: 0x00BD9030 (FUN_00BD9030, register_IFormationInstanceCountedPtrReflection)
-   */
   void register_IFormationInstanceCountedPtrReflection()
   {
     (void)GetCountedPtrType();

@@ -26,164 +26,66 @@ namespace moho
   class MOHO_EMPTY_BASES CAiSteeringImpl : public IAiSteering, public CTask, public InstanceCounter<CAiSteeringImpl>
   {
   public:
-    // Engine addition (sim_UnitParts, 64-bit): a unit's own one sits in the block behind the unit
-    // (moho/core/PartSlab.h).
+    // Added in our engine implementation (sim_UnitParts, 64-bit): a unit's own one sits in the
+    // block behind the unit (moho/core/PartSlab.h).
     SCFA_PART_SLAB_ALLOCATED
 
-    /**
-     * Address: 0x005D2670 (FUN_005D2670, reflection default-construct path)
-     */
     CAiSteeringImpl();
 
-    /**
-     * Address: 0x005D2790 (FUN_005D2790, ??0CAiSteeringImpl@Moho@@QAE@@Z)
-     */
     CAiSteeringImpl(Unit* unit, CUnitMotion* motion, ELayer layer);
 
-    /**
-     * Address: 0x005D2920 (FUN_005D2920, ??1CAiSteeringImpl@Moho@@QAE@@Z)
-     *
-     * VFTable SLOT: 0
-     */
     ~CAiSteeringImpl() override;
 
-    /**
-     * Address: 0x005D29C0 (FUN_005D29C0)
-     *
-     * VFTable SLOT: 1
-     */
     CUnitMotion* SetWaypoints(const moho::math::Vector3f* waypoints, int waypointCount) override;
 
-    /**
-     * Address: 0x005D2110 (FUN_005D2110)
-     *
-     * VFTable SLOT: 2
-     */
     int GetWaypoints(moho::math::Vector3f* outWaypoints) const override;
 
-    /**
-     * Address: 0x005D2170 (FUN_005D2170)
-     *
-     * VFTable SLOT: 3
-     */
     moho::math::Vector3f GetWaypoint() const override;
 
-    /**
-     * Address: 0x005D21B0 (FUN_005D21B0)
-     *
-     * VFTable SLOT: 4
-     */
     bool IsDone() const override;
 
-    /**
-     * Address: 0x005D21C0 (FUN_005D21C0)
-     *
-     * VFTable SLOT: 5
-     */
     SCollisionInfo* GetColInfo() override;
 
-    /**
-     * Address: 0x005D3B40 (FUN_005D3B40)
-     *
-     * VFTable SLOT: 6
-     */
     void SetCol(ECollisionType type, const moho::math::Vector3f& position) override;
 
-    /**
-     * Address: 0x005D21D0 (FUN_005D21D0)
-     *
-     * VFTable SLOT: 7
-     */
     CAiPathSpline* GetPath() override;
 
-    /**
-     * Address: 0x005D2390 (FUN_005D2390)
-     *
-     * VFTable SLOT: 8
-     */
     void CalcAtTopSpeed1(bool enabled) override;
 
-    /**
-     * Address: 0x005D23E0 (FUN_005D23E0)
-     *
-     * VFTable SLOT: 9
-     */
     void CalcAtTopSpeed2(bool enabled) override;
 
-    /**
-     * Address: 0x005D2430 (FUN_005D2430)
-     *
-     * VFTable SLOT: 10
-     */
     void UseTopSpeed(bool enabled) override;
 
-    /**
-     * Address: 0x005D35E0 (FUN_005D35E0)
-     *
-     * VFTable SLOT: 11
-     */
     void Stop() override;
 
     /**
-     * Address: 0x005D32B0 (FUN_005D32B0, Moho::CAiSteeringImpl::OnTick)
-     *
-     * What it does:
      * Advances waypoint steering logic once per task tick.
-     *
-     * VFTable SLOT (`CTask`): 1
      */
     int Execute() override;
 
-    /**
-     * Address: 0x005D2440 (FUN_005D2440, Moho::CAiSteeringImpl::GetVal)
-     */
     [[nodiscard]]
     int GetVal() const;
 
-    /**
-     * Address: 0x005D2C00 (FUN_005D2C00, Moho::CAiSteeringImpl::ProcessSplineMovement)
-     */
     bool ProcessSplineMovement();
 
-    /**
-     * Address: 0x005D3000 (FUN_005D3000, Moho::CAiSteeringImpl::DriveToNextWaypoint)
-     */
     bool DriveToNextWaypoint();
 
-    /**
-     * Address: 0x005D3140 (FUN_005D3140, Moho::CAiSteeringImpl::FlyToNextWaypoint)
-     */
     bool FlyToNextWaypoint();
 
-    /**
-     * Address: 0x005D3680 (FUN_005D3680, Moho::CAiSteeringImpl::UpdatePath)
-     */
     void UpdatePath(int pathMode, const moho::math::Vector3f& destination, bool allowContinuation);
 
-    /**
-     * Address: 0x005D3740 (FUN_005D3740, Moho::CAiSteeringImpl::CheckCollisions)
-     */
     void CheckCollisions();
 
     /**
-     * Address: 0x005D48E0 (FUN_005D48E0, Moho::CAiSteeringImpl::MemberDeserialize)
-     *
-     * What it does:
      * Loads steering runtime fields from one archive lane in serializer order.
      */
     void MemberDeserialize(gpg::ReadArchive* archive);
 
     /**
-     * Address: 0x005D4B50 (FUN_005D4B50, Moho::CAiSteeringImpl::MemberSerialize)
-     *
-     * What it does:
      * Saves steering runtime fields to one archive lane in serializer order.
      */
     void MemberSerialize(gpg::WriteArchive* archive) const;
 
-    /**
-     * Address: 0x005D2480 (FUN_005D2480, func_TrySnapPosToWaypoint)
-     */
     [[nodiscard]]
     static moho::math::Vector3f TrySnapPosToWaypoint(
       const CAiSteeringImpl& steering,
@@ -288,10 +190,6 @@ namespace moho
   );
 
   /**
-   * Address: 0x005D3C30 (FUN_005D3C30,
-   * ?AI_CreateSteering@Moho@@YAPAVIAiSteering@1@PAVUnit@1@PAVCUnitMotion@1@W4ELayer@1@@Z)
-   *
-   * What it does:
    * Allocates and constructs CAiSteeringImpl.
    */
   IAiSteering* AI_CreateSteering(Unit* unit, CUnitMotion* motion, ELayer layer);

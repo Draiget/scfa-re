@@ -10,12 +10,8 @@
 namespace gpg::gal::imaging
 {
   /**
-   * How many top mip levels texture quality drops from this file, as the original's D3DX9 load
-   * does. The 2D call passes D3DX_SKIP_DDS_MIP_LEVELS (0x008EB42A..0x008EB455); cubes and volumes
-   * get no skip (0x008EB131, 0x008EB291). Measured on d3dx9_35 with that call: only a 2D DDS with
-   * more than one level is skipped, by at most its level count minus one, and the levels left are
-   * the whole load's levels byte for byte. A one-level DDS and every other format load whole.
-   * Do not alter resizing or explicit mip limits.
+   * How many top mip levels texture quality drops from this file, as the original's D3DX9 load does. The 2D call passes
+   * D3DX_SKIP_DDS_MIP_LEVELS; cubes and volumes get no skip.
    */
   [[nodiscard]] inline std::uint32_t TextureQualityMipLevels(
     const void* const data,

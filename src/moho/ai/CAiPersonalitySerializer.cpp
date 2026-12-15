@@ -16,33 +16,20 @@ namespace
 {
   using SValuePair = moho::SAiPersonalityRange;
 
-  /**
-   * VFTABLE: 0x00E1CA88
-   * COL:  0x00E72A48
-   */
   class SValuePairTypeInfo final : public gpg::RType
   {
   public:
     /**
-     * Address: 0x005B6670 (FUN_005B6670, Moho::SValuePairTypeInfo::dtr)
-     *
-     * What it does:
      * Tears down one `SValuePair` reflection type-info object and releases
      * inherited `gpg::RType` field/base vector storage.
      */
     ~SValuePairTypeInfo() override;
 
-    /**
-     * Address: 0x005B6660 (FUN_005B6660, Moho::SValuePairTypeInfo::GetName)
-     */
     [[nodiscard]] const char* GetName() const override
     {
       return "SValuePair";
     }
 
-    /**
-     * Address: 0x005B6640 (FUN_005B6640, Moho::SValuePairTypeInfo::Init)
-     */
     void Init() override
     {
       size_ = sizeof(SValuePair);
@@ -53,76 +40,39 @@ namespace
   SCFA_LAYOUT_ASSERT(sizeof(SValuePairTypeInfo) == 0x64, "SValuePairTypeInfo size must be 0x64");
 
   /**
-   * Address: 0x005B6670 (FUN_005B6670, Moho::SValuePairTypeInfo::dtr)
-   *
-   * What it does:
    * Tears down one `SValuePair` reflection type-info object and releases
    * inherited `gpg::RType` field/base vector storage.
    */
   SValuePairTypeInfo::~SValuePairTypeInfo() = default;
 
-  /**
-   * VFTABLE: 0x00E1CA80
-   * COL:  0x00E729FC
-   *
-   * Same `gpg::SerHelperBase` defect family as `CAiPersonalitySerializer`
-   * (see that class's own doc comments): raw disassembly for FUN_00BCD5C0
-   * (register_SValuePairSerializer) calls
-   * `gpg::SerHelperBase::SerHelperBase()` directly, sets the load/save
-   * callback fields, installs `??_7SValuePairSerializer@Moho@@6B@`, and
-   * pushes the real `~SValuePairSerializer` (0x00BF7640) as the `atexit`
-   * target -- no eager `Init()` call exists in the real body.
-   */
   class SValuePairSerializer final : public gpg::SerHelperBase
   {
   public:
     /**
-     * Address: 0x00BCD5C0 (FUN_00BCD5C0, dynamic initializer for the global
-     * `SValuePairSerializer` singleton)
-     *
-     * What it does:
-     * Default-constructs the `gpg::SerHelperBase` base (self-links `this` and
-     * splices it into the process-global `sNewHelpers` pending list), then
-     * binds the load/save callback fields.
+     * Default-constructs the `gpg::SerHelperBase` base (self-links `this` and splices it into the process-global
+     * `sNewHelpers` pending list), then binds the load/save callback fields.
      */
     SValuePairSerializer();
 
     /**
-     * Address: 0x00BF7680 (FUN_00BF7680, dynamic atexit destructor for
-     *   `gSValuePairSerializer`, pushed by 0x00BCD5C0)
-     * Address: 0x005B67B0 (FUN_005B67B0), Address: 0x005B67E0 (FUN_005B67E0)
-     * -- unreferenced out-of-line copies of the same body.
-     *
-     * What it does:
-     * Unlinks this helper node from the serializer-helper list (the
-     * `DListItem` base destructor). The tree cited 0x00BF7640, which is inside
-     * `cleanup_SValuePairTypeInfo` (0x00BF7620), and unlinked twice.
+     * -- unreferenced out-of-line copies of the same body. Unlinks this helper node from the serializer-helper list
+     * (the `DListItem` base destructor).
      */
     ~SValuePairSerializer() = default;
 
     /**
-     * Address: 0x005B6720 (FUN_005B6720, Moho::SValuePairSerializer::Deserialize)
-     *
-     * What it does:
      * Loads both `float` lanes of one `SValuePair`.
      */
     static void Deserialize(gpg::ReadArchive* archive, void* objectPtr, int version, gpg::RRef* ownerRef);
 
     /**
-     * Address: 0x005B6750 (FUN_005B6750, Moho::SValuePairSerializer::Serialize)
-     *
-     * What it does:
      * Saves both `float` lanes of one `SValuePair`.
      */
     static void Serialize(gpg::WriteArchive* archive, void* objectPtr, int version, gpg::RRef* ownerRef);
 
     /**
-     * Address: 0x005B6770 (FUN_005B6770, serializer callback binder lane)
-     *
-     * What it does:
-     * Binds `SValuePair` load/save callbacks into the reflected type
-     * descriptor. Dispatched by `gpg::SerHelperBase::InitNewHelpers` when
-     * this helper is drained from the pending list (vtable slot 0).
+     * Binds `SValuePair` load/save callbacks into the reflected type descriptor. Dispatched by
+     * `gpg::SerHelperBase::InitNewHelpers` when this helper is drained from the pending list (vtable slot 0).
      */
     void Init() override;
 
@@ -140,9 +90,6 @@ namespace
   );
   SCFA_LAYOUT_ASSERT(sizeof(SValuePairSerializer) == 0x14, "SValuePairSerializer size must be 0x14");
 
-  /**
-   * Address: 0x00BF7620 (FUN_00BF7620, atexit destructor of the SValuePairTypeInfo object)
-   */
   [[nodiscard]] SValuePairTypeInfo* AcquireSValuePairTypeInfo()
   {
     static SValuePairTypeInfo sInstance;
@@ -150,9 +97,6 @@ namespace
   }
 
   /**
-   * Address: 0x005B65E0 (FUN_005B65E0, preregister_SValuePairTypeInfo)
-   *
-   * What it does:
    * Constructs and preregisters startup RTTI for `SValuePair`.
    */
   [[nodiscard]] gpg::RType* preregister_SValuePairTypeInfo()
@@ -162,21 +106,14 @@ namespace
     return typeInfo;
   }
 
-  // Address: 0x010AF168 -- process-global `SValuePairSerializer` singleton.
-  // Constructing it runs SValuePairSerializer::SValuePairSerializer()
-  // (0x00BCD5C0), which splices this helper into
-  // gpg::SerHelperBase::sNewHelpers; gpg::SerHelperBase::InitNewHelpers()
-  // later dispatches Init() on it from within the first ReadArchive/
-  // WriteArchive construction. Its destructor (~SValuePairSerializer,
-  // 0x00BF7640) runs at normal static-duration teardown, matching the real
-  // binary's atexit registration.
+  // , which splices this helper into gpg::SerHelperBase::sNewHelpers;
+  // gpg::SerHelperBase::InitNewHelpers() later dispatches Init() on it from
+  // within the first ReadArchive/ WriteArchive construction. Its destructor
+  // (~SValuePairSerializer) runs at normal static-duration teardown.
   SValuePairSerializer gSValuePairSerializer;
 
 } // namespace
 
-/**
- * Address: 0x005B6720 (FUN_005B6720, Moho::SValuePairSerializer::Deserialize)
- */
 void SValuePairSerializer::Deserialize(
   gpg::ReadArchive* const archive,
   void* const objectPtr,
@@ -193,9 +130,6 @@ void SValuePairSerializer::Deserialize(
   archive->ReadFloat(&valuePair->mMaxValue);
 }
 
-/**
- * Address: 0x005B6750 (FUN_005B6750, Moho::SValuePairSerializer::Serialize)
- */
 void SValuePairSerializer::Serialize(
   gpg::WriteArchive* const archive,
   void* const objectPtr,
@@ -213,10 +147,6 @@ void SValuePairSerializer::Serialize(
 }
 
 /**
- * Address: 0x00BCD5C0 (FUN_00BCD5C0, dynamic initializer for the global
- * `SValuePairSerializer` singleton)
- *
- * What it does:
  * Default-constructs the `gpg::SerHelperBase` base (self-links and splices
  * into `sNewHelpers`) and binds the load/save callback fields.
  */
@@ -236,9 +166,6 @@ void SValuePairSerializer::Init()
 }
 
 /**
- * Address: 0x00BCD5A0 (FUN_00BCD5A0)
- *
- * What it does:
  * Preregisters startup RTTI for the legacy AI `SValuePair` lane and installs
  * process-exit cleanup.
  */

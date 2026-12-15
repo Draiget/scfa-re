@@ -16,9 +16,6 @@ namespace
 } // namespace
 
 /**
- * Address: 0x009565D0 (FUN_009565D0)
- *
- * What it does:
  * Initializes lock/condition/list state and allocates the first 4KB stream buffer.
  */
 PipeStream::PipeStream()
@@ -40,10 +37,6 @@ PipeStream::PipeStream()
 }
 
 /**
- * Address: 0x009569A0 (FUN_009569A0)
- * Deleting owner: 0x00956A90 (FUN_00956A90)
- *
- * What it does:
  * Performs non-deleting teardown of pipe buffers/synchronization before Stream base teardown.
  */
 PipeStream::~PipeStream()
@@ -54,9 +47,6 @@ PipeStream::~PipeStream()
 }
 
 /**
- * Address: 0x00956A50 (FUN_00956A50)
- *
- * What it does:
  * Blocking read wrapper forwarding to DoRead(..., true).
  */
 size_t PipeStream::VirtRead(
@@ -68,9 +58,6 @@ size_t PipeStream::VirtRead(
 }
 
 /**
- * Address: 0x00956A70 (FUN_00956A70)
- *
- * What it does:
  * Non-blocking read wrapper forwarding to DoRead(..., false).
  */
 size_t PipeStream::VirtReadNonBlocking(
@@ -82,9 +69,6 @@ size_t PipeStream::VirtReadNonBlocking(
 }
 
 /**
- * Address: 0x009568E0 (FUN_009568E0)
- *
- * What it does:
  * Returns true when send side is closed and local read cursor reached current readable end.
  */
 bool PipeStream::VirtAtEnd()
@@ -94,9 +78,6 @@ bool PipeStream::VirtAtEnd()
 }
 
 /**
- * Address: 0x00956AB0 (FUN_00956AB0)
- *
- * What it does:
  * Appends bytes to chunk buffers, updates committed write boundary, and wakes readers.
  */
 void PipeStream::VirtWrite(
@@ -147,9 +128,6 @@ void PipeStream::VirtWrite(
 }
 
 /**
- * Address: 0x00956CC0 (FUN_00956CC0)
- *
- * What it does:
  * Publishes pending write bytes and wakes readers; throws on closed write side.
  */
 void PipeStream::VirtFlush()
@@ -168,9 +146,6 @@ void PipeStream::VirtFlush()
 }
 
 /**
- * Address: 0x00956920 (FUN_00956920)
- *
- * What it does:
  * Closes send lane when requested by mode and wakes blocked readers.
  */
 void PipeStream::VirtClose(
@@ -190,9 +165,6 @@ void PipeStream::VirtClose(
 }
 
 /**
- * Address: 0x00483470 (FUN_00483470)
- *
- * What it does:
  * Returns true when local read window is exhausted and VirtAtEnd confirms stream completion.
  */
 bool PipeStream::Empty()
@@ -201,9 +173,6 @@ bool PipeStream::Empty()
 }
 
 /**
- * Address: 0x009566C0 (FUN_009566C0)
- *
- * What it does:
  * Computes total committed readable bytes across chunk chain.
  */
 size_t PipeStream::GetLength()
@@ -240,9 +209,6 @@ size_t PipeStream::GetLength()
 }
 
 /**
- * Address: 0x00956740 (FUN_00956740)
- *
- * What it does:
  * Internal read loop that drains current buffers and optionally waits for new committed bytes.
  */
 size_t PipeStream::DoRead(

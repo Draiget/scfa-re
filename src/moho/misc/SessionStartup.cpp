@@ -54,7 +54,8 @@
 #include "lua/LuaTableIterator.h"
 #include "platform/EnvNames.h"
 
-// Engine addition: helpers shared with the file these functions came from.
+// Added in our engine implementation: helpers shared with the file these
+// functions came from.
 namespace
 {
   [[nodiscard]] moho::SSavedGameHeader BuildSavedGameHeader(
@@ -159,9 +160,6 @@ namespace
   }
 
   /**
-   * Address: 0x00883380 (FUN_00883380)
-   *
-   * What it does:
    * Reads one reflected `SSavedGameHeader` payload from a read archive lane
    * using the provided owner ref (or null-owner fallback).
    */
@@ -181,9 +179,6 @@ namespace
   }
 
   /**
-   * Address: 0x00882040 (FUN_00882040, sub_882040)
-   *
-   * What it does:
    * Replaces one owned read-archive lane and destroys the previous instance
    * when the incoming pointer differs.
    */
@@ -205,45 +200,17 @@ namespace moho
 {
   namespace
   {
-    /// Header magic the replay reader checks; written verbatim, without the
-    /// terminator the string overloads would add.
-    // The build in the replay header is the FAF game version (0xEFB / 3835 in the target binary,
-    // stamped there by the FAF client; FUN_00875B60 writer, FUN_008765E0 reader). The writer now
-    // records the version the session runs as, and the reader accepts every version
-    // `FafGameVersion.h` models -- see `SCFA_SetReplayGameVersion`.
-    /// Terminates one army's unit-source list; no source index can reach it.
+    /// Header magic the replay reader checks; written verbatim, without the terminator the
+    /// string overloads would add. The build in the replay header is the FAF game version (0xEFB
+    /// / 3835 in the target binary, stamped there by the FAF client). The writer now records the
+    /// version the session runs as, and the reader accepts every version `FafGameVersion.h`
+    /// models -- see `SCFA_SetReplayGameVersion`. Terminates one army's unit-source list; no
+    /// source index can reach it.
   } // namespace
 
   /**
-   * Address: 0x00875B60 (FUN_00875B60)
-   * Mangled:
-   * ?VCR_CreateReplay@Moho@@YA?AV?$auto_ptr@VStream@gpg@@@std@@PBUSWldSessionInfo@1@VStrArg@gpg@@@Z
-   *
-   * IDA signature:
-   * gpg::Stream **__cdecl Moho::VCR_CreateReplay(gpg::Stream **arg0,
-   *                                              Moho::SWldSessionInfo *arg4,
-   *                                              char *Str1);
-   *
-   * What it does:
-   * Opens the replay sink for one session and writes the replay header, then
-   * hands the stream to the caller, which passes it into `SIM_CreateDriver` so
-   * every dispatched command is mirrored into it.
-   *
-   * The destination is either the explicit `/savereplay <path>` argument or
-   * `<replay dir>/<profile>/<name>`, with the replay extension applied by
-   * `FILE_SuggestedExt` in both cases. Only the derived path creates
-   * directories, and only when `name` carries no separator of its own.
-   *
-   * Header layout, in write order:
-   *   "Supreme Commander v1.50.3835" NUL, "\r\n" NUL, "Replay v1.9\r\n" (raw),
-   *   map name NUL, "\r\n\x1a" NUL,
-   *   u32 game-mods length + those bytes,
-   *   u32 scenario-info length + those bytes,
-   *   u8 command-source count, then per source its name (with NUL) and u32 lane,
-   *   u8 cheats-enabled,
-   *   u8 army count, then per army a u32-prefixed name, every set unit-source
-   *   index as one byte, and 0xFF to close the list,
-   *   u32 init seed.
+   * Opens the replay sink for one session and writes the replay header, then hands the stream to the caller, which
+   * passes it into `SIM_CreateDriver` so every dispatched command is mirrored into it.
    */
   fa::auto_ptr<gpg::Stream> VCR_CreateReplay(
     const SWldSessionInfo* const sessionInfo,
@@ -283,8 +250,8 @@ namespace moho
 
     gpg::Logf("Saving replay to \"%s\"", replayPath.c_str());
 
-    // Engine addition (issues #275, #608): the header, or a restored game's saved replay so far; a game that can be
-    // saved or rejoined keeps a copy of its recording.
+    // Added in our engine implementation (issues #275, #608): the header, or a restored game's saved replay so far;
+    // a game that can be saved or rejoined keeps a copy of its recording.
     replayStream = SESSIONSAVE_BeginRecording(
       std::move(replayStream), *sessionInfo, sessionInfo->mIsMultiplayer && net_SessionSave != 0
     );
@@ -292,12 +259,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x0088BBB0 (FUN_0088BBB0, sub_88BBB0)
-   *
-   * What it does:
-   * Seeds one local command source, applies it to all army launch source sets,
-   * and binds a one-client local client-manager lane for single-player startup.
-   * `WLD_SetupSessionInfo` and the session restart (0x0088C9D0) both use it.
+   * Seeds one local command source, applies it to all army launch source sets, and binds a one-client local
+   * client-manager lane for single-player startup. `WLD_SetupSessionInfo` and the session restart both use it.
    */
   void SetupSinglePlayerCommandSourceLane(
     SWldSessionInfo& sessionInfo,
@@ -336,14 +299,9 @@ namespace moho
     }
   }
 
-  bool gSessionCheats = false; // engine addition, SessionStartup.h
+  bool gSessionCheats = false; // Added in our engine implementation, SessionStartup.h
 
   /**
-   * Address: 0x0088CBC0 (FUN_0088CBC0)
-   * Mangled:
-   * ?WLD_SetupSessionInfo@Moho@@YA?AV?$auto_ptr@USWldSessionInfo@Moho@@@std@@ABVLuaObject@LuaPlus@@@Z
-   *
-   * What it does:
    * Builds one single-player session bootstrap payload from Lua launch data.
    */
   fa::auto_ptr<SWldSessionInfo> WLD_SetupSessionInfo(
@@ -355,8 +313,9 @@ namespace moho
     launchInfo->mCheatsEnabled = gSessionCheats || USER_DebugFacilitiesEnabled();
 
     const LuaPlus::LuaObject scenarioInfo = launchData["scenarioInfo"];
-    // Engine addition (experimental flow-field pathing): a single-player game plays with the player's choice,
-    // and its options say so, as a lobby's do (CMatchLobby::LaunchGame), so its replay plays with it too.
+    // Added in our engine implementation (experimental flow-field pathing): a single-player game plays with
+    // the player's choice, and its options say so, as a lobby's do (CMatchLobby::LaunchGame), so its replay
+    // plays with it too.
     if (SCFA_FlowFieldWanted()) {
       LuaPlus::LuaObject options = scenarioInfo["Options"];
       if (options.IsTable()) {
@@ -401,9 +360,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00876DD0 (FUN_00876DD0, cfunc_LaunchReplaySession)
-   *
-   * What it does:
    * Lua C callback thunk that unwraps `lua_State*` and forwards to
    * `cfunc_LaunchReplaySessionL`.
    */
@@ -415,9 +371,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00876DF0 (FUN_00876DF0, func_LaunchReplaySession_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the global Lua binder definition for `LaunchReplaySession`.
    */
   CScrLuaInitForm* func_LaunchReplaySession_LuaFuncDef()
@@ -434,9 +387,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00876E50 (FUN_00876E50, cfunc_LaunchReplaySessionL)
-   *
-   * What it does:
    * Validates one replay filename arg, builds replay session info, starts
    * world-session begin flow on success, and returns one boolean status.
    */
@@ -464,9 +414,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0088D340 (FUN_0088D340, cfunc_LaunchSinglePlayerSession)
-   *
-   * What it does:
    * Lua C callback thunk that unwraps `lua_State*` and forwards to
    * `cfunc_LaunchSinglePlayerSessionL`.
    */
@@ -478,9 +425,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0088D360 (FUN_0088D360, func_LaunchSinglePlayerSession_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the global Lua binder definition for `LaunchSinglePlayerSession`.
    */
   CScrLuaInitForm* func_LaunchSinglePlayerSession_LuaFuncDef()
@@ -497,12 +441,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x0088D3C0 (FUN_0088D3C0, cfunc_LaunchSinglePlayerSessionL)
-   *
-   * What it does:
-   * Validates one launch payload from Lua, rejects launches while world-frame
-   * startup/runtime is active, builds single-player session info, and starts
-   * world-session begin flow.
+   * Validates one launch payload from Lua, rejects launches while world-frame startup/runtime is active, builds
+   * single-player session info, and starts world-session begin flow.
    */
   int cfunc_LaunchSinglePlayerSessionL(
     LuaPlus::LuaState* const state
@@ -521,9 +461,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0088DA80 (FUN_0088DA80, cfunc_SessionSendChatMessage)
-   *
-   * What it does:
    * Lua C callback thunk that unwraps `lua_State*` and forwards to
    * `cfunc_SessionSendChatMessageL`.
    */
@@ -535,9 +472,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0088DAA0 (FUN_0088DAA0, func_SessionSendChatMessage_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the global Lua binder definition for `SessionSendChatMessage`.
    */
   CScrLuaInitForm* func_SessionSendChatMessage_LuaFuncDef()
@@ -554,12 +488,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x0088DB00 (FUN_0088DB00, cfunc_SessionSendChatMessageL)
-   *
-   * What it does:
-   * Validates optional chat recipient selector(s), serializes one Lua message
-   * payload to byte-stream form, enforces length cap, and broadcasts to the
-   * selected network clients.
+   * Validates optional chat recipient selector(s), serializes one Lua message payload to byte-stream form, enforces
+   * length cap, and broadcasts to the selected network clients.
    */
   int cfunc_SessionSendChatMessageL(
     LuaPlus::LuaState* const state
@@ -654,9 +584,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00897AF0 (FUN_00897AF0, cfunc_SessionGetCommandSourceNames)
-   *
-   * What it does:
    * Lua C callback thunk that unwraps `lua_State*` and forwards to
    * `cfunc_SessionGetCommandSourceNamesL`.
    */
@@ -668,9 +595,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00897B10 (FUN_00897B10, func_SessionGetCommandSourceNames_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the global Lua binder definition for
    * `SessionGetCommandSourceNames`.
    */
@@ -688,9 +612,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00897B70 (FUN_00897B70, cfunc_SessionGetCommandSourceNamesL)
-   *
-   * What it does:
    * Builds and returns a Lua table of active session command-source names.
    */
   int cfunc_SessionGetCommandSourceNamesL(
@@ -720,9 +641,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00880C40 (FUN_00880C40, cfunc_LoadSavedGame)
-   *
-   * What it does:
    * Unwraps Lua callback context and forwards to `cfunc_LoadSavedGameL`.
    */
   int cfunc_LoadSavedGame(
@@ -733,9 +651,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00880CC0 (FUN_00880CC0, cfunc_LoadSavedGameL)
-   *
-   * What it does:
    * Parses one `(filename)` argument, builds a `CSavedGame`, and creates the
    * single-player session info, schedules loading, and returns status/error results.
    */
@@ -776,9 +691,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00880C60 (FUN_00880C60, func_LoadSavedGame_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the global Lua binder definition for `LoadSavedGame`.
    */
   CScrLuaInitForm* func_LoadSavedGame_LuaFuncDef()
@@ -795,9 +707,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00886350 (FUN_00886350, cfunc_PrefetchSession)
-   *
-   * What it does:
    * Unwraps Lua callback context and forwards to `cfunc_PrefetchSessionL`.
    */
   int cfunc_PrefetchSession(
@@ -808,16 +717,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x008863D0 (FUN_008863D0, cfunc_PrefetchSessionL)
-   *
-   * What it does:
-   * Parses `(mapname, mods, hipri)` and starts a background scenario load by
-   * resolving the world-session loader and requesting its scenario info for
-   * the given map and mods. `hipri` is forwarded as the loader's
-   * set-game-data / high-priority flag; the returned scenario info is
-   * discarded. The loader method dispatched is the vtable slot-1 entry
-   * `CWldSessionLoaderImpl::GetScenarioInfo` (confirmed from the
-   * `??_7CWldSessionLoaderImpl@Moho@@6B@` vtable at 0x00E49FC4).
+   * Parses `(mapname, mods, hipri)` and starts a background scenario load by resolving the world-session loader and
+   * requesting its scenario info for the given map and mods.
    */
   int cfunc_PrefetchSessionL(
     LuaPlus::LuaState* const state
@@ -844,9 +745,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00886370 (FUN_00886370, func_PrefetchSession_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the global Lua binder definition for `PrefetchSession`.
    */
   CScrLuaInitForm* func_PrefetchSession_LuaFuncDef()
@@ -863,9 +761,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0088D4E0 (FUN_0088D4E0, func_GetSessionClients_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the global Lua binder definition for `GetSessionClients`.
    */
   CScrLuaInitForm* func_GetSessionClients_LuaFuncDef()
@@ -882,9 +777,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0088D4C0 (FUN_0088D4C0, cfunc_GetSessionClients)
-   *
-   * What it does:
    * Lua C callback thunk that unwraps `lua_State*` and forwards to
    * `cfunc_GetSessionClientsL`.
    */
@@ -896,16 +788,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x0088D540 (FUN_0088D540, cfunc_GetSessionClientsL)
-   *
-   * IDA signature:
-   * int __cdecl cfunc_GetSessionClientsL(LuaPlus::LuaState* state, ...);
-   *
-   * What it does:
-   * Enumerates every client in the active session and returns a Lua table of
-   * per-client records (name, uid, connected, ping, quiet, local, maxSP,
-   * authorizedCommandSources, ejectedBy). Returns nil when no simulation
-   * driver is active.
+   * Enumerates every client in the active session and returns a Lua table of per-client records (name, uid, connected,
+   * ping, quiet, local, maxSP, authorizedCommandSources, ejectedBy). Returns nil when no simulation driver is active.
    */
   int cfunc_GetSessionClientsL(
     LuaPlus::LuaState* const state
@@ -931,7 +815,7 @@ namespace moho
     for (std::size_t clientIndex = 0; clientIndex < clientCount; ++clientIndex) {
       auto* const client = static_cast<CClientBase*>(clientManager->GetClient(static_cast<int>(clientIndex)));
       if (client == nullptr) {
-        continue; // engine addition: a server session's roster has no client in a slot nobody holds
+        continue; // Added in our engine implementation: a server session's roster has no client in a slot nobody holds
       }
 
       LuaPlus::LuaObject clientEntry{};
@@ -945,10 +829,10 @@ namespace moho
       clientEntry.SetNumber("quiet", client->GetStatusMetricB());
       clientEntry.SetBoolean("local", static_cast<IClient*>(client) == localClient);
 
-      // Engine addition (issue #275): only while this client takes its seat back.
-      // Once it is on its way back it isn't reported as quiet, so FAF's Connectivity
-      // dialog doesn't open and auto-eject it; /scfa's hook of that dialog shows
-      // a panel with the stage instead.
+      // Added in our engine implementation (issue #275): only while this client
+      // takes its seat back. Once it is on its way back it isn't reported as quiet,
+      // so FAF's Connectivity dialog doesn't open and auto-eject it; /scfa's hook of
+      // that dialog shows a panel with the stage instead.
       {
         std::scoped_lock rejoinLock(clientManager->mLock);
         SRejoinStatus rejoin{};
@@ -1011,9 +895,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00881AB0 (FUN_00881AB0, cfunc_InternalSaveGame)
-   *
-   * What it does:
    * Lua C callback thunk that unwraps `lua_State*` and forwards to
    * `cfunc_InternalSaveGameL`.
    */
@@ -1025,9 +906,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00881AD0 (FUN_00881AD0, func_InternalSaveGame_LuaFuncDef)
-   *
-   * What it does:
    * Publishes the global Lua binder definition for `InternalSaveGame`.
    */
   CScrLuaInitForm* func_InternalSaveGame_LuaFuncDef()
@@ -1044,12 +922,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00881B30 (FUN_00881B30, cfunc_InternalSaveGameL)
-   *
-   * What it does:
-   * Validates one save request payload from Lua, seeds `CSaveGameRequestImpl`
-   * archive lanes with shared `SSessionSaveData`, and queues request dispatch
-   * on the active sim driver.
+   * Validates one save request payload from Lua, seeds `CSaveGameRequestImpl` archive lanes with shared
+   * `SSessionSaveData`, and queues request dispatch on the active sim driver.
    */
   int cfunc_InternalSaveGameL(
     LuaPlus::LuaState* const state
@@ -1105,9 +979,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00880330 (FUN_00880330)
-   *
-   * What it does:
    * Opens and validates one saved-game file and loads its header archive lane.
    */
   CSavedGame::CSavedGame(
@@ -1145,9 +1016,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00880770 (FUN_00880770)
-   *
-   * What it does:
    * Releases the loaded read-archive lane and header-owned fields.
    */
   CSavedGame::~CSavedGame()
@@ -1157,15 +1025,10 @@ namespace moho
   }
 
   /**
-   * Address: 0x008807F0 (FUN_008807F0)
-   *
-   * What it does:
    * Builds one single-player `SWldSessionInfo` from loaded save payload.
    */
   fa::auto_ptr<SWldSessionInfo> CSavedGame::CreateSinglePlayerSessionInfo()
   {
-    // Address: 0x00883F60 (FUN_00883F60 -- `boost::shared_ptr<LaunchInfoLoad>(LaunchInfoLoad*)`, emitted out of line by
-    // MSVC8; formerly `boost::ConstructSharedLaunchInfoLoadFromRaw` in BoostWrappers.)
     std::shared_ptr<LaunchInfoLoad> launchInfo(new LaunchInfoLoad());
     mReader->ReadPointerShared(&launchInfo->mLoadSessionData, &NullOwnerRef());
     mReader->EndSection(false);
@@ -1174,8 +1037,6 @@ namespace moho
     if (focusArmyIndex < 0) {
       focusArmyIndex = 0;
     }
-    // Engine addition: the focus army comes from the file and indexes the
-    // army list unchecked in the binary.
     if (static_cast<std::size_t>(focusArmyIndex) >= mHeader.mArmyInfo.size()) {
       throw SaveLoadError("InvalidFormat");
     }
@@ -1209,8 +1070,9 @@ namespace moho
     launchInfo->mScenarioInfo = mHeader.mScenarioInfoText;
     launchInfo->mCheatsEnabled = USER_DebugFacilitiesEnabled();
 
-    // Engine addition: refused here, where the load reports failure, rather
-    // than when the session starts and nothing catches the decode.
+    // Added in our engine implementation: refused here, where the load reports
+    // failure, rather than when the session starts and nothing catches the
+    // decode.
     if (!LaunchInfoStringsDecode(*launchInfo, {})) {
       throw SaveLoadError("InvalidFormat");
     }
@@ -1235,8 +1097,8 @@ namespace moho
 
 namespace
 {
-  /// Engine addition (plan WPL.4): the localised local-client name
-  /// VCR_SetupReplaySession (moho/misc/ReplaySessionSetup.cpp) asks for.
+  /// Added in our engine implementation (plan WPL.4): the localised local-client name VCR_SetupReplaySession
+  /// (moho/misc/ReplaySessionSetup.cpp) asks for.
   [[nodiscard]] fa::string LocalizedReplayLocalClientName()
   {
     return moho::Loc(moho::USER_GetLuaState(), "<LOC Engine0031>Local");
@@ -1255,14 +1117,8 @@ namespace
   /**
    * Drives this file's Lua binder definitions.
    *
-   * Each `func_*_LuaFuncDef` builds a function-local `CScrLuaBinder` and
-   * links it into its init-form set. In the shipped binary they are reached
-   * through compiler-generated dynamic initializers that the CRT's static-init
-   * array runs before `main`; nothing here reproduces that array, so a
-   * definition no source line names is never run - the binder is never
-   * constructed, the form never joins its set, and the Lua global or method it
-   * publishes is simply absent, with no diagnostic beyond FAF's own "access to
-   * nonexistent global variable".
+   * Each `func_*_LuaFuncDef` builds a function-local `CScrLuaBinder` and links
+   * it into its init-form set.
    *
    * This object is that call, and the source-level invocation that keeps these
    * definitions off the linker's dead-strip list.
@@ -1288,11 +1144,6 @@ namespace
 namespace moho
 {
   /**
-   * Address: 0x00880F00 (FUN_00880F00)
-   *
-   * gpg::StrArg,gpg::StrArg,LuaPlus::LuaObject const &
-   *
-   * What it does:
    * Initializes one save request object, opens `<savePath>.NEW`, writes the
    * placeholder file header block, and serializes `SSavedGameHeader`.
    */
@@ -1305,7 +1156,8 @@ namespace moho
 
   namespace
   {
-    // Engine addition (issue #575): the save module is linked by headless and the server too, which have neither.
+    // Added in our engine implementation (issue #575): the save module is linked by headless and the server too,
+    // which have neither.
     struct SSessionSaveHooks
     {
       SSessionSaveHooks()
@@ -1330,7 +1182,8 @@ namespace moho
           }
           out.driver = dynamic_cast<CSimDriver*>(driver);
           out.manager = driver->GetClientManager();
-          // A multiplayer session keeps no launch info of its own (CWldSession 0x008931B4); the driver has it.
+          // A multiplayer session keeps no launch info of its own; the driver
+          // has it.
           std::shared_ptr<LaunchInfoBase> launch = session->mLaunchInfo;
           if (launch == nullptr && out.driver != nullptr) {
             launch = out.driver->GetLaunchInfo();

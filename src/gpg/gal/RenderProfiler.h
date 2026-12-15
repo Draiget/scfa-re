@@ -2,8 +2,6 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// FAF instrumentation, not in the shipped binary.
-//
 // Per-pass render timings. With SCFA_GPU_PROFILE=<frames> in the environment,
 // every `RenderProfileScope` measures the CPU time of its pass on the render
 // thread and asks the active backend to measure its GPU time

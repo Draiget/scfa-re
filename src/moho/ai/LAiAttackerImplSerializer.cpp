@@ -23,7 +23,7 @@ namespace
 namespace moho
 {
   /**
-   * Inlined into `gpg::SerSaveLoadHelper<LAiAttackerImpl>::Deserialize` 0x005D61A0.
+   * Inlined into `gpg::SerSaveLoadHelper<LAiAttackerImpl>::Deserialize`.
    */
   void LAiAttackerImpl::MemberDeserialize(
     gpg::ReadArchive* const archive
@@ -54,7 +54,7 @@ namespace moho
   }
 
   /**
-   * Inlined into `gpg::SerSaveLoadHelper<LAiAttackerImpl>::Serialize` 0x005D61D0.
+   * Inlined into `gpg::SerSaveLoadHelper<LAiAttackerImpl>::Serialize`.
    */
   void LAiAttackerImpl::MemberSerialize(
     gpg::WriteArchive* const archive
@@ -71,21 +71,11 @@ namespace moho
 
 namespace moho
 {
-  /**
-   * `gpg::SerSaveLoadHelper<LAiAttackerImpl>`, vtable 0x00E1EAC4.
-   *
-   * Address: 0x00BCE850 (FUN_00BCE850 -- constructs the global and registers its destructor.)
-   * Address: 0x00BF83D0 (FUN_00BF83D0 -- the global's destructor.)
-   * Address: 0x005DBF80 (FUN_005DBF80 -- `Init`.)
-   * Address: 0x005D61A0 (FUN_005D61A0 -- `Deserialize`, `MemberDeserialize` inlined.)
-   * Address: 0x005D61D0 (FUN_005D61D0 -- `Serialize`, `MemberSerialize` inlined.)
-   */
   struct LAiAttackerImplSerializer : gpg::SerSaveLoadHelper<LAiAttackerImpl>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010B0358 -- process-global `LAiAttackerImplSerializer` singleton.
   moho::LAiAttackerImplSerializer gLAiAttackerImplSerializer;
 } // namespace

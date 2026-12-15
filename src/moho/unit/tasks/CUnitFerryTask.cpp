@@ -68,9 +68,8 @@ namespace
     ownerUnit->RunScript(kOnFerryPointSetScriptName);
   }
 
-  // 0x0060E0A5-0x0060E0DE: IsInCategory("FACTORY"), `[unit+0x554]` AiBuilder
-  // non-null, then vtable +0x30 IsMobile -- the flag is set only when it
-  // returns false (`je 0x60E0E4` keeps the 1).
+  // IsInCategory("FACTORY"), `[unit+0x554]` AiBuilder non-null, then vtable +0x30 IsMobile -- the flag is set only when
+  // it returns false (`je 0x60E0E4` keeps the 1).
   [[nodiscard]] bool IsStationaryFactoryWithBuilder(
     const moho::Unit* const unit
   )
@@ -93,18 +92,13 @@ namespace
         return;
       }
 
-      // 0x0060E1DF: the walk reads `[unit+0x4E0]` = GuardedUnitRef, not the
-      // transported-by slot at +0x4C0.
+      // The walk reads `[unit+0x4E0]` = GuardedUnitRef, not the transported-by
+      // slot at +0x4C0.
       ferryUnitRef.Set(ferryUnit->GuardedUnitRef.GetObjectPtr());
     }
   }
 
-  // Owns the teardown of one local route-command vector. The binary destroys
-  // these locals with `WeakPtr_CUnitCommand::destruct_range` (FUN_005A2270)
-  // followed by `operator delete`; `fa::vector`'s own destructor does not
-  // unlink the intrusive weak nodes, so this guard is the one owner of that
-  // teardown on every exit path (including exceptions, matching the binary's
-  // SEH unwind funclets).
+  // Owns the teardown of one local route-command vector.
   struct ScopedRouteCommandVector
   {
     fa::vector<moho::WeakPtr<moho::CUnitCommand>> commands{};
@@ -115,11 +109,8 @@ namespace
   };
 
   /**
-   * Fills `outUnits` with the owner army's units matching a named entity
-   * category. Sole owner of this file's one interface wart: the legacy
-   * `IArmy::GetUnits(void*, void*)` slot is untyped and non-const, so the
-   * const view returned by `GetEntityCategory` has to shed const at this
-   * boundary. `CArmyImpl::GetUnits` only reads the category filter.
+   * Fills `outUnits` with the owner army's units matching a named entity category. Sole owner of this file's one
+   * interface wart: the legacy `IArmy::GetUnits(void*, void*)` slot is untyped and non-const.
    */
   void CollectArmyUnitsInCategory(
     moho::Unit& ownerUnit,
@@ -138,7 +129,7 @@ namespace moho
 
   /**
    * Builds an empty task for the serializer to fill (what `CUnitFerryTaskTypeInfo::NewRef`,
-   * 0x006101B0, constructs).
+   * constructs).
    */
   CUnitFerryTask::CUnitFerryTask()
     : CCommandTask()
@@ -158,12 +149,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x0060DD70 (FUN_0060DD70, Moho::CUnitFerryTask::CUnitFerryTask)
-   *
-   * What it does:
-   * Initializes one ferry task from dispatch-position context, snapshots
-   * transport loaded-state into task-state, and binds head-command beacon
-   * ownership when present.
+   * Initializes one ferry task from dispatch-position context, snapshots transport loaded-state into task-state, and
+   * binds head-command beacon ownership when present.
    */
   CUnitFerryTask::CUnitFerryTask(
     IAiCommandDispatchImpl* const dispatch,
@@ -226,12 +213,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x0060DFC0 (FUN_0060DFC0, Moho::CUnitFerryTask::CUnitFerryTask)
-   *
-   * What it does:
-   * Initializes one ferry-task lane from parent command-task context and one
-   * target unit, resolves ferry/beacon ownership, then publishes the ferry
-   * script hook and completes immediately.
+   * Initializes one ferry-task lane from parent command-task context and one target unit, resolves ferry/beacon
+   * ownership, then publishes the ferry script hook and completes immediately.
    */
   CUnitFerryTask::CUnitFerryTask(
     CCommandTask* const parentTask,
@@ -251,7 +234,7 @@ namespace moho
 
     if (IsStationaryFactoryWithBuilder(targetUnit)) {
       mFerryUnit.Set(targetUnit);
-    } else if (targetUnit != nullptr && targetUnit->IsUnitState(UNITSTATE_Ferrying)) { // 0x0060E12A: push 0x14
+    } else if (targetUnit != nullptr && targetUnit->IsUnitState(UNITSTATE_Ferrying)) {
       mFollowsExistingRoute = true;
       mFerryUnit.Set(targetUnit);
       ResolveGuardedFactoryOwner(mFerryUnit);
@@ -266,13 +249,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0060E2C0 (FUN_0060E2C0, Moho::CUnitFerryTask::~CUnitFerryTask)
-   * Address: 0x0060DD50 (FUN_0060DD50, vtable-slot-2 scalar deleting
-   * destructor: tail-calls the body below then conditionally frees the
-   * object -- ordinary C++ `delete` semantics, not modeled as a separate
-   * function here)
-   *
-   * What it does:
    * Aborts active unit navigation, clears ferry task owner-state bits, and
    * unlinks all ferry-task weak-unit ownership lanes.
    */
@@ -295,9 +271,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0060F790 (FUN_0060F790, Moho::CUnitFerryTask::operator new)
-   *
-   * What it does:
    * Allocates one ferry-task object and forwards dispatch-position context
    * into in-place construction.
    */
@@ -314,9 +287,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0060F7E0 (FUN_0060F7E0, Moho::CUnitFerryTask::operator new)
-   *
-   * What it does:
    * Allocates one ferry-task object and forwards constructor arguments into
    * in-place construction.
    */
@@ -333,34 +303,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x0060E3A0 (FUN_0060E3A0, Moho::CUnitFerryTask::FilterTransportableUnits)
-   *
-   * IDA signature:
-   * Moho::EntitySetTemplate_Entity *__stdcall
-   * Moho::CUnitFerryTask::FilterTransportableUnits(
-   *   Moho::CUnitFerryTask *a1, Moho::EntitySetTemplate_Entity *set);
-   *
-   * What it does:
-   * Scans the owner army's LAND units and adds every candidate this ferry can
-   * pick up right now.
-   *
-   * Asm-verified field/dispatch evidence:
-   * - `[this+1Ch]` owner unit; `[unit+150h]`/`[unit+154h]` = Entity
-   *   SimulationRef/ArmyRef; rules at `[sim+8C8h]`; `GetEntityCategory` =
-   *   rules vtbl `+0x58`; `GetUnits` = army vtbl `+0x9C` (0x0060E3EF-0x0060E429).
-   * - Candidate gates: IsDead (+0x28), DestroyQueued (+0x2C), IsBeingBuilt
-   *   (+0x34), IsUnitState (+0x3C) with 0x15 (UNITSTATE_WaitForFerry), 7
-   *   (UNITSTATE_WaitingForTransport), 0x0E (UNITSTATE_Attached); assigned
-   *   transport slot raw test `[unit+4C8h]` (0x0060E4A1).
-   * - Owner transport gates through `[unit+55Ch]` (Unit::AiTransport):
-   *   TransportCanCarryUnit slot +0x24, TransportHasSpaceFor slot +0x28 fed
-   *   from candidate GetBlueprint (+0x1C) (0x0060E58A-0x0060E5BC).
-   * - Focus resolution: `Unit::GetFocusEntity` + Entity vtbl slot 4 `IsUnit`
-   *   (`[vtbl+10h]`, 0x0060E5DE).
-   * - Route-transport suppression via `mRouteUnit` (`[this+48h]`): its
-   *   AiTransport (`+55Ch`) TransportHasSpaceFor (slot +0x28) and the route
-   *   unit's own IsUnitState(+0x3C) with 2 = UNITSTATE_Moving
-   *   (0x0060E724-0x0060E75D).
+   * Scans the owner army's LAND units and adds every candidate this ferry can pick up right now. Asm-verified
+   * field/dispatch evidence: - `[this+1Ch]` owner unit; `[unit+150h]`/`[unit+154h]` = Entity SimulationRef/ArmyRef.
    */
   void CUnitFerryTask::FilterTransportableUnits(
     EntitySetTemplate<Unit>& outUnits
@@ -453,34 +397,7 @@ namespace moho
     }
   }
 
-  /**
-   * Address: 0x0060E7E0 (FUN_0060E7E0, Moho::CUnitFerryTask::HasNewUnit)
-   *
-   * IDA signature:
-   * bool __stdcall Moho::CUnitFerryTask::HasNewUnit(Moho::CUnitFerryTask *arg0);
-   *
-   * What it does:
-   * Reports whether a transportable unit is about to head for this ferry.
-   *
-   * Asm-verified evidence:
-   * - Ferry factory head command: `[this+50h]` decoded, CommandQueue at
-   *   `[unit+4B4h]`, vector lanes `+0x10/+0x14` (mCommandVec at queue+0x0C),
-   *   head command type `[cmd+98h] == 7` (UNITCOMMAND_BuildFactory), build
-   *   blueprint `[cmd+60h]` (mConstDat.blueprint) (0x0060E800-0x0060E83B).
-   * - Blueprint check: RRef_REntityBlueprint + RRef UpCast to RUnitBlueprint
-   *   (FUN_00527AD0) feeding owner AiTransport (`[unit+55Ch]`)
-   *   TransportHasSpaceFor slot +0x28 (0x0060E844-0x0060E877).
-   * - Army scan: LAND category units; candidate gates IsDead/DestroyQueued/
-   *   IsBeingBuilt/IsUnitState(0x0E Attached); creator slot `[unit+4B8h]`
-   *   compared against `mFerryUnit` (0x0060E91B-0x0060E93A); owner
-   *   TransportHasSpaceFor for candidate blueprint; candidate queue
-   *   GetNextCommand type `[cmd+98h] == 0x16` (UNITCOMMAND_TransportLoadUnits)
-   *   (0x0060E95E-0x0060E96D).
-   *
-   * Caller contract (mirrored from the binary, which dereferences without a
-   * guard): `mFerryUnit` resolves to a live unit — `HasNextUnitToLoad` checks
-   * `HasValue()` immediately before calling.
-   */
+  /** Reports whether a transportable unit is about to head for this ferry. */
   bool CUnitFerryTask::HasNewUnit()
   {
     Unit* const ferryUnit = mFerryUnit.GetObjectPtr();
@@ -489,12 +406,11 @@ namespace moho
     if (!ferryQueue->mCommandVec.empty()) {
       CUnitCommand* const headCommand = ferryQueue->mCommandVec.front().GetObjectPtr();
       if (headCommand != nullptr && headCommand->mVarDat.mCmdType == EUnitCommandType::UNITCOMMAND_BuildFactory) {
-        // Binary does an RTTI-checked upcast (gpg::RRef_REntityBlueprint at
-        // 0x0060E844 + gpg::RRef::UpCast_RUnitBlueprint, FUN_00527AD0, via
-        // RUnitBlueprint::sType2). Factory build commands always carry unit
-        // blueprints (RUnitBlueprint derives from REntityBlueprint), so the
-        // checked cast resolves to a static upcast for all reachable inputs —
-        // same treatment as IAiCommandDispatchImpl::DispatchQueuedCommand.
+        // Binary does an RTTI-checked upcast (via RUnitBlueprint::sType2).
+        // Factory build commands always carry unit blueprints (RUnitBlueprint
+        // derives from REntityBlueprint), so the checked cast resolves to a
+        // static upcast for all reachable inputs — same treatment as
+        // IAiCommandDispatchImpl::DispatchQueuedCommand.
         const auto* const buildBlueprint = static_cast<const RUnitBlueprint*>(headCommand->mConstDat.blueprint);
 
         if (mUnit->AiTransport->TransportHasSpaceFor(buildBlueprint)) {
@@ -537,25 +453,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x0060E9F0 (FUN_0060E9F0, Moho::CUnitFerryTask::HasNextUnitToLoad)
-   *
-   * IDA signature:
-   * bool __thiscall Moho::CUnitFerryTask::HasNextUnitToLoad(Moho::CUnitFerryTask *this);
-   *
-   * What it does:
-   * Spawns a `CUnitLoadUnits` child task when transportables are waiting;
-   * otherwise decides from loaded cargo whether the route continues.
-   *
-   * Asm-verified evidence:
-   * - `CUnitLoadUnits::operator new(mDispatch@[this+30h], &set)` when the
-   *   filtered set is non-empty (0x0060EA29).
-   * - `mFerryUnit` HasValue gate (`[this+50h]`, null/sentinel-4 tests) before
-   *   `HasNewUnit` (0x0060EA75-0x0060EA82).
-   * - Loaded cargo via owner AiTransport (`[unit+55Ch]`)
-   *   `TransportGetLoadedUnits(false)` (0x0060EA8F).
-   * - Rewind lanes: ferry bound -> `mCommandIndex = 0`; unbound ->
-   *   `mCommandIndex = 1`; both set `mTaskState = TASKSTATE_Waiting`
-   *   (0x0060EAEC-0x0060EB15, `[this+34h]` / `[this+24h]`).
+   * Spawns a `CUnitLoadUnits` child task when transportables are waiting; otherwise decides from loaded cargo whether
+   * the route continues.
    */
   bool CUnitFerryTask::HasNextUnitToLoad()
   {
@@ -581,35 +480,7 @@ namespace moho
     return true;
   }
 
-  /**
-   * Address: 0x0060EB50 (FUN_0060EB50, Moho::CUnitFerryTask::GetUnitCommands)
-   *
-   * IDA signature:
-   * void __stdcall sub_60EB50(Moho::CUnitFerryTask *a1, std::vector_WeakPtr_CUnitCommand *a2);
-   *
-   * What it does:
-   * Materializes the command list describing this ferry's route.
-   *
-   * Asm-verified evidence:
-   * - Own-queue copy: `vector_WeakPtr_CUnitCommand::cpy` (FUN_005DB610) from
-   *   `mUnit->CommandQueue->mCommandVec` (queue+0x0C) into the out vector
-   *   (0x0060EB79-0x0060EB8B).
-   * - Ferry branch (`[this+50h]` HasValue): builder read as
-   *   `[slotRaw+550h]` = decoded unit `+0x554` (Unit::AiBuilder), queue via
-   *   vtbl slot +0x20 (IAiBuilder::BuilderGetFactoryCommandQueue), then the
-   *   vector-assign lane FUN_005FB910 (0x0060EBAB-0x0060EBD6). The binary
-   *   dereferences the builder without a null guard — mirrored here.
-   * - Route-unit branch: `mFollowsExistingRoute` byte `[this+38h]`
-   *   (0x0060EBDB); beacon `[this+58h]` empty/sentinel or decoded
-   *   `mRouteUnit` (`[this+48h]`) != decoded beacon -> assign from
-   *   `routeUnit->CommandQueue->mCommandVec` (queue+0x0C, unguarded decode at
-   *   0x0060ED31-0x0060ED4B).
-   * - Beacon branch: TRANSPORTATION army scan; candidate gates
-   *   IsDead/DestroyQueued/IsBeingBuilt + IsUnitState(0x14 UNITSTATE_Ferrying)
-   *   (0x0060ECA1); `GetCurrentCommand` + `CUnitCommand::GetFerryBeacon`
-   *   (FUN_0060DAE0) compared against decoded beacon (0x0060ECB1-0x0060ECCD);
-   *   on match, assign from that transport's queue (0x0060ECFC-0x0060ED0A).
-   */
+  /** Materializes the command list describing this ferry's route. */
   void CUnitFerryTask::GetUnitCommands(
     fa::vector<WeakPtr<CUnitCommand>>& outCommands
   )
@@ -617,12 +488,9 @@ namespace moho
     outCommands = mUnit->CommandQueue->mCommandVec;
 
     if (mFerryUnit.HasValue()) {
-      // The binary reads the builder queue without a null guard right after
-      // the HasValue test; ferry units always carry a builder here.
       Unit* const ferryUnit = mFerryUnit.GetObjectPtr();
-      // 0x0060ED48-0x0060ED4B: `vector::operator=` (0x005FB910) -- an empty
-      // source erases the destination (0x005FBF60), it does not keep the
-      // owner-queue copy.
+      // `vector::operator=` -- an empty source erases the destination, it does
+      // not keep the owner-queue copy.
       outCommands = ferryUnit->AiBuilder->BuilderGetFactoryCommandQueue();
       return;
     }
@@ -633,9 +501,9 @@ namespace moho
 
     Unit* const routeUnit = mRouteUnit.GetObjectPtr();
     if (!mBeacon.HasValue() || routeUnit != mBeacon.GetObjectPtr()) {
-      // Route defined by the clicked unit's own queue (unguarded queue decode
-      // in the binary — the route unit was bound at construction).
-      outCommands = routeUnit->CommandQueue->mCommandVec; // 0x0060ED4B, vector::operator=
+      // Route defined by the clicked unit's own queue (the route unit was bound
+      // at construction).
+      outCommands = routeUnit->CommandQueue->mCommandVec;
       return;
     }
 
@@ -667,34 +535,12 @@ namespace moho
         continue;
       }
 
-      outCommands = candidate->CommandQueue->mCommandVec; // 0x0060ED0A, vector::operator=
+      outCommands = candidate->CommandQueue->mCommandVec;
       break;
     }
   }
 
-  /**
-   * Address: 0x0060ED70 (FUN_0060ED70, sub_60ED70)
-   *
-   * IDA signature:
-   * void __stdcall sub_60ED70(Moho::CUnitFerryTask *arg0);
-   *
-   * What it does:
-   * Waiting-phase worker: advances the ferry along its route.
-   *
-   * Asm-verified evidence:
-   * - `mCommandIndex` (`[this+34h]`, 0x0060EDB6) against `count - 1`.
-   * - Dropoff-type gate `[cmd+98h]` against 2 (UNITCOMMAND_Move, ferry bound)
-   *   at 0x0060EE04 and 0x11 (UNITCOMMAND_Ferry, no ferry) at 0x0060EE1A,
-   *   with `mFerryUnit` (`[this+50h]`) HasValue tested per disjunct
-   *   (0x0060EDF6/0x0060EE0C).
-   * - Pickup target `[cmd+11Ch]` (mTarget) -> GetTargetPosGun(false)
-   *   (0x0060EE23); SFootprint::ToCellPos + SNavGoal(SOCellPos) ctor;
-   *   `NewMoveTask(goal, mDispatch@[this+30h], 0, pickupCmd, 0)`;
-   *   `++mCommandIndex` (0x0060EE6B).
-   * - Null command link rewinds `mCommandIndex = 0` (0x0060EE90); all
-   *   non-advancing paths set `mTaskState = TASKSTATE_Starting`
-   *   (`[this+24h]`, 0x0060EE95).
-   */
+  /** Waiting-phase worker: advances the ferry along its route. */
   void CUnitFerryTask::MoveToNextRoutePoint()
   {
     ScopedRouteCommandVector routeCommands{};
@@ -728,28 +574,7 @@ namespace moho
     mTaskState = TASKSTATE_Starting;
   }
 
-  /**
-   * Address: 0x0060EED0 (FUN_0060EED0, sub_60EED0)
-   *
-   * IDA signature:
-   * void __usercall sub_60EED0(int a1@<esi>);
-   *
-   * What it does:
-   * Starting-phase worker: unloads cargo at the current route point.
-   *
-   * Asm-verified evidence:
-   * - Index clamp on `[this+34h]` (mCommandIndex, 0x0060EF14/0x0060EF27):
-   *   min against `count - 1`, then floor at 0 — stored back before use.
-   * - Command target `mTarget` at command+0x11C (`p_value + 284` in the
-   *   decompile) -> GetTargetPosGun(false).
-   * - Unload goal: one cell at target minus half footprint (owner Entity at
-   *   `[this+1Ch] + 8`, 0x0060EF51) — the inlined
-   *   SFootprint::ToCellPos + SNavGoal(SOCellPos) pair.
-   * - `CUnitUnloadUnits::operator new(mDispatch@[this+30h], &goal,
-   *   &emptyUnitSet, command)` (0x0060F031); empty set built on the stack.
-   * - Null command link rewinds `mCommandIndex = 0` (0x0060F06C); always ends
-   *   in `mTaskState = TASKSTATE_Processing` (`[this+24h] = 3`, 0x0060F071).
-   */
+  /** Starting-phase worker: unloads cargo at the current route point. */
   void CUnitFerryTask::IssueUnloadAtRoutePoint()
   {
     ScopedRouteCommandVector routeCommands{};
@@ -781,27 +606,7 @@ namespace moho
     mTaskState = TASKSTATE_Processing;
   }
 
-  /**
-   * Address: 0x0060F0B0 (FUN_0060F0B0, sub_60F0B0)
-   *
-   * IDA signature:
-   * void __stdcall sub_60F0B0(Moho::CUnitFerryTask *arg0);
-   *
-   * What it does:
-   * Processing-phase worker: heads back to the previous route point.
-   *
-   * Asm-verified evidence:
-   * - Entry gate `mCommandIndex > 0` then pre-decrement (`[this+34h]`,
-   *   0x0060F0CE-0x0060F0E0).
-   * - Same clamp lanes as the unload worker (0x0060F107-0x0060F11A).
-   * - Target from `mTarget` -> GetTargetPosGun(false); inlined
-   *   ToCellPos + SNavGoal cell rect; `NewMoveTask(goal, mDispatch, 0,
-   *   routeCommand, 0)` (0x0060F1BF) and an early return that leaves
-   *   `mTaskState` untouched.
-   * - Dead command link rewinds `mCommandIndex = 0` (0x0060F21B); the
-   *   no-previous-point path sets `mTaskState = TASKSTATE_Complete`
-   *   (`[this+24h] = 4`, 0x0060F229).
-   */
+  /** Processing-phase worker: heads back to the previous route point. */
   void CUnitFerryTask::MoveToPreviousRoutePoint()
   {
     if (mCommandIndex > 0) {
@@ -837,31 +642,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x0060F240 (FUN_0060F240, sub_60F240)
-   *
-   * IDA signature:
-   * Moho::TDatListItem_EntitySetTemplate_Entity *__usercall sub_60F240@<eax>(int ebx0@<ebx>);
-   *
-   * What it does:
-   * Complete-phase worker: either the round trip is done (grounded close to
-   * the route anchor) or the ferry flies back to `mPos` to restart the cycle.
-   *
-   * Asm-verified evidence:
-   * - 2D distance from owner GetPosition (unit vtbl +0x14, 0x0060F25D) to
-   *   `mPos` (`[this+3Ch]`/`[this+44h]`, 0x0060F26A/0x0060F273).
-   * - Grounded gate `[unit+120h] == 1` (Entity::mCurrentLayer == LAYER_Land,
-   *   0x0060F29C-0x0060F2A5; contrast TaskTick's `== 0x10` LAYER_Air check at
-   *   0x0060F688).
-   * - Arrival radius: owner GetBlueprint (vtbl +0x1C, 0x0060F2AC) float at
-   *   blueprint+0x380 = RUnitBlueprint::Air (+0x368) + 0x18 =
-   *   `RUnitBlueprintAir::StartTurnDistance` (`comiss xmm0, [eax+380h]`,
-   *   0x0060F2B7).
-   * - Return goal: inlined ToCellPos + SNavGoal cell rect around `mPos`;
-   *   `goal.mLayer` (offset +0x20) forced to 1 only when the filtered
-   *   transportable set is empty (0x0060F376-0x0060F380);
-   *   `NewMoveTask(goal, mDispatch@[this+30h], 0, nullptr, 1)` (0x0060F393).
-   * - Both paths finish in `mTaskState = TASKSTATE_Preparing`
-   *   (`[this+24h] = 0`, 0x0060F3C3/0x0060F3DE).
+   * Complete-phase worker: either the round trip is done (grounded close to the route anchor) or the ferry flies back
+   * to `mPos` to restart the cycle.
    */
   void CUnitFerryTask::ResumeFerryRoute()
   {
@@ -870,8 +652,8 @@ namespace moho
     const float deltaX = ownerPos.x - mPos.x;
     const float distance = std::sqrt((deltaZ * deltaZ) + (deltaX * deltaX));
 
-    // 0x0060F2B7 `comiss` + `jbe`: an unordered compare also takes the branch, so
-    // a NaN route anchor (a beacon at a NaN target) counts as arrived and the
+    // `comiss` + `jbe`: an unordered compare also takes the branch, so a NaN
+    // route anchor (a beacon at a NaN target) counts as arrived and the
     // grounded transport stays put; `<=` would send it flying.
     if (mUnit->mVarDat.mLayerMask == LAYER_Land && !(distance > mUnit->GetBlueprint()->Air.StartTurnDistance)) {
       mTaskState = TASKSTATE_Preparing;
@@ -893,38 +675,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x0060F400 (FUN_0060F400, Moho::CUnitFerryTask::TaskTick)
-   * VFTable SLOT: 1 (CTask::Execute), ??_7CUnitFerryTask@Moho@@6B@ + 0x04
-   *
-   * IDA signature:
-   * int __thiscall Moho::CUnitFerryTask::TaskTick(Moho::CUnitFerryTask *this);
-   *
-   * What it does:
-   * Per-tick ferry state machine (see header). Return values: -1 abort,
-   * 1 keep ticking, 10 idle delay from the Preparing phase.
-   *
-   * Asm-verified evidence:
-   * - Guards: `mFollowsExistingRoute` byte `[this+38h]` (0x0060F40F) with
-   *   beacon `[this+58h]` empty -> route unit `[this+48h]` must resolve, be
-   *   alive (IsDead vtbl +0x28) and be IsUnitState(0x14 UNITSTATE_Ferrying)
-   *   (vtbl +0x3C, 0x0060F456-0x0060F45B); otherwise ferry `[this+50h]` or
-   *   beacon must resolve alive (0x0060F46C-0x0060F4C9).
-   * - Beacon warp: current command's `mTarget` (cmd+0x11C) GetTargetPosGun
-   *   vs beacon GetPosition 2D distance > 1.0 (fcomip at 0x0060F55A) ->
-   *   VTransform{(0,0,0), quat(1,0,0,0)} (0x0060F5A5), pos.x/pos.z from a
-   *   second GetTargetPosGun pass, pos.y from `STIMap::GetSurface`
-   *   (map at `[sim+8CCh]`, 0x0060F5E1) of a third pass, then Entity Warp
-   *   (Entity subobject at unit+8, vtbl slot +0x44, 0x0060F614-0x0060F620).
-   * - `mPos` snapshot from beacon GetPosition (0x0060F637-0x0060F645).
-   * - Switch on `mTaskState` (`[this+24h]`, jumptable 0x0060F659). Every case
-   *   RMWs the owner 64-bit state mask at `[unit+4A0h]`, toggling bit 32
-   *   (`[unit+4A4h]` bit 0) = UNITSTATE_ForceSpeedThrough: cleared for
-   *   Preparing/Starting/Complete, set for Waiting/Processing
-   *   (0x0060F663-0x0060F75B).
-   * - Preparing: HasNextUnitToLoad -> 1; else when `[unit+120h] == 0x10`
-   *   (LAYER_Air) issue `NewMoveTask(SNavGoal(ToCellPos(mPos)), mDispatch,
-   *   0, nullptr, 1)` with `goal.mLayer = 1` (LAYER_Land, stack slot +0x20 at
-   *   0x0060F6B7) and return 10 (0x0060F6CB).
+   * Per-tick ferry state machine (see header). Return values: -1 abort, 1 keep ticking, 10 idle delay from the
+   * Preparing phase.
    */
   int CUnitFerryTask::Execute()
   {
@@ -1042,12 +794,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x006109B0 (FUN_006109B0, sub_6109B0)
-   *
-   * What it does:
-   * Loads this ferry task's own state on top of the base CCommandTask load:
-   * mDispatch, mCommandIndex, mFollowsExistingRoute, mPos, then mRouteUnit/
-   * mFerryUnit/mBeacon in that order.
+   * Loads this ferry task's own state on top of the base CCommandTask load: mDispatch, mCommandIndex,
+   * mFollowsExistingRoute, mPos, then mRouteUnit/ mFerryUnit/mBeacon in that order.
    */
   void CUnitFerryTask::MemberDeserialize(
     gpg::ReadArchive* const archive
@@ -1071,13 +819,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00610B00 (FUN_00610B00, sub_610B00)
-   *
-   * What it does:
-   * Mirrors MemberDeserialize: writes the base CCommandTask state, mDispatch
-   * (as an unowned CCommandTask* tracked pointer), mCommandIndex,
-   * mFollowsExistingRoute, mPos, then mRouteUnit/mFerryUnit/mBeacon, in the
-   * same field order as the load side.
+   * Mirrors MemberDeserialize: writes the base CCommandTask state, mDispatch (as an unowned CCommandTask* tracked
+   * pointer), mCommandIndex, mFollowsExistingRoute, mPos, then mRouteUnit/mFerryUnit/mBeacon.
    */
   void CUnitFerryTask::MemberSerialize(
     gpg::WriteArchive* const archive
@@ -1101,18 +844,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x0060DC60 (FUN_0060DC60, Moho::CUnitFerryTaskSerializer::Deserialize)
-   *
-   * IDA signature:
-   * void __cdecl sub_60DC60(gpg::ReadArchive *archive, CUnitFerryTask *obj);
-   *
-   * What it does:
-   * `gpg::RType::load_func_t`-shaped trampoline: reads `archive`/`objectPtr`
-   * from the leading two stack args (the trailing `version`/`ownerRef` args
-   * load_func_t reserves are unused here) and tail-calls
-   * `CUnitFerryTask::MemberDeserialize`. This is the exact address the
-   * `CUnitFerryTaskSerializerHelper` constructor (0x00BD0900) stores into
-   * `gCUnitFerryTaskSerializer.mLoadCallback`.
+   * `gpg::RType::load_func_t`-shaped trampoline: reads `archive`/`objectPtr` from the leading two stack args (the
+   * trailing `version`/`ownerRef` args load_func_t reserves are unused here) and tail-calls.
    */
   void DeserializeCUnitFerryTaskSerializerCallback(
     gpg::ReadArchive* const archive,
@@ -1125,17 +858,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x0060DC70 (FUN_0060DC70, Moho::CUnitFerryTaskSerializer::Serialize)
-   *
-   * IDA signature:
-   * void __cdecl sub_60DC70(gpg::WriteArchive *archive, CUnitFerryTask *obj);
-   *
-   * What it does:
-   * `gpg::RType::save_func_t`-shaped trampoline, the save-side mirror of
-   * `DeserializeCUnitFerryTaskSerializerCallback`: calls
-   * `CUnitFerryTask::MemberSerialize`. The
-   * `CUnitFerryTaskSerializerHelper` constructor stores this address into
-   * `gCUnitFerryTaskSerializer.mSaveCallback`.
+   * `gpg::RType::save_func_t`-shaped trampoline, the save-side mirror of `DeserializeCUnitFerryTaskSerializerCallback`:
+   * calls `CUnitFerryTask::MemberSerialize`.
    */
   void SerializeCUnitFerryTaskSerializerCallback(
     gpg::WriteArchive* const archive,
@@ -1151,11 +875,6 @@ namespace moho
 namespace
 {
   /**
-   * VFTABLE: 0x00E2041C (`??_7CUnitFerryTaskSerializer@Moho@@6B@`)
-   * Also installed as: 0x00E20424 (`??_7?$SerSaveLoadHelper@VCUnitFerryTask@Moho@@@gpg@@6B@`)
-   *
-   * Demangled: gpg::SerSaveLoadHelper<class Moho::CUnitFerryTask>
-   *
    * Binary layout: vtable@0x00 (`gpg::SerHelperBase`), intrusive link pair
    * @0x04-0x0B (`moho::TDatListItem`, inherited via `SerHelperBase`),
    * load/save callback lanes@0x0C-0x13. Total 0x14 bytes -- same shape as
@@ -1165,32 +884,18 @@ namespace
   {
   public:
     /**
-     * Address: 0x00BD0900 (FUN_00BD0900, dynamic initializer for the global
-     * `CUnitFerryTaskSerializer` singleton)
-     *
-     * What it does:
-     * Default-constructs the `gpg::SerHelperBase` base (self-links `this` and
-     * splices it into the process-global `sNewHelpers` pending list), then
-     * binds the load/save callback fields.
+     * Default-constructs the `gpg::SerHelperBase` base (self-links `this` and splices it into the process-global
+     * `sNewHelpers` pending list), then binds the load/save callback fields.
      */
     CUnitFerryTaskSerializerHelper();
 
     /**
-     * Address: 0x00BF9DA0 (FUN_00BF9DA0, dynamic atexit destructor for `gCUnitFerryTaskSerializer`)
-     *
-     * What it does:
-     * Unlinks this helper node from the serializer-helper list (the
-     * `TDatListItem` base destructor). The compiler registers it with
-     * `atexit` from the global's dynamic initializer (0x00BD0900).
-     * `FUN_0060DCB0` and `FUN_0060DCE0` are
-     * unreferenced out-of-line copies of the same body.
+     * Unlinks this helper node from the serializer-helper list (the `TDatListItem` base destructor). The compiler
+     * registers it with `atexit` from the global's dynamic initializer.
      */
     ~CUnitFerryTaskSerializerHelper() = default;
 
     /**
-     * Address: 0x00610000 (FUN_00610000, gpg::SerSaveLoadHelper<Moho::CUnitFerryTask>::Init)
-     *
-     * What it does:
      * Resolves `CUnitFerryTask` RTTI and installs this helper's load/save
      * callbacks into the reflected type descriptor.
      */

@@ -24,9 +24,6 @@ namespace moho
   class Unit;
 
   /**
-   * Address: 0x005F5670 (FUN_005F5670, func_CheckBuildRestriction)
-   *
-   * What it does:
    * Applies blueprint build-restriction gating for one target area using the
    * owning sim-resource deposit map.
    */
@@ -42,71 +39,47 @@ namespace moho
     CBuildTaskHelper();
 
     /**
-     * Address: 0x005F56F0 (FUN_005F56F0, ??0CBuildTaskHelper@Moho@@QAE@@Z)
-     *
-     * What it does:
      * Initializes helper state for one owning builder/unit pair and stores
      * the build-action label used by script callbacks.
      */
     CBuildTaskHelper(const char* actionName, Unit* unit);
 
     /**
-     * Address: 0x005F5790 (FUN_005F5790, ??1CBuildTaskHelper@Moho@@QAE@@Z)
-     *
-     * What it does:
      * Stops active build focus lanes, resets owner work-progress, and unlinks
      * helper weak pointers.
      */
     ~CBuildTaskHelper();
 
     /**
-     * Address: 0x005F5A20 (FUN_005F5A20, Moho::CBuildTaskHelper::OnStopBuild)
-     *
-     * What it does:
      * Stops current build focus/script state and clears linked focus weak lanes.
      */
     void OnStopBuild(bool failed);
 
     /**
-     * Address: 0x005F5B00 (FUN_005F5B00, Moho::CBuildTaskHelper::SetFocus)
-     *
-     * What it does:
      * Switches helper focus to `focusUnit`, updates owner focus-link state,
      * and dispatches start-build script callbacks.
      */
     void SetFocus(Unit* focusUnit);
 
     /**
-     * Address: 0x005F5BF0 (FUN_005F5BF0, Moho::CBuildTaskHelper::UpdateWorkProgress)
-     *
-     * What it does:
      * Advances build/repair/enhance work-progress lanes and returns true when
      * this helper's current work item has finished.
      */
     [[nodiscard]] bool UpdateWorkProgress();
 
     /**
-     * Address: 0x005F5630 (FUN_005F5630, Moho::CBuildTaskHelper::IsGood)
-     *
-     * What it does:
      * Reports whether the build focus still resolves to a live (non-null,
      * non-dead) unit.
      */
     [[nodiscard]] bool IsGood() const;
 
     /**
-     * Address: 0x005FE540 (FUN_005FE540, Moho::CBuildTaskHelper::MemberDeserialize)
-     *
-     * What it does:
      * Restores helper owner links, focus weak pointer, and runtime progress
      * lanes from one archive payload.
      */
     void MemberDeserialize(gpg::ReadArchive* archive);
 
     /**
-     * Address: 0x005FE610 (FUN_005FE610, Moho::CBuildTaskHelper::MemberSerialize)
-     *
-     * What it does:
      * Stores helper owner links, focus weak pointer, and runtime progress
      * lanes into one archive payload.
      */

@@ -65,7 +65,6 @@ namespace moho::water
 
     // Units and buildings are what a body in the water is: the material of a bucket that draws into the sun shadow map
     // (the render stage has the depth bit and a depth technique is defined, the gate of MeshRenderer::RenderDepth).
-    // Effects, shields and the like do not.
     bool IsSolidBody(
       const MeshLOD& lod
     )
@@ -257,9 +256,7 @@ namespace moho::water
     }
 
     // Every body with a mesh pushes the water by its volume (HullFoot.h, WaterBody.h): the volume of its columns below
-    // the surface is put into the bins of the world and what changed since the last frame goes to the simulation: a bow
-    // raises the water, a stern leaves a gap and a wash, a body that falls into the sea makes a splash. Returns false
-    // for a mesh that has no volume to speak of (the caller falls back on the hand-made wake).
+    // the surface is put into the bins of the world and what changed since the last frame goes to the simulation: a.
     bool AddWaterBody(
       const MeshInstance& instance,
       const MeshLOD& lod,

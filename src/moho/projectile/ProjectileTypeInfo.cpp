@@ -12,9 +12,6 @@
 namespace
 {
   /**
-   * Address: 0x0069E300 (FUN_0069E300)
-   *
-   * What it does:
    * Publishes `Damage` and `DamageRadius` float reflection lanes for one
    * projectile type descriptor.
    */
@@ -36,9 +33,6 @@ namespace
 
 namespace moho
 {
-  /**
-   * Address: 0x0069E190 (FUN_0069E190, Moho::ProjectileTypeInfo::ProjectileTypeInfo)
-   */
   ProjectileTypeInfo::ProjectileTypeInfo()
     : gpg::RType()
   {
@@ -46,9 +40,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x0069E2C0 (FUN_0069E2C0, ProjectileTypeInfo non-deleting cleanup body)
-   *
-   * What it does:
    * Clears reflected base/field vector lanes for one `ProjectileTypeInfo`
    * instance while preserving outer storage ownership.
    */
@@ -59,25 +50,16 @@ namespace moho
     gpg::ClearTypeLists(typeInfo);
   }
 
-  /**
-   * Address: 0x0069E260 (FUN_0069E260, Moho::ProjectileTypeInfo::dtr)
-   */
   ProjectileTypeInfo::~ProjectileTypeInfo()
   {
     DestroyProjectileTypeInfoBody(this);
   }
 
-  /**
-   * Address: 0x0069E250 (FUN_0069E250, Moho::ProjectileTypeInfo::GetName)
-   */
   const char* ProjectileTypeInfo::GetName() const
   {
     return "Projectile";
   }
 
-  /**
-   * Address: 0x0069E1F0 (FUN_0069E1F0, Moho::ProjectileTypeInfo::Init)
-   */
   void ProjectileTypeInfo::Init()
   {
     size_ = sizeof(Projectile);
@@ -88,9 +70,6 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x0069F820 (FUN_0069F820, Moho::ProjectileTypeInfo::AddBaseEntity)
-   */
   void ProjectileTypeInfo::AddBase_Entity(
     gpg::RType* const typeInfo
   )
@@ -104,10 +83,6 @@ namespace moho
     gpg::AddReflectedBaseType(typeInfo, baseType);
   }
 
-  /**
-   * Address: 0x00BD63F0 (FUN_00BD63F0, register_ProjectileTypeInfo)
-   * Address: 0x00BFD610 (FUN_00BFD610, atexit destructor of the ProjectileTypeInfo object)
-   */
   void register_ProjectileTypeInfo()
   {
     static ProjectileTypeInfo sInstance;

@@ -68,9 +68,8 @@ namespace gpg::diag
     char sReportPath[MAX_PATH * 2] = {};
     char sDumpPath[MAX_PATH * 2] = {};
 
-    // One fprintf + flush per line. If the process dies mid-report, every
-    // completed line is already on disk. Format-checked by the compiler, as a
-    // mismatched argument would fault inside the crash handler.
+    // One fprintf + flush per line. If the process dies mid-report, every completed line is already on disk.
+    // Format-checked by the compiler, as a mismatched argument would fault inside the crash handler.
     [[gnu::format(printf, 2, 3)]] void ReportLine(
       std::FILE* const sink,
       const char* const format,
@@ -112,9 +111,8 @@ namespace gpg::diag
       (void)::strcpy_s(outDir, bytes, exePath);
     }
 
-    // `<exe dir>\scfa_crash_YYYYMMDD_HHMMSS.txt`, `_assert.txt` for a failed
-    // assertion's report (the game goes on after one, so the crash after it
-    // keeps it), and the dump beside it with the same stem.
+    // `<exe dir>\scfa_crash_YYYYMMDD_HHMMSS.txt`, `_assert.txt` for a failed assertion's report (the game goes on after
+    // one, so the crash after it keeps it), and the dump beside it with the same stem.
     void NameReport(
       const bool assertion
     )
@@ -200,7 +198,7 @@ namespace gpg::diag
       ReportLine(sink, "Config    : Debug");
 #endif
       ReportLine(sink, "Built     : %s %s", __DATE__, __TIME__);
-      ReportLine(sink, "Commit    : %s", BuildIdentity()); // Engine addition (issue #215)
+      ReportLine(sink, "Commit    : %s", BuildIdentity()); // Added in our engine implementation (issue #215)
 #ifdef _MSC_VER
       ReportLine(sink, "Compiler  : MSVC %d", _MSC_VER);
 #endif
@@ -331,8 +329,8 @@ namespace gpg::diag
       ::GetNativeSystemInfo(&sysInfo);
       ReportLine(sink, "CPUs      : %lu logical", sysInfo.dwNumberOfProcessors);
 
-      // Engine addition (issue #216): the CPU model and the instruction-set extensions that can
-      // change how a build's floating-point code runs.
+      // Added in our engine implementation (issue #216): the CPU model and the instruction-set
+      // extensions that can change how a build's floating-point code runs.
       int regs[4] = {};
       __cpuid(regs, static_cast<int>(0x80000000u));
       if (static_cast<unsigned>(regs[0]) >= 0x80000004u) {
@@ -706,9 +704,8 @@ namespace gpg::diag
       (void)::CloseHandle(snapshot);
     }
 
-    // Recent log tail: one line per history entry, flushed as we go. The
-    // gpg log ring is the engine's own; reading it needs no lock on the
-    // crash path (the process is dying; a torn line is acceptable).
+    // Recent log tail: one line per history entry, flushed as we go. The gpg log ring is the engine's own; reading it
+    // needs no lock on the crash path (the process is dying; a torn line is acceptable).
     void WriteRecentLogTail(
       std::FILE* const sink
     )
@@ -746,9 +743,8 @@ namespace gpg::diag
       (void)::CopyFileA(CrashReportPath(), CrashLatestReportPath(), FALSE);
     }
 
-    // Keep the newest kKeepReports timestamped reports (and their .dmp
-    // siblings); delete older ones so a long-lived install does not
-    // accumulate crash files. Names sort lexicographically by timestamp.
+    // Keep the newest kKeepReports timestamped reports (and their .dmp siblings); delete older ones so a long-lived
+    // install does not accumulate crash files. Names sort lexicographically by timestamp.
     void PruneOldReports()
     {
       constexpr int kKeepReports = 5;
@@ -958,7 +954,8 @@ namespace gpg::diag
     const CrashReportContext& context
   )
   {
-    gpg::FlushBackgroundLog(); // engine addition (log_Background): the log's last lines into its file
+    gpg::FlushBackgroundLog(); // Added in our engine implementation (log_Background): the log's last lines into its
+                               // file
     const bool wroteReport = WriteCrashReport(context);
     if (!wroteReport) {
       return; // nested fault while a report is already being written

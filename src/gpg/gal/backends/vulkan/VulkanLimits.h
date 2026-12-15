@@ -1,10 +1,11 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// FAF addition: what DeviceVulkan checks against the device's limits before it makes its pipeline layouts and
-// GPU programs. Vulkan promises only its minimum limits (VkPhysicalDeviceLimits), which desktop GPUs exceed many
-// times over and a phone's GPU need not: per shader stage 16 sampled images, 16 samplers, 4 storage buffers and
-// 12 uniform buffers, 128 threads in a compute work group, 64 fragment input components. Header-only and free of
-// Vulkan calls, so that tests/vulkan/LimitsTests.cpp checks it with limits of its own.
+// Added in our engine implementation: what DeviceVulkan checks against the device's limits before it makes its
+// pipeline layouts and GPU programs. Vulkan promises only its minimum limits (VkPhysicalDeviceLimits), which
+// desktop GPUs exceed many times over and a phone's GPU need not: per shader stage 16 sampled images, 16
+// samplers, 4 storage buffers and 12 uniform buffers, 128 threads in a compute work group, 64 fragment input
+// components. Header-only and free of Vulkan calls, so that tests/vulkan/LimitsTests.cpp checks it with limits
+// of its own.
 #pragma once
 
 #include <algorithm>
@@ -77,13 +78,7 @@ namespace gpg::gal::vulkan
     return counts;
   }
 
-  /**
-   * What a pipeline layout of `sets` holds beyond the device's `limits`, for a warning that names it: the first
-   * kind of descriptor CountDescriptors counts of which one shader stage sees more than maxPerStageDescriptor*
-   * allows (or of all of them more than maxPerStageResources), or the layout holds more than maxDescriptorSet*
-   * allows. Empty when the layout keeps to those limits, which every set layout alone may do while the pipeline
-   * layout does not.
-   */
+  /** What a pipeline layout of `sets` holds beyond the device's `limits`. */
   inline std::string LayoutBeyondLimits(
     const VkPhysicalDeviceLimits& limits,
     const std::initializer_list<SetBindings> sets
@@ -146,8 +141,7 @@ namespace gpg::gal::vulkan
 
   /**
    * The device's last fragment input location: four components each, of maxFragmentInputComponents as the device
-   * reports it. Vulkan promises at least 64, 16 locations; a device that reports fewer gets its own, and one with
-   * fewer than four components location 0.
+   * reports it.
    */
   inline std::uint32_t LastFragmentInputLocation(
     const VkPhysicalDeviceLimits& limits

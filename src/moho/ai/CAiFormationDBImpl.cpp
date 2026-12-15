@@ -110,9 +110,7 @@ namespace
   /// Distinct from `kFormationBuckets`: `PickBestTravelFormationIndex` (Lua)
   /// takes a per-type name string covering all three `EFormationType` values,
   /// including a dedicated "Combo" name for `Mixed`, unlike the two-entry
-  /// script-bucket table the other `FORMATION_*` helpers clamp into. Verified
-  /// against the binary's `formationtype_names` rdata array at 0x00F58C44
-  /// (indexed directly by `EFormationType` with no bounds clamp).
+  /// script-bucket table the other `FORMATION_*` helpers clamp into.
   constexpr const char* kFormationTravelTypeNames[] = {
     "SurfaceFormations",
     "AirFormations",
@@ -132,14 +130,8 @@ namespace
   }
 
   /**
-   * Address: 0x0062EE40 (FUN_0062EE40)
-   *
-   * What it does:
-   * The formation bucket of a unit set: Surface when no unit flies, Air when
-   * every unit does, Mixed otherwise. Each entry is the unit's `Entity`, so the
-   * unit is its `-8` downcast (0x0062EE51..0x0062EE5A). The binary calls
-   * `GetBlueprint` on it without a null test; a null entry is counted as
-   * non-air here rather than faulting.
+   * The formation bucket of a unit set: Surface when no unit flies, Air when every unit does, Mixed otherwise. Each
+   * entry is the unit's `Entity`, so the unit is its `-8` downcast.
    */
   [[nodiscard]] int ResolveFormationBucketTypeFromUnitSet(
     const moho::EntitySetTemplate<moho::Unit>* const unitSet
@@ -178,9 +170,6 @@ namespace
 } // namespace
 
 /**
- * Address: 0x00575A30 (FUN_00575A30, ?FORMATION_GetNumScripts@Moho@@YAIPAVLuaState@LuaPlus@@W4EFormationType@1@@Z)
- *
- * What it does:
  * Loads `/lua/formations.lua`, resolves the selected formation bucket table,
  * and returns the number of scripts in that bucket.
  */
@@ -207,9 +196,6 @@ unsigned int moho::FORMATION_GetNumScripts(
 }
 
 /**
- * Address: 0x00575BD0 (FUN_00575BD0, ?FORMATION_GetScriptName@Moho@@YAPBDPAVLuaState@LuaPlus@@HW4EFormationType@1@@Z)
- *
- * What it does:
  * Loads `/lua/formations.lua`, resolves the selected formation bucket table,
  * and returns the script-name string for the requested index.
  */
@@ -244,13 +230,8 @@ const char* moho::FORMATION_GetScriptName(
 }
 
 /**
- * Address: 0x00575DB0 (FUN_00575DB0,
- * ?FORMATION_GetScriptIndex@Moho@@YAHPAVLuaState@LuaPlus@@VStrArg@gpg@@W4EFormationType@1@@Z)
- *
- * What it does:
- * Loads `/lua/formations.lua`, resolves the selected formation bucket table,
- * and returns the zero-based index of the requested script name (or `-1` if
- * not present).
+ * Loads `/lua/formations.lua`, resolves the selected formation bucket table, and returns the zero-based index of the
+ * requested script name (or `-1` if not present).
  */
 int moho::FORMATION_GetScriptIndex(
   LuaPlus::LuaState* const state,
@@ -289,17 +270,8 @@ int moho::FORMATION_GetScriptIndex(
 }
 
 /**
- * Address: 0x00576010 (FUN_00576010,
- * ?FORMATION_PickTravelFormation@Moho@@YAHPAVLuaState@LuaPlus@@W4EFormationType@1@M@Z)
- *
- * IDA signature:
- * int __usercall Moho::FORMATION_PickTravelFormation@<eax>(
- *     int formationType, float dist, LuaPlus::LuaState *state@<ecx>);
- *
- * What it does:
- * Calls `/lua/formations.lua`::`PickBestTravelFormationIndex(formationTypeName, dist)`
- * and returns the chosen travel-formation index (or `0` on import/lookup/call
- * failure).
+ * Calls `/lua/formations.lua`::`PickBestTravelFormationIndex(formationTypeName, dist)` and returns the chosen
+ * travel-formation index (or `0` on import/lookup/call failure).
  */
 int moho::FORMATION_PickTravelFormation(
   LuaPlus::LuaState* const state,
@@ -343,9 +315,6 @@ int moho::FORMATION_PickTravelFormation(
 }
 
 /**
- * Address: 0x00576350 (FUN_00576350, ?FORMATION_PickBestFormation@Moho@@YAHPAVLuaState@LuaPlus@@W4EFormationType@1@M@Z)
- *
- * What it does:
  * Calls `/lua/formations.lua`::`PickBestFinalFormationIndex(formationType, radius)`
  * and returns the chosen formation index (or `0` on import/call failure).
  */
@@ -391,17 +360,8 @@ int moho::FORMATION_PickBestFormation(
 }
 
 /**
- * Address: 0x00570390 (FUN_00570390, sub_570390)
- *
- * IDA signature:
- * unsigned int *__usercall sub_570390@<eax>(
- *     Moho::SFormationScriptSlot *first@<eax>, Moho::SFormationScriptSlot *last@<ebx>);
- *
- * What it does:
- * Releases each slot's category word lane and rebinds it to the inline run:
- * `if (words.start != words.origin) { delete[] words.start; words.start =
- * words.origin; words.capacity = *words.origin; } words.finish = words.start;`
- * - exactly the loop at 0x0057039A..0x005703C1 over a 0x38 stride.
+ * Releases each slot's category word lane and rebinds it to the inline run: `if (words.start != words.origin) {
+ * delete[] words.start; words.start = words.origin; words.capacity = *words.origin; } words.finish = words.start;`
  */
 void moho::ReleaseFormationScriptSlotCategoryStorage(
   SFormationScriptSlot* const first,
@@ -413,17 +373,6 @@ void moho::ReleaseFormationScriptSlotCategoryStorage(
   }
 }
 
-/**
- * Address: 0x00568320 (FUN_00568320, sub_568320)
- *
- * IDA signature:
- * unsigned int __usercall sub_568320@<eax>(Moho::SFormationScriptResult *this@<esi>);
- *
- * What it does:
- * Destroys the produced slots (0x00568327 `call sub_570390` over
- * `[mObjs.start, mObjs.finish)`), then releases the slot vector's heap buffer
- * and rebinds the lanes to the inline run.
- */
 moho::SFormationScriptResult::~SFormationScriptResult()
 {
   ReleaseFormationScriptSlotCategoryStorage(mObjs.begin(), mObjs.end());
@@ -431,26 +380,8 @@ moho::SFormationScriptResult::~SFormationScriptResult()
 }
 
 /**
- * Address: 0x00576690 (FUN_00576690)
- * Mangled:
- * ?FORMATION_RunScript@Moho@@YA?AUSFormationScriptResult@1@PAVLuaState@LuaPlus@@PAVRRuleGameRules@1@VStrArg@gpg@@ABVLuaObject@4@@Z
- *
- * IDA signature:
- * Moho::SFormationScriptResult *__usercall Moho::FORMATION_RunScript@<eax>(
- *     Moho::SFormationScriptResult *result,
- *     Moho::RRuleGameRules *gameRules,
- *     const char *scriptName,
- *     LuaPlus::LuaObject *unitTable,
- *     LuaPlus::LuaState *state@<ecx>);
- *
- * What it does:
- * Imports `/lua/formations.lua`, resolves `scriptName` in it, and calls it with
- * the caller's table of unit Lua objects. Every returned five-element tuple
- * `{offsetX, offsetZ, category, weight, flag}` becomes one
- * `SFormationScriptSlot`; the flag of the last well-formed tuple is what ends
- * up in `mSuccess`. A missing module returns an empty result silently; a
- * missing function, a script error, a non-table return value and a malformed
- * tuple each warn and leave the slots produced so far untouched.
+ * Imports `/lua/formations.lua`, resolves `scriptName` in it, and calls it with the caller's table of unit Lua objects.
+ * Every returned five-element tuple `{offsetX, offsetZ, category, weight, flag}` becomes one `SFormationScriptSlot`.
  */
 moho::SFormationScriptResult moho::FORMATION_RunScript(
   LuaPlus::LuaState* const state,
@@ -461,9 +392,9 @@ moho::SFormationScriptResult moho::FORMATION_RunScript(
 {
   SFormationScriptResult result{};
 
-  // 0x00576716: the module lookup is the plain SCR_Import lane, and a
-  // non-table result returns an empty, unsuccessful descriptor *without* a
-  // warning - unlike the four sibling FORMATION_* entry points.
+  // The module lookup is the plain SCR_Import lane, and a non-table result
+  // returns an empty, unsuccessful descriptor *without* a warning - unlike the
+  // four sibling FORMATION_* entry points.
   LuaPlus::LuaObject module = SCR_Import(state, kFormationModulePath);
   if (!module.IsTable()) {
     return result;
@@ -500,9 +431,9 @@ moho::SFormationScriptResult moho::FORMATION_RunScript(
           continue;
         }
 
-        // 0x00576952..0x00576991: the slot is seeded with the caller's rules
-        // pointer as the category universe handle before anything else; the
-        // category read below then overwrites it with the category's own.
+        // The slot is seeded with the caller's rules pointer as the category
+        // universe handle before anything else; the category read below then
+        // overwrites it with the category's own.
         SFormationScriptSlot slot{};
         slot.mCategory.mUniverse.mRules = gameRules;
 
@@ -512,8 +443,8 @@ moho::SFormationScriptResult moho::FORMATION_RunScript(
         const EntityCategorySet* const category = func_GetCObj_EntityCategory(entry[3]);
         slot.mCategory.mUniverse = category->mUniverse;
         slot.mCategory.mBits.mFirstWordIndex = category->mBits.mFirstWordIndex;
-        // 0x00576A39: `gpg::fastvector_uint::cpy` over the word lanes only -
-        // the two reserved dwords are deliberately not carried across.
+        // `gpg::fastvector_uint::cpy` over the word lanes only - the two
+        // reserved dwords are deliberately not carried across.
         slot.mCategory.mBits.mWords = category->mBits.mWords;
 
         slot.mWeight = static_cast<float>(entry[4].GetNumber());
@@ -529,9 +460,6 @@ moho::SFormationScriptResult moho::FORMATION_RunScript(
 }
 
 /**
- * Address: 0x0059BFA0 (FUN_0059BFA0)
- *
- * What it does:
  * Initializes formation-DB runtime lanes, binds the concrete vtable, and
  * seeds inline storage for the formation-instance fastvector.
  */
@@ -542,10 +470,6 @@ CAiFormationDBImpl::CAiFormationDBImpl() noexcept
 {}
 
 /**
- * Address: 0x0059BFE0 (FUN_0059BFE0, non-deleting dtor body)
- * Address: 0x0059C340 (FUN_0059C340)
- *
- * What it does:
  * Resets inline-backed formation-instance storage before base teardown.
  */
 CAiFormationDBImpl::~CAiFormationDBImpl()
@@ -554,9 +478,6 @@ CAiFormationDBImpl::~CAiFormationDBImpl()
 }
 
 /**
- * Address: 0x0059EA20 (FUN_0059EA20, Moho::CAiFormationDBImpl::MemberDeserialize)
- *
- * What it does:
  * Reads serialized formation DB members from archive lanes.
  */
 void CAiFormationDBImpl::MemberDeserialize(
@@ -572,9 +493,6 @@ void CAiFormationDBImpl::MemberDeserialize(
 }
 
 /**
- * Address: 0x0059EA90 (FUN_0059EA90, Moho::CAiFormationDBImpl::MemberSerialize)
- *
- * What it does:
  * Writes serialized formation DB members to archive lanes.
  */
 void CAiFormationDBImpl::MemberSerialize(
@@ -589,9 +507,6 @@ void CAiFormationDBImpl::MemberSerialize(
   archive->Write(vectorType, &mFormInstances, vectorOwner);
 }
 
-/**
- * Address: 0x0059C030 (FUN_0059C030)
- */
 void CAiFormationDBImpl::Update()
 {
   for (CAiFormationInstance** it = mFormInstances.begin(); it != mFormInstances.end(); ++it) {
@@ -599,9 +514,6 @@ void CAiFormationDBImpl::Update()
   }
 }
 
-/**
- * Address: 0x0059C060 (FUN_0059C060)
- */
 void CAiFormationDBImpl::RemoveFormation(
   CAiFormationInstance* const formation
 )
@@ -623,9 +535,6 @@ void CAiFormationDBImpl::RemoveFormation(
   }
 }
 
-/**
- * Address: 0x0059C0C0 (FUN_0059C0C0)
- */
 const char* CAiFormationDBImpl::GetScriptName(
   const int scriptIndex,
   const EntitySetTemplate<Unit>* const unitSet
@@ -639,9 +548,6 @@ const char* CAiFormationDBImpl::GetScriptName(
   return FORMATION_GetScriptName(mSim->GetLuaState(), scriptIndex, static_cast<EFormationType>(resolvedBucket));
 }
 
-/**
- * Address: 0x0059C0F0 (FUN_0059C0F0)
- */
 int CAiFormationDBImpl::GetScriptIndex(
   const gpg::StrArg scriptName,
   const EntitySetTemplate<Unit>* const unitSet
@@ -656,24 +562,8 @@ int CAiFormationDBImpl::GetScriptIndex(
 }
 
 /**
- * Address: 0x0059C120 (FUN_0059C120, Moho::CAiFormationDBImpl::NewFormation)
- *
- * IDA signature:
- * Moho::CAiFormationInstance *__thiscall Moho::CAiFormationDBImpl::NewFormation(
- *     Moho::CAiFormationDBImpl *this, int unitSet, char *name, Wm3::Vector3f *pos,
- *     Wm3::Quaternionf ori, int commandType);
- *
- * What it does:
- * Turns every unit of the caller's set into a `WeakPtr<IUnit>` in a transient
- * `fastvector_n<WeakPtr<IUnit>,4>` (0x0059C168-0x0059C224: the entry's `-8`
- * downcast to its unit at 0x0059C176, the temporary link at 0x0059C18A, its
- * `push_back` through `sub_56B2F0` or the inline append, and its unlink). A
- * null entry still pushes an empty pointer. It then builds the formation on the sim's rules
- * and Lua state (`::operator new(0x330)` plus the inlined
- * `CAiFormationInstance` constructor at 0x0059C1F6-0x0059C22B), appends it
- * to `mFormInstances` -- even a null one, exactly as the binary does -- and
- * returns it. The transient set's destructor is the unlink loop and heap
- * free at 0x0059C2FB-0x0059C32E.
+ * Turns every unit of the caller's set into a `WeakPtr<IUnit>` in a transient `fastvector_n<WeakPtr<IUnit>,4>` (and its
+ * unlink). A null entry still pushes an empty pointer.
  */
 CAiFormationInstance* CAiFormationDBImpl::NewFormation(
   const EntitySetTemplate<Unit>* const unitSet,
@@ -713,23 +603,11 @@ CAiFormationInstance* CAiFormationDBImpl::NewFormation(
 
 namespace moho
 {
-  /**
-   * `gpg::SerSaveLoadHelper<CAiFormationDBImpl>`, vtable 0x00E1B5EC.
-   *
-   * Address: 0x00BCC1D0 (FUN_00BCC1D0 -- constructs the global and registers its destructor.)
-   * Address: 0x00BF6890 (FUN_00BF6890 -- the global's destructor.)
-   * Address: 0x0059C6C0 (FUN_0059C6C0 -- an unreferenced copy of the global's destructor.)
-   * Address: 0x0059C6F0 (FUN_0059C6F0 -- an unreferenced copy of the global's destructor.)
-   * Address: 0x0059CBA0 (FUN_0059CBA0 -- `Init`.)
-   * Address: 0x0059C670 (FUN_0059C670 -- `Deserialize`, a forward to `MemberDeserialize`.)
-   * Address: 0x0059C680 (FUN_0059C680 -- `Serialize`, a forward to `MemberSerialize`.)
-   */
   struct CAiFormationDBImplSerializer : gpg::SerSaveLoadHelper<CAiFormationDBImpl>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010AE4E0 -- process-global `CAiFormationDBImplSerializer` singleton.
   moho::CAiFormationDBImplSerializer gCAiFormationDBImplSerializer;
 } // namespace

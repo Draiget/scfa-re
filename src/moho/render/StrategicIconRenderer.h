@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// Engine addition, not in the shipped binary: GPU-driven strategic icons
+// Added in our engine implementation: GPU-driven strategic icons
 // (`ren_GpuIcons`).
 //
 // The CPU path (`CWldSession::RenderStrategicIcons` -> `RenderUnitIcon`)
@@ -83,10 +83,8 @@ namespace moho
     [[nodiscard]] std::uint16_t AddSlot(const std::shared_ptr<CD3DBatchTexture>& texture);
 
     /**
-     * Main thread, after the records of a frame are built: draws `instances` for
-     * the view `viewKey` through `batcher`'s atlas and matrices. Returns false,
-     * having drawn nothing, when the atlas cannot hold the icon textures or a
-     * texture is too large for it; the caller then draws through the CPU path.
+     * Main thread, after the records of a frame are built: draws `instances` for the view `viewKey` through `batcher`'s
+     * atlas and matrices.
      */
     [[nodiscard]] bool
     Draw(CD3DPrimBatcher& batcher, const void* viewKey, std::span<const StrategicIconInstance> instances);
@@ -98,13 +96,8 @@ namespace moho
     [[nodiscard]] bool IsClassifyActive();
 
     /**
-     * Main thread: classifies `sources` on the GPU (StrategicIconClassifyShader.h)
-     * against `constants` (whose `mCount` is set here) and `selectionBits` (one
-     * bit per source), and draws the records it produces for the view
-     * `viewKey` with one indirect draw. Each array is compared and uploaded
-     * again only when its version differs from the one this view last drew
-     * with. Returns false, having drawn nothing, when the renderer declines;
-     * the caller then classifies on the CPU.
+     * Main thread: classifies `sources` on the GPU (StrategicIconClassifyShader.h) against `constants` (whose `mCount`
+     * is set here) and `selectionBits` (one bit per source).
      */
     [[nodiscard]] bool DrawClassified(
       CD3DPrimBatcher& batcher,
@@ -117,9 +110,8 @@ namespace moho
     );
 
     /**
-     * Diagnostics (SCFA_ICON_GPU_CHECK): the records the last `DrawClassified`
-     * drew, in draw order, read back from the GPU. Waits for the GPU; false when
-     * the backend cannot read buffers back.
+     * Diagnostics (SCFA_ICON_GPU_CHECK): the records the last `DrawClassified` drew, in draw order, read back from the
+     * GPU. Waits for the GPU; false when the backend cannot read buffers back.
      */
     [[nodiscard]] bool ReadBackClassified(std::vector<StrategicIconInstance>& out);
 

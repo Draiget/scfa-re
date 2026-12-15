@@ -3,12 +3,12 @@
 #pragma once
 
 /**
- * Engine addition: a download that survives the network. The launcher's downloads (FAF's game files, this engine's
- * updates, maps, mods, replays) go into a part file that keeps what came. A failed name lookup (DNS), a refused or
- * reset connection, a link that went quiet, or a busy server (5xx, 429) is tried again after a wait that grows
- * (2, 4, 8, 16 s, then every 30 s), and each new try asks only for the rest (an HTTP Range request). A server that
- * answers the whole file anyway starts the part over. The part stays when the download gives up, so the next check
- * goes on from it.
+ * Added in our engine implementation: a download that survives the network. The launcher's downloads (FAF's game
+ * files, this engine's updates, maps, mods, replays) go into a part file that keeps what came. A failed name
+ * lookup (DNS), a refused or reset connection, a link that went quiet, or a busy server (5xx, 429) is tried again
+ * after a wait that grows (2, 4, 8, 16 s, then every 30 s), and each new try asks only for the rest (an HTTP Range
+ * request). A server that answers the whole file anyway starts the part over. The part stays when the download
+ * gives up, so the next check goes on from it.
  */
 
 #include <atomic>
@@ -58,8 +58,6 @@ namespace moho
   /**
    * Downloads `call` (a GET) into `part`, going on from what `part` holds. `identity` names what is downloaded (its
    * checksum, else its link) and is kept beside the part (`part` + ".id"): a part of something else starts over.
-   * Nothing when the whole body is in `part` (the caller checks it and moves it into place); else why not, the part
-   * kept for a later try. A refusal (HTTP 4xx other than 408, 416 and 429) and a failed write end it at once.
    */
   [[nodiscard]] std::expected<void, std::string> DOWNLOAD_ToPart(
     platform::http::Call call,

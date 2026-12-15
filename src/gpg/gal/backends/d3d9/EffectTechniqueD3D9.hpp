@@ -17,11 +17,6 @@ namespace gpg::gal
   class EffectD3D9;
 
   /**
-   * VFTABLE: 0x00D42CCC
-   * COL:  0x00E50930
-   * Source hints:
-   *  - c:\work\rts\main\code\src\libs\gpggal\EffectTechniqueD3D9.cpp
-   *
    * Holds its effect weakly and locks it on every call, so a technique that
    * outlives its effect throws "attempt to use invalid effect" instead of
    * touching a released `ID3DXEffect`.
@@ -30,115 +25,65 @@ namespace gpg::gal
   {
   public:
     /**
-     * Address: 0x008F3AC0 (FUN_008F3AC0, ??0EffectTechniqueD3D9@gal@gpg@@QAE@@Z)
-     *
-     * What it does:
-     * Keeps `name`, a weak reference to `effect` and the technique handle;
-     * throws "invalid effect specified" (line 36) when the effect is
-     * already gone. The by-value `effect` is what `shared_from_this()`
-     * builds at the `EffectD3D9` call sites.
+     * Keeps `name`, a weak reference to `effect` and the technique handle; throws "invalid effect specified" (line 36)
+     * when the effect is already gone.
      */
     EffectTechniqueD3D9(const char* name, std::shared_ptr<EffectD3D9> effect, D3DXHANDLE handle);
 
     /**
-     * Address: 0x008F3A20 (FUN_008F3A20, ??1EffectTechniqueD3D9@gal@gpg@@QAE@XZ)
-     * Address: 0x008F3AA0 (FUN_008F3AA0, the scalar deleting destructor)
-     * Slot: 0
-     *
-     * What it does:
      * Nothing of its own: the weak effect reference and the name go as
      * members, then the `EffectTechnique` base.
      */
     ~EffectTechniqueD3D9() override;
 
     /**
-     * Address: 0x008F3850 (FUN_008F3850)
-     * Slot: 1
-     *
-     * What it does:
      * Returns the technique name.
      */
     fa::string* GetName() override;
 
     /**
-     * Address: 0x008F3C40 (FUN_008F3C40)
-     * Slot: 2
-     *
-     * What it does:
      * Makes this the effect's technique and begins it; returns the number
      * of passes.
      */
     int BeginTechnique() override;
 
     /**
-     * Address: 0x008F3EA0 (FUN_008F3EA0)
-     * Slot: 3
-     *
-     * What it does:
      * Ends the technique and clears the begin/end tracking.
      */
     void EndTechnique() override;
 
     /**
-     * Address: 0x008F4080 (FUN_008F4080)
-     * Slot: 4
-     *
-     * What it does:
      * Begins pass `pass` of the active technique.
      */
     void BeginPass(int pass) override;
 
     /**
-     * Address: 0x008F4260 (FUN_008F4260)
-     * Slot: 5
-     *
-     * What it does:
      * Ends the active pass.
      */
     void EndPass() override;
 
     /**
-     * FAF addition, not in the shipped binary.
-     *
-     * What it does:
-     * Sends effect parameters changed since `BeginPass` to the device
-     * (`ID3DXEffect::CommitChanges`), so one begun pass can issue several
-     * draws with different parameter values.
+     * Added in our engine implementation. Sends effect parameters changed since `BeginPass` to the device
+     * (`ID3DXEffect::CommitChanges`), so one begun pass can issue several draws with different parameter values.
      */
     void CommitChanges();
 
     /**
-     * Address: 0x008F4430 (FUN_008F4430)
-     * Slot: 6
-     *
-     * What it does:
      * Reads the technique's bool annotation `annotationName`.
      */
     bool GetAnnotationBool(bool* outValue, const fa::string& annotationName) override;
 
     /**
-     * Address: 0x008F4600 (FUN_008F4600)
-     * Slot: 7
-     *
-     * What it does:
      * Reads the technique's int annotation `annotationName`.
      */
     bool GetAnnotationInt(int* outValue, const fa::string& annotationName) override;
 
     /**
-     * Address: 0x008F47C0 (FUN_008F47C0)
-     * Slot: 8
-     *
-     * What it does:
      * Reads the technique's float annotation `annotationName`.
      */
     bool GetAnnotationFloat(float* outValue, const fa::string& annotationName) override;
 
     /**
-     * Address: 0x008F4980 (FUN_008F4980)
-     * Slot: 9
-     *
-     * What it does:
      * Reads the technique's string annotation `annotationName`.
      */
     bool GetAnnotationString(fa::string* outValue, const fa::string& annotationName) override;

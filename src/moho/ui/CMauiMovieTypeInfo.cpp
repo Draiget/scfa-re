@@ -13,9 +13,6 @@ using namespace moho;
 
 namespace
 {
-  /**
-   * Address: 0x00C03130 (FUN_00C03130, atexit destructor of the CMauiMovieTypeInfo object)
-   */
   [[nodiscard]] CMauiMovieTypeInfo& AcquireCMauiMovieTypeInfo()
   {
     static CMauiMovieTypeInfo sInstance;
@@ -32,15 +29,8 @@ namespace
   CMauiMovieTypeInfoBootstrap gCMauiMovieTypeInfoBootstrap;
 
   /**
-   * Address: 0x007A0140 (FUN_007A0140, Moho::CMauiMovieTypeInfo::AddBase_CMauiControl)
-   *
-   * What it does:
-   * Declares CMauiControl as CMauiMovie's reflected base, at offset 0, resolving it
-   * through the cached `CMauiControl::sType` slot exactly as the binary does.
-   *
-   * Without the base edge the reflection graph has CMauiMovie standing alone, so
-   * `RType::IsDerivedFrom` cannot walk from it to CScriptObject and every
-   * reflected reference built from a CMauiMovie fails its upcast.
+   * Declares CMauiControl as CMauiMovie's reflected base, at offset 0. Without the base edge the reflection graph has
+   * CMauiMovie standing alone.
    */
   void AddCMauiControlBase(
     gpg::RType& typeInfo
@@ -50,38 +40,22 @@ namespace
   }
 } // namespace
 
-/**
- * Address: 0x0079ECD0 (FUN_0079ECD0, Moho::CMauiMovieTypeInfo::CMauiMovieTypeInfo)
- */
 CMauiMovieTypeInfo::CMauiMovieTypeInfo()
   : gpg::RType()
 {
   gpg::PreRegisterRType(typeid(CMauiMovie), this);
 }
 
-/**
- * Address: 0x0079ED70 (FUN_0079ED70, Moho::CMauiMovieTypeInfo::dtr)
- */
 CMauiMovieTypeInfo::~CMauiMovieTypeInfo() = default;
 
-/**
- * Address: 0x0079ED60 (FUN_0079ED60, Moho::CMauiMovieTypeInfo::GetName)
- */
 const char* CMauiMovieTypeInfo::GetName() const
 {
   return "CMauiMovie";
 }
 
 /**
- * Address: 0x0079ED30 (FUN_0079ED30, Moho::CMauiMovieTypeInfo::Init)
- *
- * IDA signature:
- * int __thiscall Moho::CMauiMovieTypeInfo::Init(gpg::RType *this);
- *
- * What it does:
- * Sets the reflected size to 360 (0x168 - the size the binary hands to
- * `operator new` at the matching construction site), declares the CMauiControl
- * base, then runs the base initialiser and finishes the descriptor.
+ * Sets the reflected size to 360 (0x168), declares the CMauiControl base, then
+ * runs the base initialiser and finishes the descriptor.
  */
 void CMauiMovieTypeInfo::Init()
 {
@@ -93,9 +67,6 @@ void CMauiMovieTypeInfo::Init()
 }
 
 /**
- * Address: 0x00BDED30 (FUN_00BDED30, register_CMauiMovieTypeInfoStartup)
- *
- * What it does:
  * Constructs the `CMauiMovie` type-info object.
  */
 void moho::register_CMauiMovieTypeInfoStartup()

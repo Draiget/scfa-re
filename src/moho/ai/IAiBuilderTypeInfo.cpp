@@ -13,9 +13,6 @@ using namespace moho;
 
 namespace
 {
-  /**
-   * Address: 0x00BF6A00 (FUN_00BF6A00, atexit destructor of the IAiBuilderTypeInfo object)
-   */
   [[nodiscard]] IAiBuilderTypeInfo* AcquireIAiBuilderTypeInfo()
   {
     static IAiBuilderTypeInfo sInstance;
@@ -25,9 +22,6 @@ namespace
 } // namespace
 
 /**
- * Address: 0x0059ED90 (FUN_0059ED90, ctor)
- *
- * What it does:
  * Preregisters `IAiBuilder` RTTI so lookup resolves to this type helper.
  */
 IAiBuilderTypeInfo::IAiBuilderTypeInfo()
@@ -35,22 +29,13 @@ IAiBuilderTypeInfo::IAiBuilderTypeInfo()
   gpg::PreRegisterRType(typeid(IAiBuilder), this);
 }
 
-/**
- * Address: 0x0059EE20 (FUN_0059EE20, scalar deleting thunk)
- */
 IAiBuilderTypeInfo::~IAiBuilderTypeInfo() = default;
 
-/**
- * Address: 0x0059EE10 (FUN_0059EE10, ?GetName@IAiBuilderTypeInfo@Moho@@UBEPBDXZ)
- */
 const char* IAiBuilderTypeInfo::GetName() const
 {
   return "IAiBuilder";
 }
 
-/**
- * Address: 0x0059EDF0 (FUN_0059EDF0, ?Init@IAiBuilderTypeInfo@Moho@@UAEXXZ)
- */
 void IAiBuilderTypeInfo::Init()
 {
   size_ = sizeof(IAiBuilder);
@@ -59,9 +44,6 @@ void IAiBuilderTypeInfo::Init()
 }
 
 /**
- * Address: 0x00BCC2A0 (FUN_00BCC2A0)
- *
- * What it does:
  * Constructs startup-owned `IAiBuilderTypeInfo` storage and installs
  * process-exit cleanup.
  */

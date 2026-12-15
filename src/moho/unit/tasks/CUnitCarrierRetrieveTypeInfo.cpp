@@ -18,9 +18,6 @@ namespace
 {
   using TypeInfo = moho::CUnitCarrierRetrieveTypeInfo;
 
-  /**
-   * Address: 0x00BF98D0 (FUN_00BF98D0, atexit destructor of the CUnitCarrierRetrieveTypeInfo object)
-   */
   [[nodiscard]] TypeInfo& AcquireTypeInfo()
   {
     static TypeInfo sInstance;
@@ -39,34 +36,19 @@ namespace
 
 namespace moho
 {
-  /**
-   * Address: 0x00606240 (FUN_00606240)
-   */
   CUnitCarrierRetrieveTypeInfo::CUnitCarrierRetrieveTypeInfo()
     : gpg::RType()
   {
     gpg::PreRegisterRType(typeid(moho::CUnitCarrierRetrieve), this);
   }
 
-  /**
-   * Address: 0x006062F0 (FUN_006062F0, scalar deleting thunk)
-   */
   CUnitCarrierRetrieveTypeInfo::~CUnitCarrierRetrieveTypeInfo() = default;
 
-  /**
-   * Address: 0x006062E0 (FUN_006062E0: `mov eax, ... ; "CUnitCarrierRetrieve"`)
-   *
-   * Retail's name, without a namespace, so its saves load; saves from builds that said `moho::CUnitCarrierRetrieve` are
-   * read through `REF_CurrentTypeName`.
-   */
   const char* CUnitCarrierRetrieveTypeInfo::GetName() const
   {
     return "CUnitCarrierRetrieve";
   }
 
-  /**
-   * Address: 0x006062A0 (FUN_006062A0)
-   */
   void CUnitCarrierRetrieveTypeInfo::Init()
   {
     size_ = sizeof(moho::CUnitCarrierRetrieve);
@@ -82,9 +64,6 @@ namespace moho
     Finish();
   }
 
-  /**
-   * Address: 0x00607E20 (FUN_00607E20, Moho::CUnitCarrierRetrieveTypeInfo::AddBase_CCommandTask)
-   */
   void __stdcall CUnitCarrierRetrieveTypeInfo::AddBase_CCommandTask(
     gpg::RType* const typeInfo
   )
@@ -92,9 +71,6 @@ namespace moho
     gpg::AddReflectedBase<moho::CCommandTask>(typeInfo);
   }
 
-  /**
-   * Address: 0x006079E0 (FUN_006079E0, Moho::CUnitCarrierRetrieveTypeInfo::NewRef)
-   */
   gpg::RRef CUnitCarrierRetrieveTypeInfo::NewRef()
   {
     auto* const object = new (std::nothrow) moho::CUnitCarrierRetrieve();
@@ -102,9 +78,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00607AA0 (FUN_00607AA0, Moho::CUnitCarrierRetrieveTypeInfo::CtrRef)
-   *
-   * What it does:
    * Placement-constructs one carrier-retrieve task runtime lane in caller
    * storage and returns typed reflection reference.
    */
@@ -116,9 +89,6 @@ namespace moho
     return MakeCUnitCarrierRetrieveRef(object);
   }
 
-  /**
-   * Address: 0x00607A80 (FUN_00607A80, Moho::CUnitCarrierRetrieveTypeInfo::Delete)
-   */
   void CUnitCarrierRetrieveTypeInfo::Delete(
     void* const objectStorage
   )
@@ -126,9 +96,6 @@ namespace moho
     delete static_cast<moho::CUnitCarrierRetrieve*>(objectStorage);
   }
 
-  /**
-   * Address: 0x00607B40 (FUN_00607B40, Moho::CUnitCarrierRetrieveTypeInfo::Destruct)
-   */
   void CUnitCarrierRetrieveTypeInfo::Destruct(
     void* const objectStorage
   )
@@ -141,9 +108,6 @@ namespace moho
     std::destroy_at(object);
   }
 
-  /**
-   * Address: 0x00BD0200 (FUN_00BD0200, register_CUnitCarrierRetrieveTypeInfo)
-   */
   void register_CUnitCarrierRetrieveTypeInfo()
   {
     (void)AcquireTypeInfo();

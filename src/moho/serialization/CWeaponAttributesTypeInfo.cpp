@@ -14,9 +14,6 @@ namespace
 {
   using TypeInfo = moho::CWeaponAttributesTypeInfo;
 
-  /**
-   * Address: 0x00BFE590 (FUN_00BFE590, atexit destructor of the CWeaponAttributesTypeInfo object)
-   */
   [[nodiscard]] TypeInfo& AcquireCWeaponAttributesTypeInfo()
   {
     static TypeInfo sInstance;
@@ -32,22 +29,11 @@ namespace
 
 namespace moho
 {
-  /**
-   * Address: 0x00BD87B0 (FUN_00BD87B0, register_CWeaponAttributesTypeInfo)
-   *
-   * What it does:
-   * Provider entry point for the phase-1 initializer walk: builds the
-   * `CWeaponAttributes` descriptor through the FUN_006D3640 constructor -
-   * which is what performs the `PreRegisterRType`.
-   */
   void preregister_CWeaponAttributesTypeInfo()
   {
     (void)AcquireCWeaponAttributesTypeInfo();
   }
 
-  /**
-   * Address: 0x006D3640 (FUN_006D3640, ??0CWeaponAttributesTypeInfo@Moho@@QAE@@Z)
-   */
   CWeaponAttributesTypeInfo::CWeaponAttributesTypeInfo()
     : gpg::RType()
   {
@@ -55,12 +41,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x006D3730 (FUN_006D3730, CWeaponAttributesTypeInfo non-deleting cleanup body)
-   *
-   * What it does:
-   * Clears reflected base/field vector lanes for one
-   * `CWeaponAttributesTypeInfo` instance while preserving outer storage
-   * ownership.
+   * Clears reflected base/field vector lanes for one `CWeaponAttributesTypeInfo` instance while preserving outer
+   * storage ownership.
    */
   void DestroyCWeaponAttributesTypeInfoBody(
     CWeaponAttributesTypeInfo* const typeInfo
@@ -69,25 +51,16 @@ namespace moho
     gpg::ClearTypeLists(typeInfo);
   }
 
-  /**
-   * Address: 0x006D36D0 (FUN_006D36D0, Moho::CWeaponAttributesTypeInfo::dtr)
-   */
   CWeaponAttributesTypeInfo::~CWeaponAttributesTypeInfo()
   {
     DestroyCWeaponAttributesTypeInfoBody(this);
   }
 
-  /**
-   * Address: 0x006D36C0 (FUN_006D36C0, Moho::CWeaponAttributesTypeInfo::GetName)
-   */
   const char* CWeaponAttributesTypeInfo::GetName() const
   {
     return "CWeaponAttributes";
   }
 
-  /**
-   * Address: 0x006D36A0 (FUN_006D36A0, Moho::CWeaponAttributesTypeInfo::Init)
-   */
   void CWeaponAttributesTypeInfo::Init()
   {
     size_ = sizeof(CWeaponAttributes);

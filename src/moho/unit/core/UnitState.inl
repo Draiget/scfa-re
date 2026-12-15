@@ -3,9 +3,6 @@
 // Part of Unit.cpp, included there: busy, navigator and guard state.
 
 /**
- * Address: 0x006A7D10 (FUN_006A7D10, Moho::Unit::IsBusy)
- *
- * What it does:
  * Reports whether the unit currently has active navigation movement or
  * builder-side busy state.
  */
@@ -23,9 +20,6 @@ bool Unit::IsBusy() const
 }
 
 /**
- * Address: 0x005F0E80 (FUN_005F0E80, Moho::Unit::NeedsPickup)
- *
- * What it does:
  * Estimates whether assisting `task->mUnit` should switch to pickup by
  * comparing this unit's goal ETA against assisted-unit interception ETA.
  */
@@ -66,8 +60,8 @@ bool Unit::NeedsPickup(
   const float goalDx = goalPosition.x - selfPosition.x;
   const float goalDz = goalPosition.z - selfPosition.z;
   const float goalDistance = std::sqrt((goalDz * goalDz) + (goalDx * goalDx));
-  // 0x005F0F79-0x005F0F92: `1.0f / selfSpeed` is formed once and multiplied
-  // in -- here and again in the near-pickup branch below (0x005F1018).
+  // `1.0f / selfSpeed` is formed once and multiplied in -- here and again in
+  // the near-pickup branch below.
   const float selfInvSpeed = 1.0f / selfMaxSpeed;
   const float goalTime = selfInvSpeed * goalDistance;
 
@@ -76,8 +70,8 @@ bool Unit::NeedsPickup(
   const float taskDz = assistedPosition.z - selfPosition.z;
   const float taskDistance = std::sqrt((taskDx * taskDx) + (taskDz * taskDz));
 
-  // 0x005F0FE0-0x005F0FFF: x87 `fadd`/`fdiv`/`fadd 5.0` under the sim
-  // thread's `_PC_24` control word, i.e. single-precision rounding per step.
+  // X87 `fadd`/`fdiv`/`fadd 5.0` under the sim thread's `_PC_24` control word,
+  // i.e. single-precision rounding per step.
   float pickupEta = ((taskDistance + goalDistance) / assistedMaxSpeed) + 5.0f;
   if (assistedUnit->mVarDat.mLayerMask == LAYER_Air || taskDistance > selfBlueprint->AI.GuardScanRadius) {
     pickupEta += 4.0f;
@@ -89,9 +83,6 @@ bool Unit::NeedsPickup(
 }
 
 /**
- * Address: 0x006A7D60 (FUN_006A7D60, ?IsIdleState@Unit@Moho@@QBE_NXZ)
- *
- * What it does:
  * Returns true when the command queue has no valid head command.
  */
 bool Unit::IsIdleState() const
@@ -106,16 +97,8 @@ bool Unit::IsIdleState() const
 }
 
 /**
- * Address: 0x0062F030 (FUN_0062F030, Moho::Unit::FindPlatform)
- *
- * IDA signature:
- * Moho::Unit* __usercall FindPlatform@<eax>(Moho::Unit* this@<ecx>, int @<ebx>);
- *
- * What it does:
- * For an air unit needing refuel/repair (and not its own formation lead),
- * scans the owning army's AIRSTAGINGPLATFORM units for the first idle,
- * in-bounds transport within staging-platform scan radius that can receive
- * this unit. Returns that platform, or null.
+ * For an air unit needing refuel/repair (and not its own formation lead), scans the owning army's AIRSTAGINGPLATFORM
+ * units for the first idle, in-bounds transport within staging-platform scan radius that can receive this unit.
  */
 Unit* Unit::FindPlatform()
 {
@@ -149,8 +132,7 @@ Unit* Unit::FindPlatform()
       needsService = *static_cast<const float*>(needRefuel->GetValueStorage()) > fuelRatio;
     }
   }
-  // Need repair: threshold ratio exceeds the health fraction. 0x0062F10F
-  // loads health (+0x98) and 0x0062F14A divides it by max health (+0x9C).
+  // Need repair: threshold ratio exceeds the health fraction.
   if (!needsService) {
     const float health = mVarDat.mHealth;
     const float maxHealth = mVarDat.mMaxHealth;
@@ -216,12 +198,8 @@ Unit* Unit::FindPlatform()
 }
 
 /**
- * Address: 0x006AC940 (FUN_006AC940, ?UpdateSpeedThroughStatus@Unit@Moho@@QAEXXZ)
- *
- * What it does:
- * Recomputes whether pathing should use speed-through-goal mode for this unit
- * from command queue state, formation leader weak-link ownership, and escort
- * movement heuristics.
+ * Recomputes whether pathing should use speed-through-goal mode for this unit from command queue state, formation
+ * leader weak-link ownership, and escort movement heuristics.
  */
 void Unit::UpdateSpeedThroughStatus()
 {
@@ -276,9 +254,6 @@ void Unit::UpdateSpeedThroughStatus()
 }
 
 /**
- * Address: 0x006AA310 (FUN_006AA310, ?Warp@Unit@Moho@@UAEXVVTransform@2@@Z)
- *
- * What it does:
  * Recomputes spawn elevation/layer for the incoming transform, warps through
  * motion component when present, then refreshes entity layer and terrain type.
  */
@@ -303,18 +278,15 @@ void Unit::Warp(
   }
 
   SetCurrentLayer(startingLayer);
-  // 0x006AA428: `call Unit::UpdateTerrainType` (0x006A9B50) on the
-  // elevation-adjusted warp position.
+  // `call Unit::UpdateTerrainType` on the elevation-adjusted warp position.
   UpdateTerrainType(warpedTransform.pos_);
 }
 
-// 0x006A7DC0
 bool Unit::IsNavigatorIdle() const
 {
   return !AiNavigator || AiNavigator->GetStatus() == 0;
 }
 
-// 0x006A4AF0
 bool Unit::IsUnitState(
   const EUnitState state
 ) const
@@ -327,26 +299,14 @@ bool Unit::IsUnitState(
   return (SIM_SharedRead(mUnitVarDat.mUnitStates) & (1ull << bit)) != 0ull;
 }
 
-/**
- * Address: 0x0059A430 (FUN_0059A430, ?GetGuardedUnit@Unit@Moho@@QBEPAV12@XZ)
- */
 Unit* Unit::GetGuardedUnit() const
 {
   return GuardedUnitRef.GetObjectPtr();
 }
 
 /**
- * Address: 0x006AD060 (FUN_006AD060,
- *   ?GetBlipsInRange@Unit@Moho@@QAEAAV?$fastvector_n@V?$WeakPtr@VEntity@Moho@@@Moho@@$0BE@@gpg@@I@Z)
- *
- * IDA signature:
- * gpg::fastvector_n20_WeakPtr_Entity *__userpurge GetBlipsInRange@<eax>(
- *   Moho::Unit *this@<esi>, unsigned int interval);
- *
- * What it does:
- * Refreshes `mBlipsInRange` via `UpdateBlipsInRange()` when it is at least
- * `maxAgeTicks` ticks stale (current sim tick minus the last update tick, as an
- * unsigned compare), then returns a reference to the cached list.
+ * Refreshes `mBlipsInRange` via `UpdateBlipsInRange()` when it is at least `maxAgeTicks` ticks stale (current sim tick
+ * minus the last update tick, as an unsigned compare), then returns a reference to the cached list.
  */
 gpg::core::FastVectorN<WeakPtr<Entity>, 20>& Unit::GetBlipsInRange(
   const unsigned int maxAgeTicks
@@ -360,12 +320,6 @@ gpg::core::FastVectorN<WeakPtr<Entity>, 20>& Unit::GetBlipsInRange(
 }
 
 /**
- * Address: 0x006ACC60 (FUN_006ACC60, ?UpdateBlipsInRange@Unit@Moho@@QAEXXZ)
- *
- * IDA signature:
- * void __stdcall Moho::Unit::UpdateBlipsInRange(Moho::Unit *this);
- *
- * What it does:
  * Rebuilds `mBlipsInRange` (see the field-by-field walk in the header). Computes
  * the effective scan radius (guard-scan blueprint radius when the head command is
  * a guard/patrol command, extended by the attacker's max weapon range), gathers
@@ -422,10 +376,9 @@ void Unit::UpdateBlipsInRange()
 
   // Guard-scan radius: zero unless the head command passes FAF's patched gate.
   //
-  // That gate (0x0128F2B6, jumped to from 0x006ACC95) loads the head of the
-  // command queue's weak-pointer vector -- the pointer is the command's weak
-  // link slot at `command+4` -- and tests `[slot+94h] & 30h`, i.e. the
-  // command's `mCmdType` at `+0x98`.
+  // That gate (0x0128F2B6) loads the head of the command queue's weak-pointer
+  // vector -- the pointer is the command's weak link slot at `command+4` -- and
+  // tests `[slot+94h] & 30h`, i.e. the command's `mCmdType` at `+0x98`.
   float scanRadius = 0.0f;
   CUnitCommand* const headCommand = CommandQueue->GetCurrentCommand();
   if (headCommand != nullptr && (static_cast<std::uint32_t>(headCommand->mVarDat.mCmdType) & 0x30u) != 0u) {
@@ -454,13 +407,14 @@ void Unit::UpdateBlipsInRange()
   // Gather every unit within the scan radius of this unit's position.
   gpg::core::FastVectorN<CollisionResult, 10> unitsInRange{};
   COGrid* const grid = SimulationRef->mOGrid;
-  // Engine change (sim_ParallelTargetGather): a worker may have gathered them already.
+  // Changed in our engine implementation (sim_ParallelTargetGather): a worker may have
+  // gathered them already.
   const gpg::core::FastVectorN<CollisionResult, 10>* const prepared =
     GATHER_TakeTargets(*this, scanRadius, GetPosition());
   if (prepared == nullptr) {
 #if SCFA_ARCH_64BIT
-    // Engine addition (sim_TargetSkipAllyCells): the loop below drops every unit of an allied army, so the gather
-    // skips the grid cells that hold nothing else.
+    // Added in our engine implementation (sim_TargetSkipAllyCells): the loop below drops every unit of an allied
+    // army, so the gather skips the grid cells that hold nothing else.
     const std::uint64_t skipArmies = sim_TargetSkipAllyCells ? COGRID_AllyArmyBits(army->mVarDat.mAllies) : 0u;
 #else
     const std::uint64_t skipArmies = 0u;
@@ -482,8 +436,8 @@ void Unit::UpdateBlipsInRange()
 
   // Reset the blip list: unlink every currently-held weak reference from its
   // owner chain, release escaped heap storage, and rebind to inline storage.
-  // Engine addition (sim_DeferBlipUnlinks): a heap block's unlinks wait for the
-  // next tick and run in bulk; see `DeferredBlipUnlinks`.
+  // Added in our engine implementation (sim_DeferBlipUnlinks): a heap block's
+  // unlinks wait for the next tick and run in bulk; see `DeferredBlipUnlinks`.
   if (sim_DeferBlipUnlinks) {
     BlipListUnlinks().Adopt(mBlipsInRange, SimulationRef->mCurTick);
   } else {
@@ -505,9 +459,9 @@ void Unit::UpdateBlipsInRange()
     CArmyImpl* const candidateArmy = candidate->ArmyRef;
     const std::uint32_t candidateArmyIndex =
       (candidateArmy != nullptr) ? static_cast<std::uint32_t>(candidateArmy->mConstDat.mArmyIndex) : 0xFFFFFFFFu;
-    // IArmy::IsAlly (FUN_005BD630) is shadowed on CArmyImpl by the same-named
-    // cached byte field (+0x128); its body is the allies bit-set membership
-    // test, replicated here via the shared `Set::Contains` helper.
+    // IArmy::IsAlly is shadowed on CArmyImpl by the same-named cached byte
+    // field (+0x128); its body is the allies bit-set membership test,
+    // replicated here via the shared `Set::Contains` helper.
     if (army->mVarDat.mAllies.Contains(candidateArmyIndex)) {
       continue;
     }
@@ -543,12 +497,8 @@ void Unit::UpdateBlipsInRange()
 }
 
 /**
- * Address: 0x006A76A0 (FUN_006A76A0, Moho::Unit::SetGuardedUnit)
- *
- * What it does:
- * Rebinds guarded-unit weak-link ownership, updates guarded-by slot lanes on
- * old/new guarded units, clears stale guard-formation lanes, and marks this
- * unit sync-dirty.
+ * Rebinds guarded-unit weak-link ownership, updates guarded-by slot lanes on old/new guarded units, clears stale
+ * guard-formation lanes, and marks this unit sync-dirty.
  */
 void Unit::SetGuardedUnit(
   Unit* const guarded
@@ -556,7 +506,7 @@ void Unit::SetGuardedUnit(
 {
   Unit* const oldGuardedUnit = GuardedUnitRef.GetObjectPtr();
   if (oldGuardedUnit != nullptr) {
-    (void)oldGuardedUnit->GuardedByList.Remove(this); // 0x005E8960
+    (void)oldGuardedUnit->GuardedByList.Remove(this);
     ClearGuardFormation(oldGuardedUnit);
   }
 
@@ -564,7 +514,7 @@ void Unit::SetGuardedUnit(
 
   Unit* const newGuardedUnit = GuardedUnitRef.GetObjectPtr();
   if (newGuardedUnit != nullptr) {
-    (void)newGuardedUnit->GuardedByList.Add(this); // 0x0057DDD0
+    (void)newGuardedUnit->GuardedByList.Add(this);
 #if SCFA_ARCH_64BIT
     newGuardedUnit->mGuardedByHint = 1u; // sim_HotHints
 #endif
@@ -574,17 +524,11 @@ void Unit::SetGuardedUnit(
   NeedSyncGameData = true;
 }
 
-/**
- * Address: 0x00585B10 (FUN_00585B10, Moho::Unit::GetFocusEntity)
- */
 Entity* Unit::GetFocusEntity() const
 {
   return FocusEntityRef.GetObjectPtr();
 }
 
-/**
- * Address: 0x0062EE00 (FUN_0062EE00, Moho::Unit::GetStagingPlatform)
- */
 Unit* Unit::GetStagingPlatform() const
 {
   Unit* const transport = TransportedByRef.GetObjectPtr();
@@ -604,24 +548,14 @@ Unit* Unit::GetStagingPlatform() const
   return transport;
 }
 
-/**
- * Address: 0x005E3C30 (FUN_005E3C30, Moho::Unit::GetTransportedBy)
- */
 Unit* Unit::GetTransportedBy() const
 {
   return TransportedByRef.GetObjectPtr();
 }
 
 /**
- * Address: 0x005F0980 (FUN_005F0980, Moho::Unit::GetFerryUnit)
- *
- * IDA signature:
- * Moho::Unit *__usercall Moho::Unit::GetFerryUnit@<eax>(Moho::Unit *a1@<eax>);
- *
- * What it does:
- * Returns the unit currently bound to this unit's assigned-transport weak
- * lane (Unit +0x4C8). Identical accessor body to the binary's tiny FUN_005F0980
- * thunk: load the slot, return owner-decoded pointer or null on sentinel.
+ * Returns the unit currently bound to this unit's assigned-transport weak lane
+ * (Unit +0x4C8).
  */
 Unit* Unit::GetFerryUnit() const
 {
@@ -629,9 +563,6 @@ Unit* Unit::GetFerryUnit() const
 }
 
 /**
- * Address: 0x006A8890 (FUN_006A8890, Moho::Unit::GetTransportFerryBeacon)
- *
- * What it does:
  * Returns ferry-beacon unit ownership from the current command-queue head
  * command when the weak unit lane resolves to a live unit.
  */
@@ -651,9 +582,6 @@ Unit* Unit::GetTransportFerryBeacon() const
 }
 
 /**
- * Address: 0x005F5540 (FUN_005F5540, Moho::Unit::GetCreator)
- *
- * What it does:
  * Resolves `CreatorRef` intrusive weak-link slot to a `Unit*`.
  */
 Unit* Unit::GetCreator() const
@@ -662,9 +590,6 @@ Unit* Unit::GetCreator() const
 }
 
 /**
- * Address: 0x0062D2B0 (FUN_0062D2B0, Moho::Unit::OverlapsWith)
- *
- * What it does:
  * Returns true when this unit skirt rectangle overlaps `other` using the
  * original 1.0f edge-contact tolerance checks.
  */

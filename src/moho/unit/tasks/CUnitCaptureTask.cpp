@@ -145,9 +145,6 @@ namespace
 namespace moho
 {
   /**
-   * Address: 0x00603F40 (FUN_00603F40, Moho::CUnitCaptureTask::CUnitCaptureTask)
-   *
-   * What it does:
    * Initializes capture-task command/listener slices and zeroes capture
    * bookkeeping/economy lanes.
    */
@@ -165,9 +162,6 @@ namespace moho
   {}
 
   /**
-   * Address: 0x00603F90 (FUN_00603F90, ??0CUnitCaptureTask@Moho@@QAE@@Z)
-   *
-   * What it does:
    * Initializes one capture-task lane from parent dispatch context, binds
    * target/listener ownership links, and seeds owner focus/target blip state.
    */
@@ -211,9 +205,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00604360 (FUN_00604360, ??2CUnitCaptureTask@Moho@@QAE@@Z)
-   *
-   * What it does:
    * Resolves one capture target from command payload, writes dispatch failure
    * result when absent, and allocates/constructs one capture-task object.
    */
@@ -244,9 +235,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006043E0 (FUN_006043E0, Moho::CUnitCaptureTask::TaskTick)
-   *
-   * What it does:
    * Runs capture-task state transitions from range/setup through capture-cost
    * budgeting, economy-consumption progress, and final capture callbacks.
    */
@@ -269,8 +257,8 @@ namespace moho
     }
 
     const float distance = HorizontalDistanceToCaptureContact(*mUnit, *targetEntity);
-    // 0x0060457D..0x006045DB: only the weak target is null-tested before
-    // IsUnit / IsUnitState(BeingCaptured) / `dist > 10` -- no motor check.
+    // Only the weak target is null-tested before IsUnit /
+    // IsUnitState(BeingCaptured) / `dist > 10` -- no motor check.
     if (targetUnit != nullptr && targetUnit->IsUnitState(UNITSTATE_BeingCaptured) && distance > 10.0f) {
       *mDispatchResult = static_cast<EAiResult>(2);
       return -1;
@@ -350,20 +338,17 @@ namespace moho
         return -1;
       }
 
-      // 0x006049FF..0x00604A0C: `cvttss2si((float)mCaptureTime + max(1, t))`.
+      // `cvttss2si((float)mCaptureTime + max(1, t))`.
       mCaptureTime = static_cast<int>(
         static_cast<float>(mCaptureTime) + std::max(1.0f, static_cast<float>(captureCostResults[0].ToNumber() * 10.0))
       );
       float energyCost = captureCostResults[1].ToNumber();
       float massCost = captureCostResults[2].ToNumber();
 
-      // 0x00604A45..0x00604B96: the cursor comes from `[ebp+4]` once, but the
-      // bound is re-read out of `[ebp+8]` (`_Mylast`) both for the entry test
-      // at 0x00604A48 and for the loop-back test at 0x00604B93. The body runs
-      // the `GetCaptureCosts` script on each attached unit, so the compiler
-      // cannot hoist that load and neither may we: a script that destroys an
-      // attached unit erases it from this very list, and a cached `end()`
-      // would then read the slot the erase vacated.
+      // The body runs the `GetCaptureCosts` script on each attached unit, so
+      // the compiler cannot hoist that load and neither may we: a script that
+      // destroys an attached unit erases it from this very list, and a cached
+      // `end()` would then read the slot the erase vacated.
       const fa::vector<Entity*>& attachedEntities = targetEntity->GetAttachedEntities();
       for (Entity* const* cursor = attachedEntities.begin(); cursor != attachedEntities.end(); ++cursor) {
         Entity* const attachedEntity = *cursor;
@@ -473,9 +458,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00605BA0 (FUN_00605BA0, Moho::CUnitCaptureTask::MemberSerialize)
-   *
-   * What it does:
    * Saves base command-task state plus capture-task command/target/economy
    * ownership lanes and capture progress/rate values.
    */
@@ -503,12 +485,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00605A60 (FUN_00605A60, Moho::CUnitCaptureTask::MemberDeserialize)
-   *
-   * What it does:
-   * Loads base command-task state, capture-task command/target/economy
-   * ownership lanes, capture progress/rate values, and replaces the owned
-   * economy request, unlinking the prior pointer from its intrusive lane.
+   * Loads base command-task state, capture-task command/target/economy ownership lanes, capture progress/rate values,
+   * and replaces the owned economy request, unlinking the prior pointer from its intrusive lane.
    */
   void CUnitCaptureTask::MemberDeserialize(
     gpg::ReadArchive* const archive
@@ -537,13 +515,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006050F0 (FUN_006050F0, ??1CUnitCaptureTask@Moho@@QAE@@Z)
-   * Address: 0x00604120 (FUN_00604120, vtable-slot-2 scalar deleting
-   * destructor: tail-calls the body below then conditionally frees the
-   * object -- ordinary C++ `delete` semantics, not modeled as a separate
-   * function here)
-   *
-   * What it does:
    * Unlinks command/listener lanes, clears capture state from owner/target,
    * flushes economy request ownership, and tears down weak-target links.
    */
@@ -580,9 +551,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00604E10 (FUN_00604E10, Moho::CUnitCaptureTask::DoCallback)
-   *
-   * What it does:
    * Toggles target capture-state/captor-count bookkeeping and dispatches
    * start/failed capture script callbacks on owner and target lanes.
    */
@@ -617,7 +585,7 @@ namespace moho
       return;
     }
 
-    // 0x00604EDD / 0x00604EF7: `mIsDead` (+0x99), then DestroyQueued.
+    // `mIsDead` (+0x99), then DestroyQueued.
     if (targetUnit->IsDead() || targetUnit->DestroyQueued()) {
       return;
     }
@@ -634,9 +602,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00604FC0 (FUN_00604FC0, Moho::CUnitCaptureTask::Receive)
-   *
-   * What it does:
    * Refreshes target/focus links from current command payload, resets capture
    * progress/economy lanes, and wakes owner task thread for immediate retick.
    */
@@ -671,21 +636,11 @@ namespace moho
 
 namespace moho
 {
-  /**
-   * `gpg::SerSaveLoadHelper<CUnitCaptureTask>`, vtable 0x00E1FF54.
-   *
-   * Address: 0x00BCFFD0 (FUN_00BCFFD0 -- constructs the global and registers its destructor.)
-   * Address: 0x00BF9880 (FUN_00BF9880 -- the global's destructor.)
-   * Address: 0x00605320 (FUN_00605320 -- `Init`.)
-   * Address: 0x006042B0 (FUN_006042B0 -- `Deserialize`, a forward to `MemberDeserialize`.)
-   * Address: 0x006042C0 (FUN_006042C0 -- `Serialize`, a forward to `MemberSerialize`.)
-   */
   struct CUnitCaptureTaskSerializer : gpg::SerSaveLoadHelper<CUnitCaptureTask>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010B106C -- process-global `CUnitCaptureTaskSerializer` singleton.
   moho::CUnitCaptureTaskSerializer gCUnitCaptureTaskSerializer;
 } // namespace

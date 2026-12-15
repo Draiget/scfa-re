@@ -231,7 +231,7 @@ namespace
     EXPECT_TRUE(out["Type"].IsString() && std::strcmp(out["Type"].GetString(), "Chat") == 0);
     EXPECT_TRUE(out[1].IsNumber() && out[1].GetNumber() == 7.0);
 
-    // Top-level nil, stray end tag and unknown tag decode to nil, as in the binary.
+    // Top-level nil, stray end tag and unknown tag decode to nil.
     EXPECT_TRUE(Decode(LuaNil(), out) && out.IsNil());
     EXPECT_TRUE(Decode(std::string(1, '\x05'), out) && out.IsNil());
     EXPECT_TRUE(Decode(std::string(1, '\x09'), out) && out.IsNil());
@@ -354,7 +354,6 @@ namespace
       Encode(LuaGlobal("scfa_test_t = { a = 1, f = print, b = 'x', [print] = 2 }", "scfa_test_t"), encoded);
     EXPECT_FALSE(encoded);
 
-    // The binary wrote nil for the function, which no decoder accepts.
     LuaPlus::LuaObject out;
     EXPECT_TRUE(Decode(bytes, out) && out.IsTable());
     EXPECT_TRUE(out["a"].IsNumber() && out["a"].GetNumber() == 1.0);
@@ -679,7 +678,7 @@ namespace
     // An entity count far beyond the message.
     f.Feed(ECmdStreamOp::CMDST_LuaSimCallback, Bytes{}.Str("cb").Raw(args).U32(0xFFFFFFFFu).data);
     f.Feed(ECmdStreamOp::CMDST_LuaSimCallback, Bytes{}.Str("cb").Raw(args).U32(1000).I32(1).data);
-    // Ids of two types (the last one is the one the binary never checks).
+    // Ids of two types.
     f.Feed(
       ECmdStreamOp::CMDST_LuaSimCallback, Bytes{}.Str("cb").Raw(args).U32(2).U32(0x00000001u).U32(0xF0000001u).data
     );
@@ -924,9 +923,8 @@ namespace
     EXPECT_TRUE(f->remote->mPipe.GetLength() > before);
   }
 
-  // A rejoin candidate holds its manager, the seat it asks for and a link of the manager's connector. It goes with
-  // the manager, and lets go of the link before the connector's Destroy, after which the connector's thread deletes
-  // the link (REJOIN_ForgetManager). Left behind, a later manager made at the same address took it for its own.
+  // A rejoin candidate holds its manager, the seat it asks for and a link of the manager's connector. It goes with the
+  // manager, and lets go of the link before the connector's Destroy.
   void TestRejoinCandidateGoesWithItsManager()
   {
     constexpr u_long kSeatAddress = 0x0A000002u;
@@ -1127,8 +1125,7 @@ namespace
   }
 
   // From the connector's Destroy on, its thread deletes the connections and their receiver linkages
-  // (CNetUDPConnector::Entry), while the lobby's own destructor goes on on this thread: the lobby has let go of
-  // every connection before Destroy (CMatchLobby::~CMatchLobby).
+  // (CNetUDPConnector::Entry).
   void TestLobbyLetsGoOfItsConnectionsBeforeDestroyingTheConnector()
   {
     MatchLobbyFixture* const f = new MatchLobbyFixture();
@@ -1630,8 +1627,8 @@ namespace
     EXPECT_EQ(SCFA_GetGameDataVersion(), 3835);
   }
 
-  // Engine addition (experimental flow-field pathing): a launch's serialized ScenarioInfo says whether the game
-  // plays with flow fields, in Options.FafFlowFieldPathing, and only `true` there turns it on.
+  // Added in our engine implementation (experimental flow-field pathing): a launch's serialized ScenarioInfo says
+  // whether the game plays with flow fields, in Options.FafFlowFieldPathing, and only `true` there turns it on.
   void TestFlowFieldLaunchStamp()
   {
     LuaPlus::LuaState& state = TestLuaState();

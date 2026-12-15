@@ -1,6 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// Engine addition, not in the binary: a map's water bodies (.plans/water-levels/PLAN.md).
+// Added in our engine implementation: a map's water bodies
+// (.plans/water-levels/PLAN.md).
 #include <algorithm>
 #include <expected>
 #include <string>
@@ -58,9 +59,8 @@ namespace moho
     }
 
     /**
-     * `River = { Points = { { x, z, Level = , HalfWidth = , Fall = , Below = }, ... }, Steps = , Margin = ,
-     * FlowScale = }` into `out`; false with `why` set when it is not that. The values are checked by
-     * `ValidateRiver` when the river is built.
+     * `River = { Points = { { x, z, Level = , HalfWidth = , Fall = , Below = }, ... }, Steps = , Margin = , FlowScale =
+     * }` into `out`; false with `why` set when it is not that.
      */
     [[nodiscard]] std::expected<SRiverDesc, std::string> ReadRiver(
       const LuaPlus::LuaObject& river

@@ -2,9 +2,9 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// FAF addition, not in the shipped binary: the Direct3D 12 side of the
-// GPU-driven gal interfaces (gpg/gal/GpuDriven.h) and of the render profiler's
-// GPU timestamps. The work itself is done by DeviceD3D12's GPU-driven members
+// Added in our engine implementation: the Direct3D 12 side of the GPU-driven
+// gal interfaces (gpg/gal/GpuDriven.h) and of the render profiler's GPU
+// timestamps. The work itself is done by DeviceD3D12's GPU-driven members
 // (GpuDrivenD3D12.cpp); these are the objects they hand out.
 //
 // Binding model (GpuDriven.h) as Direct3D 12 sees it: one root signature per

@@ -350,7 +350,7 @@ namespace
 #endif
 
   // In a frame-driven state, collectgarbage() runs the incremental collector's full cycle
-  // (luaB_collectgarbage's engine addition).
+  // (luaB_collectgarbage's added in our engine implementation).
   TEST_F(
     LuaIncrementalGc,
     CollectgarbageRunsAFullCycleWhenFrameDriven

@@ -17,11 +17,9 @@ namespace moho
   class Unit;
 
   /**
-   * Recovered builder-arm manipulator runtime state.
+   * builder-arm manipulator runtime state.
    *
    * Ownership evidence:
-   * - `FUN_006359F0` sets reflected size to `0xB8`.
-   * - `FUN_00635BB0`/`FUN_00635CA0` initialize lanes at `+0x80..+0xB0`.
    */
   class CBuilderArmManipulator : public IAniManipulator
   {
@@ -29,44 +27,24 @@ namespace moho
     static gpg::RType* sType;
 
     /**
-     * Address: 0x00635BB0 (FUN_00635BB0, ??0CBuilderArmManipulator@Moho@@QAE@@Z)
-     *
-     * What it does:
      * Initializes one builder-arm manipulator lane with default heading/pitch
      * tracking parameters and cleared weak-target state.
      */
     CBuilderArmManipulator();
 
     /**
-     * Address: 0x00635CA0 (FUN_00635CA0, ??0CBuilderArmManipulator@Moho@@QAE@PAVUnit@1@PAVSim@1@IHH@Z)
-     *
-     * IDA signature:
-     * Moho::CBuilderArmManipulator *__fastcall Moho::CBuilderArmManipulator::CBuilderArmManipulator(
-     *     Moho::Unit *unit, Moho::Sim *sim, Moho::CBuilderArmManipulator *this,
-     *     unsigned int boneA, int boneB, int boneMuzzle);
-     *
-     * What it does:
-     * Builds one builder-arm aim manipulator bound to `{unit, sim}`: constructs the
-     * `IAniManipulator` base on the unit's actor, head-inserts the weak goal-unit
-     * link, seeds arc/tracking defaults, materializes the Lua script object,
-     * registers the two watched bones, records the reference bone, seeds the heading
-     * center from the watched bone orientation, and clears the builder on-target latch.
+     * Builds one builder-arm aim manipulator bound to `{unit, sim}`: constructs the `IAniManipulator` base on the
+     * unit's actor, head-inserts the weak goal-unit link, seeds arc/tracking defaults.
      */
     CBuilderArmManipulator(Unit* unit, Sim* sim, std::uint32_t boneA, std::int32_t boneB, std::int32_t boneMuzzle);
 
     /**
-     * Address: 0x00635FA0 (FUN_00635FA0, ??1CBuilderArmManipulator@Moho@@UAE@XZ)
-     *
-     * What it does:
      * Tears down builder-arm specific weak-target state, then runs
      * `IAniManipulator` base destruction.
      */
     ~CBuilderArmManipulator() override;
 
     /**
-     * Address: 0x00636490 (FUN_00636490, Moho::CBuilderArmManipulator::SetAimingArc)
-     *
-     * What it does:
      * Updates heading/pitch arc-center, half-arc, and max-slew lanes from
      * one Lua-facing aiming-arc payload (radians).
      */
@@ -80,56 +58,43 @@ namespace moho
     );
 
     /**
-     * Address: 0x00636590 (FUN_00636590, Moho::CBuilderArmManipulator::MoveManipulator)
-     *
-     * What it does:
      * Advances builder-arm tracking from builder aim target, updates on-target
      * state in `IAiBuilder`, and toggles task-event signaled state.
      */
     bool ManipulatorUpdate() override;
 
     /**
-     * Engine addition (sim_ParallelPose), not in the binary: whether this tick's update of
-     * `owner`'s builder arm can run in a pose job on a sim worker -- no aim target and no
-     * OnStartBuilderTracking / OnStopBuilderTracking call. Sim thread only.
+     * Added in our engine implementation (sim_ParallelPose): whether this tick's update of `owner`'s builder arm can
+     * run in a pose job on a sim worker -- no aim target and no OnStartBuilderTracking / OnStopBuilderTracking call.
      */
     [[nodiscard]] bool IsPoseJobQuiet(const Unit& owner) const;
 
-    /// Engine addition (sim_PoseSteadySkip): `mPoseWriteKind` codes of this type: which watch bones the update
-    /// turns (heading bone first, then pitch bone).
+    /// Added in our engine implementation (sim_PoseSteadySkip): `mPoseWriteKind` codes of this type: which
+    /// watch bones the update turns (heading bone first, then pitch bone).
     static constexpr std::uint8_t kPoseWriteNone = 0u;
     static constexpr std::uint8_t kPoseWriteHeading = 1u;
     static constexpr std::uint8_t kPoseWritePitch = 2u;
     static constexpr std::uint8_t kPoseWriteHeadingPitch = 3u;
 
     /**
-     * Engine addition (sim_PoseSteadySkip), not in the binary: what this tick's update would write into the pose
-     * (a code above, or `kPoseWriteUnknown` with an aim target), and in `outSteady` whether it would leave this
-     * manipulator and its unit's builder as they are. Reads what the update reads (a pose job's inputs inside
-     * one); writes nothing.
+     * Added in our engine implementation (sim_PoseSteadySkip): what this tick's update would write into the pose (a
+     * code above, or `kPoseWriteUnknown` with an aim target).
      */
     [[nodiscard]] std::uint8_t EvaluatePoseStep(bool& outSteady) const;
 
-    /// Engine addition (sim_PoseKindFast): `EvaluatePoseStep`'s result without its steady test (no tracking step).
+    /// Added in our engine implementation (sim_PoseKindFast): `EvaluatePoseStep`'s result without its steady test
+    /// (no tracking step).
     [[nodiscard]] std::uint8_t PoseWriteKind() const;
 
     /**
-     * Address: 0x00637510 (FUN_00637510)
-     *
-     * What it does:
-     * Loads serialized `CBuilderArmManipulator` member lanes from archive
-     * state: the `IAniManipulator` base, the goal weak-pointer lane, and every
-     * builder-arm tracking parameter.
+     * Loads serialized `CBuilderArmManipulator` member lanes from archive state: the `IAniManipulator` base, the goal
+     * weak-pointer lane, and every builder-arm tracking parameter.
      */
     void MemberDeserialize(gpg::ReadArchive* archive);
 
     /**
-     * Address: 0x00637640 (FUN_00637640)
-     *
-     * What it does:
-     * Saves serialized `CBuilderArmManipulator` member lanes into archive
-     * state: the `IAniManipulator` base, the goal weak-pointer lane, and every
-     * builder-arm tracking parameter.
+     * Saves serialized `CBuilderArmManipulator` member lanes into archive state: the `IAniManipulator` base, the goal
+     * weak-pointer lane, and every builder-arm tracking parameter.
      */
     void MemberSerialize(gpg::WriteArchive* archive) const;
 
@@ -141,7 +106,7 @@ namespace moho
       std::uint8_t mResult;
     };
 
-    /// Engine refactor: `UpdateTrackingAxis` (0x00636220) without its store of the angle.
+    /// Engine refactor: `UpdateTrackingAxis` without its store of the angle.
     [[nodiscard]] STrackAxisStep NextTrackingAxisStep(
       const moho::math::Vector3f& targetDirection,
       const CAniPoseBone* watchBone,
@@ -152,9 +117,6 @@ namespace moho
     ) const;
 
     /**
-     * Address: 0x00636220 (FUN_00636220, sub_636220)
-     *
-     * What it does:
      * Updates one heading/pitch tracking lane against one watched bone and
      * returns tracking-state bits (`outside-tolerance`, `heading-moving`).
      */
@@ -168,9 +130,6 @@ namespace moho
     );
 
     /**
-     * Address: 0x00635FE0 (FUN_00635FE0, sub_635FE0)
-     *
-     * What it does:
      * Runs heading/pitch track steps, rotates watched bones, triggers
      * builder-tracking script callbacks, and returns on-target state.
      */
@@ -178,9 +137,6 @@ namespace moho
     TrackAimDirection(const moho::math::Vector3f& targetDirection, std::uint8_t trackingModeFlags, bool reducedSlew);
 
     /**
-     * Address: 0x006366F0 (FUN_006366F0, sub_6366F0)
-     *
-     * What it does:
      * Builds normalized direction from configured reference bone position to
      * builder aim target.
      */
@@ -190,19 +146,12 @@ namespace moho
   public:
     WeakPtr<Unit> mGoalUnit; // +0x80
     /**
-     * The pair the `CBuilderArmManipulatorGetHeadingPitch` /
-     * `SetHeadingPitch` Lua binders read and write. MSVC emitted an
-     * out-of-line accessor for each, and all three were recovered as free
-     * functions over an a deleted overlay -- a pad to
-     * `+0x88` plus two floats, laid over this class and over
-     * `CBoneEntityManipulator` at the same time. Removed 2026-09-22 (RULE
-     * ONE); all three have zero callers and are unreachable.
-     *
-     * Address: 0x00635950 (FUN_00635950 -- reads `mHeading`; formerly `GetRuntimeScalar88`.)
-     * Address: 0x00635970 (FUN_00635970 -- writes both; formerly `SetRuntimeScalars88And8C`.)
+     * The pair the `CBuilderArmManipulatorGetHeadingPitch` / `SetHeadingPitch`
+     * Lua binders read and write. MSVC emitted an out-of-line accessor for each
+     * -- a pad to `+0x88` plus two floats, laid over this class and over
+     * `CBoneEntityManipulator` at the same time.
      */
     float mHeading; // +0x88
-    /// Address: 0x00635960 (FUN_00635960 -- reads it; formerly `GetRuntimeScalar8C`.)
     float mPitch;                   // +0x8C
     std::int32_t mReferenceBoneIdx; // +0x90
     bool mTrackingScriptActive;     // +0x94

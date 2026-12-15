@@ -74,13 +74,6 @@ namespace
 
 namespace moho
 {
-  /**
-   * Address: 0x006DF0C0 (FUN_006DF0C0, serializer load thunk alias)
-   *
-   * What it does:
-   * Loads the same `CWeaponAttributes` lanes as `FUN_006D3780`, but always
-   * uses an empty owner-ref lane for the weapon-pointer read path.
-   */
   void CWeaponAttributes::MemberDeserialize(
     gpg::ReadArchive* const archive
   )
@@ -102,16 +95,12 @@ namespace moho
     archive->ReadFloat(&mDamage);
     archive->ReadFloat(&mUnknown_0044);
     archive->ReadFloat(&mUnknown_0048);
-    // Engine addition (replay keyframes): retail's load (0x006DF0C0) resets it to infinity.
     if (moho::gSimExactArchive.load(std::memory_order_relaxed)) {
       archive->ReadFloat(&mMaxHeightDiff);
     }
   }
 
   /**
-   * Address: 0x006DF180 (FUN_006DF180, save body)
-   *
-   * What it does:
    * Saves the reflected pointer/string/float lanes for `CWeaponAttributes`.
    */
   void CWeaponAttributes::MemberSerialize(
@@ -141,26 +130,12 @@ namespace moho
 
 namespace moho
 {
-  /**
-   * `gpg::SerSaveLoadHelper<CWeaponAttributes>`, vtable 0x00E2E228.
-   *
-   * Address: 0x00BD87D0 (FUN_00BD87D0 -- constructs the global and registers its destructor.)
-   * Address: 0x00BFE5F0 (FUN_00BFE5F0 -- the global's destructor.)
-   * Address: 0x006D37B0 (FUN_006D37B0 -- an unreferenced out-of-line copy of the constructor.)
-   * Address: 0x006DD290 (FUN_006DD290 -- an unreferenced copy of `Deserialize`.)
-   * Address: 0x006DD2A0 (FUN_006DD2A0 -- an unreferenced copy of `Serialize`.)
-   * Address: 0x006DE5D0 (FUN_006DE5D0 -- an unreferenced copy of `Serialize`.)
-   * Address: 0x006DB4C0 (FUN_006DB4C0 -- `Init`.)
-   * Address: 0x006D3780 (FUN_006D3780 -- `Deserialize`, a forward to `MemberDeserialize`.)
-   * Address: 0x006D3790 (FUN_006D3790 -- `Serialize`, a forward to `MemberSerialize`.)
-   */
   struct CWeaponAttributesSerializer : gpg::SerSaveLoadHelper<CWeaponAttributes>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010B7C70 -- process-global `CWeaponAttributesSerializer` singleton.
   moho::CWeaponAttributesSerializer gCWeaponAttributesSerializer;
 } // namespace
 

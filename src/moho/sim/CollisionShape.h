@@ -15,9 +15,9 @@ namespace moho
   struct EntityOccupationManager;
 
   /**
-   * One rectangle of 4x4 collision cells, as `func_AABoxToRect` (0x004FCBE0)
-   * quantizes an AABB. RTTI: `Moho::CollisionDBRect`, the innermost base of
-   * every entity's `CollisionShape<Entity>` subobject.
+   * One rectangle of 4x4 collision cells, as `func_AABoxToRect` quantizes an
+   * AABB. RTTI: `moho::CollisionDBRect`, the innermost base of every entity's
+   * `CollisionShape<Entity>` subobject.
    */
   struct CollisionDBRect
   {
@@ -27,9 +27,6 @@ namespace moho
     std::uint16_t mHeight;
 
     /**
-     * Address: 0x004FCA10 (FUN_004FCA10, Moho::CollisionDBRect::NotEqual)
-     *
-     * What it does:
      * Returns `true` when any collision-rect lane differs from `other`.
      */
     [[nodiscard]] bool NotEqual(const CollisionDBRect& other) const noexcept;
@@ -56,21 +53,19 @@ namespace moho
   );
 
   /**
-   * RTTI: `Moho::CollisionShapeBase`, derived from `CollisionDBRect` at offset 0.
    * Its rect is the set of grid buckets the shape is currently linked into.
    *
-   * `mMarked` is the gather flag the occupancy queries set while collecting
-   * and clear afterwards (byte `cmp`/`mov` at +0x0C, e.g. 0x004FD2DF/0x004FD2E5);
-   * `mBucketFlags` carries the `EEntityType` bits that choose the bucket array
-   * (0x100 units, 0x200 props, 0xC00 entities/projectiles) and filter queries.
+   * `mMarked` is the gather flag the occupancy queries set while collecting and
+   * clear afterwards (byte `cmp`/`mov` at +0x0C); `mBucketFlags` carries the
+   * `EEntityType` bits that choose the bucket array (0x100 units, 0x200 props,
+   * 0xC00 entities/projectiles) and filter queries.
    */
   class CollisionShapeBase : public CollisionDBRect
   {
   public:
     /**
-     * What it does:
      * Empty rect, not yet linked. Inlined into every `Entity` constructor
-     * (0x006779E0, 0x00678160, ...), which is where the grid comes from.
+     * (...), which is where the grid comes from.
      */
     CollisionShapeBase(
       EntityOccupationManager* const grid,
@@ -84,10 +79,8 @@ namespace moho
     {}
 
     /**
-     * What it does:
-     * Unlinks the shape from every bucket it covers; `~Entity` (0x006785D0)
-     * reaches `Remove` (0x004FD490) through this, after `~CTask` and the
-     * dirty-list unlink.
+     * Unlinks the shape from every bucket it covers; `~Entity` reaches `Remove`
+     * through this, after `~CTask` and the dirty-list unlink.
      */
     ~CollisionShapeBase();
 
@@ -95,44 +88,32 @@ namespace moho
     CollisionShapeBase& operator=(const CollisionShapeBase&) = delete;
 
     /**
-     * Address: 0x004FD420 (FUN_004FD420)
-     *
-     * What it does:
      * Grows the node pool to `mWidth * mHeight` free nodes, then links one node
      * into each covered bucket, row by row.
      */
     void Add();
 
     /**
-     * Address: 0x004FD490 (FUN_004FD490)
-     *
-     * What it does:
      * Unlinks this shape's node from each covered bucket, row by row.
      */
     void Remove();
 
     /**
-     * Address: 0x004FD590 (FUN_004FD590)
-     *
-     * What it does:
      * Quantizes `bounds` and, when the rect changed, relinks under the new one.
      */
     void UpdateRect(const moho::math::AxisAlignedBox3f& bounds);
 
     /**
-     * Address: 0x004FD4F0 (FUN_004FD4F0)
-     *
-     * What it does:
      * Same, from `primitive->GetBoundingBox()`; a null primitive means the
      * empty rect, which unlinks the shape everywhere.
      */
     void UpdateRect(const CColPrimitiveBase* primitive);
 
     /**
-     * Engine addition (`sim_ParallelCoords`): a bucket relink held back for the owner thread.
-     * While a thread has a slot set (`SetDeferredRelinkSlot`), `UpdateRect` stores the rect it
-     * would relink to there and leaves the shared buckets alone; `ApplyDeferredRelink` does the
-     * relink later, with the same changed-rect test.
+     * Added in our engine implementation (`sim_ParallelCoords`): a bucket relink held back for
+     * the owner thread. While a thread has a slot set (`SetDeferredRelinkSlot`), `UpdateRect`
+     * stores the rect it would relink to there and leaves the shared buckets alone;
+     * `ApplyDeferredRelink` does the relink later, with the same changed-rect test.
      */
     struct DeferredRelink
     {
@@ -175,10 +156,9 @@ namespace moho
   );
 
   /**
-   * RTTI: `Moho::CollisionShape<Moho::Entity>`, a base of `Entity` at +0x4C
    * (+0x54 in `Unit`, whose `Entity` sits at +0x08). The bucket nodes store
    * `CollisionShapeBase*`; every gather steps back to the owner with
-   * `add reg, -4Ch` (e.g. 0x00722E30, 0x0075B0E3), which is `GetOwner()`.
+   * `add reg, -4Ch`, which is `GetOwner()`.
    */
   template <class T>
   class CollisionShape : public CollisionShapeBase

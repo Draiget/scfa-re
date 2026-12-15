@@ -37,15 +37,15 @@
 
 namespace moho
 {
-  // Debug console flag defined in EffectLuaStartupRegistrations.cpp
-  // (?dbg_Trail@Moho@@3_NA); when set, Tick draws a debug line per segment.
+  // Debug console flag defined in EffectLuaStartupRegistrations.cpp; when set,
+  // Tick draws a debug line per segment.
   extern bool dbg_Trail;
 } // namespace moho
 
 namespace
 {
-  // Engine-stat handle for "Render_ActiveEmitters", resolved once on first tick
-  // (mirrors the binary's sEngineStat_Render_ActiveEmitters_1 global).
+  // Engine-stat handle for "Render_ActiveEmitters", resolved once on first
+  // tick.
   moho::StatItem* sEngineStatRenderActiveEmitters = nullptr;
 
   [[nodiscard]] float ProjectViewportDepthRow1(
@@ -57,9 +57,6 @@ namespace
   }
 
   /**
-   * Address: 0x00671430 (FUN_00671430)
-   *
-   * What it does:
    * Computes one interpolated trail-start world position and returns whether
    * the camera depth-row projection stays within the blueprint LOD cutoff.
    */
@@ -97,9 +94,6 @@ namespace moho
   gpg::RType* CEfxTrailEmitter::sType = nullptr;
 
   /**
-   * Address: 0x006711C0 (FUN_006711C0, Moho::CEfxTrailEmitter::GetClass)
-   *
-   * What it does:
    * Lazily resolves the concrete trail-emitter RTTI descriptor.
    */
   gpg::RType* CEfxTrailEmitter::GetClass() const
@@ -111,14 +105,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00671200 (FUN_00671200, Moho::CEfxTrailEmitter::CEfxTrailEmitter)
-   *
-   * What it does:
-   * Default-constructs one trail-emitter: chains to `CEffectImpl::CEffectImpl()`
-   * (which publishes the base vtable) and then zero-initializes the trail
-   * payload lanes. In the shipped binary the derived vtable is patched in
-   * after the base ctor returns; the implicit `CEfxTrailEmitter` vtable binding
-   * performed by the compiler reproduces that sequence.
+   * Default-constructs one trail-emitter: chains to `CEffectImpl::CEffectImpl()` (which publishes the base vtable) and
+   * then zero-initializes the trail payload lanes.
    */
   CEfxTrailEmitter::CEfxTrailEmitter()
     : CEffectImpl()
@@ -135,22 +123,8 @@ namespace moho
   {}
 
   /**
-   * Address: 0x00671250 (FUN_00671250, Moho::CEfxTrailEmitter::CEfxTrailEmitter)
-   * Mangled: ??0CEfxTrailEmitter@Moho@@QAE@PAVCEffectManagerImpl@1@PBMPAVRTrailBlueprint@1@H@Z
-   *
-   * IDA signature:
-   * Moho::CEfxTrailEmitter *__thiscall Moho::CEfxTrailEmitter::CEfxTrailEmitter(
-   *     Moho::CEffectManagerImpl *manager, Moho::CEfxTrailEmitter *this,
-   *     const float *position, Moho::RTrailBlueprint *blueprint, int armyIndex);
-   *
-   * What it does:
-   * Blueprint-driven trail ctor. Chains the manager-bound CEffectImpl base ctor,
-   * stores the trail blueprint, zero-inits the trail payload lanes, sizes the
-   * effect param/texture/string lanes, then seeds the emit position, unit scale
-   * (param 5 = 1.0), blueprint lifetime and length, and binds the repeat/ramp
-   * textures. CEfxTrailEmitter::Invalidate is a no-op override, so the parameter
-   * setters here only publish values into the param lane (matching the binary's
-   * inlined writes + no-op invalidate calls).
+   * Blueprint-driven trail ctor. Chains the manager-bound CEffectImpl base ctor, stores the trail blueprint, zero-inits
+   * the trail payload lanes, sizes the effect param/texture/string lanes, then seeds the emit position.
    */
   CEfxTrailEmitter::CEfxTrailEmitter(
     CEffectManagerImpl* const manager,
@@ -170,8 +144,8 @@ namespace moho
     , mPad1B2{0, 0}
     , mLastUpdate(0u)
   {
-    // Size the effect parameter lanes (fastvector_n resize emissions):
-    // params -> 6 floats, textures -> 2 null slots, strings -> 2 empty.
+    // Size the effect parameter lanes: params -> 6 floats, textures -> 2 null
+    // slots, strings -> 2 empty.
     mParams.resize(TRAIL_LASTPARAM, 0.0f);
     mParticleTextures.resize(2, nullptr);
     {
@@ -189,9 +163,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00671420 (FUN_00671420, Moho::CEfxTrailEmitter::Invalidate1)
-   *
-   * What it does:
    * No-op invalidation lane used by the trail-emitter vtable.
    */
   void CEfxTrailEmitter::Invalidate(
@@ -201,9 +172,6 @@ namespace moho
   {}
 
   /**
-   * Address: 0x00671550 (FUN_00671550, Moho::CEfxTrailEmitter::CanSeeCam)
-   *
-   * What it does:
    * Applies trail LOD/frustum checks and focused-army recon visibility probe
    * for one camera.
    */
@@ -261,9 +229,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x006717E0 (FUN_006717E0, Moho::CEfxTrailEmitter::ProcessLifetime)
-   *
-   * What it does:
    * Destroys the trail effect when lifetime expires, or when an attached
    * parent entity is required and has been detached/destroyed.
    */
@@ -291,19 +256,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00672710 (FUN_00672710, Moho::CEfxTrailEmitter::MemberDeserialize)
-   *
-   * IDA signature:
-   * void __usercall Moho::CEfxTrailEmitter::MemberDeserialize(
-   *     Moho::CEfxTrailEmitter *this@<ecx>, gpg::ReadArchive *archive@<eax>);
-   *
-   * What it does:
-   * Inverse of `MemberSerialize`: reads base `CEffectImpl` state, trail
-   * blueprint pointer, timing lanes, one Vector3 lane, and live flags, in
-   * the same field order `MemberSerialize` writes them. Every field/offset
-   * below is confirmed directly against FUN_00672710's raw disassembly
-   * (0x190, 0x194, 0x198, 0x19C, 0x1A0, 0x1A4, 0x1B0, 0x1B1, 0x1B4), not
-   * just pattern-matched from the write side.
+   * Inverse of `MemberSerialize`: reads base `CEffectImpl` state, trail blueprint pointer, timing lanes, one Vector3
+   * lane, and live flags, in the same field order `MemberSerialize` writes them.
    */
   void CEfxTrailEmitter::MemberDeserialize(
     gpg::ReadArchive* const archive
@@ -328,9 +282,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00672820 (FUN_00672820, sub_672820)
-   *
-   * What it does:
    * Serializes trail-emitter payload after base `CEffectImpl` state:
    * blueprint pointer, timing lanes, one Vector3 lane, and live flags.
    */
@@ -358,18 +309,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00671750 (FUN_00671750, Moho::CEfxTrailEmitter::CalculateVisible)
-   *
-   * IDA signature:
-   * char __usercall Moho::CEfxTrailEmitter::CalculateVisible@<al>(
-   *     Moho::CEfxTrailEmitter *this@<eax>);
-   *
-   * What it does:
-   * Blueprints that always emit return true. Otherwise scans the sim
-   * sync-filter cameras and returns true on the first camera that can see this
-   * trail (and, for freshly-attached trails, still passes the LOD depth cutoff).
-   * If no camera qualifies, advances mTrailLength by one (catch-up accumulation)
-   * and returns false.
+   * Blueprints that always emit return true. Otherwise scans the sim sync-filter cameras and returns true on the first
+   * camera that can see this trail (and, for freshly-attached trails, still passes the LOD depth cutoff).
    */
   bool CEfxTrailEmitter::CalculateVisible()
   {
@@ -389,21 +330,7 @@ namespace moho
     return false;
   }
 
-  /**
-   * Address: 0x00671850 (FUN_00671850, Moho::CEfxTrailEmitter::Tick)
-   *
-   * IDA signature:
-   * void __usercall Moho::CEfxTrailEmitter::Tick(
-   *     Moho::CEfxTrailEmitter *this@<ecx>, int tick@<ebx>);
-   *
-   * What it does:
-   * Builds one STrail payload for tick index `tick` and pushes it into the sim
-   * particle buffer's trail lane. Interpolates the trail-start position at the
-   * previous and current sub-frame (the latter scaled by the attached entity's
-   * pending-velocity reciprocal on the final tick), derives the normalized
-   * segment direction, updates the running trail length/position, retains the
-   * repeat and ramp textures, and (when dbg_Trail is set) draws a debug line.
-   */
+  /** Builds one STrail payload for tick index `tick` and pushes it into the sim particle buffer's trail lane. */
   void CEfxTrailEmitter::Tick(
     const std::int32_t tick
   )
@@ -428,8 +355,7 @@ namespace moho
     const float sy = start[TRAIL_POSITION_Y];
     const float sz = start[TRAIL_POSITION_Z];
 
-    // Trail-start point transformed through each interpolated matrix. Keep the
-    // exact parenthesized add ordering the binary emits.
+    // Trail-start point transformed through each interpolated matrix.
     const float curX =
       (((curMatrix.r[1].x * sy) + (curMatrix.r[2].x * sz)) + (curMatrix.r[0].x * sx)) + curMatrix.r[3].x;
     const float prevX =
@@ -512,18 +438,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x00671D90 (FUN_00671D90, Moho::CEfxTrailEmitter::OnTick)
-   *
-   * IDA signature:
-   * void __thiscall Moho::CEfxTrailEmitter::OnTick(Moho::CEfxTrailEmitter *this);
-   *
-   * What it does:
-   * Per-frame trail tick: unless lifetime expired and while visible, bumps the
-   * active-emitter engine stat, folds accumulated catch-up ticks into
-   * mTotalTicks, clamps the pending trail-segment count to
-   * min(bp->TrailLength, 24), emits one STrail per pending segment
-   * (mLife reset to 0 before the loop), then emits the final segment for the
-   * current frame and advances mTotalTicks by one.
+   * Per-frame trail tick: unless lifetime expired and while visible, bumps the active-emitter engine stat, folds
+   * accumulated catch-up ticks into mTotalTicks, clamps the pending trail-segment count to min(bp->TrailLength, 24).
    */
   void CEfxTrailEmitter::OnTick()
   {
@@ -595,39 +511,14 @@ namespace moho
 namespace moho
 {
   /**
-   * VFTABLE: 0x00E2695C (`??_7CEfxTrailEmitterSerializer@Moho@@6B@`)
+   * Confirmed empty derived class -- NOT a `using` alias. Both vtables carry the
+   * *same* Init() address: `CEfxTrailEmitterSerializer` overrides nothing from the
+   * base template.
    *
-   * Demangled base: gpg::SerSaveLoadHelper<class Moho::CEfxTrailEmitter>
-   * (base VFTABLE: 0x00E26964, `??_7?$SerSaveLoadHelper@VCEfxTrailEmitter@Moho@@@gpg@@6B@`)
-   *
-   * Confirmed empty derived class -- NOT a `using` alias. Both vtables carry
-   * the *same* Init() address (0x006722F0): `CEfxTrailEmitterSerializer`
-   * overrides nothing from the base template. The binary still emits two
-   * distinct vtable symbols 8 bytes apart in `.rdata` (0x00E2695C and
-   * 0x00E26964), which only happens for two distinct C++ types -- a
-   * same-address `using CEfxTrailEmitterSerializer =
-   * SerSaveLoadHelper<CEfxTrailEmitter>;` alias (the shape already used for
-   * `CAniPoseSerializer` et al. in `CAniPose.h`) can only ever produce one
-   * vtable symbol, not two, so that shape does not fit this class.
-   *
-   * Per-instantiation addresses (T = CEfxTrailEmitter):
-   *  - ctor / compiler dynamic-initializer (`register_CEfxTrailEmitterSerializer`):
-   *    0x00BD4970, global storage 0x010B40C4. `vtable_writers` shows exactly
-   *    one writer for the 0x00E2695C vtable head (no dead-duplicate twin).
-   *  - dtor / atexit unlink target: 0x00BFC250 (standard `ResetLinks()`
-   *    unlink-then-self-link shape). The real ctor's tail is a plain
-   *    `return atexit(sub_BFC250);` -- the compiler's own registration for
-   *    this global's non-trivial destructor, inherited unchanged from
-   *    `SerSaveLoadHelper<T>::~SerSaveLoadHelper()` -- so no destructor is
-   *    declared here. `FUN_00672090` and `FUN_006720C0` are duplicate-emission
-   *    twins of that exact unlink/reset lane (same `ResetLinks()` shape,
-   *    folded to separate addresses); they have no distinct source-level
-   *    body of their own.
-   *  - Init(): 0x006722F0 (shared with the base template, not overridden).
-   *  - Deserialize() thunk: 0x00672030, tail-jumps into
-   *    `CEfxTrailEmitter::MemberDeserialize` at 0x00672710.
-   *  - Serialize() thunk: 0x00672040, tail-calls
-   *    `CEfxTrailEmitter::MemberSerialize` at 0x00672820.
+   * - The real ctor's tail is a plain `return atexit;` -- the compiler's own
+   *   registration for this global's non-trivial destructor, inherited unchanged
+   *   from `SerSaveLoadHelper<T>::~SerSaveLoadHelper()` -- so no destructor is
+   *   declared here.
    */
   class CEfxTrailEmitterSerializer : public gpg::SerSaveLoadHelper<CEfxTrailEmitter>
   {};
@@ -636,11 +527,6 @@ namespace moho
 
 namespace
 {
-  // Address: 0x010B40C4 -- process-global `CEfxTrailEmitterSerializer`
-  // singleton. Constructing it runs the compiler-emitted
-  // `register_CEfxTrailEmitterSerializer` dynamic initializer (0x00BD4970),
-  // which splices this helper into `gpg::SerHelperBase::sNewHelpers`;
-  // `gpg::SerHelperBase::InitNewHelpers()` later dispatches `Init()` on it
-  // from within the first `ReadArchive`/`WriteArchive` construction.
+  // singleton.
   moho::CEfxTrailEmitterSerializer gCEfxTrailEmitterSerializer;
 } // namespace

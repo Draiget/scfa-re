@@ -1,6 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// Engine addition, not in the shipped binary (see WorldShapeGpuRenderer.h).
+// Added in our engine implementation (see WorldShapeGpuRenderer.h).
 
 #include "WorldShapeGpuRenderer.h"
 
@@ -71,7 +71,7 @@ namespace moho
       batcher.DrawQuad(PointOf(record, 0), PointOf(record, 1), PointOf(record, 2), PointOf(record, 3), record.mColor);
       break;
     case WorldShapeKind::Rect: {
-      // `DRAW_Rect` without a height field (0x00455D84..0x00455E10).
+      // `DRAW_Rect` without a height field.
       const Vector3f outer[4] = {PointOf(record, 0), PointOf(record, 1), PointOf(record, 2), PointOf(record, 3)};
       const Vector3f inner[4] = {PointOf(record, 4), PointOf(record, 5), PointOf(record, 6), PointOf(record, 7)};
       batcher.DrawQuad(outer[0], inner[0], inner[1], outer[1], record.mColor);

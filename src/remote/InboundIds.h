@@ -13,10 +13,10 @@
 #include "moho/sim/SSyncFilter.h"
 #include "remote/ViewIdMap.h"
 
-// Engine addition, server mode (plan WP5.10, with WP3.6): a client's commands as the sim must
-// see them. A client knows its view's ids (remote/ViewIdMap.h), so every id-bearing field of a
-// command it sends is translated back to the sim's id before the command goes on to `next`
-// (research/WP5.5-id-inventory.md, rows C3-C11):
+// Added in our engine implementation, server mode (plan WP5.10, with WP3.6): a client's commands as
+// the sim must see them. A client knows its view's ids (remote/ViewIdMap.h), so every id-bearing
+// field of a command it sends is translated back to the sim's id before the command goes on to
+// `next` (research/WP5.5-id-inventory.md, rows C3-C11):
 //
 //   - entity ids: `DestroyEntity`, `WarpEntity`, `ProcessInfoPair`, `RemoveCommandFromUnitQueue`'s
 //     unit, the unit sets of `IssueCommand`, `IssueFactoryCommand`, `LuaSimCallback` and
@@ -205,10 +205,8 @@ namespace scfa::remote
   };
 
   /**
-   * Plan WP5.6: a client's selection mask (`SetSyncFilterMaskB`, the selected unit ids; research
-   * row R4) in sim ids. An id that does not map back, or that `known` rejects (the view's client
-   * holds no record of it), is left out; returns how many were. Mask A needs nothing: the retail
-   * driver never stores it (0x0073B43D jumps over the copy).
+   * Plan WP5.6: a client's selection mask (`SetSyncFilterMaskB`, the selected unit ids; research row R4) in sim ids. An
+   * id that does not map back, or that `known` rejects (the view's client holds no record of it), is left out.
    */
   [[nodiscard]] std::uint32_t TranslateSelectionMask(
     const CViewIdMap& map,

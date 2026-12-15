@@ -42,9 +42,6 @@ using namespace moho;
 namespace moho
 {
   /**
-   * Address: 0x0062B200 (FUN_0062B200, func_TryBuildStructureAt)
-   *
-   * What it does:
    * Footprint placement check; defined in CUnitCallTeleport.cpp, declared
    * here with the same shape as CAiBrain.cpp's declaration.
    */
@@ -81,7 +78,7 @@ namespace
     return (static_cast<std::uint8_t>(value) & static_cast<std::uint8_t>(flag)) != 0u;
   }
 
-  // `moho::NormalizeVectorInto` (0x0044F7E0) by value.
+  // `moho::NormalizeVectorInto` by value.
   [[nodiscard]] moho::math::Vector3f NormalizedOrZero(
     const moho::math::Vector3f& source
   ) noexcept
@@ -91,7 +88,7 @@ namespace
     return out;
   }
 
-  // 0x005D3230..0x005D3247: the con-var instance's value, read raw.
+  // The con-var instance's value, read raw.
   [[nodiscard]] float ReadSteeringAirTolerance(
     Sim* const sim
   )
@@ -103,9 +100,8 @@ namespace
     CAiSteeringImpl& steering
   )
   {
-    // 0x005D2F7B..0x005D2F83: without a path the inlined block is skipped
-    // outright, so whatever spline lanes the motion already holds are left
-    // in place rather than cleared.
+    // Without a path the inlined block is skipped outright, so whatever spline
+    // lanes the motion already holds are left in place rather than cleared.
     if (!steering.mUnitMotion || !steering.mPath) {
       return;
     }
@@ -203,13 +199,8 @@ namespace
   }
 
   /**
-   * Box half of `func_UnitsWillCollide` (0x00596B4C..0x00596D9A).
-   *
-   * What it does:
-   * Builds the unit's XZ footprint box pushed forward by its braking lead:
-   * axis 0 is the orientation's right column and axis 1 its forward column,
-   * both flattened to XZ and used at their projected length (no
-   * renormalisation), with half-extents (sizeX + sizeZ) / 4 and length / 2.
+   * Box half of `func_UnitsWillCollide`. Builds the unit's XZ footprint box pushed forward by its braking lead: axis 0
+   * is the orientation's right column and axis 1 its forward column.
    */
   [[nodiscard]] moho::math::Box2f BuildCollisionBox2(
     const Unit& unit,
@@ -238,9 +229,6 @@ namespace
     );
   }
 
-  /**
-   * Address: 0x00596930 (FUN_00596930, func_UnitsWillCollide)
-   */
   [[nodiscard]] bool UnitsWillCollide(
     const moho::math::Vector3f& primaryVelocity,
     const Unit& secondaryUnit,
@@ -268,7 +256,7 @@ namespace
       return false;
     }
 
-    // 0x00596DA2..0x00596DC3: the separating-axis test on the two boxes (`moho::math::TestBox2Box2`).
+    // The separating-axis test on the two boxes (`moho::math::TestBox2Box2`).
     const moho::math::Box2f primaryBox =
       BuildCollisionBox2(primaryUnit, primaryPos, primaryLead, primaryInflatedLength);
     const moho::math::Box2f secondaryBox =
@@ -276,8 +264,8 @@ namespace
     return moho::math::TestBox2Box2(primaryBox, secondaryBox);
   }
 
-  // moho::func_IsSourceUnit (FUN_0062EEA0) is defined at namespace-moho file
-  // scope below so COGrid::UnitIsBlocked can invoke it cross-TU by name.
+  // moho::func_IsSourceUnit is defined at namespace-moho file scope below so
+  // COGrid::UnitIsBlocked can invoke it cross-TU by name.
 
   [[nodiscard]] float ComputeCollisionQueryRadius(
     const Unit& owner,
@@ -295,8 +283,6 @@ namespace
     const float brakingDistance = (blueprint->Physics.MaxAcceleration > 0.0f)
       ? (blueprint->Physics.MaxSpeed * blueprint->Physics.MaxSpeed) / (blueprint->Physics.MaxAcceleration * 2.0f)
       : 0.0f;
-    // 0x005D38A4..0x005D38B8 adds travel + braking first and the extent last;
-    // keep that float summation order.
     return pathTravelDistance + brakingDistance + unitRadius;
   }
 
@@ -349,9 +335,6 @@ namespace
   }
 
   /**
-   * Address: 0x00596E00 (FUN_00596E00, sub_596E00)
-   *
-   * What it does:
    * Evaluates whether two units are on an immediate collision course and moving
    * toward one another.
    */
@@ -371,8 +354,7 @@ namespace
       return false;
     }
 
-    // 0x00596E68..0x00596F0A: closing velocity and live offset, both summed
-    // z, x, y.
+    // Closing velocity and live offset, both summed z, x, y.
     const moho::math::Vector3f velocityDelta = collisionVelocity - ownerVelocity;
     const float deltaLengthSq =
       ((velocityDelta.z * velocityDelta.z) + (velocityDelta.x * velocityDelta.x)) + (velocityDelta.y * velocityDelta.y);
@@ -414,9 +396,6 @@ namespace
     }
   }
 
-  /**
-   * Address: 0x00597800 (FUN_00597800, sub_597800)
-   */
   void PredictCollisionForSteerings(
     IAiSteering* primarySteering,
     Unit* primaryUnit,
@@ -450,10 +429,9 @@ namespace
       (primaryUnit->SimulationRef != nullptr) ? static_cast<std::int32_t>(primaryUnit->SimulationRef->mCurTick) : 0;
 
     // `secondarySteering` owns the collision record and its path walks
-    // `primaryUnit` (esi, positions at [esp+0x10]); `primarySteering`'s path
-    // walks `secondaryUnit` (edi, [esp+0x24]), the unit being recorded. Each
-    // walk starts from its own unit's live position (0x00597814..0x005978B0),
-    // which is what a unit without a path keeps for the whole scan.
+    // `primaryUnit` (esi); `primarySteering`'s path walks `secondaryUnit`
+    // (edi), the unit being recorded. Each walk starts from its own unit's live
+    // position, which is what a unit without a path keeps for the whole scan.
     moho::math::Vector3f primaryPos = primaryUnit->GetPosition();
     moho::math::Vector3f secondaryPos = secondaryUnit->GetPosition();
     moho::math::Vector3f prevPrimaryPos = primaryPos;
@@ -461,7 +439,6 @@ namespace
     moho::math::Vector3f primaryVelocity = moho::math::Vector3f::Zero();
     moho::math::Vector3f secondaryVelocity = moho::math::Vector3f::Zero();
 
-    // 0x00597C04..0x00597C25 and 0x00597C55..0x00597C7A sum the squared lanes z, y, x.
     const auto distanceSq = [](const moho::math::Vector3f& lhs, const moho::math::Vector3f& rhs) noexcept {
       const float dx = lhs.x - rhs.x;
       const float dy = lhs.y - rhs.y;
@@ -529,16 +506,8 @@ namespace
   }
 
   /**
-   * Candidate gather of `CAiSteeringImpl::CheckCollisions` (FUN_005D3740,
-   * 0x005D3827..0x005D3A29; the ResetCollisionInfo call at 0x005D38C5 stays in
-   * CheckCollisions, ahead of this).
-   *
-   * What it does:
-   * Sphere-queries the occupation grid around the owner and sorts the unit
-   * hits, in grid order, into the two lists `CheckCollisions` predicts
-   * against: `preferred` holds units the owner steers around, `deferred`
-   * holds same-army units that do not outrank the owner and are made to steer
-   * around it instead.
+   * Candidate gather of `CAiSteeringImpl::CheckCollisions` (ahead of this). Sphere-queries the occupation grid around
+   * the owner and sorts the unit hits, in grid order.
    */
   void CollectCollisionCandidates(
     CAiSteeringImpl& steering,
@@ -551,15 +520,14 @@ namespace
       return;
     }
 
-    // 0x005D38CA..0x005D3921: sphere {owner position, query radius}, unit mask
-    // 0x100, through COGrid::ForAllEntitiesIterator (0x00721FB0). The binary's
-    // hit buffer is a fastvector_n of 20, so a dense blob stays off the heap.
+    // Sphere {owner position, query radius}, unit mask 0x100, through
+    // COGrid::ForAllEntitiesIterator.
     const float queryRadius = ComputeCollisionQueryRadius(*owner, steering.mPath);
     const moho::math::Sphere3f querySphere{owner->GetPosition(), queryRadius};
     gpg::core::FastVectorN<CollisionResult, 20> collisions{};
     owner->SimulationRef->mOGrid->ForAllEntitiesIterator(collisions, ENTITYTYPE_Unit, querySphere);
 
-    // 0x005D395D..0x005D3A29: every hit, in grid order, through the binary's filters.
+    // Every hit, in grid order.
     for (const CollisionResult& hit : collisions) {
       Entity* const entity = hit.sourceEntity;
       Unit* const candidate = entity ? entity->IsUnit() : nullptr;
@@ -567,7 +535,6 @@ namespace
         continue;
       }
 
-      // 0x005D397F: mode 2 (ebx), owner in edi, candidate in esi.
       if (func_IsSourceUnit(2, *owner, candidate)) {
         continue;
       }
@@ -582,16 +549,15 @@ namespace
         continue;
       }
 
-      // 0x005D39AB..0x005D39D0: same army (Unit+0x154, Entity::ArmyRef) and the
-      // candidate does not outrank the owner, so the candidate yields. The call
-      // at 0x005D39C3 is candidate->IsHigherPriorityThan(owner): this in ecx,
-      // other in eax.
+      // Same army (Unit+0x154, Entity::ArmyRef) and the candidate does not
+      // outrank the owner, so the candidate yields. The call is
+      // candidate->IsHigherPriorityThan(owner): this in ecx, other in eax.
       if (candidate->ArmyRef == owner->ArmyRef && !candidate->IsHigherPriorityThan(owner)) {
         deferred.PushBack(candidate);
         continue;
       }
 
-      // 0x005D39D6..0x005D39E8: the owner only yields to a unit on a path or one that can fly.
+      // The owner only yields to a unit on a path or one that can fly.
       if (!candidatePath) {
         const RUnitBlueprint* const candidateBlueprint = candidate->GetBlueprint();
         if (!candidateBlueprint || !candidateBlueprint->Air.CanFly) {
@@ -604,9 +570,6 @@ namespace
   }
 
   /**
-   * Address: 0x00596F30 (FUN_00596F30, func_ResolvePossibleCollision)
-   *
-   * What it does:
    * Resolves a predicted collision window (`COLLISIONTYPE_1`) into a concrete
    * steering action (`None`, `2`, or `4`) and optional peer repath signal.
    */
@@ -620,13 +583,13 @@ namespace
       return;
     }
 
-    // 0x00596F73..0x00597011: live positions and the owner's motion flag.
+    // Live positions and the owner's motion flag.
     moho::math::Vector3f ownerPosition = owner->GetPosition();
     moho::math::Vector3f collisionPosition = collisionUnit->GetPosition();
     const bool ownerMoving = moho::math::Vector3f::LengthSq(owner->GetVelocity()) > 0.0f;
 
-    // 0x00597016..0x005970B7: a flying collider is told to hold position when
-    // it is a real threat; the owner's own collision state clears.
+    // A flying collider is told to hold position when it is a real threat; the
+    // owner's own collision state clears.
     const RUnitBlueprint* const collisionBlueprint = collisionUnit->GetBlueprint();
     if (collisionBlueprint->Air.CanFly && collisionUnit->UnitMotion) {
       if (
@@ -644,7 +607,7 @@ namespace
       return;
     }
 
-    // 0x005970C1..0x00597149: each side is judged at its current path node.
+    // Each side is judged at its current path node.
     ownerPosition = ResolvePathProbePosition(owner->AiSteering, ownerPosition);
     collisionPosition = ResolvePathProbePosition(collisionUnit->AiSteering, collisionPosition);
 
@@ -676,7 +639,7 @@ namespace
     const float separationDistance = ComputeCollisionSeparationDistance(*owner, *collisionUnit);
     const bool sameFormation = owner->IsSameFormationLayerWith(collisionUnit);
 
-    // 0x005972A1..0x00597329: the owner's forward axis, scalar-first.
+    // The owner's forward axis, scalar-first.
     const moho::math::Quaternionf& ownerOrient = owner->GetTransform().orient_;
     const moho::math::Vector3f ownerForward{
       ((ownerOrient.w * ownerOrient.y) + (ownerOrient.z * ownerOrient.x)) * 2.0f,
@@ -684,8 +647,8 @@ namespace
       1.0f - (((ownerOrient.y * ownerOrient.y) + (ownerOrient.x * ownerOrient.x)) * 2.0f),
     };
 
-    // 0x00597331..0x0059738E: unit direction from the collider to the owner
-    // (live positions) and the collider's heading.
+    // Unit direction from the collider to the owner (live positions) and the
+    // collider's heading.
     const moho::math::Vector3f collisionToOwner = owner->GetPosition() - collisionUnit->GetPosition();
     const moho::math::Vector3f awayFromCollider = NormalizedOrZero(collisionToOwner);
     const moho::math::Vector3f collisionHeading = NormalizedOrZero(collisionUnit->GetVelocity());
@@ -709,8 +672,8 @@ namespace
     moho::math::Vector3f avoidDirection{};
     const bool ownerFacesCollider = dotYZX(awayFromCollider, ownerForward) < 0.0f;
     if (ownerMoving && ownerFacesCollider) {
-      // 0x0059749F..0x005976C1: steer by the collider's right axis, picked to
-      // point at the owner's side.
+      // Steer by the collider's right axis, picked to point at the owner's
+      // side.
       const moho::math::Vector3f ownerHeading = NormalizedOrZero(owner->GetVelocity());
       const moho::math::Quaternionf& colliderOrient = collisionUnit->GetTransform().orient_;
       moho::math::Vector3f side{
@@ -728,16 +691,16 @@ namespace
       if (headingAlignment > kConeCos) {
         avoidDirection = NormalizedOrZero(awayFromCollider + side);
       } else if (-kConeCos > headingAlignment) {
-        // Head-on: sidestep from the collider's live position (0x00597642
-        // calls GetPosition on ebx, the collider, not on the owner in ebp).
+        // Head-on: sidestep from the collider's live position (the collider,
+        // not on the owner in ebp).
         avoidDirection = side;
         basePosition = collisionUnit->GetPosition();
       } else {
         avoidDirection = NormalizedOrZero(ownerHeading + awayFromCollider);
       }
     } else {
-      // 0x005976C3..0x0059771C: turn the collider's heading by a fixed yaw,
-      // toward the owner's side; formation mates turn half as far.
+      // Turn the collider's heading by a fixed yaw, toward the owner's side;
+      // formation mates turn half as far.
       const float crossY = (collisionToOwner.z * collisionHeading.x) - (collisionHeading.z * collisionToOwner.x);
       const moho::math::Quaternionf* turn = nullptr;
       if (crossY > 0.0f) {
@@ -748,8 +711,7 @@ namespace
       (void)MultQuadVec(&avoidDirection, &collisionHeading, turn);
     }
 
-    // 0x0059772F..0x005977B2: the avoid point is accepted only where the
-    // owner's footprint fits.
+    // The avoid point is accepted only where the owner's footprint fits.
     const moho::math::Vector3f avoidTarget{
       (avoidDirection.x * separationDistance) + basePosition.x,
       (avoidDirection.y * separationDistance) + basePosition.y,
@@ -874,20 +836,8 @@ namespace
 } // namespace
 
 /**
- * Address: 0x0062EEA0 (FUN_0062EEA0, Moho::func_IsSourceUnit)
- *
- * IDA signature:
- * bool __usercall func_IsSourceUnit@<al>(int mode@<ebx>, Unit* owner@<edi>, Unit* candidate@<esi>);
- *
- * What it does:
- * Decides whether `candidate` should be treated as a "source" (i.e. ignored)
- * relative to `owner` when scanning for blockers/collisions. Returns true to
- * skip the candidate. `mode` selects the caller policy: mode 2 (blocker scans)
- * short-circuits to "don't skip" after the shared gates; mode 1 (pathing)
- * additionally skips a candidate that has not moved since the previous sim
- * transform, and falls through to same-air-army / transport-wait / build-
- * priority tie-breaks. Defined at namespace-moho scope so COGrid::UnitIsBlocked
- * can invoke it cross-TU by name.
+ * Decides whether `candidate` should be treated as a "source" (i.e. ignored) relative to `owner` when scanning for
+ * blockers/collisions. Returns true to skip the candidate.
  */
 bool moho::func_IsSourceUnit(
   const int mode,
@@ -966,12 +916,11 @@ bool moho::func_IsSourceUnit(
     return true;
   }
 
-  // 0x0062F00E..0x0062F012: `ecx = owner, eax = candidate` into
-  // Unit::IsHigherPriorityThan (0x006A8D80), whose `this` is ecx -- the
-  // candidate is ignored when the OWNER outranks it. The operands were
-  // swapped, so a mover ignored exactly the units that outrank it and planned
-  // around the ones it should push past (replay 26935800 beat 659: an engineer
-  // in the swept lane was skipped and the navigator advanced 4 cells too far).
+  // Unit::IsHigherPriorityThan, whose `this` is ecx -- the candidate is ignored
+  // when the OWNER outranks it. The operands were swapped, so a mover ignored
+  // exactly the units that outrank it and planned around the ones it should
+  // push past (replay 26935800 beat 659: an engineer in the swept lane was
+  // skipped and the navigator advanced 4 cells too far).
   return owner.IsHigherPriorityThan(candidate);
 }
 
@@ -981,9 +930,6 @@ namespace
 {
 } // namespace
 
-/**
- * Address: 0x005D2670 (FUN_005D2670, reflection default-construct path)
- */
 CAiSteeringImpl::CAiSteeringImpl()
   : CTask(nullptr, false)
   , mOwnerUnit(nullptr)
@@ -1006,9 +952,6 @@ CAiSteeringImpl::CAiSteeringImpl()
   ResetCollisionInfo(mCollisionInfo);
 }
 
-/**
- * Address: 0x005D2790 (FUN_005D2790, ??0CAiSteeringImpl@Moho@@QAE@@Z)
- */
 CAiSteeringImpl::CAiSteeringImpl(
   Unit* const unit,
   CUnitMotion* const motion,
@@ -1032,13 +975,6 @@ CAiSteeringImpl::CAiSteeringImpl(
   }
 }
 
-/**
- * Address: 0x005D2920 (FUN_005D2920, ??1CAiSteeringImpl@Moho@@QAE@@Z)
- * Address: 0x005D2730 (FUN_005D2730, vtable-slot-2 scalar deleting
- * destructor: tail-calls the body below then conditionally frees the object
- * -- ordinary C++ `delete` semantics, not modeled as a separate function
- * here)
- */
 CAiSteeringImpl::~CAiSteeringImpl()
 {
   Stop();
@@ -1050,9 +986,6 @@ CAiSteeringImpl::~CAiSteeringImpl()
 }
 
 /**
- * Address: 0x005D48E0 (FUN_005D48E0, Moho::CAiSteeringImpl::MemberDeserialize)
- *
- * What it does:
  * Loads steering runtime fields from one archive lane in serializer order.
  */
 void CAiSteeringImpl::MemberDeserialize(
@@ -1140,9 +1073,6 @@ void CAiSteeringImpl::MemberDeserialize(
 }
 
 /**
- * Address: 0x005D4B50 (FUN_005D4B50, Moho::CAiSteeringImpl::MemberSerialize)
- *
- * What it does:
  * Writes steering runtime fields into one write-archive lane in the same order
  * as `MemberDeserialize`.
  */
@@ -1207,9 +1137,6 @@ void CAiSteeringImpl::MemberSerialize(
   archive->WriteBool(mPausedForStateTransition != 0u);
 }
 
-/**
- * Address: 0x005D29C0 (FUN_005D29C0)
- */
 CUnitMotion* CAiSteeringImpl::SetWaypoints(
   const moho::math::Vector3f* const waypoints,
   const int waypointCount
@@ -1218,7 +1145,7 @@ CUnitMotion* CAiSteeringImpl::SetWaypoints(
   const int clampedCount = (waypoints != nullptr) ? std::clamp(waypointCount, 0, 4) : 0;
   mWaypointCount = clampedCount;
 
-  // 0x005D29EA / 0x005D2A40 / 0x005D2A73: sim-log trace of the waypoint list.
+  // Sim-log trace of the waypoint list.
   Sim* const sim = (mOwnerUnit != nullptr) ? mOwnerUnit->SimulationRef : nullptr;
   if (sim != nullptr) {
     sim->Logf("  0x%08x->SetWaypoints(%d", static_cast<std::uint32_t>(mOwnerUnit->GetEntityId()), waypointCount);
@@ -1256,9 +1183,6 @@ CUnitMotion* CAiSteeringImpl::SetWaypoints(
   return mUnitMotion;
 }
 
-/**
- * Address: 0x005D2110 (FUN_005D2110)
- */
 int CAiSteeringImpl::GetWaypoints(
   moho::math::Vector3f* const outWaypoints
 ) const
@@ -1274,9 +1198,6 @@ int CAiSteeringImpl::GetWaypoints(
   return mWaypointCount;
 }
 
-/**
- * Address: 0x005D2170 (FUN_005D2170)
- */
 moho::math::Vector3f CAiSteeringImpl::GetWaypoint() const
 {
   if (mWaypointCount <= 0) {
@@ -1286,26 +1207,17 @@ moho::math::Vector3f CAiSteeringImpl::GetWaypoint() const
   return mWaypoints[mWaypointCount - 1];
 }
 
-/**
- * Address: 0x005D21B0 (FUN_005D21B0)
- */
 bool CAiSteeringImpl::IsDone() const
 {
   return mCurrentWaypointIndex >= mWaypointCount;
 }
 
-/**
- * Address: 0x005D21C0 (FUN_005D21C0)
- */
 SCollisionInfo* CAiSteeringImpl::GetColInfo()
 {
   return &mCollisionInfo;
 }
 
 /**
- * Address: 0x005D3B40 (FUN_005D3B40)
- *
- * What it does:
  * Stores the collision response type and its target point (+0x84); the
  * predicted contact point in `mCollisionInfo.mPos` is left untouched.
  */
@@ -1318,17 +1230,11 @@ void CAiSteeringImpl::SetCol(
   mCollisionAvoidTarget = position;
 }
 
-/**
- * Address: 0x005D21D0 (FUN_005D21D0)
- */
 CAiPathSpline* CAiSteeringImpl::GetPath()
 {
   return mPath;
 }
 
-/**
- * Address: 0x005D2390 (FUN_005D2390)
- */
 void CAiSteeringImpl::CalcAtTopSpeed1(
   const bool enabled
 )
@@ -1337,9 +1243,6 @@ void CAiSteeringImpl::CalcAtTopSpeed1(
   ApplyTopSpeedPolicy(*this);
 }
 
-/**
- * Address: 0x005D23E0 (FUN_005D23E0)
- */
 void CAiSteeringImpl::CalcAtTopSpeed2(
   const bool enabled
 )
@@ -1348,9 +1251,6 @@ void CAiSteeringImpl::CalcAtTopSpeed2(
   ApplyTopSpeedPolicy(*this);
 }
 
-/**
- * Address: 0x005D2430 (FUN_005D2430)
- */
 void CAiSteeringImpl::UseTopSpeed(
   const bool enabled
 )
@@ -1358,9 +1258,6 @@ void CAiSteeringImpl::UseTopSpeed(
   mForceTopSpeed = static_cast<std::uint8_t>(enabled);
 }
 
-/**
- * Address: 0x005D2440 (FUN_005D2440, Moho::CAiSteeringImpl::GetVal)
- */
 int CAiSteeringImpl::GetVal() const
 {
   if (mForceTopSpeed != 0) {
@@ -1369,9 +1266,6 @@ int CAiSteeringImpl::GetVal() const
   return mTopSpeedFromCalc2 != 0;
 }
 
-/**
- * Address: 0x005D2480 (FUN_005D2480, func_TrySnapPosToWaypoint)
- */
 moho::math::Vector3f CAiSteeringImpl::TrySnapPosToWaypoint(
   const CAiSteeringImpl& steering,
   const int index,
@@ -1402,18 +1296,13 @@ moho::math::Vector3f CAiSteeringImpl::TrySnapPosToWaypoint(
   }
 
   moho::math::Vector3f delta = steering.mWaypoints[index + 1] - waypoint;
-  (void)moho::VecLimitLengthTo(&delta, tolerance - dist); // 0x005D2626 -> 0x005D1E70
+  (void)moho::VecLimitLengthTo(&delta, tolerance - dist);
   return waypoint + delta;
 }
 
-/**
- * Address: 0x005D35E0 (FUN_005D35E0)
- */
 void CAiSteeringImpl::Stop()
 {
   if (mPath) {
-    // 0x005D35F4..0x005D3614 measures "remaining" against the node storage
-    // size, `(end - begin) / sizeof(CPathPoint)`, not `mNodeCount`.
     const bool hadRemaining = mPath->mCurrentNodeIndex < mPath->nodes.size();
     delete mPath;
     mPath = nullptr;
@@ -1435,9 +1324,6 @@ void CAiSteeringImpl::Stop()
   MotionStop(mUnitMotion);
 }
 
-/**
- * Address: 0x005D3680 (FUN_005D3680, Moho::CAiSteeringImpl::UpdatePath)
- */
 void CAiSteeringImpl::UpdatePath(
   const int pathMode,
   const moho::math::Vector3f& destination,
@@ -1464,23 +1350,14 @@ void CAiSteeringImpl::UpdatePath(
   }
 }
 
-/**
- * Address: 0x005D3740 (FUN_005D3740, Moho::CAiSteeringImpl::CheckCollisions)
- *
- * What it does:
- * Skips dead, being-built, destroy-queued and submerged owners, clears the
- * collision state, then gathers nearby units with one occupation-grid sphere
- * query (`COGrid::ForAllEntitiesIterator`, called at 0x005D3921 with mask
- * 0x100) and predicts collisions against them in grid order: first the units
- * the owner yields to, then the same-army units that yield to the owner.
- */
+/** Skips dead, being-built, destroy-queued and submerged owners, clears the collision state. */
 void CAiSteeringImpl::CheckCollisions()
 {
   if (!mOwnerUnit) {
     return;
   }
 
-  // 0x005D3767..0x005D37A7: IUnit slots +0x28, +0x34, +0x2C, then the layer.
+  // IUnit slots +0x28, +0x34, +0x2C, then the layer.
   if (
     mOwnerUnit->IsDead() || mOwnerUnit->IsBeingBuilt() || mOwnerUnit->DestroyQueued() ||
     mOwnerUnit->mVarDat.mLayerMask == LAYER_Sub
@@ -1488,7 +1365,6 @@ void CAiSteeringImpl::CheckCollisions()
     return;
   }
 
-  // FUN_005D3740 always clears collision state before candidate scan.
   ResetCollisionInfo(mCollisionInfo);
   gpg::core::FastVectorN<Unit*, 10> preferred;
   gpg::core::FastVectorN<Unit*, 10> deferred;
@@ -1509,9 +1385,6 @@ void CAiSteeringImpl::CheckCollisions()
   }
 }
 
-/**
- * Address: 0x005D2C00 (FUN_005D2C00, Moho::CAiSteeringImpl::ProcessSplineMovement)
- */
 bool CAiSteeringImpl::ProcessSplineMovement()
 {
   if (!mOwnerUnit) {
@@ -1524,13 +1397,11 @@ bool CAiSteeringImpl::ProcessSplineMovement()
   bool allowContinuation = false;
 
   if (sim) {
-    // 0x005D2C09..0x005D2C1D entry trace ("  0x%08x->ProcessSplineMovement()\n").
     sim->Logf("  0x%08x->ProcessSplineMovement()\n", static_cast<std::uint32_t>(mOwnerUnit->GetEntityId()));
   }
 
   if (motion && motion->mIsBeingPushed != 0) {
     if (sim) {
-      // 0x005D2C38 pushes "    pushed!\n" before the Stop() decision.
       sim->Logf("    pushed!\n");
     }
     if (mPath) {
@@ -1543,9 +1414,9 @@ bool CAiSteeringImpl::ProcessSplineMovement()
 
     if ((maxSpeed * 0.01f) > velocityLen) {
       motion->mIsBeingPushed = 0;
-      // 0x005D2CD2..0x005D2D1F: the path refresh toward the stored destination
-      // belongs to clearing a state-transition pause; a plain push that settles
-      // leaves the steering without a path (the motion then holds position).
+      // The path refresh toward the stored destination belongs to clearing a
+      // state-transition pause; a plain push that settles leaves the steering
+      // without a path (the motion then holds position).
       if (motion->mInStateTransition != 0) {
         motion->mInStateTransition = 0;
         NotifyNavigatorPathRefresh(mOwnerUnit);
@@ -1617,8 +1488,7 @@ bool CAiSteeringImpl::ProcessSplineMovement()
       case COLLISIONTYPE_3:
         NotifyNavigatorPathRefresh(mOwnerUnit);
         break;
-      // The jump table at 0x005D2FEC covers types 0..4 only; anything above 4
-      // takes `ja 0x005D2F7B` and does nothing here.
+      // The jump table covers types 0..4 only.
       case COLLISIONTYPE_4:
         UpdatePath(4, mDestination, true);
         break;
@@ -1633,13 +1503,9 @@ bool CAiSteeringImpl::ProcessSplineMovement()
   return false;
 }
 
-/**
- * Address: 0x005D3000 (FUN_005D3000, Moho::CAiSteeringImpl::DriveToNextWaypoint)
- */
 bool CAiSteeringImpl::DriveToNextWaypoint()
 {
   if (mOwnerUnit && mOwnerUnit->SimulationRef) {
-    // 0x005D3008..0x005D301A entry trace ("  0x%08x->DriveToNextWaypoint()\n").
     mOwnerUnit->SimulationRef->Logf(
       "  0x%08x->DriveToNextWaypoint()\n", static_cast<std::uint32_t>(mOwnerUnit->GetEntityId())
     );
@@ -1680,9 +1546,6 @@ bool CAiSteeringImpl::DriveToNextWaypoint()
   return true;
 }
 
-/**
- * Address: 0x005D3140 (FUN_005D3140, Moho::CAiSteeringImpl::FlyToNextWaypoint)
- */
 bool CAiSteeringImpl::FlyToNextWaypoint()
 {
   if (!mOwnerUnit) {
@@ -1702,7 +1565,6 @@ bool CAiSteeringImpl::FlyToNextWaypoint()
 
   MotionSetTarget(mUnitMotion, snapped, moho::math::Vector3f::Zero(), LAYER_None);
 
-  // 0x005D3249..0x005D3281: arrival is horizontal and strict,
   // `tol*tol > dz*dz + dx*dx`, against the raw con-var value.
   const float airTolerance = ReadSteeringAirTolerance(mOwnerUnit->SimulationRef);
   const float dz = snapped.z - currentPos.z;
@@ -1710,9 +1572,6 @@ bool CAiSteeringImpl::FlyToNextWaypoint()
   return (airTolerance * airTolerance) > ((dz * dz) + (dx * dx));
 }
 
-/**
- * Address: 0x005D32B0 (FUN_005D32B0, Moho::CAiSteeringImpl::OnTick)
- */
 int CAiSteeringImpl::Execute()
 {
   Sim* const sim = (mOwnerUnit != nullptr) ? mOwnerUnit->SimulationRef : nullptr;
@@ -1743,10 +1602,6 @@ int CAiSteeringImpl::Execute()
   return 1;
 }
 
-/**
- * Address: 0x005D3C30 (FUN_005D3C30,
- * ?AI_CreateSteering@Moho@@YAPAVIAiSteering@1@PAVUnit@1@PAVCUnitMotion@1@W4ELayer@1@@Z)
- */
 IAiSteering* moho::AI_CreateSteering(
   Unit* const unit,
   CUnitMotion* const motion,
@@ -1758,21 +1613,11 @@ IAiSteering* moho::AI_CreateSteering(
 
 namespace moho
 {
-  /**
-   * `gpg::SerSaveLoadHelper<CAiSteeringImpl>`, vtable 0x00E1E148.
-   *
-   * Address: 0x00BCE4A0 (FUN_00BCE4A0 -- constructs the global and registers its destructor.)
-   * Address: 0x00BF8190 (FUN_00BF8190 -- the global's destructor.)
-   * Address: 0x005D3EB0 (FUN_005D3EB0 -- `Init`.)
-   * Address: 0x005D3B70 (FUN_005D3B70 -- `Deserialize`, a forward to `MemberDeserialize`.)
-   * Address: 0x005D3B80 (FUN_005D3B80 -- `Serialize`, a forward to `MemberSerialize`.)
-   */
   struct CAiSteeringImplSerializer : gpg::SerSaveLoadHelper<CAiSteeringImpl>
   {};
 } // namespace moho
 
 namespace
 {
-  // Address: 0x010AFDD0 -- process-global `CAiSteeringImplSerializer` singleton.
   moho::CAiSteeringImplSerializer gCAiSteeringImplSerializer;
 } // namespace

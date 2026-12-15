@@ -27,17 +27,8 @@ namespace
 } // namespace
 
 /**
- * Address: 0x004D3110 (FUN_004D3110,
- * ?SCR_FromString@Moho@@YA?AVLuaObject@LuaPlus@@ABV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@PAVLuaState@3@@Z)
- *
- * IDA signature:
- * LuaPlus::LuaObject *__cdecl Moho::SCR_FromString(LuaPlus::LuaObject *out, std::string const& src, LuaPlus::LuaState
- * *state);
- *
- * What it does:
- * Drops the source string into a 256-byte initial MemBufferStream, wraps that
- * stream in a BinaryReader, and forwards to SCR_FromByteStream so the caller
- * receives a fully populated LuaObject. Lifetime is managed by RAII.
+ * Drops the source string into a 256-byte initial MemBufferStream, wraps that stream in a BinaryReader, and forwards to
+ * SCR_FromByteStream so the caller receives a fully populated LuaObject. Lifetime is managed by RAII.
  */
 LuaPlus::LuaObject* moho::SCR_FromString(
   LuaPlus::LuaObject* const outObject,
@@ -54,9 +45,6 @@ LuaPlus::LuaObject* moho::SCR_FromString(
 }
 
 /**
- * Address: 0x004D3470 (FUN_004D3470, cfunc_STR_xtoi)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to `cfunc_STR_xtoiL`.
  */
 int moho::cfunc_STR_xtoi(
@@ -67,9 +55,6 @@ int moho::cfunc_STR_xtoi(
 }
 
 /**
- * Address: 0x004D34F0 (FUN_004D34F0, cfunc_STR_xtoiL)
- *
- * What it does:
  * Converts one hexadecimal string argument to a numeric value.
  */
 int moho::cfunc_STR_xtoiL(
@@ -90,9 +75,6 @@ int moho::cfunc_STR_xtoiL(
 }
 
 /**
- * Address: 0x004D3490 (FUN_004D3490, func_STR_xtoi_LuaFuncDef)
- *
- * What it does:
  * Publishes the global Lua binder definition for `STR_xtoi`.
  */
 moho::CScrLuaInitForm* moho::func_STR_xtoi_LuaFuncDef()
@@ -104,9 +86,6 @@ moho::CScrLuaInitForm* moho::func_STR_xtoi_LuaFuncDef()
 }
 
 /**
- * Address: 0x00BC65C0 (FUN_00BC65C0, register_STR_xtoi_LuaFuncDef)
- *
- * What it does:
  * Startup thunk that forwards registration to `func_STR_xtoi_LuaFuncDef`.
  */
 moho::CScrLuaInitForm* moho::register_STR_xtoi_LuaFuncDef()
@@ -115,9 +94,6 @@ moho::CScrLuaInitForm* moho::register_STR_xtoi_LuaFuncDef()
 }
 
 /**
- * Address: 0x004D3580 (FUN_004D3580, cfunc_STR_itox)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to `cfunc_STR_itoxL`.
  */
 int moho::cfunc_STR_itox(
@@ -128,9 +104,6 @@ int moho::cfunc_STR_itox(
 }
 
 /**
- * Address: 0x004D3600 (FUN_004D3600, cfunc_STR_itoxL)
- *
- * What it does:
  * Validates one integer-like Lua arg and pushes its uppercase hexadecimal
  * string representation.
  */
@@ -152,9 +125,6 @@ int moho::cfunc_STR_itoxL(
 }
 
 /**
- * Address: 0x004D35A0 (FUN_004D35A0, func_STR_itox_LuaFuncDef)
- *
- * What it does:
  * Publishes the global Lua binder definition for `STR_itox`.
  */
 moho::CScrLuaInitForm* moho::func_STR_itox_LuaFuncDef()
@@ -166,9 +136,6 @@ moho::CScrLuaInitForm* moho::func_STR_itox_LuaFuncDef()
 }
 
 /**
- * Address: 0x00BC65D0 (FUN_00BC65D0, register_STR_itox_LuaFuncDef)
- *
- * What it does:
  * Startup thunk that forwards registration to `func_STR_itox_LuaFuncDef`.
  */
 moho::CScrLuaInitForm* moho::register_STR_itox_LuaFuncDef()
@@ -177,9 +144,6 @@ moho::CScrLuaInitForm* moho::register_STR_itox_LuaFuncDef()
 }
 
 /**
- * Address: 0x004D3700 (FUN_004D3700, cfunc_STR_Utf8Len)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to `cfunc_STR_Utf8LenL`.
  */
 int moho::cfunc_STR_Utf8Len(
@@ -190,9 +154,6 @@ int moho::cfunc_STR_Utf8Len(
 }
 
 /**
- * Address: 0x004D3780 (FUN_004D3780, cfunc_STR_Utf8LenL)
- *
- * What it does:
  * Returns UTF-8 codepoint count for one input string.
  */
 int moho::cfunc_STR_Utf8LenL(
@@ -213,9 +174,6 @@ int moho::cfunc_STR_Utf8LenL(
 }
 
 /**
- * Address: 0x004D3720 (FUN_004D3720, func_STR_Utf8Len_LuaFuncDef)
- *
- * What it does:
  * Publishes the global Lua binder definition for `STR_Utf8Len`.
  */
 moho::CScrLuaInitForm* moho::func_STR_Utf8Len_LuaFuncDef()
@@ -227,9 +185,6 @@ moho::CScrLuaInitForm* moho::func_STR_Utf8Len_LuaFuncDef()
 }
 
 /**
- * Address: 0x00BC65E0 (FUN_00BC65E0, register_STR_Utf8Len_LuaFuncDef)
- *
- * What it does:
  * Startup thunk that forwards registration to `func_STR_Utf8Len_LuaFuncDef`.
  */
 moho::CScrLuaInitForm* moho::register_STR_Utf8Len_LuaFuncDef()
@@ -238,9 +193,6 @@ moho::CScrLuaInitForm* moho::register_STR_Utf8Len_LuaFuncDef()
 }
 
 /**
- * Address: 0x004D3810 (FUN_004D3810, cfunc_STR_Utf8SubString)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to `cfunc_STR_Utf8SubStringL`.
  */
 int moho::cfunc_STR_Utf8SubString(
@@ -251,9 +203,6 @@ int moho::cfunc_STR_Utf8SubString(
 }
 
 /**
- * Address: 0x004D3890 (FUN_004D3890, cfunc_STR_Utf8SubStringL)
- *
- * What it does:
  * Validates `(string, start, count)` Lua args, returns the UTF-8 substring
  * at one-based `start` for `count` codepoints.
  */
@@ -278,9 +227,6 @@ int moho::cfunc_STR_Utf8SubStringL(
 }
 
 /**
- * Address: 0x004D3830 (FUN_004D3830, func_STR_Utf8SubString_LuaFuncDef)
- *
- * What it does:
  * Publishes the global Lua binder definition for `STR_Utf8SubString`.
  */
 moho::CScrLuaInitForm* moho::func_STR_Utf8SubString_LuaFuncDef()
@@ -297,9 +243,6 @@ moho::CScrLuaInitForm* moho::func_STR_Utf8SubString_LuaFuncDef()
 }
 
 /**
- * Address: 0x00BC65F0 (FUN_00BC65F0, register_STR_Utf8SubString_LuaFuncDef)
- *
- * What it does:
  * Startup thunk that forwards registration to `func_STR_Utf8SubString_LuaFuncDef`.
  */
 moho::CScrLuaInitForm* moho::register_STR_Utf8SubString_LuaFuncDef()
@@ -308,9 +251,6 @@ moho::CScrLuaInitForm* moho::register_STR_Utf8SubString_LuaFuncDef()
 }
 
 /**
- * Address: 0x004D3A10 (FUN_004D3A10, cfunc_STR_GetTokens)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to `cfunc_STR_GetTokensL`.
  */
 int moho::cfunc_STR_GetTokens(
@@ -321,9 +261,6 @@ int moho::cfunc_STR_GetTokens(
 }
 
 /**
- * Address: 0x004D3A90 (FUN_004D3A90, cfunc_STR_GetTokensL)
- *
- * What it does:
  * Splits one input string by delimiter and returns a Lua table of tokens.
  */
 int moho::cfunc_STR_GetTokensL(
@@ -360,9 +297,6 @@ int moho::cfunc_STR_GetTokensL(
 }
 
 /**
- * Address: 0x004D3A30 (FUN_004D3A30, func_STR_GetTokens_LuaFuncDef)
- *
- * What it does:
  * Publishes the global Lua binder definition for `STR_GetTokens`.
  */
 moho::CScrLuaInitForm* moho::func_STR_GetTokens_LuaFuncDef()
@@ -374,9 +308,6 @@ moho::CScrLuaInitForm* moho::func_STR_GetTokens_LuaFuncDef()
 }
 
 /**
- * Address: 0x00BC6600 (FUN_00BC6600, register_STR_GetTokens_LuaFuncDef)
- *
- * What it does:
  * Startup thunk that forwards registration to `func_STR_GetTokens_LuaFuncDef`.
  */
 moho::CScrLuaInitForm* moho::register_STR_GetTokens_LuaFuncDef()
@@ -385,24 +316,17 @@ moho::CScrLuaInitForm* moho::register_STR_GetTokens_LuaFuncDef()
 }
 
 /**
- * Address: 0x004D3D30 (FUN_004D3D30, Moho::GetEngineVersion)
- *
- * What it does:
  * Builds the fixed engine version string used by Lua and console callbacks.
  */
 fa::string moho::GetEngineVersion()
 {
   // The build the engine reports is the FAF game version the FAF client stamps
-  // into the exe (0xEFB / 3835 in the target binary; FUN_004D3D30 asm
-  // `push 0xefb` under `%1.1f.%i`). This engine carries the engine patches up to
-  // `kFafGameVersionLatest`, so it reports that.
+  // into the exe (0xEFB / 3835 in the target binary). This engine carries the
+  // engine patches up to `kFafGameVersionLatest`, so it reports that.
   return gpg::STR_Printf("%1.1f.%i", 1.5, kFafGameVersionLatest);
 }
 
 /**
- * Address: 0x004D3D70 (FUN_004D3D70, cfunc_exists)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to `cfunc_existsL`.
  */
 int moho::cfunc_exists(
@@ -413,9 +337,6 @@ int moho::cfunc_exists(
 }
 
 /**
- * Address: 0x004D3DF0 (FUN_004D3DF0, cfunc_existsL)
- *
- * What it does:
  * Returns Lua boolean indicating whether a resource path exists.
  */
 int moho::cfunc_existsL(
@@ -439,9 +360,6 @@ int moho::cfunc_existsL(
 }
 
 /**
- * Address: 0x004D3D90 (FUN_004D3D90, func_exists_LuaFuncDef)
- *
- * What it does:
  * Publishes the global Lua binder definition for `exists`.
  */
 moho::CScrLuaInitForm* moho::func_exists_LuaFuncDef()
@@ -453,9 +371,6 @@ moho::CScrLuaInitForm* moho::func_exists_LuaFuncDef()
 }
 
 /**
- * Address: 0x00BC6610 (FUN_00BC6610, register_exists_LuaFuncDef)
- *
- * What it does:
  * Startup thunk that forwards registration to `func_exists_LuaFuncDef`.
  */
 moho::CScrLuaInitForm* moho::register_exists_LuaFuncDef()
@@ -464,9 +379,6 @@ moho::CScrLuaInitForm* moho::register_exists_LuaFuncDef()
 }
 
 /**
- * Address: 0x004D3EA0 (FUN_004D3EA0, cfunc_GetVersion)
- *
- * What it does:
  * Unwraps raw Lua callback context and forwards to `cfunc_GetVersionL`.
  */
 int moho::cfunc_GetVersion(
@@ -477,9 +389,6 @@ int moho::cfunc_GetVersion(
 }
 
 /**
- * Address: 0x004D3F20 (FUN_004D3F20, cfunc_GetVersionL)
- *
- * What it does:
  * Pushes one engine-version string and returns it.
  */
 int moho::cfunc_GetVersionL(
@@ -495,9 +404,6 @@ int moho::cfunc_GetVersionL(
 }
 
 /**
- * Address: 0x004D3EC0 (FUN_004D3EC0, func_GetVersion_LuaFuncDef)
- *
- * What it does:
  * Publishes the global Lua binder definition for `GetVersion`.
  */
 moho::CScrLuaInitForm* moho::func_GetVersion_LuaFuncDef()
@@ -509,9 +415,6 @@ moho::CScrLuaInitForm* moho::func_GetVersion_LuaFuncDef()
 }
 
 /**
- * Address: 0x00BC6620 (FUN_00BC6620, register_GetVersion_LuaFuncDef)
- *
- * What it does:
  * Startup thunk that forwards registration to `func_GetVersion_LuaFuncDef`.
  */
 moho::CScrLuaInitForm* moho::register_GetVersion_LuaFuncDef()
@@ -524,13 +427,11 @@ namespace
   /**
    * Drives this file's Lua binder registrations.
    *
-   * In the shipped binary each `register_*_LuaFuncDef` thunk is a
-   * compiler-generated dynamic initializer, so the CRT's static-init array
-   * calls every one of them before `main`. Nothing in this tree reproduces
-   * that array, so a recovered thunk that no source line names is simply
-   * never run - the binder is never constructed, the form never joins its
-   * init-form set, and the global it publishes is missing at runtime with no
-   * diagnostic beyond FAF's own "access to nonexistent global variable".
+   * Nothing in this tree reproduces that array, so a thunk that no source line
+   * names is simply never run - the binder is never constructed, the form never
+   * joins its init-form set, and the global it publishes is missing at runtime
+   * with no diagnostic beyond FAF's own "access to nonexistent global
+   * variable".
    *
    * This object is that call, and it is also the source-level invocation
    * that keeps the thunks out of the linker's dead-strip.

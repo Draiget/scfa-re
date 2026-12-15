@@ -67,10 +67,10 @@ namespace scfa::editor
 
   /**
    * The opened map in the game's viewport between plays (board task WPE.3). The renderer draws the map in
-   * `moho::sWldMap` through its world views, as the original editor did (`REN_SetWldMap`, 0x007FA150).
-   * While a map is open and no play runs, the scene puts the document's map there and registers one world
-   * view with its own camera (made the way the strategic preview render makes one). It leaves before a
-   * play's session takes the map over, and before the document drops its map.
+   * `moho::sWldMap` through its world views, as the original editor did (`REN_SetWldMap`). While a map is
+   * open and no play runs, the scene puts the document's map there and registers one world view with its own
+   * camera (made the way the strategic preview render makes one). It leaves before a play's session takes
+   * the map over, and before the document drops its map.
    *
    * Camera: middle mouse button drag orbits (turns and tilts around the point looked at), Shift + middle
    * drag or right drag pans (the ground follows the cursor), WASD or the arrows move (Shift faster), the
@@ -117,8 +117,7 @@ namespace scfa::editor
     bool TestRaise(float x, float z, float seconds);
     /**
      * Test runs (`/brushtest`): a stroke of `mode` lasting `seconds` at world x,z in 60 steps a second, as PaintStroke
-     * makes it (undo kept; Rain and Deposit on one erosion session), with the map's symmetry; logs the samples it
-     * changed, the ground added or taken, and the farthest change from x,z. False if nothing changed.
+     * makes it (undo kept; Rain and Deposit on one erosion session), with the map's symmetry.
      */
     bool TestBrush(HeightBrushMode mode, float x, float z, float seconds, bool panelBrush = true);
     /** What converting the paint to `shader` would do (Convert layers). */
@@ -157,9 +156,7 @@ namespace scfa::editor
     }
     /**
      * A kept path's result on the map (EdKeptPaths, Studio's paths.lua): Preview shows the heights without an undo step
-     * of their own (taken back by the next path action or when other edits come after it), Apply replaces the path's
-     * earlier result with the new heights, strata, props and decals as one undo step, Unapply takes the result off,
-     * Bake forgets it (the next Apply adds to the ground). What it did, in words.
+     * of their own (taken back by the next path action or when other edits come after it).
      */
     std::string PreviewKeptPath(const std::vector<std::string>& ids);
     bool RevertPathPreview();
@@ -175,8 +172,7 @@ namespace scfa::editor
     );
     /**
      * The map skeleton (EdSkeleton, Studio's skeleton.lua): Generate replaces the skeleton paths (taking their results
-     * off first) with new ones for the start positions; Apply all puts its pads, its paths in order and the lane
-     * smoothing on the map as one undo step; Clear removes the skeleton paths. What it did, in words.
+     * off first) with new ones for the start positions; Apply all puts its pads.
      */
     std::string GenerateSkeleton(const SkeletonSettings& settings);
     std::string ApplySkeleton(const SkeletonSettings& settings);
@@ -185,8 +181,7 @@ namespace scfa::editor
     void TestSkeleton(const std::string& spec);
     /**
      * The detail pass (EdDetailPass, Studio's detail.lua): every class scattered with its slope window, clustering and
-     * density, props and decals together as one undo step; Plan says how many each class would place; Measure counts
-     * the classes on this map (a reference). What it did, in words.
+     * density, props and decals together as one undo step; Plan says how many each class would place.
      */
     std::string RunDetailPass(const DetailRun& run);
     [[nodiscard]] std::string PlanDetailPass(const DetailRun& run);
@@ -199,8 +194,7 @@ namespace scfa::editor
     std::function<bool(const std::string&, std::string&)> readGameFile;
     /**
      * The unit viewer's animated unit (FAF Studio's unitview.lua): the unit drawn in the view by the game's mesh
-     * renderer at the camera's target, posed from its animation every frame, its bones, collision box, footprint,
-     * ranges and senses drawn over it.
+     * renderer at the camera's target, posed from its animation every frame, its bones, collision box, footprint.
      */
     void SetUnitPreview(
       UnitPreviewState* state
@@ -401,8 +395,7 @@ namespace scfa::editor
     }
     /**
      * The terrain types from the texture layers (TerrainTypesFromLayers): `types[layer]` for layer 0 (the base) to 8,
-     * the layers the shader paints and that have a texture; `onlyDefault` leaves painted types. One undo step. Returns
-     * the cells changed, or -1 with `message`.
+     * the layers the shader paints and that have a texture; `onlyDefault` leaves painted types. One undo step.
      */
     int TerrainTypesFromTextures(const std::array<int, 9>& types, bool onlyDefault, std::string& message);
     /** Stratum `layer`'s (0-7) mask full over the whole map, as one undo step. */
@@ -417,8 +410,7 @@ namespace scfa::editor
      */
     /**
      * A water-linked mask (SC tools > Water) into `layer`: base + (1 - base) x mask x strength, `base` the layer as it
-     * was before the first apply; texels the user painted since the last apply (they differ from `last`) stay. With
-     * `remove`, the layer goes back to `base` (the user's paint stays). One undo step; returns the texels changed.
+     * was before the first apply; texels the user painted since the last apply (they differ from `last`) stay.
      */
     int WriteWaterLinkedMask(
       const field::Grid* mask,
@@ -446,8 +438,7 @@ namespace scfa::editor
     );
     /**
      * Writes a recipe's visible weights (layer -> field on the heights' grid) into the masks as one undo step
-     * (WriteRecipe), the recipe's layers made symmetric together as the brush's symmetry asks. `shares` what each layer
-     * shows. Returns the texels changed, or -1 with `message`.
+     * (WriteRecipe), the recipe's layers made symmetric together as the brush's symmetry asks.
      */
     int WriteRecipeMasks(
       const std::map<int, field::Grid>& target,
@@ -472,8 +463,7 @@ namespace scfa::editor
 
     /**
      * Shows in-memory DDS files in a slot's albedo and normal map (the material editor's Live Update) without changing
-     * what the map names or saves; an empty one leaves that texture as it is. RestoreLayerSlot puts the slot's own
-     * files back. A slot without a size gets `emptySize`.
+     * what the map names or saves; an empty one leaves that texture as it is.
      */
     void PreviewLayerSlot(
       int slot,
@@ -602,15 +592,12 @@ namespace scfa::editor
     [[nodiscard]] AreaHit AreaUnder(POINT at) const;
     /**
      * The cursor over the view for the tool and what is under it (FAF Studio's cursors.lua): a brush's crosshair with
-     * its kind's sign, the move cross over what a drag moves, resize arrows over an area's handles, the pin where a
-     * click places a marker, a crosshair where another tool places; 0 keeps the arrow. A Windows cursor resource id, or
-     * one of the editor's own (1..6, EditorCursor's kinds 0..5).
+     * its kind's sign, the move cross over what a drag moves, resize arrows over an area's handles.
      */
     [[nodiscard]] int ViewCursor() const;
     /**
      * The editor's own cursors, made once (FAF Studio's cursors.lua): 0 raise (+), 1 lower (-), 2 flatten (a level
-     * bar), 3 smooth (a wave), 4 noise (scattered dots), each a crosshair with its sign at the lower right; 5 the
-     * marker pin (its point the hot spot).
+     * bar), 3 smooth (a wave), 4 noise (scattered dots), each a crosshair with its sign at the lower right.
      */
     static HCURSOR EditorCursor(int kind);
     /** ViewCursor's numbers 1..6 are EditorCursor's kinds 0..5. */
@@ -801,8 +788,7 @@ namespace scfa::editor
     void FrameMarker(const std::string& name, float distance = 140.0f);
     /**
      * Select › All, None, Invert, Same type over what the active tool selects (the Select tool's props, the Markers,
-     * Units or Decals tool's own kind; hidden markers never). -1 when the active tool selects nothing; else how many
-     * are selected after it.
+     * Units or Decals tool's own kind; hidden markers never). -1 when the active tool selects nothing.
      */
     int SelectWhole(SelectMode mode);
     /** The kind SelectWhole works on now ("" when the active tool selects nothing). */
@@ -923,11 +909,7 @@ namespace scfa::editor
     void ChangeTeams(const std::vector<ScenarioTeam>& teams);
     /** Sets the scenario's extra armies (names split on spaces), as one undo step. */
     void ChangeExtraArmies(const std::string& armies);
-    /**
-     * Places markers of the Markers tool's type at (x, z) and its symmetric copies, as one undo step. With `connect`,
-     * a path node placed while a node of its type is selected is linked to it (each copy to its copy), so clicks lay a
-     * path.
-     */
+    /** Places markers of the Markers tool's type at (x, z) and its symmetric copies, as one undo step. */
     void PlaceMarkers(float x, float z, bool connect = false);
     /** An effect decoration (an Effect marker) playing `effect` at the view's centre, selected, as one undo step. */
     void PlaceEffect(const std::string& effect);
@@ -1188,9 +1170,8 @@ namespace scfa::editor
     /** The patches' checks (EdMeshScan), as lines. */
     [[nodiscard]] std::vector<std::string> CheckMeshTerrain();
     /**
-     * FAF Studio's Sync map: size, playable area, water, the ground range and the sun from the open map into the mesh
-     * map's settings (given). `fresh` (Studio's New): a new manifest first, with no materials or patches, at the map's
-     * terrain/terrain.lua. The status line.
+     * `fresh` (Studio's New): a new manifest first, with no materials or patches, at the map's terrain/terrain.lua. The
+     * status line.
      */
     std::string SyncMeshFromMap(bool fresh);
     /** The scenario names the mesh (`on`) or not: the view draws the manifest the panel holds as it is, or the height
@@ -1342,7 +1323,6 @@ namespace scfa::editor
     /**
      * Shift held as a move starts (user ask 2026-11-11): the selection is copied in place and the copy selected, so the
      * move carries the copy and the original stays (the paste is its own undo step); the clipboard is kept as it was.
-     * True when it copied.
      */
     bool CloneSelectionForDrag(bool shift);
     /** Puts the clipboard down with its middle at (x, z), as one undo step, and selects what it put. */
@@ -1412,8 +1392,7 @@ namespace scfa::editor
     void BeginSelectionDrag(HWND window, PickKind kind, GizmoPart part, POINT at, float groundX, float groundZ);
     /**
      * A marker where the view shows it: on the ground under its x and z (the file's height can be stale after the
-     * terrain changed, and the game places resources and armies on the ground), except a Camera Info, whose height
-     * counts.
+     * terrain changed, and the game places resources and armies on the ground), except a Camera Info.
      */
     bool ShownMarkerPosition(const SaveEntry& marker, float& x, float& y, float& z) const;
     /** Where a pick sits and how big its ring is, for the hover ring. */
@@ -1716,14 +1695,12 @@ namespace scfa::editor
   public:
     /**
      * The terrain graph's ground (Generate): the heights as they were before its preview while that preview is still
-     * the newest step (a repeated preview or Build starts from the same ground), else the map's heights now; the water,
-     * the markers' pads.
+     * the newest step (a repeated preview or Build starts from the same ground), else the map's heights now; the water.
      */
     bool GraphGround(TerrainGround& out);
     /**
      * The graph's heights onto the map as one undo step: a full-resolution result as it is, a coarse preview upsampled
-     * (as the new ground when `plain`, else its change added to the fine heights). The last preview, while it is the
-     * newest step, is taken off first, so previews replace each other and Build replaces the preview.
+     * (as the new ground when `plain`, else its change added to the fine heights).
      */
     std::string ApplyGraphHeights(
       const field::Grid& result,
@@ -1757,8 +1734,7 @@ namespace scfa::editor
     /** Ctrl+C, Ctrl+V or Ctrl+D (`key` 'C', 'V' or 'D'), as the keyboard gives them and test runs (`/uiclicks ^D`). */
     /**
      * Edit > Mirror the selection (FAF Studio's mirror.lua): each selected marker, prop, unit and decal copied to its
-     * places in the map's symmetry (the brushes' setting), turned as the symmetry turns it. Start positions are left
-     * out (each is an army). One undo step a kind; returns how many copies were made.
+     * places in the map's symmetry (the brushes' setting), turned as the symmetry turns it.
      */
     int MirrorSelection();
     /**
@@ -1814,8 +1790,7 @@ namespace scfa::editor
     void DrawCameraFrame(moho::CD3DPrimBatcher& batcher, const moho::CHeightField& field, const SaveEntry& marker);
     /**
      * Mass and hydrocarbon points as the game marks them: its splat textures draped on the ground, drawn from the
-     * markers each frame (so they follow a drag). ScenarioUtilities.lua's CreateResources: `mass_marker.dds`
-     * 2 x 2, `hydrocarbon_marker.dds` 6 x 6, heading 0.
+     * markers each frame (so they follow a drag).
      */
     void DrawResourceSplats(moho::CD3DPrimBatcher& batcher, const moho::CHeightField& field);
     std::shared_ptr<moho::CD3DBatchTexture> mMassSplat;

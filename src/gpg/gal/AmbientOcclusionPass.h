@@ -15,9 +15,8 @@ namespace gpg::gal
   class Device;
 
   /**
-   * FAF addition, not in the shipped binary: the screen-space ambient occlusion pass on any backend that has the
-   * GPU-driven programs
-   * (`kGpuFeatureVertexPulling`: Direct3D 11, 12 and Vulkan; docs/RENDERER_BACKENDS.md, "Ambient occlusion").
+   * Added in our engine implementation: the screen-space ambient occlusion pass on any backend that has the GPU-driven
+   * programs (`kGpuFeatureVertexPulling`: Direct3D 11, 12 and Vulkan; docs/RENDERER_BACKENDS.md, "Ambient occlusion").
    *
    * It is written against the public `Device` calls only (render targets, `SetViewport`, `ClearTarget`,
    * `CreateGpuProgram`, `DrawGpuProgram`), so one implementation serves all three; the backends contribute the sampled
@@ -37,9 +36,7 @@ namespace gpg::gal
 
     /**
      * Darkens the colour target that is bound now, from the depth target bound with it (the world view's, between the
-     * opaque meshes and the effects). False (having drawn nothing) when the backend has no GPU programs, the depth
-     * buffer cannot be sampled, or a program did not compile; the first refusal is logged once. The engine's bound
-     * targets and viewport are put back.
+     * opaque meshes and the effects).
      */
     bool Apply(Device& device, const AmbientOcclusionParams& params);
 

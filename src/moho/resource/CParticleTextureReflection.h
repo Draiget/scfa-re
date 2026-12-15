@@ -12,9 +12,6 @@ namespace moho
 namespace gpg
 {
   /**
-   * Address: 0x00490A60 (FUN_00490A60, gpg::RRef_CParticleTexture)
-   *
-   * What it does:
    * Builds one typed reflection reference for a `CParticleTexture*` lane,
    * resolving derived runtime type + base adjustment when needed.
    */

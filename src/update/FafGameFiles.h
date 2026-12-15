@@ -2,11 +2,11 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// Engine addition: FAF's game files, as FAF's client brings them before a game (SimpleHttpFeaturedModUpdaterTask.java):
-// the file list of a featured mod from FAF's API, each file downloaded and checked against the MD5 FAF lists, and
-// fa_path.lua, which FAF's init file reads. One implementation for the game's launcher (moho/app/LauncherUpdates.cpp:
-// a replay's game version, FAF's latest for the next start) and scfa-re-setup (tools/setup: FAF's latest on a computer
-// without FAF's client), issue #648.
+// Added in our engine implementation: FAF's game files, as FAF's client brings them before a game
+// (SimpleHttpFeaturedModUpdaterTask.java): the file list of a featured mod from FAF's API, each file downloaded and
+// checked against the MD5 FAF lists, and fa_path.lua, which FAF's init file reads. One implementation for the game's
+// launcher (moho/app/LauncherUpdates.cpp: a replay's game version, FAF's latest for the next start) and scfa-re-setup
+// (tools/setup: FAF's latest on a computer without FAF's client), issue #648.
 
 #include <expected>
 #include <filesystem>
@@ -66,7 +66,6 @@ namespace scfa::update
   /** The game version a file list makes up: its newest file's, as FAF's client counts it. */
   [[nodiscard]] int ModFilesVersion(const std::vector<ModFile>& files) noexcept;
 
-  /** A file this engine replaces and FAF's game files leave out: FAF's patched ForgedAlliance.exe and its libraries. */
   [[nodiscard]] bool IsEngineFile(std::string_view name);
 
   /**
@@ -94,10 +93,7 @@ namespace scfa::update
 
   /**
    * Downloads `call` into `target`: `sha256` or else `md5` (hex) must match. The download goes into a part file beside
-   * it (`target` + ".part") and survives the network (ResumableDownload.h): a failed name lookup, a dropped connection
-   * or a busy server is tried again from where it stopped, and a part the download gave up on is where the next try
-   * goes on. A part that doesn't match its checksum is downloaded once more from the start. `log`, when given, hears
-   * of that.
+   * it (`target` + ".part") and survives the network (ResumableDownload.h): a failed name lookup.
    */
   [[nodiscard]] std::expected<void, DownloadFailure> DownloadChecked(
     const platform::http::Call& call,
@@ -134,8 +130,7 @@ namespace scfa::update
 
   /**
    * fa_path.lua's text: FAF's own lines kept from `previous` (fa_path unless `lines.faPath` replaces it,
-   * custom_vault_path and ForceAffinity), then the featured mod and version. The error when there is no Forged Alliance
-   * folder for it.
+   * custom_vault_path and ForceAffinity), then the featured mod and version.
    */
   [[nodiscard]] std::expected<std::string, std::string> FaPathText(std::string_view previous, const FaPathLines& lines);
 } // namespace scfa::update

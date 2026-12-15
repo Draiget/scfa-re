@@ -2,11 +2,11 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// Engine addition (issue #480): the touch scheme Griff's rail (docs/TOUCH_CONTROLS.md, "The rail"): Box and Plus, as
-// TouchInput's kRail bits. A tap lights a button for the next action, which puts it out, as does a second tap; held, it
-// counts until it goes up, and a moment after, as a thumb and a finger often lift together. A press that an action used
-// lights nothing; a press that was no tap (a hold, a cancel, a finger that slid off) leaves the light as it was, unless
-// the hold used it.
+// Added in our engine implementation (issue #480): the touch scheme Griff's rail (docs/TOUCH_CONTROLS.md, "The rail"):
+// Box and Plus, as TouchInput's kRail bits. A tap lights a button for the next action, which puts it out, as does a
+// second tap; held, it counts until it goes up, and a moment after, as a thumb and a finger often lift together. A
+// press that an action used lights nothing; a press that was no tap (a hold, a cancel, a finger that slid off) leaves
+// the light as it was, unless the hold used it.
 //
 // What a finger's tap or rest uses: the buttons that counted for it, whatever it turned out to be, Box as it counted
 // when the finger came down (TouchInput). Box only where it took one's own unit into the selection or out of it:
@@ -50,8 +50,7 @@ namespace platform::touch
     /// The kRail bits held or lit, as the handle shows them.
     [[nodiscard]] int Shown() const;
     /// How the button of `bit` looks: held while a finger is on it, also where it was lit before (the finger's press
-    /// may yet put it out); lit while it waits for the next action; else idle, also in the moment after a lift, which
-    /// counts unseen.
+    /// may yet put it out); lit while it waits for the next action; else idle, also in the moment after a lift.
     [[nodiscard]] int Look(int bit) const;
     [[nodiscard]] bool Held(int bit) const;
     /// All out, as if none had been touched: the rail is put away.

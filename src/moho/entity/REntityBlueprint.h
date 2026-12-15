@@ -33,40 +33,22 @@ namespace moho
   struct RUnitBlueprint;
 
   /**
-   * Recovered layout prefix for Moho::REntityBlueprint.
+   * layout prefix for moho::REntityBlueprint.
    *
    * Verified from constructor/users:
-   * - 0x00677360 (`func_FindBlueprintScriptModule`) for script-id/module/class strings
-   * - 0x00678370 (`Entity::StandardInit`) for display/name strings
-   * - 0x0067AE70 (`Entity::RefreshCollisionShapeFromBlueprint`) for collision block
-   * - 0x00678880 (`Entity::GetFootprint`) for footprint offsets
-   * - 0x0067B050 (`Entity::IsInCategory`) for category bit index
-   * - 0x00512870 (`REntityBlueprintTypeInfo::AddFields`), 0x00511E80
-   *   (`~REntityBlueprint`, including its `std::vector<std::string>::~vector`
-   *   subobject-destructor trampoline) and 0x005289D0
-   *   (`RegisterBlueprintCategoryMembership`) for `mCategories` at +0x60 -
-   *   see the field's own doc comment for the full resolution of a
+   * - - see the field's own doc comment for the full resolution of a
    *   previously-flagged (and now closed) +0x60-vs-+0x64 discrepancy.
    */
   /**
-   * Derives from `RBlueprint`, as in the binary (RTTI:
-   * `REntityBlueprint : RBlueprint, gpg::RObject, InstanceCounter<RBlueprint>`;
-   * the ctor 0x00511C30 runs `RBlueprint::RBlueprint` 0x0050DD60 on `this`, and
-   * the dtor 0x00511E80 ends with the `RBlueprint::~RBlueprint` call at
-   * 0x0051203A). The base holds +0x04..+0x5F: `mOwner`, `mBlueprintId`,
-   * `mDescription` (+0x24, the optional label used by unique-name formatting),
-   * `mSource` and `mBlueprintOrdinal` (+0x5C, the category bit index).
+   * The base holds +0x04..+0x5F: `mOwner`, `mBlueprintId`, `mDescription`
+   * (+0x24, the optional label used by unique-name formatting), `mSource` and
+   * `mBlueprintOrdinal` (+0x5C, the category bit index).
    */
   struct REntityBlueprint : public RBlueprint
   {
     // +0x00 is the vtable word. It is a real vptr rather than an opaque pointer
-    // field, because the type tests below are virtuals in the binary
-    // (`??_7RUnitBlueprint@Moho@@6B@` slots 4 and 5) and nothing here ever
-    // fills in a hand-rolled table. Being polymorphic is also what lets the
-    // blueprint-kind test work: 0x00677360 asks the reflection system to
-    // upcast the blueprint to RUnitBlueprint, which needs a dynamic type.
+    // field.
     /**
-     * Address: 0x00512870 (`Moho::REntityBlueprintTypeInfo::AddFields`) --
      * `push 60h` / `push offset "Categories"` / `call
      * gpg::RType::AddField<fa::vector<fa::string>>` registers the
      * reflected "Categories" field at `this+0x60` with an explicit
@@ -75,33 +57,12 @@ namespace moho
      * exactly 0x10 bytes later, so the reflected field spans the full
      * `[0x60, 0x70)` range with no gap.
      *
-     * Address: 0x00511E80 (`REntityBlueprint::~REntityBlueprint`) --
-     * `lea edi,[esi+60h]` then reads/destroys/frees the vector through
-     * `[edi+4]`/`[edi+8]`/`[edi+0Ch]` and zeroes that same triple; the
-     * function's own address-taken subobject-destructor trampoline is even
-     * more direct: `add ecx,60h` immediately followed by a tail-call to
-     * `??1vector_string@std@@QAE@@Z` (`std::vector<std::string>::~vector()`).
-     * That is the linker's own mangled-symbol confirmation that the
-     * `vector<string>` subobject lives at `this+0x60`.
-     *
-     * `FUN_005289D0` (`RegisterBlueprintCategoryMembership`) and the
-     * `REntityBlueprint` constructor (`FUN_00511C30`) both read/zero
-     * `this+0x64`/`this+0x68`(/`+0x6C`) -- at first glance 4 bytes later
-     * than this field's own offset, and a prior pass flagged that as an
-     * unresolved discrepancy against the reflection/destructor evidence.
-     * It is not one: the binary's vector is 16 bytes (`myProxy_`/`first_`/
-     * `last_`/`end_`, the first of which the game's builds leave out, see
-     * `legacy/containers/Layout.h`,
-     * matching VC8's `_SECURE_SCL=1` `_Container_base12` proxy pointer that
-     * ships even in Release), so `begin()`/`end()` (`first_`/`last_`) sit
-     * at the *vector object's* `+0x4`/`+0x8`, i.e. `this+0x64`/`this+0x68`
-     * when the vector object itself starts at `this+0x60`. The ctor's
-     * zero-triple at `+0x64`/`+0x68`/`+0x6C` is exactly `first_`/`last_`/
-     * `end_`; `+0x60` (`myProxy_`) is left uninitialized by the ctor for
-     * the same reason the following string's allocator-cookie word
-     * (`mScriptModule`'s `alVal` at `+0x70`) is also left unzeroed -
-     * neither is read anywhere in this binary. All four sources therefore
-     * agree on one layout; none actually conflicts.
+     * The ctor's zero-triple at `+0x64`/`+0x68`/`+0x6C` is exactly
+     * `first_`/`last_`/ `end_`; `+0x60` (`myProxy_`) is left uninitialized by
+     * the ctor for the same reason the following string's allocator-cookie word
+     * (`mScriptModule`'s `alVal` at `+0x70`) is also left unzeroed - neither is
+     * read anywhere in this binary. All four sources therefore agree on one
+     * layout; none actually conflicts.
      */
     SCFA_PACKED_PLACE(ECollisionShape mCollisionShape); // +0xA8
     SCFA_PACKED_PLACE(float mSizeX);                    // +0xAC
@@ -147,9 +108,8 @@ namespace moho
     float mUseOOBTestZoom;                    // +0x138
     fa::string mStrategicIconName;            // +0x13C
     /**
-     * Strategic-icon draw-order tier. `CWldSession::RenderStrategicIcons`
-     * (0x0085B6E0) reads it with a single-byte compare against `'A'` (0x41)
-     * - `cmp byte ptr [edx+158h], 41h` at 0x0085C2C0 - to decide whether a
+     * Strategic-icon draw-order tier. `CWldSession::RenderStrategicIcons` reads
+     * it with a single-byte compare against `'A'` (0x41)
      * unit's icon has its own high-priority texture (>= 'A') or falls back
      * to the shared ground/air icon runs. Byte-sized, not the 32-bit word
      * this lane used to be typed as; the three bytes at +0x159..+0x15B are
@@ -160,18 +120,15 @@ namespace moho
     /**
      * Four cached strategic-icon textures for this blueprint - rest, selected,
      * mouse-over and selected+mouse-over - read by the icon-texture picker
-     * inlined into `CWldSession::RenderStrategicIcons`'s callee chain
-     * (0x0085D880/0x0085CBD0). Retyped from `boost::weak_ptr` to
-     * `boost::shared_ptr` (same 8-byte `{px, pn}` layout, so the offsets
-     * below are unaffected): the reader promotes each one with a bare
-     * `lock xadd [pn+4], 1` (0x0085D90A/0x0085D944/0x0085D992/0x0085CC15 et
-     * al.) and no zero-check beforehand. A real `weak_ptr::lock()` goes
-     * through `shared_count(weak_count const&)`'s `add_ref_lock()`, which
-     * *does* check for an expired control block first
-     * (`dependencies/boost_1_34_1/boost/detail/shared_count.hpp`) - the
-     * binary never does that check here, so this is an ordinary
-     * `shared_ptr` copy-construct (unconditional increment when the control
-     * block pointer is non-null), not a weak-to-shared promotion.
+     * inlined into `CWldSession::RenderStrategicIcons`'s callee chain. Retyped
+     * from `boost::weak_ptr` to `boost::shared_ptr` (same 8-byte `{px, pn}`
+     * layout, so the offsets below are unaffected): the reader promotes each
+     * one with a bare `lock xadd [pn+4], 1` and no zero-check beforehand. A
+     * real `weak_ptr::lock()` goes through `shared_count(weak_count const&)`'s
+     * `add_ref_lock()`, which *does* check for an expired control block first
+     * (`dependencies/boost_1_34_1/boost/detail/shared_count.hpp`), so this is
+     * an ordinary `shared_ptr` copy-construct (unconditional increment when the
+     * control block pointer is non-null), not a weak-to-shared promotion.
      */
     std::shared_ptr<CD3DBatchTexture> mStrategicIconRest;         // +0x15C
     std::shared_ptr<CD3DBatchTexture> mStrategicIconSelected;     // +0x164
@@ -187,50 +144,29 @@ namespace moho
     REntityBlueprint();
 
     /**
-     * Address: 0x00511C30 (FUN_00511C30)
-     * Mangled: ??0REntityBlueprint@Moho@@QAE@@Z
-     *
-     * What it does:
      * Runs base blueprint construction and seeds entity-blueprint physical,
      * footprint, life-bar, selection, and strategic-icon defaults.
      */
     REntityBlueprint(RRuleGameRules* owner, const RResId& resId);
 
     /**
-     * Address: 0x00511E80 (FUN_00511E80)
-     * Mangled: ??1REntityBlueprint@Moho@@QAE@@Z
-     *
-     * What it does:
      * Releases strategic-icon weak-pointer lanes, destroys derived entity
      * string/vector fields, then tears down base blueprint ownership lanes.
      */
     ~REntityBlueprint() override;
 
     /**
-     * Address: 0x00512060 (FUN_00512060)
-     *
-     * What it does:
-     * Initializes default footprint extents and inertia tensor values for
-     * entity blueprints before derived blueprint init code runs.
-     *
-     * Overrides `RBlueprint::OnInitBlueprint` (slot 3, 0x0050DBA0); IsMobile
-     * and IsUnitBlueprint follow at the slots 4 and 5 the class comment cites
-     * from ??_7RUnitBlueprint@Moho@@6B@.
+     * Initializes default footprint extents and inertia tensor values for entity blueprints before derived blueprint
+     * init code runs. Overrides `RBlueprint::OnInitBlueprint` (slot 3).
      */
     void OnInitBlueprint() override;
 
     /**
-     * Address: 0x00511B60 (FUN_00511B60)
-     *
-     * What it does:
      * Base entity-blueprint mobility query. Returns false for the base type.
      */
     [[nodiscard]] virtual bool IsMobile() const;
 
     /**
-     * Address: 0x00511B70 (FUN_00511B70)
-     *
-     * What it does:
      * Base entity-blueprint unit cast hook. Returns nullptr for the base type.
      */
     [[nodiscard]] virtual const RUnitBlueprint* IsUnitBlueprint() const;

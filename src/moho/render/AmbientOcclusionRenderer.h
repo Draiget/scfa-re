@@ -23,9 +23,9 @@ namespace moho
   extern int ren_Ao;
 
   /**
-   * Engine addition (`ren_AmbientOcclusion`, `ren_Ao`): ambient occlusion, the darkening in creases, under units and
-   * where terrain meets them, from the depth of terrain and the opaque meshes, in one frame slot (after the opaque
-   * meshes, before effects and water). At most one occlusion kernel runs at a time:
+   * Added in our engine implementation (`ren_AmbientOcclusion`, `ren_Ao`): ambient occlusion, the darkening in
+   * creases, under units and where terrain meets them, from the depth of terrain and the opaque meshes, in one frame
+   * slot (after the opaque meshes, before effects and water). At most one occlusion kernel runs at a time:
    *  - Standard: this renderer's compute kernel, with contact shadows and terrain shadows (Direct3D 12 and Vulkan; it
    * reads the bound depth target, `GpuBindings::readBoundDepth`);
    *  - Low, Medium, High: GTAO (AmbientOcclusion.h, gpg::gal::AmbientOcclusionPass; Direct3D 11 too), after which the
@@ -42,13 +42,8 @@ namespace moho
     [[nodiscard]] bool IsActive();
 
     /**
-     * Darkens the bound colour target over the view at (`x`, `y`), `width` by `height` pixels, by the
-     * occlusion the bound depth shows. Call it with the world view's viewport set, after the opaque
-     * meshes and before effects and water. `shadowReach` is how far the shadow map reaches this frame:
-     * terrain shadows from the heightfield take over beyond it; 0 when the map is off past
-     * ren_ShadowLOD, and negative when the player has shadows off, which keeps them off too.
-     * `shadow`, when it drew this frame's sun shadow, keeps contact shadows to the points it lights:
-     * it already shades the rest, and a second darkening turned the ground under trees near-black.
+     * Darkens the bound colour target over the view at (`x`, `y`), `width` by `height` pixels, by the occlusion the
+     * bound depth shows.
      */
     void
     Render(const GeomCamera3& camera, int x, int y, int width, int height, float shadowReach, const Shadow* shadow);

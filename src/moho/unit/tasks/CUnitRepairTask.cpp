@@ -50,9 +50,6 @@ namespace moho
   gpg::RType* CUnitRepairTask::sType = nullptr;
 
   /**
-   * Address: 0x005FED70 (FUN_005FED70, Moho::CUnitRepairTask::MemberDeserialize)
-   *
-   * What it does:
    * Deserializes repair-task runtime state in binary lane order: command-task
    * base, build-helper lane, command raw pointer, weak target lanes, then flags.
    */
@@ -77,9 +74,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x005FEEC0 (FUN_005FEEC0)
-   *
-   * What it does:
    * Serializes repair-task runtime state in binary lane order: command-task
    * base, build-helper lane, command raw pointer, target weak lanes, then flags.
    */
@@ -107,9 +101,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x005F8C80 (FUN_005F8C80, ??0CUnitRepairTask@Moho@@QAE@@Z)
-   *
-   * What it does:
    * Builds the repair-task command/listener subobjects, initializes the shared
    * build helper, binds the target weak lane, and primes the repair mode flags.
    */
@@ -153,9 +144,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x005F8BE0 (FUN_005F8BE0, ??0CUnitRepairTask@Moho@@QAE@@Z)
-   *
-   * What it does:
    * Builds an empty task for the serializer to fill.
    */
   CUnitRepairTask::CUnitRepairTask()
@@ -172,19 +160,8 @@ namespace moho
   {}
 
   /**
-   * Address: 0x005F9E50 (FUN_005F9E50, Moho::CUnitRepairTask::operator new)
-   *
-   * IDA signature:
-   * int *__cdecl Moho::CUnitRepairTask::operator new(
-   *     Moho::IAiCommandDispatchImpl *dispatch, Moho::Unit *target, bool isSilo);
-   *
-   * What it does:
-   * Allocates 0x9C bytes through the plain global `operator new`, constructs a
-   * repair task in that storage when the allocation succeeded, and returns it.
-   *
-   * Note this is the throwing `operator new` with an explicit null check, not
-   * the `std::nothrow` overload: the binary calls `??2@YAPAXI@Z` and branches
-   * on the result. All five creation sites share this one out-of-line copy.
+   * Allocates 0x9C bytes through the plain global `operator new`, constructs a repair task in that storage when the
+   * allocation succeeded, and returns it. Note this is the throwing `operator new` with an explicit null check.
    */
   CUnitRepairTask* CUnitRepairTask::Allocate(
     CCommandTask* const parentTask,
@@ -201,26 +178,12 @@ namespace moho
   }
 
   /**
-   * Address: 0x005F8E20 (FUN_005F8E20, ??1CUnitRepairTask@Moho@@QAE@@Z body)
-   * Scalar deleting dtor thunk: 0x005F8FE0 (FUN_005F8FE0, vtable slot 0)
-   *
-   * IDA signature:
-   * int __stdcall Moho::CUnitRepairTask::~CUnitRepairTask(Moho::CUnitRepairTask *this);
-   *
-   * What it does:
-   * Runs the "ClearWork" unit script, detaches the embedded command-event
-   * listener, clears the owner unit's repairing state bit, zeros its work
-   * progress and builder aim target, releases the reserved ogrid footprint
-   * when still held mid-prep, clears the build-target unit's no-reclaim bit,
-   * stops the shared build helper, records the task's dispatch result, and
-   * unlinks the build-target/target weak lanes. The primary/Listener vftable
-   * resets and the CBuildTaskHelper/CCommandTask sub-object teardowns are
-   * emitted by the compiler and are not written here.
+   * Runs the "ClearWork" unit script, detaches the embedded command-event listener, clears the owner unit's repairing
+   * state bit, zeros its work progress and builder aim target.
    */
   CUnitRepairTask::~CUnitRepairTask()
   {
     // Notify the unit script that the active repair work is being torn down.
-    // The binary dereferences mUnit unconditionally here (no null guard).
     mUnit->RunScript("ClearWork");
 
     // Detach the embedded command-event listener from whatever broadcaster
@@ -230,7 +193,8 @@ namespace moho
     // Drop the repairing state bit this task owns on the owner unit.
     SIM_SharedWrite(mUnit->mUnitVarDat.mUnitStates, mUnit->mUnitVarDat.mUnitStates & ~(1ull << UNITSTATE_Repairing));
 
-    // Engine addition, flow-field pathing: a walk this task started no longer ends at its target's range.
+    // Added in our engine implementation, flow-field pathing: a walk this task started no longer ends at
+    // its target's range.
     NAV_ClearBuildRangeStop(*mUnit);
 
     // Clear the owner unit's cached work-progress and builder aim target.
@@ -252,16 +216,15 @@ namespace moho
       );
     }
 
-    // Stop the shared build helper (failed == true), matching the binary.
+    // Stop the shared build helper (failed == true).
     mBuildHelper.OnStopBuild(true);
 
     // Publish the dispatch result: 1 when the task finished in TASKSTATE_5,
-    // otherwise 2. EAiResult has no lexical labels in the recovered RTTI.
+    // otherwise 2. EAiResult has no lexical labels in the RTTI.
     *mDispatchResult = static_cast<EAiResult>(mTaskState == TASKSTATE_5 ? 1 : 2);
 
-    // Unlink both weak lanes from their owner chains (declaration-reverse order
-    // in the binary: build-target then target). WeakPtr<T>'s generic destructor
-    // is trivial in our model, so these detaches are explicit.
+    // Unlink both weak lanes from their owner chains. WeakPtr<T>'s generic
+    // destructor is trivial in our model, so these detaches are explicit.
     mBuildTargetUnit.UnlinkFromOwnerChain();
     mTargetUnit.UnlinkFromOwnerChain();
 
@@ -295,8 +258,7 @@ namespace moho
     }
 
     // Horizontal (XZ) distance between two world positions, minus the owner's
-    // footprint extent and the target blueprint's skirt extent (the binary's
-    // "build gap" used against Economy.MaxBuildDistance).
+    // footprint extent and the target blueprint's skirt extent.
     [[nodiscard]] float BuildRangeGap(
       const moho::math::Vector3f& builderPos,
       const moho::math::Vector3f& targetPos,
@@ -312,12 +274,8 @@ namespace moho
   } // namespace
 
   /**
-   * Address: 0x005F9230 (FUN_005F9230, Moho::CUnitRepairTask::CanRepair)
-   *
-   * What it does:
-   * Returns whether the target may currently be repaired: false when the target
-   * needs refuel (fuel-using blueprint below full fuel) or is a SHIELD whose
-   * shielded focus is itself damaged; true otherwise (including no target).
+   * Returns whether the target may currently be repaired: false when the target needs refuel (fuel-using blueprint
+   * below full fuel) or is a SHIELD whose shielded focus is itself damaged; true otherwise (including no target).
    */
   bool CUnitRepairTask::CanRepair()
   {
@@ -342,15 +300,7 @@ namespace moho
   }
 
   /**
-   * Address: 0x005F9370 (FUN_005F9370, Moho::CUnitRepairTask::TaskTick)
-   *
-   * VFTABLE SLOT: 1
-   *
-   * What it does:
-   * Repair/assist build-task state machine; see header. Target-unit field reads
-   * that IDA rendered on an IUnit-view pointer (Entity sub-object at +8) resolve
-   * to typed Entity/Unit members here; the uniform +8 offset is the decompiler's
-   * weak-view artifact.
+   * Repair/assist build-task state machine; see header.
    */
   int CUnitRepairTask::Execute()
   {
@@ -435,8 +385,9 @@ namespace moho
           moho::math::Vector3f moveTarget{targetPos.x, targetPos.y, targetPos.z};
           const bool useWholeMap = mUnit->ArmyRef->UseWholeMap();
           const bool spread = SCFA_IsSimFixActive(EScfaSimFix::FlowFieldPathing);
-          // Engine addition, flow-field pathing: the spot is at the edge of build range, nearest this engineer,
-          // so a crowd spreads around the target instead of packing the ring next to its skirt.
+          // Added in our engine implementation, flow-field pathing: the spot is at the edge of build range,
+          // nearest this engineer, so a crowd spreads around the target instead of packing the ring next to its
+          // skirt.
           const float reach = mUnit->GetBlueprint()->Economy.MaxBuildDistance +
             LargerFootprintExtent(mUnit->GetFootprint()) + LargerSkirtExtent(*targetBlueprint);
           if (
@@ -453,8 +404,8 @@ namespace moho
 
           const SOCellPos goalCell = mUnit->GetFootprint().ToCellPos(moveTarget);
           if (spread && (NAV_AssistSpread() & kAssistSpreadRangeStop) != 0) {
-            // Engine addition, flow-field pathing (NavRangeStop.h): the walk ends once the engineer can work, so a
-            // crowd does not queue for the one spot chosen above.
+            // Added in our engine implementation, flow-field pathing (NavRangeStop.h): the walk ends once the
+            // engineer can work, so a crowd does not queue for the one spot chosen above.
             NAV_SetBuildRangeStop(*mUnit, *target);
           }
           NewMoveTask(SNavGoal(goalCell), this, 0, nullptr, 0);
@@ -513,8 +464,8 @@ namespace moho
 
       const VTransform& transform = mUnit->GetTransform();
       const VAxes3 axes{transform.orient_};
-      // 0x005F9A82: the flattened forward goes through `NormalizeVectorInto`
-      // (0x0044F7E0, zero only at length 0), not `moho::math::Vector3f::Normalize`.
+      // The flattened forward goes through `NormalizeVectorInto` (zero only at
+      // length 0), not `moho::math::Vector3f::Normalize`.
       const moho::math::Vector3f flatForward{axes.vZ.x, 0.0f, axes.vZ.z};
       moho::math::Vector3f forward{};
       (void)NormalizeVectorInto(&forward, flatForward);
@@ -524,7 +475,6 @@ namespace moho
       moho::math::Vector3f toTarget{targetPos.x - builderPos.x, 0.0f, targetPos.z - builderPos.z};
       (void)toTarget.Normalize();
 
-      // 0x005F9AD0..0x005F9AF8 sums the dot as `(z*z' + y*y') + x*x'`.
       const float dot = ((forward.z * toTarget.z) + (forward.y * toTarget.y)) + (forward.x * toTarget.x);
       if (dot > 0.94999999f) {
         mUnit->UnitMotion->SetFacing(moho::math::Vector3f::Zero());
@@ -575,8 +525,7 @@ namespace moho
 
       if (!mBuildHelper.UpdateWorkProgress()) {
         // Not finished: keep working. The one exception is an inherited
-        // enhancement whose subject has stopped enhancing (0x005F9D1D tests
-        // UNITSTATE_Enhancing and returns 1 while it is still set).
+        // enhancement whose subject has stopped enhancing.
         if (!mInheritingWork) {
           return 1;
         }
@@ -597,15 +546,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x005F9D60 (FUN_005F9D60, Moho::CUnitRepairTask::OnEvent)
-   *
-   * VFTABLE SLOT: 0 (Listener<ECommandEvent> sub-object vtable)
-   *
-   * What it does:
-   * Cancels the active repair on any command event: clears the build-target's
-   * NoReclaim bit, zeros owner work progress, stops the build helper, unlinks the
-   * build-target lane, rebinds the target lane from the command's focus unit,
-   * resets state to Preparing, and resumes the owning task thread.
+   * Cancels the active repair on any command event: clears the build-target's NoReclaim bit, zeros owner work progress,
+   * stops the build helper, unlinks the build-target lane, rebinds the target lane from the command's focus unit.
    */
   void CUnitRepairTask::OnEvent(
     ECommandEvent /*event*/
@@ -631,11 +573,6 @@ namespace moho
 namespace
 {
   /**
-   * VFTABLE: 0x00E1FACC (`??_7CUnitRepairTaskSerializer@Moho@@6B@`)
-   * Also installed as: 0x00E1FAD4 (`??_7?$SerSaveLoadHelper@VCUnitRepairTask@Moho@@@gpg@@6B@`)
-   *
-   * Demangled: gpg::SerSaveLoadHelper<class Moho::CUnitRepairTask>
-   *
    * Binary layout: vtable@0x00 (`gpg::SerHelperBase`), intrusive link pair
    * @0x04-0x0B (`moho::TDatListItem`, inherited via `SerHelperBase`),
    * load/save callback lanes@0x0C-0x13. Total 0x14 bytes, matching every
@@ -645,32 +582,18 @@ namespace
   {
   public:
     /**
-     * Address: 0x00BCF950 (FUN_00BCF950, dynamic initializer for the global
-     * `CUnitRepairTaskSerializer` singleton)
-     *
-     * What it does:
-     * Default-constructs the `gpg::SerHelperBase` base (self-links `this` and
-     * splices it into the process-global `sNewHelpers` pending list), then
-     * binds the load/save callback fields.
+     * Default-constructs the `gpg::SerHelperBase` base (self-links `this` and splices it into the process-global
+     * `sNewHelpers` pending list), then binds the load/save callback fields.
      */
     CUnitRepairTaskSerializerHelperNode();
 
     /**
-     * Address: 0x00BF9450 (FUN_00BF9450, dynamic atexit destructor for `gCUnitRepairTaskSerializer`)
-     *
-     * What it does:
-     * Unlinks this helper node from the serializer-helper list (the
-     * `TDatListItem` base destructor). The compiler registers it with
-     * `atexit` from the global's dynamic initializer (0x00BCF950).
-     * `FUN_005F91D0` and `FUN_005F9200` are
-     * unreferenced out-of-line copies of the same body.
+     * Unlinks this helper node from the serializer-helper list (the `TDatListItem` base destructor). The compiler
+     * registers it with `atexit` from the global's dynamic initializer.
      */
     ~CUnitRepairTaskSerializerHelperNode() = default;
 
     /**
-     * Address: 0x005FBD50 (FUN_005FBD50, gpg::SerSaveLoadHelper<Moho::CUnitRepairTask>::Init)
-     *
-     * What it does:
      * Resolves `CUnitRepairTask` RTTI and installs this helper's load/save
      * callbacks into the reflected type descriptor.
      */
@@ -696,13 +619,8 @@ namespace
   CUnitRepairTaskSerializerHelperNode gCUnitRepairTaskSerializer;
 
   /**
-   * Address: 0x005F9170 (FUN_005F9170, Moho::CUnitRepairTaskSerializer::Deserialize)
-   *
-   * What it does:
-   * Reflection load-callback facade for `CUnitRepairTask`. Forwards the
-   * reflected object pointer to `CUnitRepairTask::MemberDeserialize`
-   * (FUN_005FED70 body); `version` and the owner-ref lane are unused by the
-   * member (mirrors the binary tail call).
+   * Reflection load-callback facade for `CUnitRepairTask`. Forwards the reflected object pointer to
+   * `CUnitRepairTask::MemberDeserialize`; `version` and the owner-ref lane are unused by the member.
    */
   void DeserializeCUnitRepairTaskSerializerCallback(
     gpg::ReadArchive* const archive,
@@ -719,13 +637,8 @@ namespace
   }
 
   /**
-   * Address: 0x005F9180 (FUN_005F9180, Moho::CUnitRepairTaskSerializer::Serialize)
-   *
-   * What it does:
-   * Reflection save-callback facade for `CUnitRepairTask`. Forwards the
-   * reflected object pointer to `CUnitRepairTask::MemberSerialize`
-   * (FUN_005FEEC0 body); `version` and the owner-ref lane are unused by the
-   * member (mirrors the binary tail call).
+   * Reflection save-callback facade for `CUnitRepairTask`. Forwards the reflected object pointer to
+   * `CUnitRepairTask::MemberSerialize`; `version` and the owner-ref lane are unused by the member.
    */
   void SerializeCUnitRepairTaskSerializerCallback(
     gpg::WriteArchive* const archive,

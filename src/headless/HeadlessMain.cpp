@@ -1,7 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// Engine addition, server mode (docs/SWITCHES.md, "headless"): the entry point of
-// `headless`, a console program that plays one replay with no window, render device or
+// Added in our engine implementation, server mode (docs/SWITCHES.md, "headless"): the entry
+// point of `headless`, a console program that plays one replay with no window, render device or
 // audio engine and reports whether every checksum the players recorded matches.
 //
 // It brings up the parts of the game's startup the sim depends on, in the game's order

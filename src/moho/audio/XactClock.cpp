@@ -1,6 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// FAF addition, not in the shipped binary: see XactClock.h.
+// Added in our engine implementation: see XactClock.h.
 
 #include "moho/audio/XactClock.h"
 #include "platform/EnvNames.h"
@@ -27,7 +27,7 @@
 namespace
 {
   /// The process clock starts here, not at 0: XACT treats a zero timestamp as
-  /// "never set" (its cue elapsed-time helper at x86 0x00413495).
+  /// "never set".
   constexpr LONGLONG kClockBaseSeconds = 60;
 
   struct XactClockOrigin

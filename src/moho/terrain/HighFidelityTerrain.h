@@ -38,132 +38,67 @@ namespace moho
   {
   public:
     /**
-     * Address: 0x007FF940 (??0HighFidelityTerrain@Moho@@QAE@@Z)
-     * Mangled: ??0HighFidelityTerrain@Moho@@QAE@@Z
-     *
-     * What it does:
      * Initializes high-fidelity terrain runtime ownership lanes, shoreline
      * subobject, both inline patch-index vectors, and identity transform state.
      */
     HighFidelityTerrain();
 
     /**
-     * Address: 0x007FFA40 (??1HighFidelityTerrain@Moho@@QAE@@Z)
-     * Mangled: ??1HighFidelityTerrain@Moho@@QAE@@Z
-     *
-     * What it does:
      * Tears down high-fidelity terrain resources, restores both inline patch
      * vector storage lanes, and then unwinds shoreline + base terrain state.
      */
     ~HighFidelityTerrain() override;
 
     /**
-     * Address: 0x00803970 (FUN_00803970, ??3HighFidelityTerrain@Moho@@QAE@@Z)
-     *
-     * What it does:
      * Runs the high-fidelity terrain destructor lane and conditionally frees
      * the object storage when the delete flag requests heap release.
      */
     static HighFidelityTerrain* DeleteWithFlag(HighFidelityTerrain* object, std::uint8_t deleteFlags) noexcept;
 
     /**
-     * Address: 0x007FFB70 (FUN_007FFB70, Moho::HighFidelityTerrain::Func1)
-     * Primary vtable slot 1 (vftable @0x00E41A14, slot @0x00E41A18).
+     * Primary vtable slot 1.
      *
-     * What it does:
      * Reports high fidelity, which `IRenTerrain::Create` encodes as level 2.
      */
     [[nodiscard]] bool IsFidelity(std::int32_t fidelity) const override;
 
     /**
-     * Address: 0x007FFB80 (FUN_007FFB80, Moho::HighFidelityTerrain::Create)
-     *
-     * What it does:
      * Binds the terrain resource, clears shared high-fidelity water/texture
      * helper lanes, then dispatches initialization.
      */
     bool Create(IWldTerrainRes* terrainResource) override;
 
     /**
-     * Address: 0x008002E0 (FUN_008002E0, Moho::HighFidelityTerrain::Destroy)
-     *
-     * What it does:
      * Releases shoreline/tessellator/render-sheet ownership and drops retained
      * decal-mask texture ownership.
      */
     void Destroy() override;
 
     /**
-     * Address: 0x007FFC60 (FUN_007FFC60, Moho::HighFidelityTerrain::Init)
-     *
-     * What it does:
      * Rebuilds high-fidelity terrain sheets/tessellation, regenerates shoreline
      * cells, and lazily initializes shared terrain texture helpers.
      */
     [[nodiscard]] bool Init() override;
 
     /**
-     * Address: 0x00800DC0 (FUN_00800DC0, Moho::HighFidelityTerrain::LoadShaderVars)
-     *
-     * What it does:
-     * Binds terrain shader texture lanes, writes terrain scale + viewport
-     * normalization constants, and forwards the optional terrain-normal texture
-     * weak handle into the active terrain effect.
+     * Binds terrain shader texture lanes, writes terrain scale + viewport normalization constants, and forwards the
+     * optional terrain-normal texture weak handle into the active terrain effect.
      */
     void LoadShaderVars(const std::shared_ptr<ID3DRenderTarget>& terrainNormalTexture);
 
     /**
-     * Address: 0x008033E0 (FUN_008033E0, Moho::HighFidelityTerrain::DrawWaterline)
-     *
-     * What it does:
      * Dispatches the shared high-fidelity water alpha-mask lane, then draws
      * shoreline overlays for the active terrain camera.
      */
     /**
-     * Address: 0x008015C0 (FUN_008015C0, func_SetTerrainVariables)
-     *
-     * What it does:
-     * Binds every terrain-lighting shader var for one pass: camera
-     * matrices, sun direction/ambience/colour, half-angle, camera
-     * direction and position, specular and shadow-fill colour, the
-     * optional shadow context, and the noise / decal-mask / bi-cubic
-     * lookup sheets.
+     * Binds every terrain-lighting shader var for one pass: camera matrices, sun direction/ambience/colour, half-angle,
+     * camera direction and position, specular and shadow-fill colour, the optional shadow context.
      */
     void LoadTerrainLighting(Shadow* shadowContext);
 
     /**
-     * Address: 0x008003E0 (FUN_008003E0, Moho::HighFidelityTerrain::Func3)
-     * Primary vtable slot 5 (vftable @0x00E41A14, slot @0x00E41A28; TerrainCommon slot 5).
-     *
-     * What it does:
-     * Per-frame render-context update. No-ops when `mTerrainResource` is
-     * null. When `forceRegenerate` is non-zero, rebuilds the shoreline mesh
-     * from scratch (`Shoreline::Generate`) before anything else - the only
-     * one of the three fidelity classes that reads this parameter. Then
-     * unconditionally stores the camera pointer and the 6-int viewport
-     * block, and derives a dirty flag from `IWldTerrainRes::IsInEditMode()`
-     * OR'd with a transform-compare of `mCamera->tranform` against the
-     * cached `mTerrainTransform`. When not a minimap pass, OR
-     * `ren_ForceUpdateMinimapTerrain`, OR that dirty flag: refreshes
-     * `mTerrainTransform` from the camera, (outside minimap passes) ORs in
-     * the decal manager's pending-changes flag, and unconditionally
-     * refreshes the shoreline mesh for the current camera
-     * (`Shoreline::Update`) - regardless of the mesh-regeneration gate
-     * below. When mesh generation is enabled and something is dirty,
-     * rebuilds tessellation, re-derives the four skirt-range fields plus
-     * their min-scan base vertex, and (outside minimap passes, when
-     * `ren_Decals`) gathers on-screen decals into `mDecalDrawCommands` - the
-     * per-decal fidelity field only gates whether the LOD-area threshold
-     * check applies (fidelity `0` always passes it), matching
-     * `MediumFidelityTerrain`, not `LowFidelityTerrain`. Independently of
-     * the dirty gate, resets and (outside minimap passes, when
-     * `ren_Splats`) refills the splat-vertex lane, capped at 2500 splats
-     * per frame with no per-splat fidelity check; unlike the other two
-     * fidelity classes, each visible splat's vertex positions are
-     * refreshed (`CWldSplat::UpdateVertices`) before being appended.
-     * Finally, unconditionally re-uploads the tesselator's current
-     * rect-cache and collision-index lanes into the terrain vertex/index
-     * sheets.
+     * Primary vtable slot 5 (TerrainCommon slot 5). Per-frame render-context update. No-ops when `mTerrainResource` is
+     * null.
      */
     void UpdateRenderContext(
       std::int32_t gameTick,
@@ -175,53 +110,34 @@ namespace moho
     ) override;
 
     /**
-     * Address: 0x00802C30 (FUN_00802C30, Moho::HighFidelityTerrain::OverDrawDecals)
-     *
-     * What it does:
      * Draws the normal-mapped terrain decals, re-selecting the technique
      * only when the walk switches between Normals and NormalsAlpha runs.
      */
     void OverDrawDecals(std::int32_t gameTick, float deltaSeconds);
 
     /**
-     * Address: 0x008025B0 (FUN_008025B0, sub_8025B0)
-     *
-     * What it does:
      * Draws every queued decal command whose type equals `decalType`.
      */
     void DrawDecalPass(std::int32_t gameTick, float deltaSeconds, std::int32_t decalType, const char* techniqueName);
 
     /**
-     * Address: 0x00802830 (FUN_00802830, sub_802830)
-     *
-     * What it does:
      * Draws the splat vertex lane as one `TSplats` quad list.
      */
     void DrawSplatComposite();
 
     /**
-     * Address: 0x00802A20 (FUN_00802A20, sub_802A20)
-     *
-     * What it does:
      * Draws every glowing decal command with the `TDecalsGlow` technique.
      */
     void DrawGlowingDecals(std::int32_t gameTick, float deltaSeconds);
 
     /**
-     * Address: 0x00802340 (FUN_00802340, sub_802340)
-     *
-     * What it does:
      * Composites the water-albedo decals over the water surface.
      */
     void DrawWaterAlbedoDecals(std::int32_t gameTick, float deltaSeconds);
 
     /**
-     * Address: 0x00803410 (FUN_00803410, Moho::HighFidelityTerrain::DrawWaterTerrain)
-     * Primary vtable slot 11 (vftable @0x00E41A14).
-     *
-     * What it does:
-     * Binds the water2 viewport scale/offset, issues the water surface
-     * pass, then composites the water-albedo decals.
+     * Primary vtable slot 11. Binds the water2 viewport scale/offset, issues the water surface pass, then composites
+     * the water-albedo decals.
      */
     void DrawWaterTerrain(
       std::int32_t tick,
@@ -231,10 +147,8 @@ namespace moho
     ) override;
 
     /**
-     * Address: 0x00801BE0 (FUN_00801BE0, Moho::HighFidelityTerrain::DrawNormals)
-     * Primary vtable slot 8 (vftable @0x00E41A14).
+     * Primary vtable slot 8.
      *
-     * What it does:
      * The high-fidelity terrain normal/decal render pass.
      */
     bool DrawNormals(
@@ -245,11 +159,7 @@ namespace moho
     ) override;
 
     /**
-     * Address: 0x00802F20 (FUN_00802F20, Moho::HighFidelityTerrain::DrawTerrainNormal)
-     * Primary vtable slot 9 (vftable @0x00E41A14).
-     *
-     * What it does:
-     * Fills the off-screen terrain-normal buffer sampled by
+     * Primary vtable slot 9. Fills the off-screen terrain-normal buffer sampled by
      * WRenViewport::TransformTerrainNormals for its TCreateBasis pass.
      */
     void DrawTerrainNormal(std::int32_t gameTick, float deltaSeconds) override;
@@ -257,18 +167,13 @@ namespace moho
     void DrawWaterLine(std::int32_t gameTick, float deltaSeconds) override;
 
     /**
-     * Address: 0x008014F0 (FUN_008014F0, Moho::HighFidelityTerrain::DrawTerrainSkirt)
-     *
-     * What it does:
      * Issues one terrain-skirt indexed draw for the high-fidelity terrain
      * path when terrain/skirt flags are enabled and skirt index lanes are
      * valid for triangle-list submission.
      */
     /**
-     * Address: 0x00801A50 (FUN_00801A50)
      * Primary vtable slot 6.
      *
-     * What it does:
      * Depth-only terrain pass through the `TTerrainDepth` technique.
      */
     void DrawTerrainDepth(const GeomCamera3& camera) override;
@@ -276,80 +181,30 @@ namespace moho
     void DrawTerrainSkirt() override;
 
     /**
-     * Address: 0x00801460 (FUN_00801460, Moho::HighFidelityTerrain::DrawTriangles)
-     *
-     * What it does:
      * Draws one triangle-list pass using high-fidelity terrain index/vertex
      * sheets when the legacy index-count lane is positive and divisible by 3.
      */
     void DrawTriangles();
 
     /**
-     * Address: 0x00801B10 (FUN_00801B10, Moho::HighFidelityTerrain::CondDrawTerrainTechnique)
-     * Primary vtable slot 7 (vftable @0x00E41A14, slot @0x00E41A30 -> 0x00801B10).
-     *
-     * IDA signature:
-     * void __userpurge Moho::HighFidelityTerrain::CondDrawTerrainTechnique(
-     *     Moho::HighFidelityTerrain *this@<ecx>, float, std::string *params);
-     *
-     * What it does:
-     * Draws one terrain pass under a caller-chosen technique, gated on
-     * `ren_Terrain`. Selects the `terrain` effect and the technique named in
-     * the params block, binds that block's view and projection matrices plus
-     * the tesselator height scale, then issues the terrain triangle list.
-     * Unlike `DrawTerrainDepth` the technique is not a literal - it comes from
-     * the params block, which is what makes this the `Cond` variant.
-     *
-     * `STerrainTechniqueDrawParams` is the shared slot-7 argument block; its
-     * single owning definition lives in `MediumFidelityTerrain.h` (namespace
-     * scope, not nested), which is why that header is included here. 0x00801B10
-     * reads the same three displacements the medium override does: +0x00/+0x18
-     * for the technique string, +0x1C for the projection, +0x5C for the view.
+     * Primary vtable slot 7. Draws one terrain pass under a caller-chosen technique, gated on `ren_Terrain`. Selects
+     * the `terrain` effect and the technique named in the params block.
      */
     void CondDrawTerrainTechnique(const STerrainTechniqueDrawParams& params) override;
 
     /**
-     * Address: 0x00803640 (FUN_00803640, Moho::HighFidelityTerrain::DrawTerrainTechnique)
-     * Primary vtable slot 13 (vftable @0x00E41A14, slot @0x00E41A48 -> 0x00803640).
-     *
-     * IDA signature:
-     * void __thiscall Moho::HighFidelityTerrain::DrawTerrainTechnique(
-     *     Moho::HighFidelityTerrain *this, boost::shared_ptr_CD3DDynamicTextureSheet overlay,
-     *     std::string *techniqueName);
-     *
-     * What it does:
-     * Runs one full opaque terrain pass: rebinds every terrain-lighting shader
-     * var with no shadow source, re-selects the `terrain` effect, selects the
-     * caller-provided technique, binds the overlay texture sheet, loads the
-     * base terrain shader vars with no terrain-normal target, and submits the
-     * terrain triangle list. The retained overlay handle is released as the
-     * by-value `shared_ptr` parameter goes out of scope.
+     * Primary vtable slot 13. Runs one full opaque terrain pass: rebinds every terrain-lighting shader var with no
+     * shadow source, re-selects the `terrain` effect, selects the caller-provided technique.
      */
     void DrawTerrain(std::shared_ptr<CD3DDynamicTextureSheet> overlayTexture, const fa::string* techniqueName) override;
 
     /**
-     * Address: 0x00801EE0 (FUN_00801EE0, Moho::HighFidelityTerrain::DrawDirtyTerrain)
-     * Primary vtable slot 14 (vftable @0x00E41A14, slot @0x00E41A4C -> 0x00801EE0).
-     *
-     * IDA signature:
-     * void __thiscall Moho::HighFidelityTerrain::DrawDirtyTerrain(
-     *     Moho::HighFidelityTerrain *this, Moho::CD3DPrimBatcher *batcher);
-     *
-     * What it does:
-     * Debug overlay, gated on `ren_ShowDirtyTerrain`. Sets the prim batcher up
-     * for the `primbatcher` effect's `TAlphaBlendLinearSampleNoDepth`
-     * technique, binds the terrain camera matrices and a translucent
-     * magenta solid-colour batch texture, then draws one height-conforming
-     * quad over every entry of the terrain resource's debug dirty-rectangle
-     * list that overlaps - or is fully contained by - the terrain footprint
-     * of the camera frustum.
+     * Primary vtable slot 14. Debug overlay, gated on `ren_ShowDirtyTerrain`. Sets the prim batcher up for the
+     * `primbatcher` effect's `TAlphaBlendLinearSampleNoDepth` technique.
      */
     void DrawDirtyTerrain(CD3DPrimBatcher* batcher) override;
 
     /**
-     * Address: 0x008131D0 (FUN_008131D0, Moho::HighFidelityTerrain::DrawShoreline)
-     *
-     * What it does:
      * Draws shoreline vertex-sheet geometry through `water2/TShoreline`,
      * binding camera matrices and current terrain water elevation.
      */
@@ -374,8 +229,8 @@ namespace moho
     Shoreline mShoreline;                                                    // +0x2F34
     CD3DVertexSheet* mTerrainVertexSheet = nullptr;                          // +0x2FE4
     CD3DIndexSheet* mTerrainIndexSheet = nullptr;                            // +0x2FE8
-    // Engine addition in the padding (ren_TerrainGpuBuffers): 1 while the two sheets above live in GPU
-    // memory, 2 added until their first upload.
+    // Added in our engine implementation in the padding (ren_TerrainGpuBuffers): 1 while the two
+    // sheets above live in GPU memory, 2 added until their first upload.
     std::uint32_t mTerrainSheetState = 0u; // +0x2FEC
 
     gpg::core::FastVectorN<CWldSplat::SplatVertex, 10000> mSplatVertices; // +0x2FF0
@@ -465,13 +320,8 @@ namespace moho
   SCFA_LAYOUT_ASSERT(sizeof(HighFidelityTerrain) == 0x475E8, "HighFidelityTerrain size must be 0x475E8");
 
   /**
-   * Releases the high-fidelity terrain's process-wide shared resources: the
-   * texture batcher, the water surface, and the noise-fill / cubic-blend /
-   * grid textures.
-   *
-   * The binary inlines this into the device-teardown sweep at 0x00809E80; it is
-   * a named helper here because those statics are private to
-   * HighFidelityTerrain.cpp. See REN_ReleaseTerrainSharedResources.
+   * Releases the high-fidelity terrain's process-wide shared resources: the texture batcher, the water surface, and the
+   * noise-fill / cubic-blend / grid textures. See REN_ReleaseTerrainSharedResources.
    */
   void ReleaseHighFidelityTerrainSharedResources() noexcept;
 } // namespace moho

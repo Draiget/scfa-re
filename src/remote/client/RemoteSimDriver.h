@@ -15,12 +15,12 @@
 #include "remote/client/LoopbackLink.h"
 #include "remote/client/RemoteClientManager.h"
 
-// Engine addition, server mode (plan WP11): the client's remote driver, in its first,
-// in-process loopback form. It owns the session's lockstep driver as its "server": each sync
-// packet that driver produces goes through the server side of the wire format (frame builder,
-// optional dead reckoning, encoder) and the client side (decoder, `CSyncRebuilder`) before
-// `DoBeat` sees it, so the session runs on what the entities lane carried. Lanes the wire
-// format does not carry yet pass through from the server's packet (SyncRebuilder.h).
+// Added in our engine implementation, server mode (plan WP11): the client's remote driver, in
+// its first, in-process loopback form. It owns the session's lockstep driver as its "server":
+// each sync packet that driver produces goes through the server side of the wire format (frame
+// builder, optional dead reckoning, encoder) and the client side (decoder, `CSyncRebuilder`)
+// before `DoBeat` sees it, so the session runs on what the entities lane carried. Lanes the
+// wire format does not carry yet pass through from the server's packet (SyncRebuilder.h).
 //
 // Commands (driver slots 17-35) go as the messages a networked client sends: `CMarshaller`
 // builds each one for `CRemoteClientManager`, the stand-in server decodes it with `CDecoder`
@@ -154,10 +154,8 @@ namespace scfa::remote::client
   };
 
   /**
-   * `/loopback` on the command line (and `/loopbackdr <steps>` for dead reckoning): wraps a new
-   * session's lockstep driver in a `CRemoteSimDriver`. Otherwise returns `driver` unchanged.
-   * A multiplayer session is never wrapped (logged): only a replay or a single-player
-   * session, so the switch cannot change what a client does in a game with other people.
+   * `/loopback` on the command line (and `/loopbackdr <steps>` for dead reckoning): wraps a new session's lockstep
+   * driver in a `CRemoteSimDriver`. Otherwise returns `driver` unchanged.
    */
   [[nodiscard]] moho::ISTIDriver* WrapForLoopback(
     moho::ISTIDriver* driver,

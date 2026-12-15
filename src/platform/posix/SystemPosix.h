@@ -4,9 +4,10 @@
 
 #include "../PlatformDefines.h"
 
-// Engine addition (macOS milestone, #269): the operating-system services the POSIX Win32 shim
-// (platform/posix/Win32Shim.cpp) and the diagnostics need, with one body per system in
-// platform/posix/SystemPosix.cpp: Linux reads /proc, macOS asks Mach and the BSD calls.
+// Added in our engine implementation (macOS milestone, #269): the operating-system services
+// the POSIX Win32 shim (platform/posix/Win32Shim.cpp) and the diagnostics need, with one body
+// per system in platform/posix/SystemPosix.cpp: Linux reads /proc, macOS asks Mach and the
+// BSD calls.
 
 #if SCFA_PLATFORM_POSIX
 
@@ -45,9 +46,8 @@ namespace platform::posix
 
 #if SCFA_PLATFORM_LINUX // the online CPUs come from a sysfs file
   /**
-   * The masks from the process's recorded set and the online CPUs just read (nothing when they can't be read):
-   * every online CPU, and the set's online ones, none when no CPU of the set is online, as for a set above CPU 63.
-   * Unread, the set is all the process can tell.
+   * The masks from the process's recorded set and the online CPUs just read (nothing when they can't be read): every
+   * online CPU, and the set's online ones, none when no CPU of the set is online, as for a set above CPU 63.
    */
   [[nodiscard]] CpuMasks ReportedCpuMasks(std::uint64_t recorded, std::optional<std::uint64_t> online) noexcept;
 
@@ -60,10 +60,8 @@ namespace platform::posix
   [[nodiscard]] bool SetProcessCpuMask(std::uint64_t mask) noexcept;
 
   /**
-   * Restricts the calling thread to `mask` and returns its previous mask (0 when refused).
-   * macOS has no CPU affinity: the mask is recorded and reported back, and a thread the engine pins
-   * (a simulation or render thread) gets the user-interactive QoS class instead, which keeps it on
-   * the performance cores.
+   * Restricts the calling thread to `mask` and returns its previous mask (0 when refused). macOS has no CPU affinity:
+   * the mask is recorded and reported back.
    */
   [[nodiscard]] std::uint64_t SetThreadCpuMask(std::uint64_t mask) noexcept;
 
@@ -111,11 +109,8 @@ namespace platform::posix
   [[nodiscard]] char** Environment() noexcept;
 
   /**
-   * Ends this process, without cleanup, once the process `parent` has exited, and at once when it
-   * already has or is not this process's parent. For a helper the game starts and doesn't wait for
-   * (the replay viewer's keyframe preparer, moho/sim/ReplayTimeline.cpp), so it can't outlive the
-   * game. Linux arms PR_SET_PDEATHSIG; macOS, which has no such call, watches the parent with kqueue
-   * on a thread of its own.
+   * Ends this process, without cleanup, once the process `parent` has exited, and at once when it already has or is not
+   * this process's parent.
    */
   void ExitWithParent(int parent) noexcept;
 } // namespace platform::posix

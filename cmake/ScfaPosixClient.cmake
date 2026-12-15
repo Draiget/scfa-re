@@ -1,4 +1,5 @@
-# Engine addition (issue #255, milestone "Linux client"): the game client on Linux.
+# Added in our engine implementation (issue #255, milestone "Linux client"): the game client on
+# Linux.
 #
 # Included by cmake/ScfaPosix.cmake when SCFA_LINUX_CLIENT is ON (default OFF while the client
 # doesn't build yet; the headless and server targets are unchanged either way):

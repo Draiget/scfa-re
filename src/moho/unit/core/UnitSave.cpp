@@ -8,13 +8,8 @@
 namespace
 {
   /**
-   * Address: 0x00561C80 (FUN_00561C80, sub_561C80)
-   *
-   * What it does:
-   * Copy-assigns one `fastvector_n<CmdId, 8>` command-id snapshot lane,
-   * preserving element order while reusing existing storage when capacity
-   * allows. The binary copies these as raw dword ranges (`>> 2` element count,
-   * `*dst = *src` word copies), so this is a plain trivially-copyable lane copy.
+   * Copy-assigns one `fastvector_n<CmdId, 8>` command-id snapshot lane, preserving element order while reusing existing
+   * storage when capacity allows.
    */
   void CopyUnitCommandSnapshotVector(
     gpg::fastvector_n<moho::CmdId, 8>& destination,
@@ -25,11 +20,7 @@ namespace
   }
 
   /**
-   * Instantiates `gpg::core::FastVectorInline<T>::AssignFrom` per element type. For
-   * `UnitWeaponInfo` (0x98 bytes) that emission is the copy-assign
-   * body (FUN_00561D90), whose element-wise copy loop the binary emitted twice
-   * as byte-identical ICF twins (FUN_0055E900) and (FUN_00562990), with the
-   * uninitialised-copy lane at (FUN_00562470).
+   * Instantiates `gpg::core::FastVectorInline<T>::AssignFrom` per element type.
    */
   template <class T, std::size_t N>
   void CopyFastVectorN(
@@ -40,14 +31,6 @@ namespace
     destination = source;
   }
 
-  /**
-   * Address: 0x005BF420 (FUN_005BF420)
-   *
-   * What it does:
-   * Copies the `UnitAttributes` lanes touched by the binary helper used by
-   * `SSTIUnitVariableData::AssignFrom` (intentionally excluding reserved tail
-   * bytes and non-copied metadata lanes).
-   */
   moho::UnitAttributes* CopyUnitAttributesSnapshot(
     moho::UnitAttributes* const destination,
     const moho::UnitAttributes* const source
@@ -81,10 +64,8 @@ namespace
     return destination;
   }
 
-  // Lazy reflected-type caches used by SSTIUnitVariableData::MemberDeserialize.
-  // Mirror the binary's `if (!X::sType) X::sType = gpg::LookupRType(&X RTTI)`
-  // idiom at FUN_0055E030. EntId's distinct class RTTI is represented by
-  // EntIdValue while runtime id fields retain their integer aliases.
+  // Lazy reflected-type caches used by SSTIUnitVariableData::MemberDeserialize. EntId's distinct class RTTI is
+  // represented by EntIdValue while runtime id fields retain their integer aliases.
   [[nodiscard]] gpg::RType* CachedEntIdType()
   {
     static gpg::RType* cached = nullptr;
@@ -105,15 +86,8 @@ namespace
 } // namespace
 
 /**
- * Address: 0x0055E030 (FUN_0055E030, Moho::SSTIUnitVariableData::MemberDeserialize)
- *
- * IDA signature:
- * int __usercall sub_55E030@<eax>(int this@<eax>, gpg::ReadArchive* archive@<esi>);
- *
- * What it does:
- * Loads the full reflected unit variable-data payload from one archive in the
- * serializer's field order. mCommands/mBuildQueue (+0x98/+0xC8) are runtime
- * command queues and are deliberately not serialized (the binary skips them).
+ * Loads the full reflected unit variable-data payload from one archive in the serializer's field order.
+ * mCommands/mBuildQueue (+0x98/+0xC8) are runtime command queues and are deliberately not serialized.
  */
 void SSTIUnitVariableData::MemberDeserialize(
   gpg::ReadArchive* const archive
@@ -189,17 +163,8 @@ void SSTIUnitVariableData::MemberDeserialize(
 }
 
 /**
- * Address: 0x0055E420 (FUN_0055E420, Moho::SSTIUnitVariableData::MemberSerialize)
- *
- * IDA signature:
- * void __usercall sub_55E420(SSTIUnitVariableData* this@<edi>, gpg::WriteArchive* archive@<esi>);
- *
- * What it does:
- * Write mirror of MemberDeserialize (FUN_0055E030). Emits the full reflected
- * unit variable-data payload into one archive, field-for-field and in the same
- * order the deserializer reads. The two shared animation poses are written as
- * SHARED tracked raw pointers via gpg::RRef_CAniPose; mCommands/mBuildQueue
- * (+0x98/+0xC8) are runtime command queues the binary deliberately skips.
+ * Write mirror of MemberDeserialize. Emits the full reflected unit variable-data payload into one archive,
+ * field-for-field and in the same order the deserializer reads.
  */
 void SSTIUnitVariableData::MemberSerialize(
   gpg::WriteArchive* const archive
@@ -253,7 +218,7 @@ void SSTIUnitVariableData::MemberSerialize(
 
   // Two SHARED tracked animation-pose pointers: prior pose then current pose,
   // each wrapped via gpg::RRef_CAniPose and emitted through WriteRawPointer
-  // with TrackedPointerState::Shared (the binary's `push 3; state`).
+  // with TrackedPointerState::Shared.
   gpg::RRef poseRef{};
   poseRef = gpg::MakeRRef<moho::CAniPose>(mPriorSharedPose.get());
   gpg::WriteRawPointer(archive, poseRef, gpg::TrackedPointerState::Shared, ownerRef);
@@ -275,13 +240,9 @@ void SSTIUnitVariableData::MemberSerialize(
 }
 
 /**
- * Address: 0x005BD7A0 (FUN_005BD7A0, ??0SSTIUnitVariableData@Moho@@QAE@@Z)
- *
- * What it does:
  * Initializes one unit variable-data payload to default sim-sync values.
  */
-// The lists below keep the binary's member order; 64-bit builds declare some members earlier
-// (platform/FieldOrder.h). Every initialiser is a constant or a copy, so the order changes nothing.
+// Every initialiser is a constant or a copy, so the order changes nothing.
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wreorder-ctor"
 SSTIUnitVariableData::SSTIUnitVariableData()
@@ -355,15 +316,8 @@ SSTIUnitVariableData::SSTIUnitVariableData()
 }
 
 /**
- * Address: 0x00560500 (FUN_00560500, ??1SSTIUnitVariableData@Moho@@QAE@XZ)
- *
- * What it does:
- * Releases dynamic sync lanes through member dtors (`string`, `shared_ptr`,
- * and fastvector_n payloads) and clears the weapon-info fastvector lane
- * back to inline storage, which destroys every live `UnitWeaponInfo`
- * element before releasing the heap block (`~FastVectorN` alone only frees
- * the bytes). That one call is the whole of `FUN_00561D40`, the
- * `FastVectorN<UnitWeaponInfo, 1>` emission of `ResetStorageToInline`.
+ * Releases dynamic sync lanes through member dtors (`string`, `shared_ptr`, and fastvector_n payloads) and clears the
+ * weapon-info fastvector lane back to inline storage.
  */
 SSTIUnitVariableData::~SSTIUnitVariableData()
 {
@@ -404,9 +358,6 @@ SSTIUnitVariableData& SSTIUnitVariableData::operator=(
 }
 
 /**
- * Address: 0x005BF1E0 (FUN_005BF1E0, Moho::SSTIUnitVariableData::Assign)
- *
- * What it does:
  * Copies one unit variable-data payload, including shared-pose and command/
  * build queue snapshots.
  */
@@ -640,31 +591,16 @@ void SSTIUnitVariableData::AssignInlineMembersFrom(
 }
 
 /**
- * Address: 0x006A8B30 (FUN_006A8B30, ?CalcTransportLoadFactor@Unit@Moho@@UBEMXZ)
- *
- * What it does:
  * FAF build: always returns 1.0f.
- *
- * The FAF-patched ForgedAlliance.exe overwrites the entry of this function
- * with `fld1; ret` (bytes `D9 E8 C3` at 0x006A8B30), so every caller --
- * `CUnitMotion::ComputeAirControl`, `Unit::GetTopSpeed` -- sees a load factor
- * of exactly 1.0 and the retail mass-ratio body that follows (the
- * `AiTransport`/`mAttachedEntities` sum cached in `TransportLoadFactor`) is
- * dead code: it is never reached and never writes the cache.
  */
 float Unit::CalcTransportLoadFactor() const
 {
-  // 0x006A8B30: `fld1` / `ret` (FAF patch).
   return 1.0f;
 }
 
 /**
- * Address: 0x006AD5D0 (FUN_006AD5D0, ?SerEconomyEvents@Unit@Moho@@AAEXAAVReadArchive@gpg@@H@Z)
- *
- * What it does:
- * Reads tracked owned `CEconomyEvent*` lanes until a null terminator is read,
- * unlinking each loaded event node from its prior ring and linking it into
- * this unit's event-list head.
+ * Reads tracked owned `CEconomyEvent*` lanes until a null terminator is read, unlinking each loaded event node from its
+ * prior ring and linking it into this unit's event-list head.
  */
 void Unit::SerEconomyEvents(
   gpg::ReadArchive& archive,
@@ -687,9 +623,6 @@ void Unit::SerEconomyEvents(
 }
 
 /**
- * Address: 0x006AD540 (FUN_006AD540, ?SerEconomyEvents@Unit@Moho@@ABEXAAVWriteArchive@gpg@@H@Z)
- *
- * What it does:
  * Serializes unit-owned economy-event pointer lanes as tracked owned pointers,
  * then writes a null terminator pointer lane.
  */
@@ -711,9 +644,7 @@ namespace moho
   namespace
   {
     /**
-     * Reflection type-descriptor cache used by the runtime `Unit` member
-     * serializer pair. Mirrors the per-type `LookupRType(typeid(T))` cache the
-     * binary emits inline as one static `gpg::RType*` slot per member lane.
+     * Reflection type-descriptor cache used by the runtime `Unit` member serializer pair.
      */
     template <class TReflected>
     [[nodiscard]] gpg::RType* ResolveUnitSerializerType()
@@ -728,20 +659,8 @@ namespace moho
   } // namespace
 
   /**
-   * Address: 0x006B33A0 (FUN_006B33A0)
-   * Mangled: Moho::Unit::MemberSerialize
-   *
-   * IDA signature:
-   * void __userpurge Moho::Unit::MemberSerialize(BinaryWriteArchive *archive@<eax>, Moho::Unit *this@<ecx>, int
-   * version);
-   *
-   * What it does:
-   * Serializes every runtime `Unit` state lane, in declaration order, into the
-   * write archive: the `Entity` base sub-object, the constant/variable unit data
-   * payloads, the owned AI/command sidecar pointers (tracked OWNED pointers),
-   * the weak-reference lanes, formation/guard state, economy lanes, and the
-   * cached recon/blip state. Throws `gpg::SerializationError` for archive
-   * versions below 1.
+   * Serializes every runtime `Unit` state lane, in declaration order, into the write archive: the `Entity` base
+   * sub-object, the constant/variable unit data payloads.
    */
   void Unit::MemberSerialize(
     gpg::WriteArchive* const archive,
@@ -881,20 +800,8 @@ namespace moho
   }
 
   /**
-   * Address: 0x006B2B50 (FUN_006B2B50, ?MemberDeserialize@Unit@Moho@@SAXPAVReadArchive@gpg@@PAV12@H@Z)
-   * Mangled: Moho::Unit::MemberDeserialize
-   *
-   * IDA signature:
-   * void __userpurge Moho::Unit::MemberDeserialize(gpg::ReadArchive *archive@<eax>, Moho::Unit *this@<esi>, int
-   * version);
-   *
-   * What it does:
-   * Mirror of `MemberSerialize`: reads every runtime `Unit` state lane back in
-   * declaration order, destroying any pre-existing owned sidecar object as each
-   * owned pointer lane is replaced, then re-applies occupancy/collision state
-   * (re-occupy ground, re-mark the O-grid occupation rect if non-degenerate, and
-   * refresh collision when a collision shape is present). Throws
-   * `gpg::SerializationError` for archive versions below 1.
+   * Mirror of `MemberSerialize`: reads every runtime `Unit` state lane back in declaration order, destroying any
+   * pre-existing owned sidecar object as each owned pointer lane is replaced.
    */
   void Unit::MemberDeserialize(
     gpg::ReadArchive* const archive,
@@ -1007,7 +914,8 @@ namespace moho
       CAniActor* const prior = AniActor;
       AniActor = actor;
 #if SCFA_ARCH_64BIT
-      NotePoseLane(); // engine addition (sim_PoseLaneMirror): the loaded actor's poses are read by now
+      NotePoseLane(); // Added in our engine implementation (sim_PoseLaneMirror): the loaded actor's poses are read by
+                      // now
 #endif
       delete prior;
     }
@@ -1112,7 +1020,8 @@ namespace moho
         AiBuilder->BuilderSetFactoryQueueDirty(factoryDirty);
       }
 #if SCFA_ARCH_64BIT
-      mQueueHint = 15u; // engine addition (sim_QueueHint, sim_EconomyEventHint): a loaded unit starts like a new one
+      mQueueHint = 15u; // Added in our engine implementation (sim_QueueHint, sim_EconomyEventHint): a loaded unit
+                        // starts like a new one
 #endif
     }
 

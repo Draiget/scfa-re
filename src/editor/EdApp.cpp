@@ -177,9 +177,8 @@ namespace scfa::editor
     }
 
     /**
-     * Whether the command line is a test run's: any of the editor's test options. A test run writes back the
-     * workspace, panels and settings it read, never what it showed (so it leaves the user's alone). `/open` alone is
-     * a user's (a map opened from outside).
+     * Whether the command line is a test run's: any of the editor's test options. A test run writes back the workspace,
+     * panels and settings it read, never what it showed (so it leaves the user's alone).
      */
     [[nodiscard]] bool IsTestRunCommandLine()
     {
@@ -575,9 +574,8 @@ namespace scfa::editor
     }
 
     /**
-     * Mounts the vault's map folders the init file didn't (it mounts the FAF client's vault only, so maps
-     * downloaded into another one were gone after a restart: user report). A folder whose name the game
-     * already lists is left alone, as the init file does (two folders of one name would mix).
+     * Mounts the vault's map folders the init file didn't (it mounts the FAF client's vault only, so maps downloaded
+     * into another one were gone after a restart: user report).
      */
     void MountVaultMaps(
       const std::filesystem::path& vault
@@ -640,9 +638,8 @@ namespace scfa::editor
     [[nodiscard]] bool SessionActive();
 
     /**
-     * The game's viewport keeps its own input (mouse and keys reach the game as in the game); while a play has it,
-     * only the keys of the editor's Play/Stop and view switch (F5, F6 unless rebound) stop here, whatever a
-     * player's own key bindings say (EditorApp::HandleViewportMessage).
+     * The game's viewport keeps its own input (mouse and keys reach the game as in the game); while a play has it, only
+     * the keys of the editor's Play/Stop and view switch (F5, F6 unless rebound) stop here.
      */
     LRESULT CALLBACK EditorViewportProc(
       const HWND window,
@@ -850,10 +847,7 @@ namespace scfa::editor
 
     /**
      * The editor's own title row (design §3, as Discord and VS Code): Windows draws no caption. The client area takes
-     * the caption's place (WM_NCCALCSIZE; a maximised window keeps its hidden border out of sight); the row's empty
-     * parts drag the window and its buttons are Windows' own (WM_NCHITTEST: HTCAPTION, HTMINBUTTON, HTMAXBUTTON so
-     * Windows 11 shows its snap layouts, HTCLOSE); the window keeps WS_OVERLAPPEDWINDOW, so Aero Snap, Win+arrows,
-     * the shadow and rounded corners stay. True when the message was handled, with `result`.
+     * the caption's place (WM_NCCALCSIZE; a maximised window keeps its hidden border out of sight).
      */
     bool HandleOwnCaption(
       const HWND window,
@@ -1087,9 +1081,7 @@ namespace scfa::editor
       }
       /**
        * The view switches and tool per map (doc/EdViewState): read when a map opens (a map not seen before keeps the
-       * switches as they are), written within a second of a change. Command-line test runs (`/open`, `/play`) don't
-       * write them, so they never change what the user's maps keep, unless `/viewsave` asks; a `/tool` given keeps its
-       * tool over the file's.
+       * switches as they are), written within a second of a change.
        */
       void KeepViewState()
       {
@@ -1200,8 +1192,7 @@ namespace scfa::editor
 
       /**
        * Sound only while the editor is the window in front (user ask 2026-11-11): its own windows and dialogs share its
-       * frame's root owner; any other window in front mutes it (moho::kSndMuteUnfocused, beside the game's own mute
-       * while minimized).
+       * frame's root owner.
        */
       void KeepSoundToFocus()
       {
@@ -1440,10 +1431,8 @@ namespace scfa::editor
       }
 
       /**
-       * A key pressed in the panels or the view: runs the first command bound to `chord` that can run now (several
-       * can share a key, each for its own state). `overGame`: a play has the view, so only RunsOverGame's commands.
-       * `repeat`: the key held down; only undo and redo run again then. True when a command took the key (also one
-       * that can't run now, which says why in the log); false leaves it to the panel or the view.
+       * A key pressed in the panels or the view: runs the first command bound to `chord` that can run now (several can
+       * share a key, each for its own state). `overGame`: a play has the view, so only RunsOverGame's commands.
        */
       bool RunChord(
         const std::string& chord,
@@ -1489,8 +1478,7 @@ namespace scfa::editor
 
       /**
        * The keys the user changed, from keys.ini in the settings folder (`/keysfile <path>`: that file instead, read
-       * and written, so a test run leaves the user's alone), over the registry's defaults; read once after the
-       * commands are registered.
+       * and written, so a test run leaves the user's alone), over the registry's defaults.
        */
       void LoadKeymap()
       {
@@ -1746,9 +1734,8 @@ namespace scfa::editor
       }
 
       /**
-       * Settings (File > Settings, View > Keyboard shortcuts, the palette's "Settings: ..."): pages listed on the
-       * left, the picked one on the right. General, Appearance (theme, panels' scale, title row), Keys, Viewport
-       * (renderer, background frame rate) and Performance (what runs now).
+       * Settings (File > Settings, View > Keyboard shortcuts, the palette's "Settings: ..."): pages listed on the left,
+       * the picked one on the right.
        */
       void DrawSettings()
       {
@@ -1968,9 +1955,8 @@ namespace scfa::editor
       }
 
       /**
-       * Autosave's and backups' folders and switches, after settings.ini is read: `%LOCALAPPDATA%\FAForever\Editor\
-       * autosave` and `backups`. A test run autosaves only with `/autosavefolder <path>` (and backs up into
-       * `/backupfolder <path>` if given), so it never touches the user's.
+       * Autosave's and backups' folders and switches, after settings.ini is read:
+       * `%LOCALAPPDATA%\FAForever\Editor\ autosave` and `backups`.
        */
       void SetUpAutosave()
       {
@@ -2017,9 +2003,8 @@ namespace scfa::editor
       }
 
       /**
-       * Each frame: with unsaved changes, an autosave once the interval passed since the last one (or since the
-       * changes began) and nothing was pressed for 3 s; not during a play. Only maps with files of their own on disk
-       * (Recover puts the files back there).
+       * Each frame: with unsaved changes, an autosave once the interval passed since the last one (or since the changes
+       * began) and nothing was pressed for 3 s; not during a play.
        */
       void DriveAutosave()
       {
@@ -2585,8 +2570,7 @@ namespace scfa::editor
       }
       /**
        * `/missiontest` (test runs): a two-stage mission (a line, a wait, the next stage's line) made in the Mission
-       * workspace, checked, compiled into the script (it must load), then played from the play copy: its traces
-       * (EDMISSION) come back in the log; then Stop, undo.
+       * workspace, checked, compiled into the script (it must load).
        */
       void TestMission()
       {
@@ -2708,8 +2692,7 @@ namespace scfa::editor
       }
       /**
        * `/modtest` (test runs): a mod project in the vault's mods folder (made, or opened when it is there), a unit
-       * with a weapon changed (mass cost, the first weapon's damage), written; the merge blueprint is logged and the
-       * project reopened.
+       * with a weapon changed (mass cost, the first weapon's damage), written.
        */
       void TestModProject()
       {
@@ -3228,9 +3211,8 @@ namespace scfa::editor
       }
 
       /**
-       * `/unitlabtest` (test runs): the unit lab on a project EditorUnitLabTest: a unit with a weapon (uel0201 when
-       * the rules have it) gets mass +25 and its first weapon's damage x3 (two steps; undo and redo checked), Test
-       * plays it, and the sim's own blueprint table is asked for both values during the play; then Stop.
+       * `/unitlabtest` (test runs): the unit lab on a project EditorUnitLabTest: a unit with a weapon (uel0201 when the
+       * rules have it) gets mass +25 and its first weapon's damage x3 (two steps; undo and redo checked).
        */
       void TestUnitLab()
       {
@@ -3400,9 +3382,8 @@ namespace scfa::editor
         ++mLabTestStage;
       }
       /**
-       * `/effectmodtest` (test runs): a game emitter opened in the particle editor, a copy with a longer lifetime
-       * and a changed size curve written into a project EditorEffectTest (a merge), a copy with a curve cut to one key
-       * (a replacement), the merge played: the sim's blueprint table asked for the emitter's lifetime.
+       * `/effectmodtest` (test runs): a game emitter opened in the particle editor, a copy with a longer lifetime and a
+       * changed size curve written into a project EditorEffectTest (a merge).
        */
       void TestEffectMod()
       {
@@ -3602,8 +3583,7 @@ namespace scfa::editor
       }
       /**
        * `/editormodtest` (test runs): the test vault's EditorModApiTest turned on (its commands registered), its hello
-       * command run through the registry (it logs the map's path and runs view.frame), then its failing command (the
-       * mod turned off, its commands saying why).
+       * command run through the registry (it logs the map's path and runs view.frame).
        */
       void TestEditorMods()
       {
@@ -4230,11 +4210,7 @@ namespace scfa::editor
       int mPlayCopyTestStage = 0;
       int mPlayCopyTestFrames = 0;
 
-      /**
-       * The Layout workspace: strokes follow the editor's symmetry, a template's symmetry becomes the editor's, and
-       * Generate terrain builds the layers' heights at the map's resolution (made symmetric by the editor's symmetry,
-       * as Studio's generator does) and writes them with the water level as one undo step.
-       */
+      /** The Layout workspace: strokes follow the editor's symmetry, a template's symmetry becomes the editor's. */
       void DriveLayout()
       {
         EdLayoutPanel& panel = mShell->LayoutPanel();
@@ -4422,9 +4398,8 @@ namespace scfa::editor
       }
 
       /**
-       * Place markers: the generator's markers from last time removed (Remove the old ones), the starts moved, added
-       * or removed to match (Replace the start markers; armies follow), then the resources planned against the map
-       * as it is now and placed; one undo step.
+       * Place markers: the generator's markers from last time removed (Remove the old ones), the starts moved, added or
+       * removed to match (Replace the start markers; armies follow).
        */
       void PlaceLayoutMarkers()
       {
@@ -4734,8 +4709,7 @@ namespace scfa::editor
 
       /**
        * A terrain graph's Output: roughness / height atlas: each layer's tile from its textures (read at 256 pixels)
-       * and its kind of ground, packed 2 x 2 into map_atlas.dds beside the map and put in the Upper layer (its own
-       * undo step, as the map-wide textures are); on the Terrain2xx shaders the splat softness / contrast too.
+       * and its kind of ground.
        */
       std::string MakeAtlasTexture(
         const TerrainBuildWrites& writes
@@ -5022,12 +4996,7 @@ namespace scfa::editor
       }
       std::map<std::string, std::string> mAlphaOrigins; // a texture alpha copy (lower case game path) -> its original
 
-      /**
-       * Convert layers' textures (FAF Studio's texconv.lua): after the masks moved to `shader`, the textures it reads
-       * made as new files beside the map: the layers' albedo copies with the alpha it wants (specularity, 1 -
-       * specularity, the base opacity), and for the 1xx / 2xx shaders the roughness / height atlas in the Upper layer.
-       * Lines go to `report`.
-       */
+      /** Convert layers' textures (FAF Studio's texconv.lua): after the masks moved to `shader`. */
       void ConvertTextures(
         const std::string& shader,
         std::vector<std::string>& report
@@ -5147,8 +5116,7 @@ namespace scfa::editor
 
       /**
        * `/gentest <graph>` (test runs): the shipped graph opened in the Generate workspace, its preview shown on the
-       * map, another seed (the preview replaced), Build, then undo; the heights' checksum and the undo steps at each
-       * stage, two and a half seconds apart.
+       * map, another seed (the preview replaced), Build, then undo.
        */
       void TestGenerate()
       {
@@ -5221,8 +5189,7 @@ namespace scfa::editor
 
       /**
        * `/interoptest <folder>` (test runs): the Import / Export window's buttons in turn, a second and a half apart,
-       * with another tool's saves played by writing the linked file here; the heights' checksum and the undo steps at
-       * each stage. The files go in `<folder>` only.
+       * with another tool's saves played by writing the linked file here.
        */
       void TestInterop()
       {
@@ -5538,8 +5505,7 @@ namespace scfa::editor
 
       /**
        * Settings > GPU compute (FAF Studio's ed_gpu_compute, gpu_ab.lua): the terrain tools' field ops (blur, filters,
-       * generators, droplet / hydraulic / thermal erosion) on a compute-only Direct3D 11 device of their own, the CPU
-       * op on any problem; the smallest field it takes, the self test, and which ops ran where.
+       * generators, droplet / hydraulic / thermal erosion) on a compute-only Direct3D 11 device of their own.
        */
       void DrawGpuSettings()
       {
@@ -5677,8 +5643,7 @@ namespace scfa::editor
 
       /**
        * Help > Save diagnostics for a bug report (FAF Studio's): one text file in the settings folder's `diagnostics`
-       * with the build, the renderer, the monitors, the open map, the editor mods, the settings file, the last 400
-       * lines of the log and the newest crash report beside the exe; its path goes to the clipboard.
+       * with the build, the renderer, the monitors, the open map, the editor mods, the settings file.
        */
       void SaveDiagnostics()
       {
@@ -6052,8 +6017,6 @@ namespace scfa::editor
       std::string mStartTitleBar;
       std::string mStartRenderer;
       std::chrono::steady_clock::time_point mLastBackgroundFrame = std::chrono::steady_clock::now();
-      // Autosave and recovery (doc/EdAutosave): where autosaves and backups go (`/autosavefolder`,
-      // `/backupfolder` for test runs), every how many seconds (`/autosaveevery`), the clock's marks.
       std::filesystem::path mAutosaveRoot;
       std::filesystem::path mBackupRoot;
       bool mAutosaveOn = false;
@@ -6779,11 +6742,7 @@ namespace scfa::editor
       bool mMarkerTemplatesRead = false;
       std::string mGraphMap;       // the map the Generate graph was built on (or came with): saved beside it
       std::string mGraphOpenedFor; // the map whose own graph was looked for
-      /**
-       * Map > Resize, in two steps: StartResize takes what the map has (heights and masks as images, resized; props,
-       * decals, markers, areas and units moved; the look, the layers and the scenario's fields) and makes the new
-       * folder; once the new map is open, FinishResize puts it all on it, saves it and opens it again.
-       */
+      /** Map > Resize. */
       void StartResize(const EdShell::ResizeRequest& request);
       /** The view menu's place-here, focus, snap, set-army and move-to-group entries, at its point. */
       void RunViewMenuAction(
@@ -9211,8 +9170,8 @@ namespace scfa::editor
       moho::gAppBeforeDeviceCreate = &AddPanelHead;
       // Plays have cheats on (the whole-map view during play needs them), Game.prefs untouched.
       moho::gSessionCheats = true;
-      // Textures saved into maps (the stratum masks) get the classic DDS header, which the retail game's
-      // D3D9 texture loader reads; D3DX11's saver would write the DX10 one.
+      // Textures saved into maps (the stratum masks) get the classic DDS
+      // header; D3DX11's saver would write the DX10 one.
       gpg::gal::imaging::ImageCodec::PreferOwnDds(true);
       // `/memtrace`: every block's call stack, to find what a play leaves behind (slow).
       if (moho::CFG_GetArgOption("/memtrace", 0, nullptr)) {
@@ -16933,7 +16892,7 @@ namespace scfa::editor
           mSampleMapPending = false;
           mSampleBuildDue = true;
         }
-        // The game's file system is always a CVFSImpl (VFS_Create, 0x00467F90).
+        // The game's file system is always a CVFSImpl (VFS_Create).
         if (auto* const vfs = static_cast<moho::CVFSImpl*>(moho::DISK_GetVFS()); vfs != nullptr) {
           // The rules and the sim's Lua built ahead read the mounts on their threads, and the mounts
           // have no lock: a push that moves them under such a reader crashed it (EnumerateFiles).

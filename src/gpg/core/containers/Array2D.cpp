@@ -5,9 +5,6 @@
 namespace gpg
 {
   /**
-   * Address: 0x005C55F0 (FUN_005C55F0, gpg::Array2D::ContainsRect)
-   *
-   * What it does:
    * Clamps one candidate rectangle to valid map bounds and returns true when
    * any cell in the clamped area contains a strictly positive value.
    */

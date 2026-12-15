@@ -2,9 +2,9 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-// FAF addition, not in the shipped binary: the Vulkan side of the GPU-driven
-// gal interfaces (gpg/gal/GpuDriven.h) and of the render profiler's GPU
-// timestamps. The work itself is done by DeviceVulkan's GPU-driven members
+// Added in our engine implementation: the Vulkan side of the GPU-driven gal
+// interfaces (gpg/gal/GpuDriven.h) and of the render profiler's GPU timestamps.
+// The work itself is done by DeviceVulkan's GPU-driven members
 // (GpuDrivenVulkan.cpp); these are the objects they hand out.
 //
 // Binding model (GpuDriven.h) as Vulkan sees it: one descriptor set, compiled

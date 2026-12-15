@@ -30,18 +30,15 @@ namespace moho
   {
   public:
     /**
-     * What it does:
-     * Reads the texture path and builds a texture on it for an archive load,
-     * handed back unowned. Inlined into
-     * `SerConstructHelper<CParticleTexture>::Construct` 0x0048F140.
+     * Reads the texture path and builds a texture on it for an archive load, handed back unowned. Inlined into
+     * `SerConstructHelper<CParticleTexture>::Construct`.
      */
     static void
     MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
 
     /**
-     * What it does:
      * Saves the texture path. Inlined into
-     * `SerSaveConstructHelper<CParticleTexture>::SaveConstructArgs` 0x0048F010.
+     * `SerSaveConstructHelper<CParticleTexture>::SaveConstructArgs`.
      */
     void MemberSaveConstructArgs(
       gpg::WriteArchive& archive,
@@ -54,24 +51,12 @@ namespace moho
 
     static gpg::RType* sType;
 
-    /**
-     * Address: 0x0048EC60 (FUN_0048EC60, Moho::CParticleTexture::CParticleTexture)
-     */
     explicit CParticleTexture(const char* texturePath);
 
-    /**
-     * Address: 0x0048ECF0 (FUN_0048ECF0, Moho::CParticleTexture::dtr thunk)
-     * Address: 0x0048ED10 (FUN_0048ED10, Moho::CParticleTexture::~CParticleTexture body)
-     */
     ~CParticleTexture() override;
 
     /**
-     * Address: 0x0048EEF0 (FUN_0048EEF0, Moho::CParticleTexture::GetTexture)
-     *
-     * boost::shared_ptr<RD3DTextureResource> &
-     *
-     * What it does:
-     * Lazily resolves one texture resource from device resources by path and
+     * boost::shared_ptr<RD3DTextureResource> & Lazily resolves one texture resource from device resources by path and
      * returns retained shared ownership.
      */
     TextureResourceHandle& GetTexture(TextureResourceHandle& outTexture);

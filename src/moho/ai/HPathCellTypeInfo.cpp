@@ -14,9 +14,6 @@
 // objects query HPathCell RTTI during static initialization.
 namespace
 {
-  /**
-   * Address: 0x00C01680 (FUN_00C01680, atexit destructor of the moho::HPathCellTypeInfo object)
-   */
   [[nodiscard]] moho::HPathCellTypeInfo* AcquireHPathCellTypeInfo()
   {
     static moho::HPathCellTypeInfo sInstance;
@@ -28,9 +25,6 @@ namespace
 namespace moho
 {
   /**
-   * Address: 0x00762E40 (FUN_00762E40, construct-and-preregister worker)
-   *
-   * What it does:
    * Preregisters `HPathCell` RTTI so lookup resolves to this type helper.
    */
   HPathCellTypeInfo::HPathCellTypeInfo()
@@ -39,15 +33,9 @@ namespace moho
     gpg::PreRegisterRType(typeid(HPathCell), this);
   }
 
-  /**
-   * Address: 0x00762ED0 (FUN_00762ED0, scalar deleting thunk)
-   */
   HPathCellTypeInfo::~HPathCellTypeInfo() = default;
 
   /**
-   * Address: 0x00762EC0 (FUN_00762EC0)
-   *
-   * What it does:
    * Returns the reflection type name literal for HPathCell.
    */
   const char* HPathCellTypeInfo::GetName() const
@@ -56,9 +44,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00762EA0 (FUN_00762EA0)
-   *
-   * What it does:
    * Writes `size_` for HPathCell, then performs base-init/finalization.
    */
   void HPathCellTypeInfo::Init()
@@ -69,9 +54,6 @@ namespace moho
   }
 
   /**
-   * Address: 0x00BDC610 (FUN_00BDC610, register_HPathCellTypeInfo)
-   *
-   * What it does:
    * Registers the `HPathCell` type-info object and installs process-exit cleanup.
    */
   void register_HPathCellTypeInfo()

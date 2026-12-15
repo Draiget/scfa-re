@@ -156,9 +156,7 @@ namespace
 
   /**
    * Measurement only: `SCFA_GC_AB=<a>|<b>|...`, each entry console assignments separated by ';'
-   * (`lua_GcSweepLanes=8;lua_GcMarkBatch=0`). Timed collection k runs with entry k mod n, applied
-   * before it starts, so neighbouring collections compare the settings on nearly the same heap.
-   * Returns the entry's index, -1 without the variable.
+   * (`lua_GcSweepLanes=8;lua_GcMarkBatch=0`).
    */
   int ApplyAbSetting(
     const unsigned collection

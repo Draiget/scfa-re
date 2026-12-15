@@ -1,6 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// FAF addition, not in the shipped binary: the Vulkan gal device.
+// Added in our engine implementation: the Vulkan gal device.
 
 #include "DeviceVulkan.h"
 #include "platform/EnvNames.h"
@@ -99,7 +99,7 @@ namespace gpg::gal
       {"VULKAN", "1"},
     };
 
-    // D3D10's primitive topology per gal token (0x00D43078).
+    // D3D10's primitive topology per gal token.
     constexpr VkPrimitiveTopology kTopologyByToken[15] = {
       VK_PRIMITIVE_TOPOLOGY_MAX_ENUM,
       VK_PRIMITIVE_TOPOLOGY_POINT_LIST,
@@ -704,7 +704,8 @@ namespace gpg::gal
   {
     VkPhysicalDeviceVulkan13Features available13{};
     available13.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES;
-    // Engine addition (ren_RayTracedShadows): inline ray queries need these two, and buffer device addresses.
+    // Added in our engine implementation (ren_RayTracedShadows): inline ray queries need these two, and
+    // buffer device addresses.
     VkPhysicalDeviceRayQueryFeaturesKHR availableRayQuery{};
     availableRayQuery.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_RAY_QUERY_FEATURES_KHR;
     VkPhysicalDeviceAccelerationStructureFeaturesKHR availableAcceleration{};
@@ -891,7 +892,8 @@ namespace gpg::gal
 
   void DeviceVulkan::CreateLayouts()
   {
-    // Tessellated passes (engine addition) read textures and constants in their hull and domain shaders too.
+    // Tessellated passes (added in our engine implementation) read textures and constants in their hull and
+    // domain shaders too.
     const VkShaderStageFlags stages = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT |
       (mTessellationSupported ? VK_SHADER_STAGE_TESSELLATION_CONTROL_BIT | VK_SHADER_STAGE_TESSELLATION_EVALUATION_BIT
                               : 0U);
@@ -922,9 +924,11 @@ namespace gpg::gal
       "DeviceVulkan.cpp", __LINE__, Vk().vkCreateDescriptorSetLayout(mDevice, &layout, nullptr, &mConstantLayout)
     );
 
-    // Engine addition (ren_RayTracedShadows): the ray-traced scene is set 2 (RayTracingVulkan.cpp).
+    // Added in our engine implementation (ren_RayTracedShadows): the ray-traced scene is set 2
+    // (RayTracingVulkan.cpp).
     if (mRayQuery) {
-      // Engine addition (ren_RayAlphaShadows): the alpha-tested pieces' resources (RayTracingVulkan.cpp WriteRaySet).
+      // Added in our engine implementation (ren_RayAlphaShadows): the alpha-tested pieces' resources
+      // (RayTracingVulkan.cpp WriteRaySet).
       VkSamplerCreateInfo sampler{};
       sampler.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
       sampler.magFilter = VK_FILTER_LINEAR;
@@ -973,8 +977,9 @@ namespace gpg::gal
     pipeline.pSetLayouts = sets;
     CheckVk("DeviceVulkan.cpp", __LINE__, Vk().vkCreatePipelineLayout(mDevice, &pipeline, nullptr, &mPipelineLayout));
 
-    // Engine addition (ren_VulkanDynamicConstants): the same with $Globals as a dynamic uniform buffer, so a draw
-    // whose constants changed binds the page's one set with an offset instead of allocating and writing a set.
+    // Added in our engine implementation (ren_VulkanDynamicConstants): the same with $Globals as a dynamic
+    // uniform buffer, so a draw whose constants changed binds the page's one set with an offset instead of
+    // allocating and writing a set.
     constants.descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC;
     CheckVk(
       "DeviceVulkan.cpp", __LINE__, Vk().vkCreateDescriptorSetLayout(mDevice, &layout, nullptr, &mDynamicConstantLayout)
@@ -986,7 +991,8 @@ namespace gpg::gal
     );
     mDynamicConstants = gVulkanDynamicConstants;
 
-    // Engine addition (gPipelineDiskCache): the cache starts from the last session's pipelines for this device.
+    // Added in our engine implementation (gPipelineDiskCache): the cache starts from the last session's
+    // pipelines for this device.
     const std::vector<std::uint8_t> savedPipelines =
       mPipelineCacheFile.Open(mProperties, effects::ShaderCacheDirectory());
     VkPipelineCacheCreateInfo cache{};
@@ -1128,9 +1134,10 @@ namespace gpg::gal
     VkSwapchainKHR created = VK_NULL_HANDLE;
     VkPresentModeKHR mode = tryModes.back();
     VkResult result = VK_ERROR_INITIALIZATION_FAILED;
-    // Engine addition: a driver can refuse a mode it lists. An NVIDIA TITAN RTX (driver 0x8F118000) refused the
-    // vsync-off one with VK_ERROR_OUT_OF_DEVICE_MEMORY for a 1600x1000 window while FIFO worked, and the whole
-    // renderer fell back to Direct3D 9. A refused mode now falls back to the next, ending with FIFO.
+    // Added in our engine implementation: a driver can refuse a mode it lists. An NVIDIA TITAN RTX (driver
+    // 0x8F118000) refused the vsync-off one with VK_ERROR_OUT_OF_DEVICE_MEMORY for a 1600x1000 window while
+    // FIFO worked, and the whole renderer fell back to Direct3D 9. A refused mode now falls back to the next,
+    // ending with FIFO.
     const auto createWithModes = [&] {
       for (const VkPresentModeKHR candidate : tryModes) {
         info.presentMode = candidate;
@@ -1489,7 +1496,8 @@ namespace gpg::gal
       auto* const target =
         new RenderTargetVulkan(std::move(buffers), DXGI_FORMAT_B8G8R8A8_UNORM, static_cast<int>(headIndex));
       output.surface.reset(target);
-      // Engine change: readable by shaders, for ren_Ao (GpuBindings::readBoundDepth).
+      // Changed in our engine implementation: readable by shaders, for ren_Ao
+      // (GpuBindings::readBoundDepth).
       const DepthStencilTargetContext depthContext(swapChain.extent.width, swapChain.extent.height, 3U, true);
       output.depthStencil = CreateDepthStencilTarget(&depthContext);
       gpg::Logf(
@@ -1580,8 +1588,8 @@ namespace gpg::gal
     DeviceContext* const context
   )
   {
-    // Engine addition (ren_RayTracedShadows): no ray queries on this device yet; a Direct3D 12 device made
-    // earlier in the session may have set it.
+    // Added in our engine implementation (ren_RayTracedShadows): no ray queries on this device yet; a
+    // Direct3D 12 device made earlier in the session may have set it.
     effects::gRayQueryShaders = false;
     mCurThreadId = static_cast<int>(::GetCurrentThreadId());
     mLog.clear();
@@ -2179,8 +2187,9 @@ namespace gpg::gal
     barrier.srcAccessMask = VK_ACCESS_2_MEMORY_WRITE_BIT;
     barrier.dstStageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT;
     barrier.dstAccessMask = VK_ACCESS_2_MEMORY_READ_BIT | VK_ACCESS_2_MEMORY_WRITE_BIT;
-    // Engine addition (ren_VulkanPreciseBarriers): wait only for the stages that used the image and
-    // hold only the ones that use it next, instead of draining the GPU at every switch.
+    // Added in our engine implementation (ren_VulkanPreciseBarriers): wait only for the stages that
+    // used the image and hold only the ones that use it next, instead of draining the GPU at every
+    // switch.
     if (gVulkanPreciseBarriers) {
       VkPipelineStageFlags2 srcStages = 0U;
       VkAccessFlags2 srcAccess = 0U;
@@ -2612,8 +2621,6 @@ namespace gpg::gal
     d3d11::TranslatedEffectSource translated = d3d11::TranslateEffectSource(
       std::string_view(static_cast<const char*>(preprocessed->GetBufferPointer()), preprocessed->GetBufferSize() - 1U),
       true,
-      // No original source: the D3D9 alpha test is applied by the effect layer (EffectDescription),
-      // and running the translator's copy as well would test twice.
       std::string_view{}
     );
 #endif
@@ -2635,7 +2642,7 @@ namespace gpg::gal
     ) {
       program->CompileAll();
     } else if (effects::gBackgroundShaders) {
-      effects::EffectProgram::PrepareInBackground(program); // engine addition: ren_BackgroundShaders
+      effects::EffectProgram::PrepareInBackground(program); // Added in our engine implementation: ren_BackgroundShaders
     }
     gpg::Logf(
       "Vulkan: effect %s: %u techniques, %u entry points, %u bytes of parameters (%lu ms)",
@@ -3184,7 +3191,8 @@ namespace gpg::gal
     CheckHresult(
       "DeviceVulkan.cpp", __LINE__, imaging::ImageCodec::Instance()->Decode(sourceData, sourceBytes, options, image)
     );
-    // The file's size, as D3D9 reports it (0x008ECD20); `image` is padded to whole BC3 blocks.
+    // The file's size, as D3D9 reports it; `image` is padded to whole BC3
+    // blocks.
     std::uint32_t sourceHeight = 0U;
     CheckHresult(
       "DeviceVulkan.cpp",
@@ -3401,13 +3409,14 @@ namespace gpg::gal
 
   int DeviceVulkan::TestCooperativeLevel()
   {
-    // Engine addition: a window whose surface can go (an Android activity's goes when the activity goes to the
-    // back, and can change its size in place; a desktop window keeps its own, see VulkanSurface.h). A head
-    // lets go of a surface that went at a frame's edge, as here, and takes the next one as soon as there is
-    // one. Until then the engine sees a lost device, as Direct3D 9's when the display is taken from it (2), and
-    // Paint draws nothing. Vulkan loses only the swap chain, so nothing of the engine's is made anew: a head
-    // that draws into the swap chain's images and has them at a new size goes through Paint's InitContext (1),
-    // with the head at that size. A scaled head (ren_VulkanScaledPresent) keeps its own image and size.
+    // Added in our engine implementation: a window whose surface can go (an Android activity's goes when the
+    // activity goes to the back, and can change its size in place; a desktop window keeps its own, see
+    // VulkanSurface.h). A head lets go of a surface that went at a frame's edge, as here, and takes the next
+    // one as soon as there is one. Until then the engine sees a lost device, as Direct3D 9's when the display
+    // is taken from it (2), and Paint draws nothing. Vulkan loses only the swap chain, so nothing of the
+    // engine's is made anew: a head that draws into the swap chain's images and has them at a new size goes
+    // through Paint's InitContext (1), with the head at that size. A scaled head (ren_VulkanScaledPresent)
+    // keeps its own image and size.
     if (mDevice == VK_NULL_HANDLE) {
       return 0;
     }
@@ -3649,10 +3658,10 @@ namespace gpg::gal
     const RenderTarget* const previousSurface = outputContext_.surface.get();
     Device::ClearTarget(context);
     // D3D9's SetRenderTarget resets the viewport to the whole new target, and
-    // DeviceD3D9::ClearTarget calls it only when the colour target changes
-    // (0x008EDB37). The engine relies on both: it clears the 1024x1024
-    // shadow map before setting any viewport, and it rebinds a target it is
-    // already drawing into while keeping its own viewport. D3D10 dropped this.
+    // DeviceD3D9::ClearTarget calls it only when the colour target changes. The
+    // engine relies on both: it clears the 1024x1024 shadow map before setting
+    // any viewport, and it rebinds a target it is already drawing into while
+    // keeping its own viewport. D3D10 dropped this.
     std::uint32_t width = 0U;
     std::uint32_t height = 0U;
     if (outputContext_.surface != nullptr && outputContext_.surface.get() != previousSurface) {
@@ -3870,8 +3879,8 @@ namespace gpg::gal
       slot = state;
     }
     ProgramState& state = *static_cast<ProgramState*>(slot.get());
-    // Engine addition (ren_TextureAnisotropy): the samplers follow the switch; the descriptor table holding the
-    // old ones is rebuilt on the next bind.
+    // Added in our engine implementation (ren_TextureAnisotropy): the samplers follow the switch; the
+    // descriptor table holding the old ones is rebuilt on the next bind.
     if (state.samplerAnisotropy != effects::gTextureAnisotropy) {
       state.samplerAnisotropy = effects::gTextureAnisotropy;
       state.samplers.clear();
@@ -3936,7 +3945,8 @@ namespace gpg::gal
     offset = 0U;
     Frame& frame = mFrames[mFrameIndex];
     if (mDynamicConstants) {
-      // Engine change (ren_VulkanDynamicConstants): one set per upload buffer and range for the frame.
+      // Changed in our engine implementation (ren_VulkanDynamicConstants): one set per upload buffer
+      // and range for the frame.
       offset = static_cast<std::uint32_t>(upload.offset);
       for (const Frame::ConstantSetEntry& entry : frame.constantSets) {
         if (entry.buffer == upload.buffer && entry.range == bytes) {
@@ -4101,8 +4111,9 @@ namespace gpg::gal
       bound.constantsSerial = state.constantsSerial;
     }
 
-    // Engine change (ren_UsedTextureTable): a change only in bindings the pass's shaders don't read keeps the set.
-    // The version is left as it is, so every later pass checks its own registers against the set again.
+    // Changed in our engine implementation (ren_UsedTextureTable): a change only in bindings the pass's shaders
+    // don't read keeps the set. The version is left as it is, so every later pass checks its own registers against
+    // the set again.
     bool keepTable = false;
     if (
       gUsedTextureTable && state.table != VK_NULL_HANDLE && state.tableFrame == mFrameCount &&
@@ -4318,7 +4329,8 @@ namespace gpg::gal
       return ((formatSlots >> slot) & 1U) != 0U ? mStreams[slot].stride : 0U;
     };
 
-    // Engine change (ren_PipelineMemo): recent pipelines are found without building the string key below.
+    // Changed in our engine implementation (ren_PipelineMemo): recent pipelines are found without
+    // building the string key below.
     PipelineInputs inputs;
     std::memset(static_cast<void*>(&inputs), 0, sizeof(inputs));
     inputs.vertexKey = pass.vertexShader->key;
@@ -4393,8 +4405,8 @@ namespace gpg::gal
       mPipelineMemo.Store(inputs, found->second);
       return found->second;
     }
-    // Engine addition (ren_AsyncPipelines): one a worker is building is taken once it is done; until then the draw
-    // is skipped.
+    // Added in our engine implementation (ren_AsyncPipelines): one a worker is building is taken once it is done;
+    // until then the draw is skipped.
     const bool defer = PipelinesMayDefer();
     if (const auto pending = mPendingPipelines.find(key.Key()); pending != mPendingPipelines.end()) {
       // A draw that can't wait (a thumbnail, a bake) waits for the worker instead of being skipped.
@@ -4475,9 +4487,10 @@ namespace gpg::gal
     stages[0].module = ModuleFor(*pass.vertexShader, nullptr);
     stages[0].pName = pass.vertexShader->entryName.c_str(); // DXC keeps the HLSL entry name
     std::uint32_t stageCount = 1U;
-    // Engine addition: a tessellated pass's control points go through its hull and
-    // domain shaders (one struct on both sides, so their locations agree as DXC
-    // assigns them), and its pixel shader reads what the domain shader writes.
+    // Added in our engine implementation: a tessellated pass's control points go
+    // through its hull and domain shaders (one struct on both sides, so their
+    // locations agree as DXC assigns them), and its pixel shader reads what the
+    // domain shader writes.
     const bool tessellated = pass.hullShader != nullptr;
     if (tessellated) {
       stages[1].sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;

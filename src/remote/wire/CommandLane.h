@@ -12,13 +12,13 @@
 #include <utility>
 #include <vector>
 
-// Engine addition, server mode (plan WP5.14): the command-records lane, the eighth lane of a `View` message
-// (remote/net/GameLinks.h), after the effects lane. It carries what a lockstep client focused on the view's army gets
-// in its beat packet's four command lists (`SSyncData::mPublishedCommandDescriptors`, `mPublishedCommandPackets`,
-// `mPendingCommandEventRemovals`, `mPendingReleasedCommandIds`), from which `CWldSession::DoBeat` keeps its
-// `UserCommandIssueHelper`s: the records `UserUnit:GetCommandQueue()`, rally points, the enhancement queue and the
-// queued-build ghosts read. The server writes it (remote/CommandRecords.h); a client reads it with
-// `CCommandLaneReceiver` below and turns it into those lists (remote/client/CommandLaneApplier.h).
+// Added in our engine implementation, server mode (plan WP5.14): the command-records lane, the eighth lane of a
+// `View` message (remote/net/GameLinks.h), after the effects lane. It carries what a lockstep client focused on the
+// view's army gets in its beat packet's four command lists (`SSyncData::mPublishedCommandDescriptors`,
+// `mPublishedCommandPackets`, `mPendingCommandEventRemovals`, `mPendingReleasedCommandIds`), from which
+// `CWldSession::DoBeat` keeps its `UserCommandIssueHelper`s: the records `UserUnit:GetCommandQueue()`, rally points,
+// the enhancement queue and the queued-build ghosts read. The server writes it (remote/CommandRecords.h); a client
+// reads it with `CCommandLaneReceiver` below and turns it into those lists (remote/client/CommandLaneApplier.h).
 //
 // An empty lane: nothing changed this beat. Otherwise (varints unsigned LEB128, ints zigzag varints, floats 4 bytes
 // little-endian):
