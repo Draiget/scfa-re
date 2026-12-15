@@ -73,8 +73,8 @@ namespace gpg::gal::dxgi
     /**
      * Issue #566: the adapter a new device goes on, as an index into `Adapters()`: `contextAdapter` (the
      * `/adapter` switch, `DeviceContext::mAdapter`) when the command line chose it, else the adapter the
-     * Graphics card option names (`AdapterChoice`), else the first, which follows the system's own graphics
-     * preference for the program.
+     * Graphics card option names (`AdapterChoice`). Automatic asks DXGI for its high-performance adapter
+     * and falls back to the first adapter when DXGI has no preference.
      */
     [[nodiscard]] std::uint32_t ChooseAdapter(std::int32_t contextAdapter) const;
     /** Every adapter's name, as `ChooseAdapter` matches them. */
@@ -111,6 +111,8 @@ namespace gpg::gal::dxgi
     }
 
   private:
+    [[nodiscard]] int HighPerformanceIndex() const;
+
     Microsoft::WRL::ComPtr<IDXGIFactory1> mFactory;
     Microsoft::WRL::ComPtr<IDXGIFactory2> mFactory2;
     std::vector<AdapterInfo> mAdapters;

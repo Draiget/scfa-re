@@ -85,8 +85,35 @@ TEST(
   WithoutDiscretePreferenceTheFirstUsableCardIsTaken
 )
 {
-  // DXGI: the first adapter is the one Windows' graphics setting gives the program.
+  // Older DXGI factories cannot rank the adapters.
   EXPECT_EQ(PickAdapter(Laptop(), false, 0, "", false).index, 0);
+}
+
+TEST(
+  AdapterPick,
+  AutomaticUsesTheDxgiPreferenceWithoutChangingExplicitChoices
+)
+{
+  const std::vector<AdapterCandidate> cards = {{"Integrated"}, {"Discrete"}};
+  EXPECT_EQ(PickAdapter(cards, false, 0, "", false, 1).index, 1);
+  EXPECT_EQ(PickAdapter(cards, true, 0, "", false, 1).index, 0);
+  EXPECT_EQ(PickAdapter(cards, false, 0, "Integrated", false, 1).index, 0);
+  EXPECT_EQ(PickAdapter(cards, true, 1, "Integrated", false, 0).index, 1);
+}
+
+TEST(
+  AdapterPick,
+  MissingChoicesUseTheDxgiPreferenceWhenAvailable
+)
+{
+  std::vector<AdapterCandidate> cards = {{"Integrated"}, {"Discrete"}};
+  const auto pick = PickAdapter(cards, false, 0, "Old card", false, 1);
+  EXPECT_TRUE(pick.nameMissing);
+  EXPECT_EQ(pick.index, 1);
+  EXPECT_EQ(PickAdapter(cards, true, 7, "", false, 1).index, 1);
+  EXPECT_EQ(PickAdapter(cards, false, 0, "", false, 7).index, 0);
+  cards[1].usable = false;
+  EXPECT_EQ(PickAdapter(cards, false, 0, "", false, 1).index, 0);
 }
 
 TEST(
