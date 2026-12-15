@@ -330,7 +330,7 @@ foreach(_src IN LISTS SCFA_SHELL_EVENT_TABLE_SOURCES)
 endforeach()
 add_dependencies(scfa_client_objs scfa_client_dxc scfa_client_imaging scfa_ffmpeg_build)
 # The in-game launcher's FAF sign-in and lobby (moho/app/OnlineLauncher.cpp; scfa_online, cmake/ScfaPosix.cmake).
-target_link_libraries(scfa_client_objs PUBLIC scfa_online)
+target_link_libraries(scfa_client_objs PUBLIC scfa_online scfa_update)
 target_link_libraries(scfa_client_objs PUBLIC scfa_sim_settings zlib123 scfa_monocypher scfa_zstd
   FAudio-static SDL3::SDL3-static scfa_imgui_sdl  # FAudio names its static target FAudio-static, with no alias
   scfa_freetype scfa_msdfgen scfa_ffmpeg scfa_netlink)

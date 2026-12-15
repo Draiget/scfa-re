@@ -1,13 +1,13 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 // Engine addition (issue #525): what the updater decides from a version, a download address and release.json
-// (moho/app/UpdateRules.h). 2026.11.016 went out as "2026.11.016-51b37d2-dirty", and such a build never updates itself.
+// (update/UpdateRules.h). 2026.11.016 went out as "2026.11.016-51b37d2-dirty", and such a build never updates itself.
 
 #include <gtest/gtest.h>
 
 #include <string>
 
-#include "moho/app/UpdateRules.h"
+#include "update/UpdateRules.h"
 #include "online/Json.h"
 
 namespace

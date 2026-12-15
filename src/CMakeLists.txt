@@ -114,6 +114,8 @@ target_link_libraries(scfa_engine PUBLIC SDL3::SDL3-static scfa_imgui_sdl)
 target_link_libraries(scfa_engine PUBLIC scfa_netlink)
 # The in-game launcher's FAF sign-in and lobby (moho/app/OnlineLauncher.cpp, a client file).
 target_link_libraries(scfa_engine PUBLIC scfa_online)
+# Its updates and FAF's game files (moho/app/LauncherUpdates.cpp), shared with scfa-re-setup (issue #648).
+target_link_libraries(scfa_engine PUBLIC scfa_update)
 # The rejoin key's signatures (moho/net/RejoinKey.cpp) and the rejoin save's packing (issue #275).
 target_link_libraries(scfa_engine PUBLIC scfa_monocypher scfa_zstd)
 # MSDF text (moho/render/font, issue #306): both static, client only.

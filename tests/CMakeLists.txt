@@ -941,11 +941,10 @@ if(SCFA_PLATFORM_WINDOWS)
   add_executable(scfa_online_tests EXCLUDE_FROM_ALL online/OnlineTests.cpp online/LauncherPathTextTests.cpp
     online/LauncherHandoffTests.cpp online/DiscordPresenceTests.cpp online/HostedGameTests.cpp online/UpdateRulesTests.cpp
     online/GameFilesUpdateTests.cpp online/ResumableDownloadTests.cpp online/SteamLinkTests.cpp
-    ${CMAKE_SOURCE_DIR}/src/moho/app/LauncherPaths.cpp ${CMAKE_SOURCE_DIR}/src/moho/app/UpdateRules.cpp
-    ${CMAKE_SOURCE_DIR}/src/moho/misc/GameFilesUpdate.cpp ${CMAKE_SOURCE_DIR}/src/moho/app/ResumableDownload.cpp)
+    ${CMAKE_SOURCE_DIR}/src/moho/app/LauncherPaths.cpp ${CMAKE_SOURCE_DIR}/src/moho/misc/GameFilesUpdate.cpp)
   target_compile_options(scfa_online_tests PRIVATE /EHsc)
   target_compile_definitions(scfa_online_tests PRIVATE _CRT_SECURE_NO_WARNINGS)
-  target_link_libraries(scfa_online_tests PRIVATE scfa_online scfa_mbedtls gtest_main zlib123 scfa_zstd)
+  target_link_libraries(scfa_online_tests PRIVATE scfa_online scfa_update scfa_mbedtls gtest_main zlib123 scfa_zstd)
   # The Steam client's library and overlay, as stand-ins the Steam status loads (issue #560, SteamLinkTests.cpp).
   add_library(scfa_fake_steamclient MODULE EXCLUDE_FROM_ALL online/FakeSteamClient.cpp)
   add_library(scfa_fake_steamoverlay MODULE EXCLUDE_FROM_ALL online/FakeSteamOverlay.cpp)
@@ -960,6 +959,8 @@ if(SCFA_PLATFORM_WINDOWS)
   set_target_properties(scfa_online_tests PROPERTIES FOLDER "Tests/Online")
   add_test(NAME online COMMAND scfa_online_tests)
   set_tests_properties(online PROPERTIES LABELS "Online")
+  # scfa-re-setup and scfa_update (issue #648).
+  add_subdirectory(setup)
 endif()
 
 # The UI's own pictures (moho/ui/UiArt.cpp, the in-game launcher): icons from SVG elements, rounded boxes, the PNG

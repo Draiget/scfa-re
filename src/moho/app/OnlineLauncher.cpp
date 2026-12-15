@@ -62,6 +62,7 @@
 #include "platform/PlatformDefines.h"
 #include "platform/Process.h"
 #include "platform/SecretStore.h"
+#include "update/FafServers.h"
 
 namespace
 {
@@ -74,35 +75,10 @@ namespace
     gpg::Logf("ONLINE: %s", line);
   }
 
-  /**
-   * Where the launcher keeps its sign-in: %LOCALAPPDATA%, $XDG_DATA_HOME or ~/.local/share, then scfa-re/online.
-   * A build before 2026-12-08 kept it in faf-re/online: that folder is moved over the first time, so the player stays
-   * signed in; when it can't be moved (another copy of the game has it open) it is used where it is.
-   */
+  /** Where the launcher keeps its sign-in (scfa::update::GameDataFolder, where scfa-re-setup hands one over too). */
   std::filesystem::path DataFolder()
   {
-    std::filesystem::path base;
-    for (const char* name : {"LOCALAPPDATA", "XDG_DATA_HOME"}) {
-      if (std::filesystem::path folder = moho::PathFromEnv(name); !folder.empty()) {
-        base = std::move(folder);
-        break;
-      }
-    }
-    if (base.empty()) {
-      const std::filesystem::path home = moho::PathFromEnv("HOME");
-      base = (home.empty() ? std::filesystem::path(".") : home) / ".local" / "share";
-    }
-    const std::filesystem::path folder = base / "scfa-re" / "online";
-    const std::filesystem::path old = base / "faf-re" / "online";
-    std::error_code error;
-    if (!std::filesystem::exists(folder, error) && std::filesystem::is_directory(old, error)) {
-      std::filesystem::create_directories(folder.parent_path(), error);
-      std::filesystem::rename(old, folder, error);
-      if (error) {
-        return old;
-      }
-    }
-    return folder;
+    return scfa::update::GameDataFolder();
   }
 
   /**
@@ -256,51 +232,8 @@ namespace
     return value != nullptr ? value : "";
   }
 
-  /**
-   * One FAF server: the main one players use, or FAF's test server, with the addresses FAF's client config lists for
-   * them (content.faforever.com/dfc-config.json). Each keeps its own sign-in (token file): an account and its tokens
-   * on one are not the other's. Beside it, the account's name (account file, plain text), so the launcher can show
-   * whose sign-in each server keeps while the other one is in use.
-   */
-  struct FafServer
-  {
-    const char* name; ///< "main" or "test", as FafOnline_SetServer takes it
-    const char* title;
-    const char* oauth;
-    const char* api;
-    const char* user;
-    const char* content;
-    const char* replay;
-    const char* website; ///< FAF's website (its news posts)
-    const char* chat;
-    const char* tokenFile;
-    const char* accountFile;
-  };
-
-  constexpr FafServer kServers[] = {
-    {"main",
-     "FAF",
-     "https://hydra.faforever.com",
-     "https://api.faforever.com",
-     "https://user.faforever.com",
-     "https://content.faforever.com",
-     "https://replay.faforever.com",
-     "https://direct.faforever.com",
-     "wss://chat.faforever.com",
-     "game.token",
-     "game.account"},
-    {"test",
-     "FAF test server",
-     "https://hydra.faforever.xyz",
-     "https://api.faforever.xyz",
-     "https://user.faforever.xyz",
-     "https://content.faforever.xyz",
-     "https://replay.faforever.xyz",
-     "https://direct.faforever.xyz",
-     "wss://chat.faforever.xyz",
-     "game-test.token",
-     "game-test.account"},
-  };
+  /** FAF's servers (scfa::update::FafServers, shared with scfa-re-setup). */
+  using scfa::update::FafServer;
 
   std::string gServerName; ///< the chosen server's name, read from server.txt on first use (main thread)
 
@@ -308,21 +241,9 @@ namespace
   const FafServer& CurrentServer()
   {
     if (gServerName.empty()) {
-      std::ifstream in(DataFolder() / "server.txt", std::ios::binary);
-      std::getline(in, gServerName);
-      while (!gServerName.empty() && (gServerName.back() == '\r' || gServerName.back() == ' ')) {
-        gServerName.pop_back();
-      }
-      if (gServerName.empty()) {
-        gServerName = "main";
-      }
+      gServerName = scfa::update::ReadServerChoice(DataFolder());
     }
-    for (const FafServer& server : kServers) {
-      if (gServerName == server.name) {
-        return server;
-      }
-    }
-    return kServers[0];
+    return scfa::update::FafServerNamed(gServerName);
   }
 
   /** The account a server's kept sign-in is for; empty when it keeps none (never signed in, signed out, refused). */
@@ -349,19 +270,7 @@ namespace
 
   FafEndpoints GameEndpoints()
   {
-    FafEndpoints endpoints;
-    endpoints.oauthUrl = CurrentServer().oauth;
-    endpoints.apiUrl = CurrentServer().api;
-    if (const std::string oauth = TestSetting(SCFA_ENV("ONLINE_OAUTH")); !oauth.empty()) {
-      endpoints.oauthUrl = oauth;
-    }
-    if (const std::string api = TestSetting(SCFA_ENV("ONLINE_API")); !api.empty()) {
-      endpoints.apiUrl = api;
-    }
-    endpoints.scopes = "openid offline public_profile lobby";
-    endpoints.tokenDescription = "scfa-re game login";
-    endpoints.approveWho = "the game";
-    return endpoints;
+    return scfa::update::GameEndpoints(CurrentServer());
   }
 
   FafServerSessionSettings GameLobbySettings()
@@ -2190,7 +2099,7 @@ namespace
     lua_pushstring(L, "servers");
     lua_newtable(L);
     int index = 1;
-    for (const FafServer& server : kServers) {
+    for (const FafServer& server : scfa::update::FafServers()) {
       lua_newtable(L);
       SetField(L, "name", server.name);
       SetField(L, "title", server.title);
@@ -2212,7 +2121,7 @@ namespace
   {
     const std::string name = lua_isstring(L, 1) ? lua_tostring(L, 1) : "";
     const FafServer* wanted = nullptr;
-    for (const FafServer& server : kServers) {
+    for (const FafServer& server : scfa::update::FafServers()) {
       if (name == server.name) {
         wanted = &server;
       }

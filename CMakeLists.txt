@@ -186,9 +186,15 @@ endif()
 add_subdirectory(src/netlink)
 # FAF sign-in, HTTP and WebSocket for the map editor and the in-game launcher (.plans/ingame-launcher).
 add_subdirectory(src/online)
+# What the launcher and scfa-re-setup share to install and update the engine and FAF's game files (issue #648).
+add_subdirectory(src/update)
 
 # --- Engine -----------------------------------------------------------------------------
 add_subdirectory(src)
+
+# --- scfa-re-setup and the release signing tool (issue #648), on the engine's own code ---------------------------
+add_subdirectory(tools/setup)
+add_subdirectory(tools/release-sign)
 
 # --- Tests ------------------------------------------------------------------------------
 enable_testing()

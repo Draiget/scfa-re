@@ -15,8 +15,8 @@
 #include "gpg/core/containers/String.h"
 #include "gpg/core/utils/Logging.h"
 #include "moho/app/LauncherPaths.h"
-#include "moho/app/ReleaseSigning.h"
-#include "moho/app/UpdateRules.h"
+#include "update/ReleaseSigning.h"
+#include "update/UpdateRules.h"
 #include "moho/misc/StartupHelpers.h"
 #include "platform/Process.h"
 

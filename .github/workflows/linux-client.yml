@@ -13,6 +13,8 @@ on:
       - "tests/**"
       - "tools/linux/**"
       - "tools/difffuzz/**"
+      - "tools/setup/**" # scfa-re-setup (scfa_setup_tests)
+      - "tools/release-sign/**"
       - "cmake/**"
       - "dependencies/patches/**"
       - "data/scfa/modules/lua/ui/launcher/**" # scfa_lua_tests runs the launcher's update Lua

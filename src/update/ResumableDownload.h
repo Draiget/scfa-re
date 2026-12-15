@@ -37,6 +37,11 @@ namespace moho
      * text.
      */
     std::function<void(const std::string& why, std::chrono::steady_clock::time_point next)> waiting;
+    /**
+     * The HTTP status of a refusal that ended the download (a 403 or 410 of FAF's content server: the file's download
+     * permission ran out), else left as it was.
+     */
+    long* refusal = nullptr;
   };
 
   /** How patient a download is. */

@@ -1168,8 +1168,6 @@ set(SCFA_ENGINE_SOURCES
   moho/app/LauncherLibrary.cpp
   moho/app/LauncherPaths.cpp
   moho/app/LauncherUpdates.cpp
-  moho/app/ResumableDownload.cpp
-  moho/app/UpdateRules.cpp
   moho/app/OnlineLauncher.cpp
   moho/app/SteamStatus.cpp
   moho/app/OutsideLaunch.cpp

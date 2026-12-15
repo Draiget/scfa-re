@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Draiget and contributors. Source-available; see LICENSE.
 // Engine addition: a download that goes on after the network drops (ResumableDownload.h).
 
-#include "moho/app/ResumableDownload.h"
+#include "update/ResumableDownload.h"
 
 #include <algorithm>
 #include <cstdlib>
@@ -141,6 +141,9 @@ namespace moho
       } else if (Passing(*status)) {
         why = "the server answered HTTP " + std::to_string(*status);
       } else if (*status != 200 && *status != 206) {
+        if (watch.refusal != nullptr) {
+          *watch.refusal = *status;
+        }
         return std::unexpected("the server answered HTTP " + std::to_string(*status));
       } else {
         const long long length = Number(stream.Header("Content-Length"));
