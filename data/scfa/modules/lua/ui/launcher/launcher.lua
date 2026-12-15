@@ -2741,8 +2741,16 @@ function Launcher:WatchReplay(path, onStatus)
     local wanted = rawget(_G, 'FafGameFiles_ReplayVersion') and FafGameFiles_ReplayVersion(path)
     local loaded = import('/scfa/modules/lua/ui/launcher/updates.lua').FafGameVersion()
     self.ownFilesTried = self.ownFilesTried or {}
-    -- The replay's map first, from FAF's map vault when it isn't on this computer (as FAF's client does).
+    -- The replay's map first, from FAF's map vault when it isn't on this computer (as FAF's client does). While it is
+    -- being downloaded or made, another Watch waits for it instead of starting the replay without it (issue #650).
     self.mapTried = self.mapTried or {}
+    self.mapPending = self.mapPending or {}
+    if self.mapPending[path] then
+        if onStatus then
+            pcall(onStatus, 'Still getting the replay\'s map; it starts once the map is here.')
+        end
+        return true
+    end
     if wanted and (wanted.map or '') ~= '' and (wanted.mapPath or '') ~= '' and not DiskGetFileInfo(wanted.mapPath) and
         not self.mapTried[path] and rawget(_G, 'FafLibrary_Api') and rawget(_G, 'FafLibrary_InstallMap') then
         self.mapTried[path] = true
@@ -2791,6 +2799,51 @@ function Launcher:WatchReplay(path, onStatus)
     return true
 end
 
+--- A replay's map made by FAF's map generator (neroxis_map_generator_<version>_...): no vault has it, so it is made
+--- again from its name, as FAF's client makes it (FafLibrary_GenerateMap); then Watch goes on.
+function Launcher:GenerateReplayMap(path, folder, onStatus)
+    local function Say(text, bad)
+        if onStatus then
+            pcall(onStatus, text, bad)
+        end
+    end
+    local id, why = FafLibrary_GenerateMap({ name = folder })
+    if not id then
+        return false, 'the map ' .. folder .. ' isn\'t here and can\'t be made: ' .. tostring(why)
+    end
+    LOG('LAUNCHER: the replay ' .. tostring(path) .. ' needs the generated map ' .. folder .. '; making it')
+    Say('Making the generated map ' .. folder .. ' (FAF\'s map generator, up to a few minutes)...')
+    self.mapPending = self.mapPending or {}
+    self.mapPending[path] = true
+    ForkThread(function()
+        local state = FafLibrary_Job(id)
+        while state and state.state == 'working' do
+            if state.total and state.total > 0 and state.received < state.total then
+                Say(string.format('Downloading FAF\'s map generator... %d %%',
+                    math.floor(state.received * 100 / state.total)))
+            else
+                Say('Making the generated map ' .. folder .. ' (FAF\'s map generator, up to a few minutes)...')
+            end
+            WaitSeconds(0.25)
+            state = FafLibrary_Job(id)
+        end
+        self.mapPending[path] = nil
+        if not state or state.state ~= 'done' then
+            local failure = 'the map ' .. folder .. ' wasn\'t made: ' .. tostring(state and state.message)
+            WARN('LAUNCHER: ' .. failure)
+            Say('Can\'t watch it yet: ' .. failure .. '. Watch again tries it without the map.', true)
+            return
+        end
+        LOG('LAUNCHER: made the generated map ' .. folder .. ' for the replay')
+        Widgets.ForgetScenario(folder)
+        local ok, err = self:WatchReplay(path, onStatus)
+        if not ok then
+            Say('Can\'t watch it: ' .. tostring(err), true)
+        end
+    end)
+    return true
+end
+
 --- A replay's map from FAF's map vault (its version by folder name), installed where the game sees it at once; then
 --- Watch goes on. A map the vault doesn't have: it says so, and Watch again tries the replay without it.
 function Launcher:FetchReplayMap(path, folder, onStatus)
@@ -2810,12 +2863,18 @@ function Launcher:FetchReplayMap(path, folder, onStatus)
         end
         return state
     end
+    -- Generated maps are never in the vault (issue #650): FAF's map generator makes them again from their name.
+    if string.find(string.lower(folder), '^neroxis_map_generator_') and rawget(_G, 'FafLibrary_GenerateMap') then
+        return self:GenerateReplayMap(path, folder, onStatus)
+    end
     local id, why = FafLibrary_Api('/data/mapVersion', { filter = 'folderName=="' .. folder .. '"', ['page[size]'] = '1' })
     if not id then
         return false, 'the map ' .. folder .. ' isn\'t here, and FAF\'s map vault can\'t be asked: ' .. tostring(why)
     end
     LOG('LAUNCHER: the replay ' .. tostring(path) .. ' needs the map ' .. folder .. '; asking FAF\'s map vault')
     Say('Looking for the map ' .. folder .. ' in FAF\'s map vault...')
+    self.mapPending = self.mapPending or {}
+    self.mapPending[path] = true
     ForkThread(function()
         local state = Wait(id)
         local version = state and state.state == 'done' and state.data and state.data.data and state.data.data[1]
@@ -2828,6 +2887,7 @@ function Launcher:FetchReplayMap(path, folder, onStatus)
                 failure = 'the map ' .. folder .. ' didn\'t download: ' .. tostring(err or (state and state.message))
             end
         end
+        self.mapPending[path] = nil
         if failure then
             WARN('LAUNCHER: ' .. failure)
             Say('Can\'t watch it yet: ' .. failure .. '. Watch again tries it without the map.', true)

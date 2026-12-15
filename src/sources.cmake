@@ -1168,6 +1168,7 @@ set(SCFA_ENGINE_SOURCES
   moho/app/LauncherLibrary.cpp
   moho/app/LauncherPaths.cpp
   moho/app/LauncherUpdates.cpp
+  moho/app/MapGenerator.cpp
   moho/app/OnlineLauncher.cpp
   moho/app/SteamStatus.cpp
   moho/app/OutsideLaunch.cpp

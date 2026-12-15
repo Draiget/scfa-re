@@ -33,6 +33,7 @@
 #include "gpg/core/utils/Logging.h"
 #include "lua/LuaObject.h"
 #include "moho/app/LauncherPaths.h"
+#include "moho/app/MapGenerator.h"
 #include "moho/app/OnlineLauncher.h"
 #include "update/ResumableDownload.h"
 #include "update/UpdateRules.h"
@@ -45,6 +46,7 @@
 #include "online/Zip.h"
 #include "platform/Http.h"
 #include "platform/PlatformDefines.h"
+#include "platform/Process.h"
 
 namespace
 {
@@ -1715,6 +1717,196 @@ namespace
     return 1;
   }
 
+  // Engine addition (issue #650): a generated map (FAF's map generator, Neroxis) isn't in FAF's map vault. FAF's client
+  // makes it again from its name: the generator of the map's version, kept in FAF's map_generator folder (downloaded
+  // there once from its GitHub release), run with a Java runtime in the maps folder. This does the same.
+
+  /** The generator of `version`: one FAF's client or an earlier run left (`present`), else where a download goes. */
+  std::filesystem::path GeneratorFile(
+    const std::string& version,
+    bool& present
+  )
+  {
+    const std::string name = moho::mapgen::GeneratorFileName(version);
+    const std::vector<std::filesystem::path> roots = moho::FafDataFolders(moho::ONLINE_InitFiles());
+    std::error_code error;
+    for (const std::filesystem::path& root : roots) {
+      const std::filesystem::path file = root / "map_generator" / name;
+      if (std::filesystem::is_regular_file(file, error)) {
+        present = true;
+        return file;
+      }
+    }
+    present = false;
+    return (roots.empty() ? moho::ONLINE_DataFolder() : roots.front()) / "map_generator" / name;
+  }
+
+  /** A Java program to run the generator with: FAF's client's own runtime, JAVA_HOME's or one on PATH. */
+  std::expected<std::filesystem::path, std::string> FindJava()
+  {
+    moho::mapgen::JavaPlaces places;
+#if SCFA_PLATFORM_WINDOWS
+    places.windows = true;
+    // FAF's client installs for all users under Program Files, or for one under their local Programs folder.
+    for (const char* const variable : {"ProgramW6432", "ProgramFiles"}) {
+      if (const std::filesystem::path base = moho::PathFromEnv(variable); !base.empty()) {
+        places.fafClientFolders.push_back(base / "FAF Client");
+      }
+    }
+    if (const std::filesystem::path local = moho::PathFromEnv("LOCALAPPDATA"); !local.empty()) {
+      places.fafClientFolders.push_back(local / "Programs" / "FAF Client");
+    }
+#endif
+    places.javaHome = moho::PathToUtf8(moho::PathFromEnv("JAVA_HOME"));
+    places.path = moho::PathToUtf8(moho::PathFromEnv("PATH"));
+    std::error_code error;
+    for (const std::filesystem::path& candidate : moho::mapgen::JavaCandidates(places)) {
+      if (std::filesystem::is_regular_file(candidate, error)) {
+        return candidate;
+      }
+    }
+    return std::unexpected(
+      std::string(
+        "no Java runtime to run FAF's map generator with: install FAF's client (it brings its own) or Java, or set "
+        "JAVA_HOME"
+      )
+    );
+  }
+
+  /**
+   * id = FafLibrary_GenerateMap{name=}: the generated map `name` made in the maps folder, usable at once; nil and why
+   * for a name that is no generated map's, a generator version this game can't run, or a system that runs no programs.
+   */
+  int GenerateMapBody(
+    lua_State* const L
+  )
+  {
+    const std::string name = lua_istable(L, 1) ? TableString(L, 1, "name") : "";
+    const std::optional<moho::mapgen::GeneratedMapName> map = moho::mapgen::ParseGeneratedMapName(name);
+    if (!map) {
+      lua_pushnil(L);
+      lua_pushstring(L, ("not a generated map's name: " + name).c_str());
+      return 2;
+    }
+    if (!moho::mapgen::SupportedGenerator(*map)) {
+      lua_pushnil(L);
+      lua_pushstring(
+        L,
+        ("the map was made by FAF's map generator " + map->version + ", and this game runs only its 1.x versions")
+          .c_str()
+      );
+      return 2;
+    }
+#if SCFA_PLATFORM_ANDROID // an app starts no programs (platform/Process.h)
+    lua_pushnil(L);
+    lua_pushstring(L, "generated maps can't be made here: Android runs no programs for the game");
+    return 2;
+#else
+    const std::filesystem::path maps = MapsFolder();
+    const std::string version = map->version;
+    lua_pushnumber(L, static_cast<lua_Number>(StartJob("map", [name, version, maps](Job& job) {
+      // A "map" job: once done, FafLibrary_Job mounts its folder at /maps/<folder> as for a vault download.
+      // One generation at a time: a second Watch, or a launcher started again meanwhile, waits here for the first and
+      // then finds the map made (each job keeps its own answer for its own caller).
+      static std::mutex sGenerating;
+      std::lock_guard<std::mutex> one(sGenerating);
+      const std::filesystem::path folder = maps / moho::PathFromUtf8(name);
+      const std::filesystem::path scenario = folder / moho::PathFromUtf8(name + "_scenario.lua");
+      std::error_code error;
+      if (std::filesystem::is_regular_file(scenario, error)) {
+        std::lock_guard<std::mutex> guard(job.lock);
+        job.path = moho::PathToUtf8(folder);
+        job.message = name;
+        return;
+      }
+      std::filesystem::create_directories(maps, error);
+      if (!std::filesystem::is_directory(maps, error)) {
+        job.Fail("can't make the maps folder " + moho::PathToUtf8(maps) + (error ? ": " + error.message() : ""));
+        return;
+      }
+      const auto java = FindJava();
+      if (!java) {
+        job.Fail(java.error());
+        return;
+      }
+      bool present = false;
+      const std::filesystem::path generator = GeneratorFile(version, present);
+      if (!present) {
+        platform::http::Call call;
+        call.url = moho::mapgen::GeneratorUrl(version);
+        call.userAgent = UserAgent();
+        std::string body;
+        if (const auto got = JobDownload(job, call, body); !got) {
+          job.Fail("FAF's map generator " + version + " didn't download: " + got.error());
+          return;
+        }
+        if (body.size() < 4 || body.compare(0, 2, "PK") != 0) {
+          job.Fail("FAF's map generator " + version + " came down as something other than a Java archive");
+          return;
+        }
+        std::filesystem::create_directories(generator.parent_path(), error);
+        std::filesystem::path part = generator;
+        part += ".part";
+        {
+          std::ofstream out(part, std::ios::binary | std::ios::trunc);
+          out.write(body.data(), static_cast<std::streamsize>(body.size()));
+          if (!out) {
+            job.Fail("can't write " + moho::PathToUtf8(part));
+            return;
+          }
+        }
+        std::filesystem::rename(part, generator, error);
+        if (error) {
+          std::filesystem::remove(part, error);
+          job.Fail("can't write " + moho::PathToUtf8(generator));
+          return;
+        }
+        LogLine("downloaded FAF's map generator " + version + " to " + moho::PathToUtf8(generator));
+      }
+      std::filesystem::create_directories(moho::ONLINE_DataFolder(), error);
+      const std::string log = moho::PathToUtf8(moho::ONLINE_DataFolder() / "map_generator.log");
+      LogLine(
+        "generating the map " + name + " with " + moho::PathToUtf8(*java) + " -jar " + moho::PathToUtf8(generator) +
+        " in " + moho::PathToUtf8(maps)
+      );
+      // FAF's client runs 1.x versions just so: the map's name, the maps folder as the working folder.
+      auto child = platform::process::Child::Spawn(
+        moho::PathToUtf8(*java), {"-jar", moho::PathToUtf8(generator), "--map-name", name}, moho::PathToUtf8(maps), log
+      );
+      if (!child) {
+        job.Fail("FAF's map generator didn't start: " + child.error());
+        return;
+      }
+      // FAF's client gives it three minutes too.
+      const auto deadline = std::chrono::steady_clock::now() + std::chrono::minutes(3);
+      while ((*child)->Running()) {
+        if (gJobsStop || std::chrono::steady_clock::now() > deadline) {
+          (*child)->Stop(std::chrono::seconds(2));
+          job.Fail(
+            gJobsStop ? std::string("the game is closing")
+                      : "FAF's map generator took longer than 3 minutes (its output: " + log + ")"
+          );
+          return;
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(250));
+      }
+      // Its exit code says nothing: 1.21.2 ends with 0 after an exception. The map is there when its scenario is.
+      if (!std::filesystem::is_regular_file(scenario, error)) {
+        job.Fail(
+          "FAF's map generator made no map " + name + " (exit code " + std::to_string((*child)->ExitCode()) +
+          "; its output: " + log + ")"
+        );
+        return;
+      }
+      LogLine("generated the map " + name + " into " + moho::PathToUtf8(maps));
+      std::lock_guard<std::mutex> guard(job.lock);
+      job.path = moho::PathToUtf8(folder);
+      job.message = name;
+    }, name)));
+    return 1;
+#endif
+  }
+
   /** ok, why = FafLibrary_RemoveMap(folder): a vault map out of the file system and off the disk. */
   int RemoveMapBody(
     lua_State* const L
@@ -2597,6 +2789,15 @@ namespace
       "<global>",
       "number FafLibrary_InstallMap{url=, name=} - downloads a map from FAF's vault into the maps folder, mounted at "
       "once."
+    );
+    static moho::CScrLuaBinder generateMap(
+      moho::SCR_UserLuaInitSet(),
+      "FafLibrary_GenerateMap",
+      &Binding<&GenerateMapBody>,
+      nullptr,
+      "<global>",
+      "number|nil, string FafLibrary_GenerateMap{name=} - makes a generated map (FAF's map generator) in the maps "
+      "folder; FafLibrary_Job(id) follows it."
     );
     static moho::CScrLuaBinder removeMap(
       moho::SCR_UserLuaInitSet(),
