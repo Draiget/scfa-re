@@ -1015,6 +1015,8 @@ do
         'Notify me when friends come online or go offline.', true)
     Toggle('scfa_menu_ice_debug', 'Auto-open ICE debug panel',
         'Show network connections and the log when a multiplayer lobby opens. Press Ctrl+Shift+F11 to toggle the panel.', false)
+    Toggle('scfa_lobby_rotate_invitations', 'Invite players in my game title',
+        'While you host in the classic lobby, add a short invitation after your title in the game list, a different one each minute. Your own title comes back before the game starts.', false)
 end
 
 -- Discord (issue #561, the engine's Discord status, moho/app/OnlineLauncher.cpp UpdateDiscord): the FAF game the
