@@ -19,11 +19,15 @@ import java.io.IOException;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * The app's first page. On the first start it asks for the game files: Forged Alliance's folder, copied onto the
- * phone, and FAF's game files, downloaded from FAF (GameFiles, FafFiles). Every start after that goes on into the game
- * at once.
+ * The app's first page. On the first start it asks for the game files: Forged Alliance's, copied onto the phone from
+ * its folder or unpacked from a zip, rar or 7z of it, and FAF's game files, downloaded from FAF (GameFiles, FafFiles).
+ * Every start after that goes on into the game at once.
  */
 public class SetupActivity extends Activity {
+    /** The pickers' answers: Forged Alliance's folder, or an archive of it. */
+    private static final int CHOSE_FOLDER = 0;
+    private static final int CHOSE_ARCHIVE = 1;
+
     private final AtomicBoolean cancelled = new AtomicBoolean();
     private boolean busy;
 
@@ -37,7 +41,10 @@ public class SetupActivity extends Activity {
         setContentView(R.layout.setup);
         clearOfSystemBars();
         button(GameFiles.Kind.FA).setOnClickListener(
-            view -> startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), 0));
+            view -> startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), CHOSE_FOLDER));
+        // Any file: phones name archives' types in many ways, and libscfa_import says what it can't read.
+        findViewById(R.id.fa_archive).setOnClickListener(view -> startActivityForResult(
+            new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), CHOSE_ARCHIVE));
         button(GameFiles.Kind.FAF).setOnClickListener(view -> download());
         for (GameFiles.Kind kind : GameFiles.Kind.values()) {
             boolean ready = GameFiles.ready(this, kind);
@@ -68,12 +75,18 @@ public class SetupActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        Uri tree = data != null ? data.getData() : null;
+        Uri chosen = data != null ? data.getData() : null;
         // A second picker opened by a quick second tap answers while the first one's copy runs.
-        if (busy || resultCode != RESULT_OK || tree == null) {
+        if (busy || resultCode != RESULT_OK || chosen == null) {
             return;
         }
-        run(GameFiles.Kind.FA, R.string.copying, progress -> GameFiles.copy(this, tree, progress, cancelled));
+        if (requestCode == CHOSE_ARCHIVE) {
+            run(GameFiles.Kind.FA, R.string.unpacking, R.string.unpack_failed,
+                progress -> GameFiles.unpack(this, chosen, progress, cancelled));
+        } else {
+            run(GameFiles.Kind.FA, R.string.copying, R.string.copy_failed,
+                progress -> GameFiles.copy(this, chosen, progress, cancelled));
+        }
     }
 
     /** FAF's newest game files, from FAF's servers. */
@@ -85,7 +98,7 @@ public class SetupActivity extends Activity {
             throw new IllegalStateException(e);
         }
         FafFiles faf = new FafFiles(version);
-        run(GameFiles.Kind.FAF, R.string.downloading, progress -> {
+        run(GameFiles.Kind.FAF, R.string.downloading, R.string.download_failed, progress -> {
             try {
                 return faf.download(this, faf.newest(), progress, cancelled);
             } catch (IOException e) {
@@ -98,8 +111,8 @@ public class SetupActivity extends Activity {
         GameFiles.Result run(GameFiles.Progress progress);
     }
 
-    /** Runs `job` on a thread of its own, its progress in `kind`'s row. */
-    private void run(GameFiles.Kind kind, int working, Job job) {
+    /** Runs `job` on a thread of its own, its progress in `kind`'s row; `failed` says why it failed. */
+    private void run(GameFiles.Kind kind, int working, int failed, Job job) {
         ProgressBar bar = progress(kind);
         TextView status = status(kind);
         busy = true;
@@ -124,11 +137,11 @@ public class SetupActivity extends Activity {
                     });
                 }
             });
-            runOnUiThread(() -> done(kind, result));
+            runOnUiThread(() -> done(kind, failed, result));
         }, "setup " + kind).start();
     }
 
-    private void done(GameFiles.Kind kind, GameFiles.Result result) {
+    private void done(GameFiles.Kind kind, int failed, GameFiles.Result result) {
         busy = false;
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         if (isDestroyed()) {
@@ -138,10 +151,10 @@ public class SetupActivity extends Activity {
         switch (result.status) {
             case OK -> say(kind, getText(R.string.ready), R.color.good);
             case NOT_GAME_FOLDER -> say(kind, getText(R.string.not_fa), R.color.bad);
+            case ENCRYPTED -> say(kind, getText(R.string.encrypted), R.color.bad);
             case NO_ROOM -> say(kind, getString(R.string.no_room, Formatter.formatShortFileSize(this, result.bytes)),
                 R.color.bad);
-            case FAILED -> say(kind, getString(kind == GameFiles.Kind.FA ? R.string.copy_failed
-                : R.string.download_failed, result.reason), R.color.bad);
+            case FAILED -> say(kind, getString(failed, result.reason), R.color.bad);
             case CANCELLED -> say(kind, getText(hint(kind)), R.color.muted);
         }
         update();
@@ -165,6 +178,7 @@ public class SetupActivity extends Activity {
         for (GameFiles.Kind kind : GameFiles.Kind.values()) {
             button(kind).setEnabled(!busy);
         }
+        findViewById(R.id.fa_archive).setEnabled(!busy);
         findViewById(R.id.play).setEnabled(!busy && ready());
     }
 

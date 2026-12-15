@@ -79,7 +79,7 @@ android {
     sourceSets["main"].java.srcDir(repoRoot.resolve("dependencies/SDL3/android-project/app/src/main/java"))
 }
 
-val scfaNativeFiles = listOf("libscfa_client.so", "libdxcompiler.so")
+val scfaNativeFiles = listOf("libscfa_client.so", "libdxcompiler.so", "libscfa_import.so")
 val scfaEngineFiles = listOf("scfa", "scfa-lua.nx2")
 
 fun requireBuilt(files: List<String>) {

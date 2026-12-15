@@ -6,6 +6,7 @@ import android.content.pm.PackageManager;
 import android.content.res.AssetManager;
 import android.database.Cursor;
 import android.net.Uri;
+import android.os.ParcelFileDescriptor;
 import android.os.StatFs;
 import android.provider.DocumentsContract;
 
@@ -18,30 +19,44 @@ import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * The game's files on the phone, laid out as tools/release/linux/scfa-launch lays them out on Linux. The engine finds
  * the user's folders under HOME (platform/posix/Win32Shim.cpp; FAF's data folder is ~/.faforever,
  * moho/app/LauncherPaths.h), which the game sets to the app's external files folder: Forged Alliance's files, copied
- * from the folder the player chooses, go into fa/ there, FAF's, downloaded from FAF (FafFiles), into .faforever/, with
- * a fa_path.lua naming fa/. The engine's own files (the scfa folder, scfa-lua.nx2), which it finds next to its
+ * from the folder the player chooses or unpacked from a zip, rar or 7z of it, go into fa/ there, FAF's, downloaded from
+ * FAF (FafFiles), into .faforever/, with a fa_path.lua naming fa/. The engine's own files (the scfa folder, scfa-lua.nx2), which it finds next to its
  * executable, come from the app's assets into engine/ of the app's private files, beside the program path the game
  * names.
  */
 final class GameFiles {
     /** Forged Alliance's folders the game reads (FAF's init_faf.lua mounts them from fa_path); its bin is Windows'. */
     private static final String[] FA_FOLDERS = {"gamedata", "fonts", "sounds", "movies", "maps"};
+    /** The room a copy leaves free on the device. */
+    private static final long ROOM_KEPT = 256L * 1024 * 1024;
+    /** How far below the chosen folder Forged Alliance's is looked for, and at most how many folders are listed. */
+    private static final int SEARCH_DEPTH = 3;
+    private static final int SEARCH_FOLDERS = 2000;
+
+    // How unpackArchive ended: FaUnpack::End's numbers (src/update/FaArchive.h).
+    private static final int UNPACK_DONE = 0;
+    private static final int UNPACK_NOT_FA = 1;
+    private static final int UNPACK_ENCRYPTED = 2;
+    private static final int UNPACK_NO_ROOM = 3;
+    private static final int UNPACK_STOPPED = 5;
 
     enum Kind { FA, FAF }
 
     /** How a copy ended: OK, or why not. */
     static final class Result {
-        enum Status { OK, NOT_GAME_FOLDER, NO_ROOM, FAILED, CANCELLED }
+        enum Status { OK, NOT_GAME_FOLDER, ENCRYPTED, NO_ROOM, FAILED, CANCELLED }
 
         final Status status;
-        /** NO_ROOM: the bytes still needed; FAILED: the reason. */
+        /** NO_ROOM: the bytes still needed; FAILED: the reason; ENCRYPTED: the file that needs a password. */
         final long bytes;
         final String reason;
 
@@ -61,6 +76,10 @@ final class GameFiles {
 
         static Result failed(String reason) {
             return new Result(Status.FAILED, 0, reason);
+        }
+
+        static Result encrypted(String file) {
+            return new Result(Status.ENCRYPTED, 0, file);
         }
     }
 
@@ -117,21 +136,21 @@ final class GameFiles {
     }
 
     /**
-     * Copies Forged Alliance's files from `tree`, the folder the player chose, into place: into a ".part" folder first,
-     * which a copy that was stopped goes on from (a file there with the source's size is kept), renamed when
-     * everything is in.
+     * Copies Forged Alliance's files from `tree`, the folder the player chose or a folder below it (findGame), into
+     * place: into a ".part" folder first, which a copy that was stopped goes on from (a file there with the source's size
+     * is kept), renamed when everything is in.
      */
     static Result copy(Context context, Uri tree, Progress progress, AtomicBoolean cancelled) {
         ContentResolver resolver = context.getContentResolver();
         File target = fa(context);
-        File part = new File(target.getPath() + ".part");
         try {
-            Entry root = new Entry(DocumentsContract.getTreeDocumentId(tree), "", true, 0);
-            List<Entry> files = new ArrayList<>();
-            List<Entry> top = children(resolver, tree, root);
-            if (find(top, "gamedata", true) == null) {
+            Entry game = findGame(resolver, tree, new Entry(DocumentsContract.getTreeDocumentId(tree), "", true, 0));
+            if (game == null) {
                 return Result.of(Result.Status.NOT_GAME_FOLDER);
             }
+            File part = part(context, "folder " + tree);
+            List<Entry> files = new ArrayList<>();
+            List<Entry> top = children(resolver, tree, game);
             for (String name : FA_FOLDERS) {
                 Entry folder = find(top, name, true);
                 if (folder != null) {
@@ -145,7 +164,7 @@ final class GameFiles {
                 total += file.size;
                 needed += copied(new File(part, file.path), file) ? 0 : file.size;
             }
-            long room = new StatFs(home(context).getPath()).getAvailableBytes() - 256L * 1024 * 1024;
+            long room = new StatFs(home(context).getPath()).getAvailableBytes() - ROOM_KEPT;
             if (needed > room) {
                 return Result.noRoom(needed - Math.max(room, 0));
             }
@@ -161,6 +180,7 @@ final class GameFiles {
                 done += file.size;
                 progress.copied(done, total);
             }
+            new File(part, SOURCE).delete();
             deleteTree(target);
             if (!part.renameTo(target)) {
                 throw new IOException("couldn't rename " + part + " to " + target);
@@ -171,6 +191,161 @@ final class GameFiles {
         } catch (IOException | RuntimeException e) {
             return Result.failed(String.valueOf(e.getMessage()));
         }
+    }
+
+    /**
+     * Unpacks Forged Alliance's files from `archive`, a zip, rar, 7z or tar the player chose, as libscfa_import finds
+     * them in it (src/update/FaArchive.h): into a ".part" folder first, which an unpacking that was stopped goes on from,
+     * the game's folders renamed into place when everything is in.
+     */
+    static Result unpack(Context context, Uri archive, Progress progress, AtomicBoolean cancelled) {
+        File target = fa(context);
+        try (ParcelFileDescriptor file = context.getContentResolver().openFileDescriptor(archive, "r")) {
+            if (file == null) {
+                throw new IOException("can't open " + archive);
+            }
+            long total = file.getStatSize(); // -1 for a file that isn't on the device
+            File part = part(context, "archive " + archive + " " + total);
+            System.loadLibrary("scfa_import");
+            Unpacked unpacked = unpackArchive(file.getFd(), part.getPath(), ROOM_KEPT, read -> {
+                progress.copied(total < 0 ? read : Math.min(read, total), total);
+                return !cancelled.get();
+            });
+            switch (unpacked.end) {
+                case UNPACK_DONE -> {
+                    deleteTree(target);
+                    File game = new File(unpacked.folder);
+                    if (!game.renameTo(target)) {
+                        throw new IOException("couldn't rename " + game + " to " + target);
+                    }
+                    deleteTree(part);
+                    return Result.of(Result.Status.OK);
+                }
+                case UNPACK_NOT_FA -> {
+                    deleteTree(part);
+                    return Result.of(Result.Status.NOT_GAME_FOLDER);
+                }
+                case UNPACK_ENCRYPTED -> {
+                    deleteTree(part);
+                    return Result.encrypted(unpacked.reason);
+                }
+                case UNPACK_NO_ROOM -> {
+                    return Result.noRoom(unpacked.bytes);
+                }
+                case UNPACK_STOPPED -> {
+                    return Result.of(Result.Status.CANCELLED);
+                }
+                default -> {
+                    return Result.failed(unpacked.reason);
+                }
+            }
+        } catch (IOException | RuntimeException | UnsatisfiedLinkError e) {
+            return Result.failed(String.valueOf(e.getMessage()));
+        }
+    }
+
+    /** How libscfa_import's unpacking ended (FaUnpack, src/update/FaArchive.h); the native side makes it. */
+    static final class Unpacked {
+        final int end;
+        /** UNPACK_DONE: the folder below the ".part" folder that holds the game's folders. */
+        final String folder;
+        /** UNPACK_NO_ROOM: the bytes still needed. */
+        final long bytes;
+        /** Why it failed, or for UNPACK_ENCRYPTED the file that needs a password. */
+        final String reason;
+
+        /** The texts come as UTF-8 bytes: a name from an archive needn't be the modified UTF-8 JNI's strings take. */
+        Unpacked(int end, byte[] folder, long bytes, byte[] reason) {
+            this.end = end;
+            this.folder = new String(folder, StandardCharsets.UTF_8);
+            this.bytes = bytes;
+            this.reason = new String(reason, StandardCharsets.UTF_8);
+        }
+    }
+
+    /** An unpacking's progress, which says whether it goes on. */
+    interface Unpacking {
+        /** The archive's bytes read so far; false stops the unpacking. */
+        boolean unpacked(long read);
+    }
+
+    /**
+     * Forged Alliance's folders from the archive open on `fd` into a folder below `part`, with `kept` bytes of the
+     * device's room left free (src/update/FaArchiveAndroid.cpp).
+     */
+    private static native Unpacked unpackArchive(int fd, String part, long kept, Unpacking watch);
+
+    /** The ".part" folder's file naming what it was filled from. */
+    private static final String SOURCE = ".source";
+
+    /**
+     * The ".part" folder a copy or an unpacking fills before the game's folders are renamed into place: with what a run
+     * that was stopped left there if that run read `source` too, else empty.
+     */
+    private static File part(Context context, String source) throws IOException {
+        File part = new File(fa(context).getPath() + ".part");
+        File stamp = new File(part, SOURCE);
+        if (!readTextOrEmpty(stamp).equals(source)) {
+            deleteTree(part);
+            makeFolder(part);
+            writeText(stamp, source);
+        }
+        return part;
+    }
+
+    /**
+     * The folder of `tree` that holds Forged Alliance, `top` or one below it, as libscfa_import finds it in an archive
+     * (src/update/FaArchive.h): of the folders whose gamedata holds .scd files, the one with the most, the nearest of
+     * those. FAF's data folder, whose gamedata holds .nx2 files, is none of them. The game's own folders aren't looked
+     * into; neither is anything deeper than SEARCH_DEPTH, nor past SEARCH_FOLDERS folders.
+     */
+    private static Entry findGame(ContentResolver resolver, Uri tree, Entry top) throws IOException {
+        Entry best = null;
+        int bestData = 0;
+        int listed = 0;
+        List<Entry> level = Collections.singletonList(top);
+        for (int depth = 0; depth <= SEARCH_DEPTH && !level.isEmpty(); depth++) {
+            List<Entry> below = new ArrayList<>();
+            for (Entry folder : level) {
+                if (++listed > SEARCH_FOLDERS) {
+                    return best;
+                }
+                List<Entry> children = children(resolver, tree, folder);
+                Entry gamedata = find(children, "gamedata", true);
+                int data = gamedata != null ? gameData(children(resolver, tree, gamedata)) : 0;
+                if (data > bestData) {
+                    best = folder;
+                    bestData = data;
+                }
+                for (Entry child : children) {
+                    if (child.folder && !isGameFolder(child.name)) {
+                        below.add(child);
+                    }
+                }
+            }
+            level = below;
+        }
+        return best;
+    }
+
+    /** The .scd files among a gamedata folder's `entries`. */
+    private static int gameData(List<Entry> entries) {
+        int count = 0;
+        for (Entry entry : entries) {
+            if (!entry.folder && entry.name.toLowerCase(Locale.ROOT).endsWith(".scd")) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    private static boolean isGameFolder(String name) {
+        for (String folder : FA_FOLDERS) {
+            if (folder.equalsIgnoreCase(name)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

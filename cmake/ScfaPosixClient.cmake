@@ -95,6 +95,8 @@ if(SCFA_FETCH_DEPENDENCIES)
   elseif(SCFA_PLATFORM_ANDROID) # DXC from source, its headers too: no Android build of it ships
     list(REMOVE_ITEM SCFA_DEPENDENCIES_ONLY dxc-linux)
     list(APPEND SCFA_DEPENDENCIES_ONLY dxc-source dxc-spirv-headers dxc-spirv-tools dxc-directx-headers)
+    # The setup page's import of Forged Alliance's files from an archive (scfa_import below).
+    list(APPEND SCFA_DEPENDENCIES_ONLY libarchive xz)
   endif()
   include(ScfaDependencies)
 endif()
@@ -384,6 +386,23 @@ target_sources(scfa_client PRIVATE "${PROJECT_SOURCE_DIR}/src/headless/GameEntry
 # headless links scfa_sim alone.
 target_link_libraries(scfa_client PRIVATE scfa_sim scfa_client_objs scfa_client_dxc scfa_client_imaging scfa_directxtex_linux)
 target_link_options(scfa_client PRIVATE ${SCFA_LINK_ALL_ERRORS})
+
+if(SCFA_PLATFORM_ANDROID)
+  # The setup page's import of Forged Alliance's files from a zip, rar, 7z or tar (src/update/FaArchiveAndroid.cpp):
+  # libarchive with XZ Utils' decoders for 7z's LZMA, in a library of its own, libscfa_import.so, which the page loads
+  # without the game's. The app packs both, so building scfa_client builds it too (android-client.yml, the app's build).
+  add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/xz" "${CMAKE_BINARY_DIR}/deps/xz" EXCLUDE_FROM_ALL)
+  add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/libarchive" "${CMAKE_BINARY_DIR}/deps/libarchive" EXCLUDE_FROM_ALL)
+  add_library(scfa_import SHARED EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/src/update/FaArchiveAndroid.cpp"
+    "${PROJECT_SOURCE_DIR}/src/update/FaArchive.cpp" "${PROJECT_SOURCE_DIR}/src/update/Utf8Path.cpp")
+  target_include_directories(scfa_import PRIVATE "${PROJECT_SOURCE_DIR}/src")
+  target_link_libraries(scfa_import PRIVATE scfa_archive scfa_codegen)
+  # Only its Java entry point shows: its own copy of libc++, libarchive's and liblzma's names stay inside, where the
+  # game's library, in the same process once a game starts, can't bind to them.
+  set_target_properties(scfa_import PROPERTIES CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN ON)
+  target_link_options(scfa_import PRIVATE -Wl,--exclude-libs,ALL ${SCFA_LINK_ALL_ERRORS})
+  add_dependencies(scfa_client scfa_import)
+endif()
 
 # Whether the POSIX SetFocus raises a window and records it (src/platform/sdl/SetFocusRaise.h, issue #594): the Win32
 # shim's window calls, no window.
