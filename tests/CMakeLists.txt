@@ -615,6 +615,18 @@ set_target_properties(scfa_water_bank_tests PROPERTIES FOLDER "Tests/Render")
 add_test(NAME water_banks COMMAND scfa_water_bank_tests)
 set_tests_properties(water_banks PROPERTIES LABELS "Render")
 
+# The wave simulation's patch of the detailed water (PatchWaterDetail, WaterSimulation.cpp) on the shipped water_hd.fx:
+# the relief's share of the bend (issue #658) and the ocean patch after it. The engine's objects; the Linux client's in
+# cmake/ScfaPosixClient.cmake, so CI's Linux job runs it.
+#
+#   cmake --build --preset clang-x64-release --target scfa_water_detail_patch_tests
+add_executable(scfa_water_detail_patch_tests EXCLUDE_FROM_ALL water/WaterDetailPatchTests.cpp)
+target_compile_definitions(scfa_water_detail_patch_tests PRIVATE SCFA_WATER_HD_FX="${CMAKE_SOURCE_DIR}/data/scfa/effects/water_hd.fx")
+target_link_libraries(scfa_water_detail_patch_tests PRIVATE scfa_engine gtest_main)
+set_target_properties(scfa_water_detail_patch_tests PROPERTIES FOLDER "Tests/Render")
+add_test(NAME water_detail_patch COMMAND scfa_water_detail_patch_tests)
+set_tests_properties(water_detail_patch PROPERTIES LABELS "Render")
+
 # Dynamic light pool (src/moho/render/lights): pure C++, compiled on its own, no engine objects.
 #
 #   cmake --build --preset clang-x64-release --target scfa_light_tests
