@@ -13,13 +13,14 @@ local function IsCommandLineOverridden()
     if HasCommandLineArg('/windowed')
         or HasCommandLineArg('/fullscreen')
         or HasCommandLineArg('/window')
+        or HasCommandLineArg('/borderless')
     then
         return true
     end
     return GetPreference('options_overrides.primary_adapter.default') == 'overridden'
 end
 
---- Returns the configured fullscreen primary_adapter string (e.g. "1920,1080,60"),
+--- Returns the configured fullscreen primary_adapter string (e.g. "1920,1080,60" or "borderless"),
 --- or nil when windowed mode is already enforced via CLI or primary_adapter == 'windowed'.
 ---@return string | nil
 function GetTargetAdapter()
@@ -29,16 +30,17 @@ function GetTargetAdapter()
 
     local options = Prefs.GetFromCurrentProfile('options')
     local adapter = options and options.primary_adapter
+    if adapter == nil and Prefs.GetOption then
+        adapter = Prefs.GetOption('primary_adapter')
+    end
+    if adapter == nil then
+        adapter = 'borderless'
+    end
     if not adapter or adapter == 'windowed' or adapter == 'overridden' then
         return nil
     end
 
     return adapter
-end
-
----@return boolean
-function IsAlreadyWindowedMode()
-    return GetTargetAdapter() == nil
 end
 
 --- Returns whether windowed mode in menu & lobby is enabled for the current profile.
@@ -67,9 +69,11 @@ function IsInRealGame()
 end
 
 --- Switches between windowed mode and the user's configured primary_adapter.
---- No-op when primary_adapter is already windowed/overridden or already in the requested state.
+--- No-op when primary_adapter is already windowed/overridden or already in the requested state
+--- unless force is true.
 ---@param wantWindowed boolean
-function Apply(wantWindowed)
+---@param force? boolean
+function Apply(wantWindowed, force)
     local targetAdapter = GetTargetAdapter()
     if not targetAdapter then
         return
@@ -79,7 +83,7 @@ function Apply(wantWindowed)
         currentWindowed = false
     end
 
-    if wantWindowed == currentWindowed then
+    if not force and wantWindowed == currentWindowed then
         return
     end
 
@@ -99,7 +103,10 @@ end
 
 --- Restores the configured fullscreen primary_adapter when entering a real match.
 function RestoreForGame()
-    Apply(false)
+    if not IsEnabled() then
+        return
+    end
+    Apply(false, true)
 end
 
 --- Keeps tracked state synchronized when primary_adapter is changed via Options -> Video.

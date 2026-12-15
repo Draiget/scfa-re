@@ -200,10 +200,13 @@ namespace moho
         bool desktopFullscreen = false;
         if (!ownMode && singleHead && deviceContext.mDeviceType != scfa::gal::DeviceApi::Direct3D9) {
           desktopFullscreen = platform::window::SetDesktopFullscreen(platformWindow);
+          int screenX = 0;
+          int screenY = 0;
           int clientWidth = 0;
           int clientHeight = 0;
-          mainWindow->GetClientSize(&clientWidth, &clientHeight);
+          platform::window::GetBounds(platformWindow, &screenX, &screenY, &clientWidth, &clientHeight);
           if (desktopFullscreen && clientWidth > 0 && clientHeight > 0) {
+            mainWindow->SetClientArea(screenX, screenY, clientWidth, clientHeight);
             head.mWidth = static_cast<std::uint32_t>(clientWidth);
             head.mHeight = static_cast<std::uint32_t>(clientHeight);
           }

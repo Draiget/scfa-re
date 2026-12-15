@@ -1,0 +1,129 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2026 Draiget and contributors. Source-available; see LICENSE.
+// Verify Windowed Menu & Lobby transitions (data/scfa/modules/lua/ui/windowedmenu.lua).
+
+#include <fstream>
+#include <iterator>
+#include <string>
+
+#include <gtest/gtest.h>
+
+#include "LuaTestSupport.h"
+
+namespace
+{
+  class LuaWindowedMenu : public scfa_lua_tests::LuaFixture
+  {
+  protected:
+    void SetUp() override
+    {
+      const std::string path = std::string(SCFA_LAUNCHER_LUA_DIR) + "/../windowedmenu.lua";
+      std::ifstream in(path, std::ios::binary);
+      ASSERT_TRUE(in.good()) << path;
+      moduleSource_.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+      LoadWithEnv(R"(
+        cliArgs = {}
+        prefsOverride = nil
+        profileOptions = { windowed_menu = 1, primary_adapter = '1920,1080,60' }
+        fallbackPrimaryAdapter = nil
+        legacyWindowedLobby = nil
+        executed = {}
+      )");
+    }
+
+    void LoadWithEnv(
+      const std::string& envSetup
+    )
+    {
+      Run(envSetup + R"(
+        function HasCommandLineArg(flag) return cliArgs[flag] == true end
+        function GetPreference(key)
+          if key == 'options_overrides.primary_adapter.default' then return prefsOverride end
+          return nil
+        end
+        function ConExecute(cmd) table.insert(executed, cmd) end
+        function import(path)
+          if path == '/lua/user/prefs.lua' then
+            return {
+              GetFromCurrentProfile = function(key)
+                if key == 'options' then return profileOptions end
+                if key == 'WindowedLobby' then return legacyWindowedLobby end
+                return nil
+              end,
+              GetOption = function(key)
+                if key == 'primary_adapter' then return fallbackPrimaryAdapter end
+                return nil
+              end,
+            }
+          end
+          return {}
+        end
+      )");
+      Run(moduleSource_);
+    }
+
+    std::string moduleSource_;
+  };
+
+  TEST_F(
+    LuaWindowedMenu,
+    RestoreForGameWorksInFreshSessionLuaStateWhenEnabled
+  )
+  {
+    Run("RestoreForGame()");
+    EXPECT_EQ(Num("return table.getn(executed)"), 1);
+    EXPECT_EQ(Str("return executed[1]"), "SC_PrimaryAdapter 1920,1080,60");
+  }
+
+  TEST_F(
+    LuaWindowedMenu,
+    RestoreForGameIsNoOpWhenDisabled
+  )
+  {
+    Run("profileOptions.windowed_menu = 0 RestoreForGame()");
+    EXPECT_EQ(Num("return table.getn(executed)"), 0);
+  }
+
+  TEST_F(
+    LuaWindowedMenu,
+    FreshProfileFallsBackToDefaultBorderlessAndOptionLookup
+  )
+  {
+    Run("profileOptions = { windowed_menu = 1 } ApplyIfInMenu()");
+    EXPECT_EQ(Str("return GetTargetAdapter()"), "borderless");
+    EXPECT_EQ(Str("return executed[1]"), "SC_PrimaryAdapter windowed");
+
+    Run("executed = {} fallbackPrimaryAdapter = 'windowed'");
+    EXPECT_TRUE(Bool("return GetTargetAdapter() == nil"));
+    Run("Apply(false)");
+    EXPECT_EQ(Num("return table.getn(executed)"), 0);
+  }
+
+  TEST_F(
+    LuaWindowedMenu,
+    BorderlessCliArgOverridesAutomaticSwitching
+  )
+  {
+    Run("cliArgs['/borderless'] = true ApplyIfInMenu()");
+    EXPECT_TRUE(Bool("return GetTargetAdapter() == nil"));
+    EXPECT_EQ(Num("return table.getn(executed)"), 0);
+  }
+
+  TEST_F(
+    LuaWindowedMenu,
+    ToggleAndPrimaryAdapterSyncAvoidDuplicateCommands
+  )
+  {
+    Run("ApplyIfInMenu() ApplyIfInMenu()");
+    EXPECT_EQ(Num("return table.getn(executed)"), 1);
+    EXPECT_EQ(Str("return executed[1]"), "SC_PrimaryAdapter windowed");
+
+    Run("Apply(false) Apply(false)");
+    EXPECT_EQ(Num("return table.getn(executed)"), 2);
+    EXPECT_EQ(Str("return executed[2]"), "SC_PrimaryAdapter 1920,1080,60");
+
+    Run("OnPrimaryAdapterChanged('windowed') Apply(false)");
+    EXPECT_EQ(Num("return table.getn(executed)"), 3);
+    EXPECT_EQ(Str("return executed[3]"), "SC_PrimaryAdapter 1920,1080,60");
+  }
+} // namespace
