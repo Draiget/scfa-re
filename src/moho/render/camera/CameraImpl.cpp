@@ -1776,9 +1776,12 @@ void moho::CameraImpl::InterpolateBasis(
       EventSetSignaledCameraTransition(*this, true);
     }
     if (mTargetType == kCameraTargetTypeHermite || mTargetType == kCameraTargetTypeNoseCam) {
+      // Both lanes end on the move's end values, as the blend below does at t = 1: mHeading takes mHeadingZoom and
+      // mFarPitch takes mCurrentPitch. mTimedMovePitch is the pitch the move started from; ending on it tilted the
+      // camera back at the end of every scripted move.
       mIsRotated = 1u;
       mHeading = mHeadingZoom;
-      mFarPitch = mTimedMovePitch;
+      mFarPitch = mCurrentPitch;
     }
   } else {
     // NoseCam transitions use a separate (shorter) transition-parameter
