@@ -2379,7 +2379,7 @@ void moho::WRenViewport::RenderWorldView(
   moho::Weather& weather = moho::Weather::Get();
   const bool weatherActive = terrain != nullptr && weather.IsActive();
   if (weatherActive) {
-    weather.RenderSurface(*mCam, mScreenPos.x, mScreenPos.y, mScreenSize.x, mScreenSize.y);
+    weather.RenderSurface(*mCam, mScreenPos.x, mScreenPos.y, mScreenSize.x, mScreenSize.y, *terrain);
   }
   {
     const gpg::gal::RenderProfileScope profileEffects("Effects");
@@ -2413,7 +2413,13 @@ void moho::WRenViewport::RenderWorldView(
   if (weatherActive) {
     weather.RenderWaterRain(*mCam);
     weather.RenderPrecipitation(
-      *mCam, worldView->mView->CameraGetZoom(), mScreenPos.x, mScreenPos.y, mScreenSize.x, mScreenSize.y
+      *mCam,
+      worldView->mView->CameraGetZoom(),
+      mScreenPos.x,
+      mScreenPos.y,
+      mScreenSize.x,
+      mScreenSize.y,
+      mPrimBatcher.get()
     );
   }
 

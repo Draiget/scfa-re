@@ -12,6 +12,7 @@
 #include "gpg/core/utils/Logging.h"
 #include "gpg/gal/Device.hpp"
 #include "gpg/gal/DeviceContext.hpp"
+#include "gpg/gal/EffectVariable.hpp"
 #include "gpg/gal/GpuDriven.h"
 #include "gpg/gal/RenderProfiler.h"
 #include "moho/console/CConCommand.h"
@@ -21,6 +22,9 @@
 #include "moho/render/WeatherShader.h"
 #include "moho/render/camera/EyeRelative.h"
 #include "moho/render/camera/GeomCamera3.h"
+#include "moho/render/d3d/CD3DPrimBatcher.h"
+#include "moho/render/d3d/ShaderVar.h"
+#include "moho/terrain/MediumFidelityTerrain.h"
 #include "moho/sim/CWldMap.h"
 #include "moho/sim/STIMap.h"
 
@@ -34,7 +38,7 @@ namespace moho
   {
     TConVar<int> gTConVar_ren_Weather(
       "ren_Weather",
-      "Direct3D 12 and Vulkan: weather drawn by this client on any map: 1 rain, 2 snow, 3 storm (heavy rain with "
+      "Direct3D 9, 12 and Vulkan: weather drawn by this client on any map: 1 rain, 2 snow, 3 storm (heavy rain with "
       "lightning), 0 none (default). Wet ground and snow fade over ren_WeatherRampSeconds after it stops.",
       &ren_Weather
     );
@@ -90,6 +94,113 @@ namespace moho
 
   namespace
   {
+    // Direct3D 9 has no readable depth buffer or vertex pulling. Use the depth test on the
+    // terrain mesh, a patch of the water plane and indexed quads from the existing batcher.
+    struct WeatherVariables
+    {
+      ShaderVar ground{}, box{}, fall{}, pixels{}, color{}, water{};
+
+      WeatherVariables()
+      {
+        RegisterShaderVar("WeatherGround", &ground, "terrain");
+        RegisterShaderVar("WeatherBox", &box, "primbatcher");
+        RegisterShaderVar("WeatherFall", &fall, "primbatcher");
+        RegisterShaderVar("WeatherPixels", &pixels, "primbatcher");
+        RegisterShaderVar("WeatherColor", &color, "primbatcher");
+        RegisterShaderVar("WeatherWater", &water, "primbatcher");
+      }
+    };
+
+    WeatherVariables& Variables()
+    {
+      static WeatherVariables vars;
+      return vars;
+    }
+
+    using Vertex = CD3DPrimBatcher::Vertex;
+
+    // Generate seeds once. Only the shader moves the drops. Limit the upload on the legacy path,
+    // where each drop travels through the vertex sheet four times instead of being instanced.
+    const Vertex* DropSeeds(
+      const std::uint32_t count
+    )
+    {
+      static std::vector<Vertex> vertices;
+      static std::mt19937 generator{20261201U};
+      std::uniform_real_distribution<float> value(0.0f, 1.0f);
+      vertices.reserve(4U * count);
+      while (vertices.size() < 4U * count) {
+        const float x = value(generator);
+        const float y = value(generator);
+        const float z = value(generator);
+        vertices.push_back({x, y, z, 0xffffffffU, 0.0f, 0.0f});
+        vertices.push_back({x, y, z, 0xffffffffU, 1.0f, 0.0f});
+        vertices.push_back({x, y, z, 0xffffffffU, 1.0f, 1.0f});
+        vertices.push_back({x, y, z, 0xffffffffU, 0.0f, 1.0f});
+      }
+      return vertices.data();
+    }
+
+    void DrawWeatherQuads(
+      CD3DPrimBatcher& batcher,
+      const GeomCamera3& camera,
+      const WeatherConstants& c,
+      const std::uint32_t count
+    )
+    {
+      auto& vars = Variables();
+      const bool snow = c.particle[0] > 1.5f;
+      if (!vars.box.Exists() || !vars.fall.Exists() || !vars.pixels.Exists() || !vars.color.Exists()) {
+        return;
+      }
+      batcher.Flush();
+      // Other world overlays can leave an atlas transform in the batcher. Both techniques use raw UVs.
+      const auto binding = batcher.GetTextureBinding();
+      batcher.SetTextureBinding({{}, {}, 1.0f, 1.0f, 0.0f, 0.0f});
+      IWldTerrainRes* const map = REN_GetTerrainRes();
+      if (!snow && map != nullptr && map->IsWaterEnabled() && vars.water.Exists()) {
+        const float y = map->GetWaterElevation();
+        const float height = c.eye[1] - y;
+        if (height > 0.0f && height < 65.0f) {
+          const float x = c.eye[0];
+          const float z = c.eye[2];
+          const float rain[] = {x, z, c.fall[3], 1.5f * c.particle[3] * (1.0f - height / 65.0f)};
+          batcher.Setup("TWeatherWater");
+          batcher.SetViewProjMatrix(camera);
+          vars.water.mEffectVariable->SetFloatArray(4U, rain);
+          const auto corner = [y](const float u, const float v) {
+            return Vertex{u, y, v, 0xffffffffU, u, v};
+          };
+          batcher.DrawQuad(
+            corner(x - 65.0f, z - 65.0f),
+            corner(x + 65.0f, z - 65.0f),
+            corner(x + 65.0f, z + 65.0f),
+            corner(x - 65.0f, z + 65.0f)
+          );
+          batcher.Flush();
+        }
+      }
+      const float pixels[] = {c.viewRect[2] * 0.5f, c.viewRect[3] * 0.5f, c.grid[3], snow ? 1.0f : 0.0f};
+      float color[4]{};
+      for (int i = 0; i < 3; ++i) {
+        color[i] =
+          std::min(1.0f, c.ambient[i] * (snow ? 1.0f : 0.9f) + c.sunColor[i] * (snow ? 0.6f : 0.25f) + c.sun[3]);
+      }
+      color[3] = c.particle[3] * c.eye[3] * (snow ? 1.0f : 1.3f);
+      batcher.Setup("TWeatherFall");
+      batcher.SetViewProjMatrix(camera);
+      vars.pixels.mEffectVariable->SetFloatArray(4U, pixels);
+      vars.color.mEffectVariable->SetFloatArray(4U, color);
+      vars.box.mEffectVariable->SetFloatArray(4U, c.box);
+      vars.fall.mEffectVariable->SetFloatArray(4U, c.fall);
+      // One batch holds 5461 indexed quads. Thin out the far view as drops approach a pixel.
+      const float density = std::clamp(110.0f / c.box[3], 0.25f, 1.0f);
+      const auto drops = std::min(static_cast<std::uint32_t>(static_cast<float>(count) * density / 6.0f), 16000U);
+      batcher.DrawQuads(DropSeeds(drops), drops);
+      batcher.Flush();
+      batcher.SetTextureBinding(binding);
+    }
+
     MapLight ReadMapLight()
     {
       MapLight light{};
@@ -139,6 +250,18 @@ namespace moho
       mWetness = wetness;
       mSnow = snow;
       mDevice = device;
+      const auto* const context = device->GetDeviceContext();
+      if (context != nullptr && context->mDeviceType == gpg::gal::DeviceApi::Direct3D9) {
+        auto& vars = Variables();
+        mUseQuads = true;
+        mSupported = vars.ground.Exists() && vars.box.Exists() && vars.water.Exists();
+        if (mSupported) {
+          gpg::Logf(
+            "Weather: Direct3D 9 terrain, precipitation and rain on water available (ren_Weather %d)", ren_Weather
+          );
+        }
+        return mSupported;
+      }
       constexpr std::uint32_t kNeeded = gpg::gal::kGpuFeatureVertexPulling | gpg::gal::kGpuFeatureCompute;
       if (BackendReadsBoundDepth(*device) && (device->GetGpuDrivenFeatures() & kNeeded) == kNeeded) {
         gpg::gal::GpuProgramDesc surface{};
@@ -319,7 +442,8 @@ namespace moho
     const int x,
     const int y,
     const int width,
-    const int height
+    const int height,
+    TerrainCommon& terrainMesh
   )
   {
     if (!mSupported || width < 1 || height < 1) {
@@ -331,6 +455,15 @@ namespace moho
       return;
     }
     const gpg::gal::RenderProfileScope profile("WeatherSurface"); // FAF instrumentation (gpg/gal/RenderProfiler.h)
+    if (mUseQuads) {
+      ShaderVar& ground = Variables().ground;
+      if (ground.Exists()) {
+        const float data[] = {mWetness, mSnow, mFlash, dim};
+        ground.mEffectVariable->SetFloatArray(4U, data);
+        terrainMesh.CondDrawTerrainTechnique({fa::string("TWeatherGround"), camera.projection, camera.view});
+      }
+      return;
+    }
     PrepareHeights();
     const std::uint32_t needed = static_cast<std::uint32_t>(width) * static_cast<std::uint32_t>(height) * 2U;
     if (mSurfaceBuffer == nullptr || needed > mSurfaceCapacity) {
@@ -448,7 +581,8 @@ namespace moho
     const int x,
     const int y,
     const int width,
-    const int height
+    const int height,
+    CD3DPrimBatcher* const batcher
   )
   {
     const int kind = std::clamp(ren_Weather, 0, kStorm);
@@ -523,6 +657,12 @@ namespace moho
     constants.grid[2] = static_cast<float>(count);
     constants.grid[3] = std::fabs(camera.projection.r[1].y);
 
+    if (mUseQuads) {
+      if (batcher != nullptr) {
+        DrawWeatherQuads(*batcher, camera, constants, count);
+      }
+      return;
+    }
     gpg::gal::GpuDrawCall draw{};
     draw.program = mPrecipitation.get();
     draw.bindings.constants = &constants;

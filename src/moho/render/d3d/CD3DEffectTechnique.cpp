@@ -41,6 +41,7 @@
 #include "moho/particles/ParticleLowRes.h"
 #include "moho/render/d3d/CD3DDevice.h"
 #include "moho/render/ID3DTextureSheet.h"
+#include "moho/render/WeatherD3D9.h"
 #include "moho/terrain/water/RiverFlow.h"
 #include "moho/terrain/water/RiverFlowBind.h"
 #include "moho/terrain/water/WaterBanks.h"
@@ -1400,6 +1401,7 @@ technique EditorMeshFill
       // text, which keeps all their anchors), independent of both; the cache name carries a tag.
       // SCFA_NO_RENDER_ADDITIONS=1 leaves the effect alone.
       std::string terrainLevelVariant;
+      std::string_view weatherSource{};
       // Engine addition (ren_PropsGgx, PropsMaterialPatch.h, #512): mesh.fx's NormalMappedPS (props, trees) takes the
       // sun's GGX lobe. Also the first patch of its chain (the light patch continues from its text); a tag of its own.
       if (std::strcmp(effectBaseName.c_str(), "mesh") == 0) {
@@ -1626,9 +1628,13 @@ technique EditorMeshFill
           ? ".bonetex."
           : (msdfText ? ".msdf."
                       : (withTerrainTess ? ".tess." : ((editorOutline || withWaterDetail) ? outlineVariant : ".")));
+        char weatherVariant[24]{};
+        if (!weatherSource.empty()) {
+          (void)std::snprintf(weatherVariant, sizeof(weatherVariant), ".weather9%08x", fnv1a(weatherSource));
+        }
         const fa::string cachePath = cacheDirectory + "/" + mName + terrainLevelVariant.c_str() +
           shadowVariant.c_str() + lightVariant.c_str() + (patchedParticles ? ".lowres" : "") + waterVariant.c_str() +
-          variant + engineVersion;
+          weatherVariant + variant + engineVersion;
         SDiskFileInfo cacheInfo{};
         bool useCachePayload = false;
         if (waitHandleSet->GetFileInfo(cachePath.c_str(), &cacheInfo, false)) {
@@ -1757,6 +1763,34 @@ technique EditorMeshFill
         } catch (const std::exception& exception) {
           gpg::Warnf("%s: %s; building it without FAF_BONE_TEXTURE", effectFilePath, exception.what());
           mEffect.reset();
+        }
+      }
+      // Compile the optional passes with the same state preamble as the map. If the game data
+      // or device cannot accept them, retry the original effect, including MSDF text as usual.
+      if (!mEffect && deviceContext != nullptr && deviceContext->mDeviceType == gpg::gal::DeviceApi::Direct3D9) {
+        const bool batch = std::strcmp(mName.c_str(), "primbatcher") == 0;
+        if (batch || std::strcmp(mName.c_str(), "terrain") == 0) {
+          const auto original = mergedBuffer;
+          weatherSource = batch ? kWeatherQuadsSource : kWeatherGroundSource;
+          try {
+            mergedBuffer = AppendSource(original, weatherSource.data(), weatherSource.size());
+            createEffect(false, batch);
+            fa::vector<fa::string> techniques{};
+            EnumerateValidTechniques(techniques);
+            const auto available = [&](const char* name) {
+              return std::any_of(techniques.begin(), techniques.end(), [name](const fa::string& entry) {
+                return std::strcmp(entry.c_str(), name) == 0;
+              });
+            };
+            if (batch ? (!available("TWeatherFall") || !available("TWeatherWater")) : !available("TWeatherGround")) {
+              throw std::runtime_error("weather pass unavailable on this device");
+            }
+          } catch (const std::exception& exception) {
+            gpg::Warnf("%s: %s, retrying without weather", effectFilePath, exception.what());
+            mEffect.reset();
+            mergedBuffer = original;
+            weatherSource = {};
+          }
         }
       }
       // The MSDF technique goes on the end of primbatcher.fx, which is FAF's

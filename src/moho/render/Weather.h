@@ -8,7 +8,7 @@
 // a box round the camera, wet ground with puddles, snow on upward-facing ground, lightning flashes and dimmer light
 // in rain. Wetness and snow build up and fade over `ren_WeatherRampSeconds` of wall-clock time. Nothing here reads
 // or changes the sim: its randomness comes from the particle index and the wall clock. Direct3D 12 and Vulkan with
-// compute; off by default.
+// compute, or depth-tested geometry on Direct3D 9. Off by default.
 
 #include <cstdint>
 #include <memory>
@@ -25,6 +25,8 @@ namespace gpg::gal
 namespace moho
 {
   struct GeomCamera3;
+  class TerrainCommon;
+  class CD3DPrimBatcher;
 
   extern int ren_Weather;
 
@@ -40,7 +42,7 @@ namespace moho
      * Wet ground, puddles, snow cover, the flash and the dimmer light, over the bound colour target from the bound
      * depth. Call it with the view's viewport set, after the opaque meshes and before effects and water.
      */
-    void RenderSurface(const GeomCamera3& camera, int x, int y, int width, int height);
+    void RenderSurface(const GeomCamera3& camera, int x, int y, int width, int height, TerrainCommon& terrainMesh);
 
     /**
      * The rain on the sea and lakes: ripples up close, glitter further out, added over the water. Call it after the
@@ -49,7 +51,15 @@ namespace moho
     void RenderWaterRain(const GeomCamera3& camera);
 
     /** The falling rain or snow, depth-tested against the scene. `zoom` is the camera's distance to its focus. */
-    void RenderPrecipitation(const GeomCamera3& camera, float zoom, int x, int y, int width, int height);
+    void RenderPrecipitation(
+      const GeomCamera3& camera,
+      float zoom,
+      int x,
+      int y,
+      int width,
+      int height,
+      CD3DPrimBatcher* batcher
+    );
 
   private:
     [[nodiscard]] bool IsSupported();
@@ -60,6 +70,7 @@ namespace moho
 
     gpg::gal::Device* mDevice = nullptr;
     bool mSupported = false;
+    bool mUseQuads = false;
     std::shared_ptr<gpg::gal::GpuProgram> mSurface;
     std::shared_ptr<gpg::gal::GpuProgram> mWaterRain;
     std::shared_ptr<gpg::gal::GpuProgram> mComposite;
