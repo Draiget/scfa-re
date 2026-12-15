@@ -13,6 +13,7 @@
 #include "moho/render/ID3DVertexStream.h"
 #include "moho/render/camera/GeomCamera3.h"
 #include "moho/render/d3d/CD3DDevice.h"
+#include "moho/render/d3d/CD3DEffectTechnique.h"
 #include "moho/render/d3d/CD3DIndexSheet.h"
 #include "moho/render/d3d/CD3DVertexSheet.h"
 #include "moho/render/textures/CD3DDynamicTextureSheet.h"
@@ -441,7 +442,13 @@ namespace moho
   {
     CD3DDevice* const device = D3D_GetDevice();
     device->SelectFxFile("water2");
-    device->SelectTechnique("TWater");
+    // Only Direct3D 9 has a separate detail pass. Look it up in the current effect, so a reload or
+    // device change can fall back to TWater. The other renderers switch inside TWater as before.
+    static const CD3DEffect::Technique detail{fa::string("TWaterDetail")};
+    CD3DEffect* const water = device->GetCurEffect();
+    const bool useDetail =
+      ren_WaterDetail && water != nullptr && water->GetFidelityDefinitions(detail) != water->mTechniques.end();
+    device->SelectTechnique(useDetail ? "TWaterDetail" : "TWater");
 
     ApplyWater2CameraMatrices(*camera);
 

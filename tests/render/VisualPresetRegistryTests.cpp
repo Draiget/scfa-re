@@ -62,6 +62,22 @@ namespace
 
   TEST(
     VisualPresetRegistry,
+    Direct3D9WaterDetailFollowsTheVisualPreset
+  )
+  {
+    const auto* const detail = FindFeature("water_detail");
+    ASSERT_NE(detail, nullptr);
+    ASSERT_TRUE(Supported(*detail, Api::D3D9));
+    EXPECT_FALSE(Supported(*detail, Api::D3D11));
+    for (const auto preset : {VisualPreset::Original, VisualPreset::Balanced, VisualPreset::Enhanced}) {
+      const auto level = FeaturePresetLevel(*detail, Api::D3D9, preset);
+      ASSERT_LT(static_cast<std::size_t>(level), detail->states.size());
+      EXPECT_EQ(detail->states[static_cast<std::size_t>(level)].key, preset == VisualPreset::Enhanced ? "1" : "0");
+    }
+  }
+
+  TEST(
+    VisualPresetRegistry,
     ThePresetEntryAndTheWaterSimulationAreListed
   )
   {

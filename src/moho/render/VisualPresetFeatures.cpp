@@ -124,14 +124,14 @@ namespace moho::render
         Feature feature;
         feature.key = "water_detail";
         feature.title = "Detailed water";
-        feature.tip = "Direct3D 12 and Vulkan, high fidelity: rolling waves, a sun path and sparkles on the water, "
+        feature.tip = "Direct3D 9, 12 and Vulkan, high fidelity: rolling waves, a sun path and sparkles on the water, "
                       "clear shallows and foam at the shore.";
         feature.console = "ren_WaterDetail";
         feature.after = "atmosphere";
         feature.numericKeys = true;
         feature.states = {{"<LOC _On>", "1", "1"}, {"<LOC _Off>", "0", "0"}};
         feature.defaultLevel = 0;
-        SupportOn(feature, false, false, true, true, "needs Direct3D 12 or Vulkan");
+        SupportOn(feature, true, false, true, true, "needs Direct3D 9, 12 or Vulkan");
         RegisterFeature(feature);
       }
       {
