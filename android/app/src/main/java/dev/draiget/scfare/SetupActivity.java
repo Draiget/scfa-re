@@ -3,10 +3,13 @@ package dev.draiget.scfare;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.graphics.Insets;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.text.format.Formatter;
+import android.view.View;
+import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.ProgressBar;
@@ -32,17 +35,34 @@ public class SetupActivity extends Activity {
             return;
         }
         setContentView(R.layout.setup);
+        clearOfSystemBars();
         button(GameFiles.Kind.FA).setOnClickListener(
             view -> startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), 0));
         button(GameFiles.Kind.FAF).setOnClickListener(view -> download());
         for (GameFiles.Kind kind : GameFiles.Kind.values()) {
-            status(kind).setText(GameFiles.ready(this, kind) ? R.string.ready : hint(kind));
+            boolean ready = GameFiles.ready(this, kind);
+            say(kind, getText(ready ? R.string.ready : hint(kind)), ready ? R.color.good : R.color.muted);
         }
         findViewById(R.id.play).setOnClickListener(view -> {
             view.setEnabled(false); // once: a second tap would start the game again
             play();
         });
         update();
+    }
+
+    /**
+     * Android draws the page under the status bar, the navigation bar and a cut-out: the bar's colour runs under them,
+     * as the launcher's bar fills the top of the screen, and the bar's and the page's contents keep clear of them.
+     */
+    private void clearOfSystemBars() {
+        View bar = findViewById(R.id.bar);
+        View page = findViewById(R.id.page);
+        findViewById(android.R.id.content).setOnApplyWindowInsetsListener((view, insets) -> {
+            Insets clear = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+            bar.setPadding(clear.left, clear.top, clear.right, 0);
+            page.setPadding(clear.left, 0, clear.right, clear.bottom);
+            return WindowInsets.CONSUMED;
+        });
     }
 
     @Override
@@ -86,7 +106,7 @@ public class SetupActivity extends Activity {
         cancelled.set(false);
         bar.setIndeterminate(true); // until the job knows how much there is
         bar.setVisibility(ProgressBar.VISIBLE);
-        status.setText(getString(working, 0));
+        say(kind, getString(working, 0), R.color.muted);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         update();
 
@@ -115,17 +135,23 @@ public class SetupActivity extends Activity {
             return;
         }
         progress(kind).setVisibility(ProgressBar.INVISIBLE);
-        TextView status = status(kind);
         switch (result.status) {
-            case OK -> status.setText(R.string.ready);
-            case NOT_GAME_FOLDER -> status.setText(R.string.not_fa);
-            case NO_ROOM -> status.setText(getString(R.string.no_room,
-                Formatter.formatShortFileSize(this, result.bytes)));
-            case FAILED -> status.setText(getString(
-                kind == GameFiles.Kind.FA ? R.string.copy_failed : R.string.download_failed, result.reason));
-            case CANCELLED -> status.setText(hint(kind));
+            case OK -> say(kind, getText(R.string.ready), R.color.good);
+            case NOT_GAME_FOLDER -> say(kind, getText(R.string.not_fa), R.color.bad);
+            case NO_ROOM -> say(kind, getString(R.string.no_room, Formatter.formatShortFileSize(this, result.bytes)),
+                R.color.bad);
+            case FAILED -> say(kind, getString(kind == GameFiles.Kind.FA ? R.string.copy_failed
+                : R.string.download_failed, result.reason), R.color.bad);
+            case CANCELLED -> say(kind, getText(hint(kind)), R.color.muted);
         }
         update();
+    }
+
+    /** `kind`'s row says `text`, in the launcher's colour for how it stands (ready, a problem, or neither). */
+    private void say(GameFiles.Kind kind, CharSequence text, int color) {
+        TextView status = status(kind);
+        status.setText(text);
+        status.setTextColor(getColor(color));
     }
 
     @Override

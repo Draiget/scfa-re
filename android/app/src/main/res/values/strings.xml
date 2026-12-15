@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Forged Alliance (scfa-re)</string>
+    <string name="brand">Forged Alliance</string>
+    <string name="engine">Reconstructed Engine</string>
+    <string name="game_files">Game files</string>
     <string name="fa">Forged Alliance</string>
     <string name="fa_hint">The game\'s folder, with gamedata, fonts and sounds</string>
     <string name="faf">FAF\'s game files</string>

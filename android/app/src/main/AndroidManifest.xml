@@ -19,10 +19,12 @@
         android:hardwareAccelerated="true"
         android:theme="@style/Setup">
 
-        <!-- The first start asks for the game files; every start after it goes on into the game. -->
+        <!-- The first start asks for the game files; every start after it goes on into the game. Landscape, as the
+             game is. -->
         <activity
             android:name=".SetupActivity"
             android:exported="true"
+            android:screenOrientation="sensorLandscape"
             android:configChanges="layoutDirection|locale|grammaticalGender|fontScale|fontWeightAdjustment|density|orientation|uiMode|screenLayout|screenSize|smallestScreenSize|keyboard|keyboardHidden|navigation">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
