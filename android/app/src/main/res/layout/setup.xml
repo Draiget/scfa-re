@@ -86,10 +86,10 @@
             </LinearLayout>
 
             <Button
-                android:id="@+id/faf_choose"
+                android:id="@+id/faf_download"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="@string/choose" />
+                android:text="@string/download" />
         </LinearLayout>
 
         <ProgressBar

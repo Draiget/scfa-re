@@ -16,23 +16,26 @@ import java.io.IOException;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * The app's first page. On the first start it asks for the game files: Forged Alliance's folder and FAF's data folder,
- * each copied onto the phone (GameFiles). Every start after that goes on into the game at once.
+ * The app's first page. On the first start it asks for the game files: Forged Alliance's folder, copied onto the
+ * phone, and FAF's game files, downloaded from FAF (GameFiles, FafFiles). Every start after that goes on into the game
+ * at once.
  */
 public class SetupActivity extends Activity {
     private final AtomicBoolean cancelled = new AtomicBoolean();
-    private boolean copying;
+    private boolean busy;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        if (GameFiles.ready(this, GameFiles.Kind.FA) && GameFiles.ready(this, GameFiles.Kind.FAF)) {
+        if (ready()) {
             play();
             return;
         }
         setContentView(R.layout.setup);
+        button(GameFiles.Kind.FA).setOnClickListener(
+            view -> startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), 0));
+        button(GameFiles.Kind.FAF).setOnClickListener(view -> download());
         for (GameFiles.Kind kind : GameFiles.Kind.values()) {
-            button(kind).setOnClickListener(view -> startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), kind.ordinal()));
             status(kind).setText(GameFiles.ready(this, kind) ? R.string.ready : hint(kind));
         }
         findViewById(R.id.play).setOnClickListener(view -> {
@@ -47,39 +50,66 @@ public class SetupActivity extends Activity {
         super.onActivityResult(requestCode, resultCode, data);
         Uri tree = data != null ? data.getData() : null;
         // A second picker opened by a quick second tap answers while the first one's copy runs.
-        if (copying || resultCode != RESULT_OK || tree == null || requestCode >= GameFiles.Kind.values().length) {
+        if (busy || resultCode != RESULT_OK || tree == null) {
             return;
         }
-        GameFiles.Kind kind = GameFiles.Kind.values()[requestCode];
+        run(GameFiles.Kind.FA, R.string.copying, progress -> GameFiles.copy(this, tree, progress, cancelled));
+    }
+
+    /** FAF's newest game files, from FAF's servers. */
+    private void download() {
+        String version;
+        try {
+            version = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (PackageManager.NameNotFoundException e) {
+            throw new IllegalStateException(e);
+        }
+        FafFiles faf = new FafFiles(version);
+        run(GameFiles.Kind.FAF, R.string.downloading, progress -> {
+            try {
+                return faf.download(this, faf.newest(), progress, cancelled);
+            } catch (IOException e) {
+                return GameFiles.Result.failed(String.valueOf(e.getMessage()));
+            }
+        });
+    }
+
+    private interface Job {
+        GameFiles.Result run(GameFiles.Progress progress);
+    }
+
+    /** Runs `job` on a thread of its own, its progress in `kind`'s row. */
+    private void run(GameFiles.Kind kind, int working, Job job) {
         ProgressBar bar = progress(kind);
         TextView status = status(kind);
-        copying = true;
+        busy = true;
         cancelled.set(false);
-        bar.setProgress(0);
+        bar.setIndeterminate(true); // until the job knows how much there is
         bar.setVisibility(ProgressBar.VISIBLE);
-        status.setText(getString(R.string.copying, 0));
+        status.setText(getString(working, 0));
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         update();
 
         new Thread(() -> {
             long[] shown = {0};
-            GameFiles.Result result = GameFiles.copy(this, tree, kind, (bytes, total) -> {
+            GameFiles.Result result = job.run((bytes, total) -> {
                 long now = SystemClock.uptimeMillis();
-                if (now - shown[0] >= 200 || bytes == total) {
+                if (total > 0 && (now - shown[0] >= 200 || bytes == total)) {
                     shown[0] = now;
-                    int permille = total > 0 ? (int) (bytes * 1000 / total) : 1000;
+                    int permille = (int) Math.min(1000, bytes * 1000 / total);
                     runOnUiThread(() -> {
+                        bar.setIndeterminate(false);
                         bar.setProgress(permille);
-                        status.setText(getString(R.string.copying, permille / 10));
+                        status.setText(getString(working, permille / 10));
                     });
                 }
-            }, cancelled);
+            });
             runOnUiThread(() -> done(kind, result));
-        }, "copy " + kind).start();
+        }, "setup " + kind).start();
     }
 
     private void done(GameFiles.Kind kind, GameFiles.Result result) {
-        copying = false;
+        busy = false;
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         if (isDestroyed()) {
             return;
@@ -88,9 +118,11 @@ public class SetupActivity extends Activity {
         TextView status = status(kind);
         switch (result.status) {
             case OK -> status.setText(R.string.ready);
-            case NOT_GAME_FOLDER -> status.setText(kind == GameFiles.Kind.FA ? R.string.not_fa : R.string.not_faf);
-            case NO_ROOM -> status.setText(getString(R.string.no_room, Formatter.formatShortFileSize(this, result.bytes)));
-            case FAILED -> status.setText(getString(R.string.copy_failed, result.reason));
+            case NOT_GAME_FOLDER -> status.setText(R.string.not_fa);
+            case NO_ROOM -> status.setText(getString(R.string.no_room,
+                Formatter.formatShortFileSize(this, result.bytes)));
+            case FAILED -> status.setText(getString(
+                kind == GameFiles.Kind.FA ? R.string.copy_failed : R.string.download_failed, result.reason));
             case CANCELLED -> status.setText(hint(kind));
         }
         update();
@@ -98,16 +130,21 @@ public class SetupActivity extends Activity {
 
     @Override
     protected void onDestroy() {
-        // A copy that was stopped goes on from where it was when its folder is chosen again.
+        // A copy or download that was stopped goes on from where it was the next time.
         cancelled.set(true);
         super.onDestroy();
     }
 
     private void update() {
         for (GameFiles.Kind kind : GameFiles.Kind.values()) {
-            button(kind).setEnabled(!copying);
+            button(kind).setEnabled(!busy);
         }
-        findViewById(R.id.play).setEnabled(!copying && GameFiles.ready(this, GameFiles.Kind.FA) && GameFiles.ready(this, GameFiles.Kind.FAF));
+        findViewById(R.id.play).setEnabled(!busy && ready());
+    }
+
+    /** Both kinds of game files are on the phone. */
+    private boolean ready() {
+        return GameFiles.ready(this, GameFiles.Kind.FA) && GameFiles.ready(this, GameFiles.Kind.FAF);
     }
 
     /** Into the game: the engine's own files in place first, then the game's activity in this task. */
@@ -130,7 +167,7 @@ public class SetupActivity extends Activity {
     }
 
     private Button button(GameFiles.Kind kind) {
-        return findViewById(kind == GameFiles.Kind.FA ? R.id.fa_choose : R.id.faf_choose);
+        return findViewById(kind == GameFiles.Kind.FA ? R.id.fa_choose : R.id.faf_download);
     }
 
     private TextView status(GameFiles.Kind kind) {

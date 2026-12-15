@@ -16,20 +16,19 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
-import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * The game's files on the phone, laid out as tools/release/linux/scfa-launch lays them out on Linux. The engine finds the
- * user's folders under HOME (platform/posix/Win32Shim.cpp; FAF's data folder is ~/.faforever, moho/app/LauncherPaths.h),
- * which the game sets to the app's external files folder: Forged Alliance's files go into fa/ there, FAF's into
- * .faforever/, with a fa_path.lua naming fa/. The engine's own files (the scfa folder, scfa-lua.nx2), which it finds
- * next to its executable, come from the app's assets into engine/ of the app's private files, beside the program path
- * the game names.
+ * The game's files on the phone, laid out as tools/release/linux/scfa-launch lays them out on Linux. The engine finds
+ * the user's folders under HOME (platform/posix/Win32Shim.cpp; FAF's data folder is ~/.faforever,
+ * moho/app/LauncherPaths.h), which the game sets to the app's external files folder: Forged Alliance's files, copied
+ * from the folder the player chooses, go into fa/ there, FAF's, downloaded from FAF (FafFiles), into .faforever/, with
+ * a fa_path.lua naming fa/. The engine's own files (the scfa folder, scfa-lua.nx2), which it finds next to its
+ * executable, come from the app's assets into engine/ of the app's private files, beside the program path the game
+ * names.
  */
 final class GameFiles {
     /** Forged Alliance's folders the game reads (FAF's init_faf.lua mounts them from fa_path); its bin is Windows'. */
@@ -55,9 +54,17 @@ final class GameFiles {
         static Result of(Status status) {
             return new Result(status, 0, "");
         }
+
+        static Result noRoom(long bytes) {
+            return new Result(Status.NO_ROOM, bytes, "");
+        }
+
+        static Result failed(String reason) {
+            return new Result(Status.FAILED, 0, reason);
+        }
     }
 
-    /** A copy's progress, from 0 to `total` bytes. */
+    /** A copy's or a download's progress, from 0 to `total` bytes (-1: the total isn't known). */
     interface Progress {
         void copied(long bytes, long total);
     }
@@ -110,52 +117,26 @@ final class GameFiles {
     }
 
     /**
-     * Copies the game files of `tree`, a folder the player chose, into place: into a ".part" folder first, which a copy
-     * that was stopped goes on from (a file there with the source's size is kept), renamed when everything is in.
+     * Copies Forged Alliance's files from `tree`, the folder the player chose, into place: into a ".part" folder first,
+     * which a copy that was stopped goes on from (a file there with the source's size is kept), renamed when
+     * everything is in.
      */
-    static Result copy(Context context, Uri tree, Kind kind, Progress progress, AtomicBoolean cancelled) {
+    static Result copy(Context context, Uri tree, Progress progress, AtomicBoolean cancelled) {
         ContentResolver resolver = context.getContentResolver();
-        File target = kind == Kind.FA ? fa(context) : faf(context);
+        File target = fa(context);
         File part = new File(target.getPath() + ".part");
         try {
             Entry root = new Entry(DocumentsContract.getTreeDocumentId(tree), "", true, 0);
             List<Entry> files = new ArrayList<>();
-            String faPathLua = null;
-            if (kind == Kind.FA) {
-                List<Entry> top = children(resolver, tree, root);
-                if (find(top, "gamedata", true) == null) {
-                    return Result.of(Result.Status.NOT_GAME_FOLDER);
+            List<Entry> top = children(resolver, tree, root);
+            if (find(top, "gamedata", true) == null) {
+                return Result.of(Result.Status.NOT_GAME_FOLDER);
+            }
+            for (String name : FA_FOLDERS) {
+                Entry folder = find(top, name, true);
+                if (folder != null) {
+                    collect(resolver, tree, folder, name, files);
                 }
-                for (String name : FA_FOLDERS) {
-                    Entry folder = find(top, name, true);
-                    if (folder != null) {
-                        collect(resolver, tree, folder, name, files);
-                    }
-                }
-            } else {
-                List<Entry> top = children(resolver, tree, root);
-                Entry bin = find(top, "bin", true);
-                Entry gamedata = find(top, "gamedata", true);
-                List<Entry> inits = new ArrayList<>();
-                if (bin != null) {
-                    for (Entry file : children(resolver, tree, bin)) {
-                        String name = file.name.toLowerCase(Locale.ROOT);
-                        if (!file.folder && name.startsWith("init_") && name.endsWith(".lua")) {
-                            inits.add(file.at("bin/" + file.name));
-                        }
-                    }
-                }
-                if (gamedata == null || find(inits, "init_faf.lua", false) == null) {
-                    return Result.of(Result.Status.NOT_GAME_FOLDER);
-                }
-                files.addAll(inits);
-                collect(resolver, tree, gamedata, "gamedata", files);
-                Entry movies = find(top, "movies", true); // co-op's, which its init file mounts beside bin
-                if (movies != null) {
-                    collect(resolver, tree, movies, "movies", files);
-                }
-                Entry faPath = find(top, "fa_path.lua", false);
-                faPathLua = faPath != null ? readText(resolver, tree, faPath) : "";
             }
 
             long total = 0;
@@ -166,7 +147,7 @@ final class GameFiles {
             }
             long room = new StatFs(home(context).getPath()).getAvailableBytes() - 256L * 1024 * 1024;
             if (needed > room) {
-                return new Result(Result.Status.NO_ROOM, needed - Math.max(room, 0), "");
+                return Result.noRoom(needed - Math.max(room, 0));
             }
 
             long done = 0;
@@ -180,9 +161,6 @@ final class GameFiles {
                 done += file.size;
                 progress.copied(done, total);
             }
-            if (kind == Kind.FAF) {
-                writeFaPath(new File(part, "fa_path.lua"), fa(context), faPathLua);
-            }
             deleteTree(target);
             if (!part.renameTo(target)) {
                 throw new IOException("couldn't rename " + part + " to " + target);
@@ -191,25 +169,22 @@ final class GameFiles {
         } catch (Cancelled e) {
             return Result.of(Result.Status.CANCELLED);
         } catch (IOException | RuntimeException e) {
-            return new Result(Result.Status.FAILED, 0, String.valueOf(e.getMessage()));
+            return Result.failed(String.valueOf(e.getMessage()));
         }
     }
 
     /**
-     * fa_path.lua as scfa-launch writes it: fa_path names the phone's copy of Forged Alliance, and the rest of FAF's
-     * (GameType, GameVersion, ...) stays, which init_faf.lua may read. A vault folder of the computer it came from is
-     * left out: the game's default vault is the player's Documents folder.
+     * fa_path.lua, which FAF's init file reads, as scfa-re-setup writes it (tools/cmd/scfa-re-setup/gamefiles.go): the
+     * phone's copy of Forged Alliance, and the featured mod and version of FAF's files. The game's default vault is the
+     * player's Documents folder.
      */
-    private static void writeFaPath(File file, File fa, String original) throws IOException {
-        StringBuilder text = new StringBuilder("-- Written by the app; FAF's own named the folders of the computer it came from\n");
-        text.append("fa_path = \"").append(fa.getPath().replace("\\", "\\\\").replace("\"", "\\\"")).append("\"\n");
-        for (String line : original.split("\r?\n")) {
-            String name = line.trim().split("[\\s=]", 2)[0];
-            if (!line.isBlank() && !name.equals("fa_path") && !name.equals("custom_vault_path")) {
-                text.append(line).append('\n');
-            }
-        }
-        writeText(file, text.toString());
+    static void writeFaPath(File file, File fa, int version, String client) throws IOException {
+        writeText(file, "fa_path = " + luaQuote(fa.getPath()) + "\nGameType = \"faf\"\nGameVersion = \"" + version
+            + "\"\nClientVersion = " + luaQuote(client) + "\n");
+    }
+
+    private static String luaQuote(String text) {
+        return "\"" + text.replace("\\", "\\\\").replace("\"", "\\\"") + "\"";
     }
 
     /** One document of the chosen tree, with its path under the target. */
@@ -347,18 +322,18 @@ final class GameFiles {
         file.delete();
     }
 
-    private static String readText(ContentResolver resolver, Uri tree, Entry file) throws IOException {
-        try (InputStream in = resolver.openInputStream(DocumentsContract.buildDocumentUriUsingTree(tree, file.id))) {
-            if (in == null) {
-                throw new IOException("can't read " + file.name);
-            }
+    private static String readText(File file) throws IOException {
+        try (InputStream in = new java.io.FileInputStream(file)) {
             return readAll(in);
         }
     }
 
-    private static String readText(File file) throws IOException {
-        try (InputStream in = new java.io.FileInputStream(file)) {
-            return readAll(in);
+    /** The file's text, empty when there is no such file or it can't be read. */
+    static String readTextOrEmpty(File file) {
+        try {
+            return file.isFile() ? readText(file) : "";
+        } catch (IOException e) {
+            return "";
         }
     }
 
@@ -372,9 +347,19 @@ final class GameFiles {
         return text.toString().trim();
     }
 
-    private static void writeText(File file, String text) throws IOException {
-        try (Writer out = new java.io.OutputStreamWriter(new FileOutputStream(file), StandardCharsets.UTF_8)) {
-            out.write(text);
+    static void writeText(File file, String text) throws IOException {
+        writeBytes(file, text.getBytes(StandardCharsets.UTF_8));
+    }
+
+    static void writeBytes(File file, byte[] bytes) throws IOException {
+        try (OutputStream out = new FileOutputStream(file)) {
+            out.write(bytes);
+        }
+    }
+
+    static void makeFolder(File folder) throws IOException {
+        if (!folder.isDirectory() && !folder.mkdirs()) {
+            throw new IOException("can't make " + folder);
         }
     }
 }
