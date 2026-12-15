@@ -917,36 +917,72 @@ namespace side_marks
           std::uint32_t kept = 0;
           constexpr std::uint32_t kAhead = 8u;
           const bool kernel = moho::lua_GcReplayKernel;
+          // Read once per table: the loop's stores (mark words, gray links, entries) may alias these globals,
+          // so the compiler reloaded them for every entry.
+          const bool compacting = sCompacting;
+          const bool prefetchGray = sPrefetchGray;
           const Marks marks = CurrentMarks();
-          for (std::uint32_t index = 0; index < count; ++index) {
-            if (index + kAhead < count) {
-              // The bit of the entry kAhead further on, and, for a child this replay will gray, its
-              // header (the gray link is stored there and the pop reads it soon after).
-              const std::uint32_t ahead = entries[index + kAhead];
-              const std::uint32_t kind = ahead & 7u;
-              if (kind != kRemoved) {
-                const auto* const object = static_cast<const GCObject*>(lua::PointerFromBits(ahead & ~7u));
-                PrefetchBit(object);
-                if (sPrefetchGray && kind >= kTable && kind <= kThread && !MarkedInRange(object)) {
-                  __builtin_prefetch(object, 1);
-                }
+          const auto lookAhead = [&marks, prefetchGray](const std::uint32_t ahead) {
+            // The bit of the entry kAhead further on, and, for a child this replay will gray, its
+            // header (the gray link is stored there and the pop reads it soon after).
+            const std::uint32_t kind = ahead & 7u;
+            if (kind == kRemoved) {
+              return;
+            }
+            const std::uint32_t bits = ahead & ~7u;
+            if (bits == 0u) {
+              return;
+            }
+            const std::uintptr_t address = marks.bias + bits;
+            const std::size_t bit = (address - marks.base) >> 4;
+            const bool grayKind = prefetchGray && kind >= kTable && kind <= kThread;
+            if (bit < marks.count) {
+              const std::uint64_t* const word = &marks.words[bit >> 6];
+              __builtin_prefetch(word);
+              if (grayKind && (*word & (std::uint64_t{1} << (bit & 63u))) == 0u) {
+                __builtin_prefetch(reinterpret_cast<const void*>(address), 1);
               }
+            } else if (grayKind) {
+              __builtin_prefetch(reinterpret_cast<const void*>(address), 1);
             }
-            const std::uint32_t entry = entries[index];
-            if ((entry & 7u) == kRemoved && !StillRemoved(entry)) {
-              continue;
-            }
-            if (kernel) {
+          };
+          if (kernel && !compacting) {
+            // The common case: the list is rewritten in place only after a removed key was dropped.
+            for (std::uint32_t index = 0; index < count; ++index) {
+              if (index + kAhead < count) {
+                lookAhead(entries[index + kAhead]);
+              }
+              const std::uint32_t entry = entries[index];
+              if ((entry & 7u) == kRemoved && !StillRemoved(entry)) {
+                continue;
+              }
               RunFast(st, entry, marks);
-            } else {
-              Run(st, entry);
+              if (kept != index) {
+                entries[kept] = entry;
+              }
+              ++kept;
             }
-            if (sCompacting) {
-              out.push_back(entry);
-            } else if (kept != index) {
-              entries[kept] = entry;
+          } else {
+            for (std::uint32_t index = 0; index < count; ++index) {
+              if (index + kAhead < count) {
+                lookAhead(entries[index + kAhead]);
+              }
+              const std::uint32_t entry = entries[index];
+              if ((entry & 7u) == kRemoved && !StillRemoved(entry)) {
+                continue;
+              }
+              if (kernel) {
+                RunFast(st, entry, marks);
+              } else {
+                Run(st, entry);
+              }
+              if (compacting) {
+                out.push_back(entry);
+              } else if (kept != index) {
+                entries[kept] = entry;
+              }
+              ++kept;
             }
-            ++kept;
           }
           if (kept == 0u) {
             if (sCompacting) {
