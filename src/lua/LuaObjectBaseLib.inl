@@ -1845,6 +1845,16 @@ namespace moho
     &lua_GcCleanListsPrefetch
   );
 
+  bool lua_GcReplayLookAhead = false;
+
+  TConVar<bool> gTConVar_lua_GcReplayLookAhead(
+    "lua_GcReplayLookAhead",
+    "With lua_GcCleanLists: a list replay asks eight entries ahead for each child's mark bit (and, with "
+    "lua_GcCleanListsPrefetch, for the header of a child it will gray). Prefetches only: same marks, same order. "
+    "Off by default: measured faster without it.",
+    &lua_GcReplayLookAhead
+  );
+
   TConVar<bool> gTConVar_lua_GcCleanListsCheck(
     "lua_GcCleanListsCheck",
     "Debug: compare every list lua_GcCleanLists replays with the table's slots, logging [GCLISTS] lines.",

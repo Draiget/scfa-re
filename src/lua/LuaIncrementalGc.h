@@ -68,6 +68,8 @@ namespace moho
   extern bool lua_GcCleanListsCheck;
   /// With lua_GcCleanLists: a replay asks ahead for the header of each child it will gray.
   extern bool lua_GcCleanListsPrefetch;
+  /// With lua_GcCleanLists: a replay asks ahead for each child's mark bit (prefetches only).
+  extern bool lua_GcReplayLookAhead;
 
   /// Engine addition (`lua_GcSweepSkipLive`, with lua_GcSideMarks and lua_GcSweepShadow): the sweep of
   /// the main object list never reads a survivor the bitmap marks (LuaObjectPlusRefs.inl).

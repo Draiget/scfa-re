@@ -466,6 +466,7 @@ namespace side_marks
     inline bool sActive = false; // this collection replays and records (sim thread, with the side marks)
     inline bool sCheck = false;
     inline bool sPrefetchGray = true; // lua_GcCleanListsPrefetch, read at Begin
+    inline bool sLookAhead = false;   // lua_GcReplayLookAhead, read at Begin
     inline lu_byte sGeneration = 0; // of sCurrent; 0: no buffer yet
     inline lu_byte sNextGeneration = 0;
     using Buffer = std::vector<std::uint32_t, lua::LargeBufferAllocator<std::uint32_t>>;
@@ -703,6 +704,7 @@ namespace side_marks
       }
       sCheck = moho::lua_GcCleanListsCheck;
       sPrefetchGray = moho::lua_GcCleanListsPrefetch;
+      sLookAhead = moho::lua_GcReplayLookAhead;
       sCompacting = sGeneration == 0u || sCurrent.size() > 2u * sLiveLast + 65536u;
       if (sCompacting) {
         sNextGeneration = static_cast<lu_byte>(sGeneration % 127u + 1u);
@@ -946,10 +948,11 @@ namespace side_marks
               __builtin_prefetch(reinterpret_cast<const void*>(address), 1);
             }
           };
+          const std::uint32_t lookEnd = sLookAhead && count > kAhead ? count - kAhead : 0u;
           if (kernel && !compacting) {
             // The common case: the list is rewritten in place only after a removed key was dropped.
             for (std::uint32_t index = 0; index < count; ++index) {
-              if (index + kAhead < count) {
+              if (index < lookEnd) {
                 lookAhead(entries[index + kAhead]);
               }
               const std::uint32_t entry = entries[index];
@@ -964,7 +967,7 @@ namespace side_marks
             }
           } else {
             for (std::uint32_t index = 0; index < count; ++index) {
-              if (index + kAhead < count) {
+              if (index < lookEnd) {
                 lookAhead(entries[index + kAhead]);
               }
               const std::uint32_t entry = entries[index];
