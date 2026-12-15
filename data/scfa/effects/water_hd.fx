@@ -88,6 +88,10 @@ static const float WaterHdCausticSharp = 7.0;
 static const float WaterHdCausticGain = 0.5;
 static const float WaterHdCausticFull = 0.04;
 static const float WaterHdCausticEnd = 0.30;
+// A layer's lines are about 1 / (scale * sharpness) world units wide (0.32 for the first layer, 0.15 for the
+// second). Once a pixel is wider than a line, the lines break into noise that flickers as the camera moves, so each
+// layer fades to its mean (0.087, measured over the noise texture) between a line two pixels wide and one pixel wide.
+static const float WaterHdCausticMean = 0.087;
 
 // Wave relief: slopes facing the sun lighter, the others darker, so the swell reads from above.
 static const float WaterHdRelief = 1.2;
@@ -135,12 +139,25 @@ float WaterHdCausticLayer(float2 p, float2 drift0, float2 drift1, float seconds)
     return ridge * ridge * ridge;
 }
 
-float WaterHdCaustics(float2 position, float seconds)
+// footprint: world units one pixel covers.
+float WaterHdCaustics(float2 position, float seconds, float footprint)
 {
     const float2 p = position * WaterHdCausticScale;
     const float s = WaterHdCausticSpeed;
-    return WaterHdCausticLayer(p, float2(s, 0.3 * s), float2(-0.6 * s, s), seconds) * 0.7
-        + WaterHdCausticLayer(p * 2.1 + 3.7, float2(-s, 0.8 * s), float2(0.4 * s, -s), seconds) * 0.3;
+    const float line0 = 1.0 / (WaterHdCausticScale * WaterHdCausticSharp);
+    const float drawn0 = saturate(line0 / footprint - 1.0);
+    const float drawn1 = saturate(line0 / (2.1 * footprint) - 1.0);
+    float layer0 = WaterHdCausticMean;
+    float layer1 = WaterHdCausticMean;
+    WATER_HD_BRANCH if (drawn0 > 0.0) {
+        layer0 = lerp(WaterHdCausticMean,
+            WaterHdCausticLayer(p, float2(s, 0.3 * s), float2(-0.6 * s, s), seconds), drawn0);
+    }
+    WATER_HD_BRANCH if (drawn1 > 0.0) {
+        layer1 = lerp(WaterHdCausticMean,
+            WaterHdCausticLayer(p * 2.1 + 3.7, float2(-s, 0.8 * s), float2(0.4 * s, -s), seconds), drawn1);
+    }
+    return layer0 * 0.7 + layer1 * 0.3;
 }
 
 // Schlick's Fresnel with plain multiplies (FAF's pow goes through the translator's sign-safe wrapper).
@@ -274,7 +291,7 @@ float4 WaterHdPS( VS_OUTPUT inV,
         // Deep water, shadow and a low sun have none: most of a map's water skips them.
         WATER_HD_BRANCH if (strength > 0.0) {
             const float2 bottom = worldPos.xz + N.xz * (2.0 + 20.0 * waterDepth);
-            refractedPixels.rgb *= 1.0 + strength * WaterHdCaustics(bottom, seconds);
+            refractedPixels.rgb *= 1.0 + strength * WaterHdCaustics(bottom, seconds, footprint);
         }
     }
 
@@ -326,7 +343,9 @@ float4 WaterHdPS( VS_OUTPUT inV,
     // slopes: a facet mirrors the sun when its slope is -H.xz / H.y, and near that a slope miss d turns the facet by
     // about |d| * H.y^2 radians. Facets lean at most WaterHdSparkleSlope off the wave, so a pixel whose wave slope
     // misses by more than that plus the tolerance can't flash and skips the cell hash.
-    const float sparkleDrawn = saturate(WaterHdSparkleCell / (footprint * 3.0) - 1.0);
+    // A glint is a spot 0.4 cells across (`spot` below), far smaller than its cell: drawn in full while it is at least
+    // four pixels wide and gone at two, as a smaller one is a single bright pixel that flickers as the camera moves.
+    const float sparkleDrawn = saturate(WaterHdSparkleCell * 0.4 / (footprint * 2.0) - 1.0);
     const float hy = max(H.y, 0.05);
     const float2 mirrorSlope = -H.xz / hy;
     const float2 miss = gradient - mirrorSlope;
