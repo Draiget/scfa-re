@@ -1,7 +1,7 @@
-// Detailed water (engine addition, ren_WaterDetail; Direct3D 12 and Vulkan only).
+// Detailed water (engine addition, ren_WaterDetail; Direct3D 9, Direct3D 12 and Vulkan).
 //
-// The engine appends this file to FAF's effects/water2.fx when it loads that effect on a Direct3D 12 or
-// Vulkan device; Direct3D 9 and 11 never see it. FAF's high-fidelity water pass is pointed at
+// The engine appends this file to FAF's effects/water2.fx. Direct3D 9 selects TWaterDetail on high
+// fidelity with detail enabled. On Direct3D 12 and Vulkan, FAF's high-fidelity water pass is pointed at
 // WaterHdSelectPS below, which draws FAF's HighFidelityPS or this file's WaterHdPS by WaterHdEnabled (the
 // engine sets it from ren_WaterDetail on each draw). If this file fails to compile against water2.fx, the
 // game logs it and draws the water as before.
@@ -26,7 +26,14 @@
 // The engine reads this file at startup from the game folder (scfa/effects), so it can be changed
 // without rebuilding the engine.
 
-#if defined(DIRECT3D12) || defined(VULKAN)
+#if defined(DIRECT3D12) || defined(VULKAN) || defined(SCFA_D3D9_WATER)
+
+// The D3DX9_31 effect compiler has no branch attributes or early returns inside a conditional.
+#ifdef SCFA_D3D9_WATER
+#define WATER_HD_BRANCH
+#else
+#define WATER_HD_BRANCH [branch]
+#endif
 
 // ---- settings ---------------------------------------------------------------------------
 
@@ -164,9 +171,11 @@ void WaterHdSwell(inout float2 slopeSum, inout float lost, float2 position, floa
     const float drawn = saturate(wavelength * perWave - 1.0);
     lost += slope * slope * (1.0 - drawn);
     // The small waves go below a pixel in far views: skip them there (small is a constant per call).
+#ifndef SCFA_D3D9_WATER
     [branch] if (small && drawn <= 0.0) {
         return;
     }
+#endif
     const float phase = (k * turnCos) * position.x + (k * turnSin) * position.y
         + (offset - k * WaterHdSwellSpeed * sqrt(wavelength) * seconds);
     float s, c;
@@ -247,10 +256,14 @@ float4 WaterHdPS( VS_OUTPUT inV,
     refractionPos -= bend;
     // Where the bend is under a quarter of a pixel (most far water) the bent read would return the straight one.
     float4 refractedPixels = backGroundPixels;
+#ifndef SCFA_D3D9_WATER
     [branch] if (dot(bend, bend) > 0.0625 * screenPixel * screenPixel) {
+#endif
         refractedPixels = tex2Dlod(RefractionSampler, float4(refractionPos, 0.0, 0.0));
         refractedPixels.rgb = lerp(refractedPixels, backGroundPixels, saturate(refractedPixels.a * 255)).rgb;
+#ifndef SCFA_D3D9_WATER
     }
+#endif
 
     // Caustics on a shallow, sunlit bottom (the bottom point is taken below the surface along the wave normal).
     {
@@ -259,7 +272,7 @@ float4 WaterHdPS( VS_OUTPUT inV,
             * saturate((WaterHdCausticEnd - waterDepth) / (WaterHdCausticEnd - WaterHdCausticFull));
         const float strength = WaterHdCausticGain * shallow * waterTexture.r * saturate(toSun.y * 3.0);
         // Deep water, shadow and a low sun have none: most of a map's water skips them.
-        [branch] if (strength > 0.0) {
+        WATER_HD_BRANCH if (strength > 0.0) {
             const float2 bottom = worldPos.xz + N.xz * (2.0 + 20.0 * waterDepth);
             refractedPixels.rgb *= 1.0 + strength * WaterHdCaustics(bottom, seconds);
         }
@@ -301,7 +314,7 @@ float4 WaterHdPS( VS_OUTPUT inV,
     const float sunFresnel = WaterHdFresnel(saturate(dot(H, viewVector)), 0.02);
     const float sunVisible = waterTexture.r * (1.0 - saturate(unitReflections.a * 4.0)) * step(0.0, L.y);
     float3 sunReflection = float3(0, 0, 0);
-    [branch] if (NDotL > 0.0 && sunVisible > 0.0) {
+    WATER_HD_BRANCH if (NDotL > 0.0 && sunVisible > 0.0) {
         const float nDotV = abs(dot(N, viewVector)) + 0.001;
         const float D = NormalDistribution(N, H, roughness);
         const float G = GeometrySmith(N, nDotV, L, roughness);
@@ -318,7 +331,7 @@ float4 WaterHdPS( VS_OUTPUT inV,
     const float2 mirrorSlope = -H.xz / hy;
     const float2 miss = gradient - mirrorSlope;
     const float reach = WaterHdSparkleSlope + WaterHdSparkleTolerance / (hy * hy);
-    [branch] if (sparkleDrawn > 0.0 && L.y > 0.0 && sunVisible > 0.0 && dot(miss, miss) < reach * reach) {
+    WATER_HD_BRANCH if (sparkleDrawn > 0.0 && L.y > 0.0 && sunVisible > 0.0 && dot(miss, miss) < reach * reach) {
         const float2 q = worldPos.xz / WaterHdSparkleCell;
         const float2 cell = floor(q);
         const float2 inCell = q - cell;
@@ -335,7 +348,6 @@ float4 WaterHdPS( VS_OUTPUT inV,
         const float aligned = saturate(1.0 - angle2 / (WaterHdSparkleTolerance * WaterHdSparkleTolerance));
         sunReflection += SunColor * (WaterHdSparkleGain * sunFresnel * 50.0 * aligned * aligned * spot * spot * sparkleDrawn);
     }
-
     water += sunReflection * sunVisible;
 
     // FAF's crest foam.
@@ -343,7 +355,7 @@ float4 WaterHdPS( VS_OUTPUT inV,
 
     // Foam: a thin line along the waterline that runs up and back, a little irregular along the shore. Only the
     // shallowest water can have it.
-    [branch] if (waterDepth < WaterHdFoamDepth + WaterHdFoamSwash + WaterHdFoamWidth && waterTexture.a < 1.0) {
+    WATER_HD_BRANCH if (waterDepth < WaterHdFoamDepth + WaterHdFoamSwash + WaterHdFoamWidth && waterTexture.a < 1.0) {
         const float wobble = WaterHdSmoothNoise(worldPos.xz * 0.25, float4(0, 0, 1, 0));
         const float edge = WaterHdFoamDepth + WaterHdFoamSwash * sin(6.2831853 * (seconds * WaterHdFoamSpeed + wobble));
         const float foam = saturate(1.0 - abs(waterDepth - edge) / WaterHdFoamWidth)
@@ -362,6 +374,24 @@ float4 WaterHdPS( VS_OUTPUT inV,
     return returnPixels;
 }
 
+#ifdef SCFA_D3D9_WATER
+// Keep all three shipped techniques intact, including the original vs_1_1 / ps_2_a pair.
+// Both shaders of the detail pass must use model 3 on Direct3D 9.
+technique TWaterDetail
+{
+    pass P0
+    {
+        AlphaState( AlphaBlend_Disable_Write_RGB )
+        DepthState( Depth_Enable_LessEqual_Write_None )
+        RasterizerState( Rasterizer_Cull_CW )
+        AlphaTestEnable = true;
+        AlphaRef = 0x00;
+        AlphaFunc = NotEqual;
+        VertexShader = compile vs_3_0 WaterVS();
+        PixelShader = compile ps_3_0 WaterHdPS(true, d3d_NotEqual, 0);
+    }
+}
+#else
 // FAF's high-fidelity water pass draws through this (the engine points it here when it appends the file).
 float WaterHdEnabled = 0;
 
@@ -375,5 +405,8 @@ float4 WaterHdSelectPS( VS_OUTPUT inV,
     }
     return HighFidelityPS(inV, alphaTestEnable, alphaFunc, alphaRef);
 }
+#endif
+
+#undef WATER_HD_BRANCH
 
 #endif

@@ -73,7 +73,7 @@ namespace moho
 
   TConVar<bool> gTConVar_ren_WaterDetail(
     "ren_WaterDetail",
-    "Direct3D 12 and Vulkan, high graphics fidelity: draw the water with scfa/effects/water_hd.fx (swell along "
+    "Direct3D 9, 12 and Vulkan, high graphics fidelity: draw the water with scfa/effects/water_hd.fx (swell along "
     "the wind, a sun path that widens with distance, sun sparkles, colour by depth, a soft waterline and foam lapping "
     "at the shore) instead of FAF's water. Live. On by default; 0 draws FAF's water.",
     &ren_WaterDetail
@@ -920,7 +920,7 @@ technique EditorMeshFill
      * Engine addition (ren_WaterDetail).
      *
      * The detailed water technique, `scfa/effects/water_hd.fx` next to the executable
-     * (data/scfa in the repository), appended to FAF's `water2.fx` on Direct3D 12 and Vulkan.
+     * (data/scfa in the repository), appended to FAF's `water2.fx` on Direct3D 9, 12 and Vulkan.
      * Empty on any other renderer or when the file is missing.
      */
     [[nodiscard]] gpg::MemBuffer<const char> WaterDetailSource(
@@ -930,7 +930,8 @@ technique EditorMeshFill
     {
       if (
         deviceContext == nullptr ||
-        (deviceContext->mDeviceType != gpg::gal::DeviceApi::Direct3D12 &&
+        (deviceContext->mDeviceType != gpg::gal::DeviceApi::Direct3D9 &&
+         deviceContext->mDeviceType != gpg::gal::DeviceApi::Direct3D12 &&
          deviceContext->mDeviceType != gpg::gal::DeviceApi::Vulkan)
       ) {
         return {};
@@ -1587,6 +1588,8 @@ technique EditorMeshFill
       // `terrainTess`, terrain.fx with the tessellated techniques appended.
       gpg::MemBuffer<const char> terrainTess{};
       gpg::MemBuffer<const char> waterDetail{};
+      const bool d3d9Water = deviceContext != nullptr && deviceContext->mDeviceType == gpg::gal::DeviceApi::Direct3D9 &&
+        std::strcmp(mName.c_str(), "water2") == 0;
       std::string waterDetailText; // water_hd.fx as appended (patched with the wave simulation when water2.fx is)
       gpg::MemBuffer<char> waterMerged{};
       std::string waterVariant; // the patches water2.fx got (see below), part of its cache name
@@ -1615,7 +1618,9 @@ technique EditorMeshFill
             fnv1a(std::string_view(kEditorOutlineSource, sizeof(kEditorOutlineSource) - 1u))
           );
         } else if (withWaterDetail) {
-          (void)std::snprintf(outlineVariant, sizeof(outlineVariant), ".waterhd%08x.", fnv1a(waterDetailText));
+          (void)std::snprintf(
+            outlineVariant, sizeof(outlineVariant), d3d9Water ? ".water9%08x." : ".waterhd%08x.", fnv1a(waterDetailText)
+          );
         }
         const char* const variant = boneTexture
           ? ".bonetex."
@@ -1633,6 +1638,8 @@ technique EditorMeshFill
         fa::vector<gpg::gal::EffectMacro> effectMacros{};
         if (boneTexture) {
           effectMacros.push_back(gpg::gal::EffectMacro("FAF_BONE_TEXTURE", "1"));
+        } else if (withWaterDetail && d3d9Water) {
+          effectMacros.push_back(gpg::gal::EffectMacro("SCFA_D3D9_WATER", "1"));
         }
         const gpg::gal::EffectContext context(
           useCachePayload,
@@ -1985,6 +1992,29 @@ technique EditorMeshFill
           }
         }
       }
+      // D3DX compiles the whole effect up front. Keep FAF's passes and add a separate SM3 technique, so
+      // ren_WaterDetail 0 pays for exactly the original shaders. FindNextValidTechnique also checks the device.
+      if (!mEffect && d3d9Water) {
+        waterDetail = WaterDetailSource(deviceContext, waitHandleSet);
+        if (waterDetail.Size() > 0U) {
+          try {
+            waterDetailText.assign(waterDetail.GetPtr(0U, 0U), waterDetail.Size());
+            waterMerged = AppendSource(mergedBuffer, waterDetailText.data(), waterDetailText.size());
+            createEffect(false, false, false, false, true);
+            fa::vector<fa::string> techniques{};
+            EnumerateValidTechniques(techniques);
+            if (std::none_of(techniques.begin(), techniques.end(), [](const fa::string& name) {
+              return std::strcmp(name.c_str(), "TWaterDetail") == 0;
+            })) {
+              throw std::runtime_error("TWaterDetail is unavailable on this device");
+            }
+            gpg::Logf("water: Direct3D 9 detailed water loaded (ren_WaterDetail %d)", ren_WaterDetail ? 1 : 0);
+          } catch (const std::exception& exception) {
+            gpg::Warnf("%s: %s; building it without detailed water", effectFilePath, exception.what());
+            mEffect.reset();
+          }
+        }
+      }
       // Engine addition (ren_WaterDetail): water2.fx with water_hd.fx on its end, on Direct3D 12 and Vulkan, whatever
       // the switch says as the effect loads, so it can change live. FAF's high-fidelity water pass is pointed at
       // water_hd.fx's WaterHdSelectPS, which draws FAF's HighFidelityPS or the detailed water by the
@@ -1992,7 +2022,7 @@ technique EditorMeshFill
       // technique: drawing the water through a second technique of the same effect read the refraction copy as
       // black on both Direct3D 12 and Vulkan. If anything here fails, the water is FAF's.
       // The patches above (if any) are in mergedBuffer: the routing goes on top of them.
-      if ((!mEffect || !waterVariant.empty()) && std::strcmp(mName.c_str(), "water2") == 0) {
+      if (!d3d9Water && (!mEffect || !waterVariant.empty()) && std::strcmp(mName.c_str(), "water2") == 0) {
         waterDetail = WaterDetailSource(deviceContext, waitHandleSet);
         if (waterDetail.Size() > 0U) {
           try {
