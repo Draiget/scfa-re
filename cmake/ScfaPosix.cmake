@@ -189,34 +189,29 @@ else()
 endif()
 
 # --- Dependencies -----------------------------------------------------------------------
-# zlib 1.2.3, with the Windows builds' source list.
-add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/zlib" "${CMAKE_BINARY_DIR}/deps/zlib")
-
-# The net channel (src/remote/net, plan WP10) and its one download, Monocypher, pinned in
-# cmake/ScfaDependencies.cmake; the Windows-only dependencies there are skipped. Without the
-# download (SCFA_FETCH_DEPENDENCIES=OFF, or no network) the channel is left out and the
-# simulation targets build as before.
-option(SCFA_FETCH_DEPENDENCIES "Fetch the net channel's Monocypher download at configure time" ON)
+# Fetched and patched first (cmake/ScfaDependencies.cmake; its Windows-only ones are skipped), as
+# adding one reads its tree (cmake/deps): zlib with its patch; Monocypher for the net channel
+# (src/remote/net); zstd; GoogleTest; Mbed TLS for scfa_online (below). With
+# SCFA_FETCH_DEPENDENCIES=OFF they must already be in dependencies/. Only Mbed TLS may be missing,
+# and only in a build without the client, which then leaves scfa_online out.
+option(SCFA_FETCH_DEPENDENCIES "Fetch and patch dependencies/ at configure time" ON)
 if(SCFA_FETCH_DEPENDENCIES)
-  # zlib with its patch (a Linux tree synced from elsewhere has them already;
-  # a fresh checkout, as on a Mac, needs them applied here).
-  # Mbed TLS for scfa_online (below), which every Linux / macOS build adds, not only the client.
   set(SCFA_DEPENDENCIES_ONLY zlib-1.2.3 monocypher zstd googletest mbedtls)
   include(ScfaDependencies)
 endif()
+# zlib 1.2.3, with the Windows builds' source list.
+add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/zlib" "${CMAKE_BINARY_DIR}/deps/zlib")
 add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/monocypher" "${CMAKE_BINARY_DIR}/deps/monocypher")
 add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/zstd" "${CMAKE_BINARY_DIR}/deps/zstd")
 add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/googletest" "${CMAKE_BINARY_DIR}/deps/googletest")
 add_subdirectory("${PROJECT_SOURCE_DIR}/src/remote/net" "${CMAKE_BINARY_DIR}/remote/net")
-if(TARGET scfa_netchannel)
-  add_executable(scfa_netchannel_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/remote/net/NetChannelTests.cpp"
-    "${PROJECT_SOURCE_DIR}/tests/remote/net/StreamCompressionTests.cpp")
-  target_link_libraries(scfa_netchannel_tests PRIVATE scfa_netchannel scfa_monocypher gtest_main)
-  add_executable(scfa_gamelink_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/remote/net/GameLinkTests.cpp")
-  target_link_libraries(scfa_gamelink_tests PRIVATE scfa_netchannel scfa_monocypher gtest_main)
-  add_test(NAME remote_netchannel COMMAND scfa_netchannel_tests)
-  add_test(NAME remote_gamelink COMMAND scfa_gamelink_tests)
-endif()
+add_executable(scfa_netchannel_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/remote/net/NetChannelTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/remote/net/StreamCompressionTests.cpp")
+target_link_libraries(scfa_netchannel_tests PRIVATE scfa_netchannel scfa_monocypher gtest_main)
+add_executable(scfa_gamelink_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/remote/net/GameLinkTests.cpp")
+target_link_libraries(scfa_gamelink_tests PRIVATE scfa_netchannel scfa_monocypher gtest_main)
+add_test(NAME remote_netchannel COMMAND scfa_netchannel_tests)
+add_test(NAME remote_gamelink COMMAND scfa_gamelink_tests)
 
 # --- scfa_sim ----------------------------------------------------------------------------
 # The simulation's translation units (src/sim_sources.cmake), in the engine's
@@ -335,9 +330,7 @@ target_link_libraries(scfa_sim_settings INTERFACE scfa_codegen)
 target_link_libraries(scfa_sim PUBLIC zlib123 scfa_monocypher scfa_zstd)
 # The client half of server mode (remote/client/ServerConnect.cpp, /connectserver) holds the channel to the server:
 # every program built from scfa_sim links the net channel, as Windows' server-mode scfa_main does.
-if(TARGET scfa_netchannel)
-  target_link_libraries(scfa_sim PUBLIC scfa_netchannel)
-endif()
+target_link_libraries(scfa_sim PUBLIC scfa_netchannel)
 # dlopen/dlsym (Win32Shim's LoadLibrary) and dladdr (symbol names in call stacks): part of
 # glibc's libc since 2.34 and of macOS's libSystem, libdl on bionic.
 if(SCFA_PLATFORM_ANDROID)
@@ -375,8 +368,8 @@ endif()
 # --- scfa_online (in-game launcher plan) ------------------------------------------------------
 # FAF's sign-in and lobby, HTTPS and WebSocket on Mbed TLS (src/online, src/platform/posix): in every Linux / macOS
 # build, built only for what asks for it (scfa_online_tests, scfa_online_probe, and the client once it links them).
-# Without the Mbed TLS download (SCFA_FETCH_DEPENDENCIES=OFF, or no network) a build without the client leaves them out,
-# as the net channel above; the client links scfa_online, so there cmake/deps/mbedtls stops with what to fetch.
+# Without the Mbed TLS download (SCFA_FETCH_DEPENDENCIES=OFF, or no network) a build without the client leaves them out;
+# the client links scfa_online, so there cmake/deps/mbedtls stops with what to fetch.
 if(TARGET scfa_mbedtls OR EXISTS "${SCFA_DEPENDENCIES_DIR}/mbedtls/library/ssl_tls.c" OR SCFA_POSIX_CLIENT
    OR SCFA_LINUX_CLIENT)
   if(NOT TARGET scfa_mbedtls)

@@ -54,8 +54,6 @@ jobs:
         with:
           path: dependencies/.downloads
           key: deps-${{ hashFiles('cmake/ScfaDependencies.cmake') }}
-      # The simulation's dependencies and the client's submodules; the client's configure fetches its downloads.
-      - run: cmake -DSCFA_DEPENDENCIES_ONLY="zlib-1.2.3;monocypher;zstd;vulkan;ffmpeg" -P cmake/ScfaDependencies.cmake
       - run: cmake --preset linux-clang-x64-release-plain -DSCFA_LINUX_CLIENT=ON
       - run: cmake --build --preset linux-clang-x64-release-plain --target scfa_client scfa_tests
       # The release's package must run on glibc 2.34 (tools/release/linux/package.sh, issue #394).

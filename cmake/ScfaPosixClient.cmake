@@ -85,9 +85,11 @@ message(STATUS "scfa_client: ${_scfa_client_count} client translation units")
 # The client's downloads (cmake/ScfaDependencies.cmake): DirectX-Headers for the DXGI format numbers
 # the Vulkan backend and the texture code use (<dxgiformat.h>); SDL3 for the window, input and
 # audio output; FAudio for XACT and X3DAudio (issue #258).
+# Also its submodules: FFmpeg, whose configure script must be there before the movie build below is
+# added, and the Vulkan headers the renderer compiles against.
 if(SCFA_FETCH_DEPENDENCIES)
   set(SCFA_DEPENDENCIES_ONLY DirectX-Headers SDL3 FAudio dxc-linux DirectXTex DirectXMath stb freetype msdfgen
-    libjuice libdatachannel usrsctp plog mbedtls imgui)
+    libjuice libdatachannel usrsctp plog mbedtls imgui vulkan ffmpeg)
   if(SCFA_PLATFORM_MACOS) # MoltenVK (Vulkan over Metal) and DXC from source: no macOS builds of either ship
     list(APPEND SCFA_DEPENDENCIES_ONLY MoltenVK dxc-source dxc-spirv-headers dxc-spirv-tools dxc-directx-headers)
   elseif(SCFA_PLATFORM_ANDROID) # DXC from source, its headers too: no Android build of it ships
