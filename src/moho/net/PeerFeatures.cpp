@@ -43,6 +43,33 @@ std::uint64_t moho::PeerBuildMask() noexcept
 #endif
 }
 
+const char* moho::PeerFeatureName(
+  const EPeerFeature feature
+) noexcept
+{
+  switch (feature) {
+  case EPeerFeature::OrderStreamCheck:
+    return "OrderStreamCheck";
+  case EPeerFeature::SkewCorrection:
+    return "SkewCorrection";
+  case EPeerFeature::FastAck:
+    return "FastAck";
+  case EPeerFeature::SignedStyle:
+    return "SignedStyle";
+  case EPeerFeature::Rejoin:
+    return "Rejoin";
+  case EPeerFeature::ServerSession:
+    return "ServerSession";
+  case EPeerFeature::FlowFieldPathing:
+    return "FlowFieldPathing";
+  case EPeerFeature::SessionSave:
+    return "SessionSave";
+  case EPeerFeature::LobbyConnectionTest:
+    return "LobbyConnectionTest";
+  }
+  return nullptr;
+}
+
 void moho::WritePeerAnnouncement(
   CMessageStream& stream,
   const std::uint64_t mask

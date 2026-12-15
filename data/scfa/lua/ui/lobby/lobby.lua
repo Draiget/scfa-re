@@ -1,32 +1,3 @@
--- In a multiplayer lobby every peer running this hook can answer probes.
--- The results and the host's start button appear in the classic view.
-do
-    local ConnectionTest = import('/scfa/lua/ui/lobby/connectiontest.lua')
-    local setup = InitLobbyComm
-    InitLobbyComm = function(...)
-        setup(unpack(arg))
-        if lobbyComm then ConnectionTest.Attach(lobbyComm) end
-    end
-
-    local create = CreateUI
-    CreateUI = function(maxPlayers)
-        create(maxPlayers)
-        if singlePlayer or not lobbyComm then return end
-        local panel = GUI.observerPanel
-        if panel and GUI.closeEmptySlots and GUI.defaultOptions then
-            -- Make a row above the observer box, keeping its existing buttons in place.
-            local offset = panel.Top() - panel:GetParent().Top()
-            panel.Top:Set(function() return panel:GetParent().Top() + offset + LayoutHelpers.ScaleNumber(40) end)
-            GUI.defaultOptions.Top:Set(function() return panel.Top() - LayoutHelpers.ScaleNumber(134) end)
-            local launch = GUI.launchGameButton
-            if launch then
-                launch.Bottom:Set(function() return panel.Bottom() + LayoutHelpers.ScaleNumber(4) + launch.Height() end)
-            end
-        end
-        ConnectionTest.Show(GUI, GUI.closeEmptySlots)
-    end
-end
-
 -- scfa-re hook of FAF's lua/ui/lobby/lobby.lua (plan WP17.6): in a lobby a tournament organiser runs on a game server,
 -- the screen shows what the organiser set and changes nothing. A player chats, readies up and leaves; nobody kicks,
 -- moves, starts the game or changes an option, faction, colour or team. The server drops such requests anyway
@@ -1112,6 +1083,57 @@ do
         check.OnCheck = function(self, enabled)
             SetPreference(key, enabled)
             ApplyChecksums(enabled)
+        end
+    end
+end
+
+--- Engine addition: the host's connection test (connectiontest.lua, docs/CONNECTION_TEST.md). Each lobby connection
+--- takes the test's messages, and the classic multiplayer screen gets a Lag Test button beside its Settings button
+--- (GUI.LobbyOptions), where FAF's layout leaves room at every window size; FAF's own controls don't move. Players
+--- whose engine has the test announce it (EPeerFeature::LobbyConnectionTest); the script reads that from
+--- CLobby.GetPeers. A connectiontest.lua that fails leaves the lobby as it was.
+do
+    local function ConnectionTest()
+        local ok, module = pcall(import, '/scfa/lua/ui/lobby/connectiontest.lua')
+        if not ok then
+            WARN('scfa-re lobby connection test not loaded: ' .. tostring(module))
+            return nil
+        end
+        if type(module) == 'table' and type(module.Attach) == 'function' and type(module.Show) == 'function' then
+            return module
+        end
+        return nil
+    end
+
+    local setup = InitLobbyComm
+    if type(setup) == 'function' then
+        InitLobbyComm = function(...)
+            setup(unpack(arg))
+            local test = lobbyComm and ConnectionTest()
+            if test then
+                local ok, problem = pcall(test.Attach, lobbyComm)
+                if not ok then
+                    WARN('scfa-re lobby connection test not attached: ' .. tostring(problem))
+                end
+            end
+        end
+    end
+
+    local create = CreateUI
+    CreateUI = function(maxPlayers)
+        create(maxPlayers)
+        if singlePlayer or not lobbyComm then
+            return
+        end
+        local test = ConnectionTest()
+        if not test then
+            return
+        end
+        local ok, problem = pcall(function()
+            test.Show(GUI, GUI.LobbyOptions)
+        end)
+        if not ok then
+            WARN('scfa-re lobby Lag Test button not shown: ' .. tostring(problem))
         end
     end
 end

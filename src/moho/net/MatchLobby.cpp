@@ -2226,6 +2226,36 @@ moho::CScrLuaInitForm* moho::func_CMatchLobbySendData_LuaFuncDef()
 }
 
 /**
+ * Engine addition, not in the binary: a peer's Lua table (`SPeer::ToLua`) with `features`, the names of what the
+ * player announced in the lobby (PeerFeatures.h: `features.LobbyConnectionTest == true`). A player that announced
+ * nothing, as a retail client, has no `features`.
+ */
+[[nodiscard]] static LuaPlus::LuaObject PeerAsLua(
+  const CMatchLobby& lobby,
+  LuaPlus::LuaState* const state,
+  SPeer* const peer
+)
+{
+  LuaPlus::LuaObject info = SPeer::ToLua(state, peer);
+  const std::uint64_t mask = lobby.mPeerFeatures->AnnouncedMask(peer->uid);
+  if (mask == 0u) {
+    return info;
+  }
+  LuaPlus::LuaObject features;
+  features.AssignNewTable(state, 0, 0);
+  for (unsigned bit = 0; bit < 64u; ++bit) {
+    if ((mask & (std::uint64_t{1} << bit)) == 0u) {
+      continue;
+    }
+    if (const char* const name = PeerFeatureName(static_cast<EPeerFeature>(bit))) {
+      features.SetBoolean(name, true);
+    }
+  }
+  info.SetObject("features", features);
+  return info;
+}
+
+/**
  * Address: 0x007C28A0 (FUN_007C28A0, sub_7C28A0)
  *
  * What it does:
@@ -2239,7 +2269,7 @@ moho::CScrLuaInitForm* moho::func_CMatchLobbySendData_LuaFuncDef()
 {
   for (SPeer* peer : lobby->peers.owners()) {
     if (peer->uid == uid) {
-      return SPeer::ToLua(state, peer);
+      return PeerAsLua(*lobby, state, peer);
     }
   }
 
@@ -3340,7 +3370,7 @@ LuaPlus::LuaObject CMatchLobby::GetPeers(
   ret.AssignNewTable(state, 0, 0);
   int32_t index = 1;
   for (SPeer* it : peers.owners()) {
-    auto info = it->ToLua(state, it);
+    auto info = PeerAsLua(*this, state, it);
     ret.SetObject(index++, &info);
   }
   return ret;

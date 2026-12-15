@@ -1,6 +1,6 @@
 # Lobby connection test
 
-Open **Classic view** in the multiplayer lobby and select **Lag Test**.
+Open **Classic view** in the multiplayer lobby and select **Lag Test**, beside **Settings**.
 The host presses **Lag Test** in the results panel to start. Each row shows
 a player's lowest score and the peer on that connection.
 
@@ -21,8 +21,11 @@ They cannot identify which peer or ISP caused a delay, measure raw packet
 loss or predict simulation performance. CPU scores remain unchanged.
 
 All participants, including observers, must run a build with this feature.
-The host can start once every peer advertises support. Players report their
-own outgoing results. A detected scheduling pause longer than 200 ms makes
+Each one's engine announces it in the lobby (`LobbyConnectionTest` in
+[PEER_FEATURES.md](PEER_FEATURES.md)), and the script reads it from
+`CLobby.GetPeers` (`features.LobbyConnectionTest`). The host can start once
+every connected player has announced it. Players report their own outgoing
+results. A detected scheduling pause longer than 200 ms makes
 the run inconclusive. Shorter pauses can still affect the score.
 
 Joining or leaving invalidates the results. Missing reports remain unknown and
@@ -31,13 +34,14 @@ after the previous one started.
 
 ## Tests
 
-Install the Python `lupa` package, then run the tests from the repository root.
+`tests/lua/LuaLobbyConnectionTestTests.cpp` in `scfa_lua_tests` runs the
+scripts in the engine's Lua 5.0, each player's lobby a copy of its own, over a
+simulated network. It checks deadlines, loss, duplicate replies, shared
+worst-peer results, players without the announcement, membership changes,
+scheduling pauses, malformed reports and the lobby hook. CI runs it in the
+Linux client job. These tests do not replace a live multi-PC lobby test.
 
 ```powershell
-python tests/lobby/test_connection_score.py
+cmake --build --preset clang-x64-release --target scfa_lua_tests
+build/clang-x64-release/tests/lua/scfa_lua_tests.exe --gtest_filter=LuaLobbyConnectionTest.*
 ```
-
-The tests use Lua 5.1 and a simulated three-peer transport to check deadlines,
-loss, duplicate replies, shared worst-peer results, unsupported clients,
-membership changes, scheduling pauses, and malformed reports. These tests do
-not replace a live multi-PC lobby test.

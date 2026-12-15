@@ -1,4 +1,5 @@
--- Connection-probe test over the lobby's actual peer links. All peers need this hook.
+-- Connection-probe test over the lobby's actual peer links. Every peer's engine announces it can answer
+-- (EPeerFeature::LobbyConnectionTest, docs/PEER_FEATURES.md): CLobby.GetPeers gives `features.LobbyConnectionTest`.
 local Score = import('/scfa/lua/ui/lobby/connectionscore.lua')
 local UIUtil = import('/lua/ui/uiutil.lua')
 local Layout = import('/lua/maui/layouthelpers.lua')
@@ -6,7 +7,7 @@ local Group = import('/lua/maui/group.lua').Group
 local Popup = import('/lua/ui/controls/popups/popup.lua').Popup
 
 local comm, host, generation = nil, nil, 0
-local capable, greeted, roster, reports = {}, {}, {}, {}
+local roster, reports = {}, {}
 local current, resultToken, reportDeadline, button, popup, body
 local messageType = 'FafConnectionTest1'
 local receiveLimits, lastStart = {}, -100
@@ -26,13 +27,18 @@ local function CleanReport(report)
 end
 
 local function LocalID() return tonumber(comm:GetLocalPlayerID()) end
+-- The connected players by id, this one included; `capable` holds those whose engine announced the test.
 local function Peers()
-    local peers = {}
+    local peers, capable = {}, {}
     for _, peer in pairs(comm:GetPeers()) do
-        if peer.status == 'Established' then peers[tonumber(peer.id)] = peer.name end
+        if peer.status == 'Established' then
+            local id = tonumber(peer.id)
+            peers[id] = peer.name
+            capable[id] = type(peer.features) == 'table' and peer.features.LobbyConnectionTest == true
+        end
     end
     peers[LocalID()] = comm:GetLocalPlayerName()
-    return peers
+    return peers, capable
 end
 local function SameRoster(a, b)
     for id, name in pairs(a) do if b[id] ~= name then return false end end
@@ -64,7 +70,7 @@ local function Summary()
     end
     return table.concat(lines, '\n')
 end
-local initialStatus = 'Host: press Lag Test. Everyone needs the connection-test hook.'
+local initialStatus = 'Host: press Lag Test. Every player needs this engine.'
 local status = initialStatus
 local function Refresh()
     if body then
@@ -87,7 +93,7 @@ local function Begin(token)
     reports, resultToken, reportDeadline = {}, token, nil
     local now = GetSystemTimeSeconds()
     lastStart = now
-    current = {token = token, start = now, last = now, next = now,
+    current = {token = token, start = now, last = nil, next = now,
         sequence = 0, links = {}, received = {}, invalid = nil}
     for id in pairs(roster) do if id ~= LocalID() then current.links[id] = Score.New() end end
     status = 'Testing for about 60 seconds. Keep the game responsive; avoid CPU benchmarks.'
@@ -100,12 +106,14 @@ local function Start()
     if GetSystemTimeSeconds() - lastStart < 65 then
         status = 'Please wait before starting another test.'; Refresh(); return
     end
-    roster, reports = Peers(), {}
+    local capable
+    roster, capable = Peers()
+    reports = {}
     local count = 0
     for id, name in pairs(roster) do
         count = count + 1
         if id ~= LocalID() and not capable[id] then
-            status = 'Cannot test: ' .. name .. ' has not advertised this test hook.'
+            status = 'Cannot test: ' .. name .. ' runs a game without this test.'
             Refresh(); return
         end
     end
@@ -122,8 +130,10 @@ function Show(parent, anchor)
     button = UIUtil.CreateButtonStd(parent, '/BUTTON/medium/', 'Lag Test', 12)
     Layout.SetDimensions(button, 130, 32)
     if anchor then
-        Layout.AtHorizontalCenterIn(button, anchor:GetParent())
-        button.Top:Set(function() return anchor.Bottom() + 4 end)
+        -- Beside the lobby's Settings button, in the top bar, which has room at every window size: FAF's own buttons
+        -- keep their places.
+        button.Right:Set(function() return anchor.Left() - Layout.ScaleNumber(8) end)
+        button.Top:Set(function() return anchor.Top() end)
     else
         Layout.AtRightTopIn(button, parent, 25, 45)
     end
@@ -156,7 +166,7 @@ end
 
 function Attach(connection)
     if comm == connection then return end
-    comm, host, capable, greeted, reports, roster, current, resultToken, reportDeadline = connection, nil, {}, {}, {}, {}, nil, nil, nil
+    comm, host, reports, roster, current, resultToken, reportDeadline = connection, nil, {}, {}, nil, nil, nil
     receiveLimits, lastStart, status = {}, -100, initialStatus
     local this = comm
     local oldHosting, oldConnected = comm.Hosting, comm.ConnectionToHostEstablished
@@ -180,12 +190,7 @@ function Attach(connection)
         end
         limit.count = limit.count + 1
         if limit.count > 32 or not Peers()[sender] then return end
-        if data.action == 'hello' then
-            if capable[sender] then return end
-            capable[sender] = true
-            Send(sender, 'helloReply')
-        elseif data.action == 'helloReply' then capable[sender] = true
-        elseif data.action == 'start' and sender == host and type(data.token) == 'string'
+        if data.action == 'start' and sender == host and type(data.token) == 'string'
             and string.len(data.token) < 100 and not current
             and data.token ~= resultToken and now - lastStart >= 65 then
             roster = Peers()
@@ -221,15 +226,12 @@ function Attach(connection)
     ForkThread(function()
         while comm == this do
             local peers, now = Peers(), GetSystemTimeSeconds()
-            for id in pairs(peers) do
-                if id ~= LocalID() and not greeted[id] then greeted[id] = true; Send(id, 'hello') end
-            end
             if current then
                 if not SameRoster(peers, roster) then
                     current, resultToken, reportDeadline = nil, nil, nil; reports = {}; status = 'Lobby changed. Run a fresh test.'
                 else
                     -- Local scheduling stalls contaminate RTT; never blame a route for them.
-                    if now - current.last > 0.2 then current.invalid = 'Inconclusive: local pause' end
+                    if current.last and now - current.last > 0.2 then current.invalid = 'Inconclusive: local pause' end
                     current.last = now
                     if now >= current.next and current.sequence < Score.SampleCount then
                         current.sequence = current.sequence + 1
@@ -256,11 +258,12 @@ function Attach(connection)
                 status = 'Lobby changed. Results cleared; run a fresh test.'
                 Refresh()
             end
-            for id in pairs(greeted) do
-                if not peers[id] then greeted[id], capable[id], receiveLimits[id] = nil, nil, nil end
+            for id in pairs(receiveLimits) do
+                if not peers[id] then receiveLimits[id] = nil end
             end
             if not current and reportDeadline then Refresh() end
-            WaitSeconds(0.05)
+            -- Probes go every 0.25 s while a test runs; between tests only the roster is watched.
+            WaitSeconds(current and 0.05 or 0.5)
         end
     end)
 end
