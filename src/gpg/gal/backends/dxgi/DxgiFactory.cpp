@@ -161,8 +161,17 @@ namespace gpg::gal::dxgi
       candidates.push_back(AdapterCandidate{adapter.Name(), false, true});
     }
     const AdapterChoice& choice = GetAdapterChoice();
+    const int highPerformance = HighPerformanceIndex();
+    // Named in the log, so a report from a laptop with two GPUs shows what Automatic was offered.
+    if (highPerformance >= 0) {
+      gpg::Logf(
+        "dxgi: DXGI's high-performance adapter is %d '%s'",
+        highPerformance,
+        mAdapters[static_cast<std::size_t>(highPerformance)].Name().c_str()
+      );
+    }
     const AdapterPick pick =
-      PickAdapter(candidates, choice.byIndex, contextAdapter, choice.name, false, HighPerformanceIndex());
+      PickAdapter(candidates, choice.byIndex, contextAdapter, choice.name, false, highPerformance);
     if (pick.nameMissing) {
       gpg::Warnf("dxgi: the chosen graphics card '%s' is not here, using Automatic", choice.name.c_str());
     }
