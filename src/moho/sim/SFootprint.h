@@ -92,7 +92,7 @@ namespace moho
    *
    * Size is 0x10 bytes: one `ELayer` bitmask word (stored as `int32_t` to
    * avoid a cyclic include with the entity header) followed by one
-   * `Wm3::Vec3f` world position.
+   * `moho::math::Vector3f` world position.
    */
   struct SOccupationResult
   {

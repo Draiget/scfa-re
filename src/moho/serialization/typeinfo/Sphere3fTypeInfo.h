@@ -18,7 +18,7 @@ namespace moho
      * Address: 0x00472EB0 (FUN_00472EB0, Moho::Sphere3fTypeInfo::Sphere3fTypeInfo)
      *
      * What it does:
-     * Constructs and preregisters reflection metadata for `Wm3::Sphere3<float>`.
+     * Constructs and preregisters reflection metadata for `moho::math::Sphere3<float>`.
      */
     Sphere3fTypeInfo();
 

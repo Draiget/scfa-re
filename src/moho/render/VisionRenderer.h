@@ -65,7 +65,7 @@ namespace moho
     std::uint32_t mVertexCount = 0;  // +0x08
     RenderGeometryBuffers mGeometry; // +0x0C
     /**
-     * Write cursor, in whole `Wm3::Circle2f` instances, into the dynamic
+     * Write cursor, in whole `moho::math::Circle2f` instances, into the dynamic
      * per-instance vertex buffer below. `Init` sizes that buffer to 12288
      * circles and `LockVisionInstanceRange` (0x0081CCB0) sub-allocates from it
      * with `D3DLOCK_NOOVERWRITE`, wrapping back to 0 with `D3DLOCK_DISCARD`.

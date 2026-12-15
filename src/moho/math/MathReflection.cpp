@@ -1163,7 +1163,7 @@ namespace moho::math
 {
   /**
    * What it does:
-   * Reads `x`, `y`. Inlined into `gpg::SerSaveLoadHelper<Wm3::Vector2i>::Deserialize` 0x004EA370.
+   * Reads `x`, `y`. Inlined into `gpg::SerSaveLoadHelper<moho::math::Vector2i>::Deserialize` 0x004EA370.
    */
   template <>
   void IVector2<int>::MemberDeserialize(
@@ -1176,7 +1176,7 @@ namespace moho::math
 
   /**
    * What it does:
-   * Writes `x`, `y`. Inlined into `gpg::SerSaveLoadHelper<Wm3::Vector2i>::Serialize` 0x004EA3A0.
+   * Writes `x`, `y`. Inlined into `gpg::SerSaveLoadHelper<moho::math::Vector2i>::Serialize` 0x004EA3A0.
    */
   template <>
   void IVector2<int>::MemberSerialize(
@@ -1189,7 +1189,7 @@ namespace moho::math
 
   /**
    * What it does:
-   * Reads `x`, `y`, `z`. Inlined into `gpg::SerSaveLoadHelper<Wm3::Vector3i>::Deserialize` 0x004EA650.
+   * Reads `x`, `y`, `z`. Inlined into `gpg::SerSaveLoadHelper<moho::math::Vector3i>::Deserialize` 0x004EA650.
    */
   template <>
   void IVector3<int>::MemberDeserialize(
@@ -1203,7 +1203,7 @@ namespace moho::math
 
   /**
    * What it does:
-   * Writes `x`, `y`, `z`. Inlined into `gpg::SerSaveLoadHelper<Wm3::Vector3i>::Serialize` 0x004EA690.
+   * Writes `x`, `y`, `z`. Inlined into `gpg::SerSaveLoadHelper<moho::math::Vector3i>::Serialize` 0x004EA690.
    */
   template <>
   void IVector3<int>::MemberSerialize(
@@ -1217,7 +1217,7 @@ namespace moho::math
 
   /**
    * What it does:
-   * Reads `x`, `y`. Inlined into `gpg::SerSaveLoadHelper<Wm3::Vector2f>::Deserialize` 0x004EA930.
+   * Reads `x`, `y`. Inlined into `gpg::SerSaveLoadHelper<moho::math::Vector2f>::Deserialize` 0x004EA930.
    */
   template <>
   void Vector2<float>::MemberDeserialize(
@@ -1230,7 +1230,7 @@ namespace moho::math
 
   /**
    * What it does:
-   * Writes `x`, `y`. Inlined into `gpg::SerSaveLoadHelper<Wm3::Vector2f>::Serialize` 0x004EA960.
+   * Writes `x`, `y`. Inlined into `gpg::SerSaveLoadHelper<moho::math::Vector2f>::Serialize` 0x004EA960.
    */
   template <>
   void Vector2<float>::MemberSerialize(
@@ -1243,7 +1243,7 @@ namespace moho::math
 
   /**
    * What it does:
-   * Reads `x`, `y`, `z`. Inlined into `gpg::SerSaveLoadHelper<Wm3::Vector3f>::Deserialize` 0x004EAC20.
+   * Reads `x`, `y`, `z`. Inlined into `gpg::SerSaveLoadHelper<moho::math::Vector3f>::Deserialize` 0x004EAC20.
    */
   template <>
   void Vector3<float>::MemberDeserialize(
@@ -1257,7 +1257,7 @@ namespace moho::math
 
   /**
    * What it does:
-   * Writes `x`, `y`, `z`. Inlined into `gpg::SerSaveLoadHelper<Wm3::Vector3f>::Serialize` 0x004EAC60.
+   * Writes `x`, `y`, `z`. Inlined into `gpg::SerSaveLoadHelper<moho::math::Vector3f>::Serialize` 0x004EAC60.
    */
   template <>
   void Vector3<float>::MemberSerialize(
@@ -1272,7 +1272,7 @@ namespace moho::math
   /**
    * What it does:
    * Reads `x`, `y`, `z`, then `w` (+0x04, +0x08, +0x0C, +0x00). Inlined into
-   * `gpg::SerSaveLoadHelper<Wm3::Quaternionf>::Deserialize` 0x004EB2D0.
+   * `gpg::SerSaveLoadHelper<moho::math::Quaternionf>::Deserialize` 0x004EB2D0.
    */
   template <>
   void Quaternion<float>::MemberDeserialize(
@@ -1288,7 +1288,7 @@ namespace moho::math
   /**
    * What it does:
    * Writes `x`, `y`, `z`, then `w`. Inlined into
-   * `gpg::SerSaveLoadHelper<Wm3::Quaternionf>::Serialize` 0x004EB310.
+   * `gpg::SerSaveLoadHelper<moho::math::Quaternionf>::Serialize` 0x004EB310.
    */
   template <>
   void Quaternion<float>::MemberSerialize(
@@ -1387,7 +1387,7 @@ namespace moho::math
 namespace moho
 {
   /**
-   * `gpg::SerSaveLoadHelper<Wm3::AxisAlignedBox3f>`, vtable 0x00E0BCF0.
+   * `gpg::SerSaveLoadHelper<moho::math::AxisAlignedBox3f>`, vtable 0x00E0BCF0.
    *
    * Address: 0x00BC6C60 (FUN_00BC6C60 -- constructs the global and registers its destructor.)
    * Address: 0x00BF1230 (FUN_00BF1230 -- the global's destructor.)
@@ -1410,7 +1410,7 @@ namespace
 namespace moho
 {
   /**
-   * `gpg::SerSaveLoadHelper<Wm3::Vector2i>`, vtable 0x00E0BD30.
+   * `gpg::SerSaveLoadHelper<moho::math::Vector2i>`, vtable 0x00E0BD30.
    *
    * Address: 0x00BC6CC0 (FUN_00BC6CC0 -- constructs the global and registers its destructor.)
    * Address: 0x00BF12C0 (FUN_00BF12C0 -- the global's destructor.)
@@ -1433,7 +1433,7 @@ namespace
 namespace moho
 {
   /**
-   * `gpg::SerSaveLoadHelper<Wm3::Vector3i>`, vtable 0x00E0BD70.
+   * `gpg::SerSaveLoadHelper<moho::math::Vector3i>`, vtable 0x00E0BD70.
    *
    * Address: 0x00BC6D20 (FUN_00BC6D20 -- constructs the global and registers its destructor.)
    * Address: 0x00BF1350 (FUN_00BF1350 -- the global's destructor.)
@@ -1456,7 +1456,7 @@ namespace
 namespace moho
 {
   /**
-   * `gpg::SerSaveLoadHelper<Wm3::Vector2f>`, vtable 0x00E0BDB0.
+   * `gpg::SerSaveLoadHelper<moho::math::Vector2f>`, vtable 0x00E0BDB0.
    *
    * Address: 0x00BC6D80 (FUN_00BC6D80 -- constructs the global and registers its destructor.)
    * Address: 0x00BF13E0 (FUN_00BF13E0 -- the global's destructor.)
@@ -1479,7 +1479,7 @@ namespace
 namespace moho
 {
   /**
-   * `gpg::SerSaveLoadHelper<Wm3::Vector3f>`, vtable 0x00E0BDF0.
+   * `gpg::SerSaveLoadHelper<moho::math::Vector3f>`, vtable 0x00E0BDF0.
    *
    * Address: 0x00BC6DE0 (FUN_00BC6DE0 -- constructs the global and registers its destructor.)
    * Address: 0x00BF1470 (FUN_00BF1470 -- the global's destructor.)
@@ -1525,7 +1525,7 @@ namespace
 namespace moho
 {
   /**
-   * `gpg::SerSaveLoadHelper<Wm3::Quaternionf>`, vtable 0x00E0BE70.
+   * `gpg::SerSaveLoadHelper<moho::math::Quaternionf>`, vtable 0x00E0BE70.
    *
    * Address: 0x00BC6EA0 (FUN_00BC6EA0 -- constructs the global and registers its destructor.)
    * Address: 0x00BF1590 (FUN_00BF1590 -- the global's destructor.)

@@ -234,7 +234,7 @@ namespace moho
         // Velocity path: velocity/compare evaluated before the layer test, as in
         // the binary. The binary compares velocity to a static zero vector with
         // Wm3::Vector3<float>::CompareArrays (FUN_004F0A50, a 12-byte memcmp),
-        // i.e. WildMagic's own operator!= -- an exact bit compare, so -0.0f
+        // i.e. moho::math::Vector3f::operator!= -- an exact bit compare, so -0.0f
         // counts as moving.
         const moho::math::Vector3f curVel = curUnit->GetVelocity();
         const moho::math::Vector3f kZeroVelocity{0.0f, 0.0f, 0.0f};
@@ -541,7 +541,7 @@ namespace
   // `func_UnitMoreInLineToOther`; `FUN_006A8C20.c`, `Unit::GetFormationVector`)
   // builds the forward vector via `Moho::VAxes3::VAxes3(&result, &orient)`
   // and reads its `.vZ` member -- NOT the generic `Quaternion::Rotate((0,0,
-  // 1))` (upstream WildMagic, `.w`-scalar `ToMat3()`) the previous body used.
+  // 1))` (`.w`-scalar `ToMat3()`) the previous body used.
   // `VAxes3::vZ` is the scalar-first rotation matrix's row 0 (see
   // `VAxes3::VAxes3`'s doc comment in `MathReflection.cpp` for the
   // constructor fix this depends on) -- numerically the same as
@@ -595,7 +595,7 @@ namespace
     const float gravityMagnitude =
       std::sqrt((gravity.x * gravity.x) + (gravity.y * gravity.y) + (gravity.z * gravity.z));
 
-    // 0x0062CF38-0x0062CF83: `-0.0f - g` per lane, then Wm3 `Normalize`
+    // 0x0062CF38-0x0062CF83: `-0.0f - g` per lane, then `moho::math::Vector3f::Normalize`
     // (0x00452AF0).
     moho::math::Vector3f oppositeGravityDirection{
       -gravity.x,

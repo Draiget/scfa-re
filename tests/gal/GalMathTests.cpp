@@ -136,7 +136,7 @@ TEST(
   math::rotationAxis(&actual, &negativeY, angle);
   ExpectSame(actual, expected, kTolerance);
 
-  // The quaternion's four floats in D3DX order x, y, z, w (Wm3's constructor stores its
+  // The quaternion's four floats in D3DX order x, y, z, w (moho::math::Quaternion's constructor stores its
   // arguments in that order of lanes): a rotation by `angle` about z.
   math::rotationAxisZ(&expected, angle);
   const moho::math::Quaternionf aboutZ(0.0f, 0.0f, std::sin(angle * 0.5f), std::cos(angle * 0.5f));

@@ -1264,7 +1264,7 @@ namespace moho
      * Address: 0x004EAA50 (FUN_004EAA50)
      *
      * What it does:
-     * Returns the shared "no screen position" sentinel - a `Wm3::Vector2f`
+     * Returns the shared "no screen position" sentinel - a `moho::math::Vector2f`
      * whose components are both NaN. The binary keeps it in a
      * function-local static (storage 0x010C7AB4/0x010C7AB8 behind the
      * one-bit init guard at 0x010C7ABC) and both of
@@ -4003,9 +4003,9 @@ namespace moho
    * frame naming past 0x00862D3A is shifted 0x10 low because it does not model
    * the indirect `DepositCollides` call's argument purge, which is why the
    * decompile aliases unrelated slots onto one another):
-   *   ebp-0x7F8 `gpg::fastvector_n<Wm3::Vector2f, 16>` hydrocarbon points
+   *   ebp-0x7F8 `gpg::fastvector_n<moho::math::Vector2f, 16>` hydrocarbon points
    *             (inline window ebp-0x7E8 .. ebp-0x768 = 0x80 bytes)
-   *   ebp-0x768 `gpg::fastvector_n<Wm3::Vector2f, 64>` mass points
+   *   ebp-0x768 `gpg::fastvector_n<moho::math::Vector2f, 64>` mass points
    *             (inline window ebp-0x758 .. ebp-0x558 = 0x200 bytes)
    *   ebp-0x558 `gpg::fastvector_n<ResourceDeposit, 64>` query output
    *             (inline window ebp-0x548 .. ebp-0x48  = 0x500 bytes)

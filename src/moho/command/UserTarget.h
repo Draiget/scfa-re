@@ -50,7 +50,7 @@ namespace moho
      * What it does:
      * An entity target: stores `UserTargetType::Entity` and links
      * `targetEntity` onto `entity`'s weak chain (empty for a null entity).
-     * The binary leaves the position unwritten; `Wm3::Vector3`'s default
+     * The binary leaves the position unwritten; `moho::math::Vector3`'s default
      * constructor zeroes it here, which nothing reads. Its one caller is
      * `ProcessCommandDrag`'s cached-target arm (0x00829EAB). Defined in
      * CWldSession.cpp, where `UserEntity` is complete.

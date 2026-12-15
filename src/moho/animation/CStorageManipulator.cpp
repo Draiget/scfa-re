@@ -686,14 +686,14 @@ namespace moho
    * Serializes this manipulator into a binary write archive:
    *   1) writes the base `IAniManipulator` subobject payload;
    *   2) writes the owning `Moho::Unit` as an unowned raw-pointer RRef;
-   *   3) writes `mMax`, `mMin`, `mCur` as `Wm3::Vector3f` values;
+   *   3) writes `mMax`, `mMin`, `mCur` as `moho::math::Vector3f` values;
    *   4) writes `mResourceType` as an `EEconResource` enum value.
    *
    * All reflected type lookups go through cached singletons matching the
-   * binary's idiom (0x010C738C for the base, 0x010C6330 for `Wm3::Vector3f`,
+   * binary's idiom (0x010C738C for the base, 0x010C6330 for `moho::math::Vector3f`,
    * each filled with `LookupRType` on first use). The three vectors are handed
    * over by address -- `lea edx, [ebx + 0x84]` at 0x00649F7D, no temporary --
-   * which is exactly what the pair of `Wm3::Vector3f` <-> runtime-view
+   * which is exactly what the pair of `moho::math::Vector3f` <-> runtime-view
    * converters this file used to carry stood in the way of.
    */
   void CStorageManipulator::MemberSerialize(

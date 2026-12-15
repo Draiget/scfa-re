@@ -514,7 +514,7 @@ namespace moho
       const VTransform& transform = mUnit->GetTransform();
       const VAxes3 axes{transform.orient_};
       // 0x005F9A82: the flattened forward goes through `NormalizeVectorInto`
-      // (0x0044F7E0, zero only at length 0), not Wm3 `Normalize`.
+      // (0x0044F7E0, zero only at length 0), not `moho::math::Vector3f::Normalize`.
       const moho::math::Vector3f flatForward{axes.vZ.x, 0.0f, axes.vZ.z};
       moho::math::Vector3f forward{};
       (void)NormalizeVectorInto(&forward, flatForward);

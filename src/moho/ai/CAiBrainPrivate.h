@@ -280,7 +280,7 @@ namespace
      *
      * What it does:
      * Clears destination storage, then reads `count` serialized
-     * `Wm3::IVector2<int> -> Moho::SBuildReserveInfo` pairs from the archive
+     * `moho::math::IVector2<int> -> Moho::SBuildReserveInfo` pairs from the archive
      * and inserts them by key. The binary reads each pair's key/value into
      * scratch nodes and then rewires the deserialized value's two intrusive
      * link lanes (`mResourceLink`/`mPlacementLink`) into the map entry
@@ -331,7 +331,7 @@ namespace
      * Address: 0x0057F680 (FUN_0057F680, gpg::RMapType_IVector2i_SBuildReserveInfo::SerSave)
      *
      * What it does:
-     * Serializes one `std::map<Wm3::IVector2<int>,Moho::SBuildReserveInfo>` payload
+     * Serializes one `std::map<moho::math::IVector2<int>,Moho::SBuildReserveInfo>` payload
      * by writing each key/value pair through reflected type lanes.
      */
     static void SerSave(
@@ -401,7 +401,7 @@ namespace
    *
    * What it does:
    * Constructs/preregisters reflection metadata for
-   * `std::map<Wm3::IVector2<int>,Moho::SBuildReserveInfo>`.
+   * `std::map<moho::math::IVector2<int>,Moho::SBuildReserveInfo>`.
    */
   [[maybe_unused]] [[nodiscard]] gpg::RType* preregister_BuildReserveMapTypeInfo()
   {

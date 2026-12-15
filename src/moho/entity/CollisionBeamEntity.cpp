@@ -63,14 +63,14 @@ namespace
   // stored. It used to be spelled out as a four-argument `Quaternion` init,
   // because `Entity::Orientation` was a `moho::Vector4f` naming (x,y,z,w) over
   // the quaternion's (w,x,y,z) words, and only a lane-for-lane init kept the
-  // scalar in lane 0. The lane is a `Wm3::Quatf` now.
+  // scalar in lane 0. The lane is a `moho::math::Quaternionf` now.
   //
   // An earlier note here described that init as a deliberate scalar-first ->
   // native-`.w`-scalar conversion. That convention does not exist in this
   // binary: `QuatToMatrix` at 0x00452FD0 and `VMatrix4::Set` at 0x004EE980
   // compute no `ww` term at all.
   //
-  // `orientation.Rotate()` below is WildMagic's own scalar-first rotate, so it
+  // `orientation.Rotate()` below is `moho::math::Quaternion`'s scalar-first rotate, so it
   // agrees with `Moho::MultQuadVec` on the same input; either spelling works.
   [[nodiscard]] moho::math::Box3f BuildCollisionBeamDebugBox(
     const moho::CollisionBeamEntity& entity
@@ -246,7 +246,7 @@ namespace moho
   {
     // The whole transform, word for word. The orientation used to be copied
     // lane by lane against `moho::Vector4f`'s (x,y,z,w) names over the
-    // quaternion's (w,x,y,z) words; both sides are `Wm3::Quatf` now.
+    // quaternion's (w,x,y,z) words; both sides are `moho::math::Quaternionf` now.
     VTransform result = mVarDat.mCurTransform;
 
     if (boneIndex != 0) {

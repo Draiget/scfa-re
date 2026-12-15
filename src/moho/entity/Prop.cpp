@@ -625,7 +625,7 @@ namespace moho
       // Fixed 90-degree quaternion multiply (q' = q * qFixed), from the original
       // lanes before any are overwritten. 1:1 with FUN_006FB620, which reads
       // and writes the quaternion's MEMORY LANES 0..3 (IDA names them x,y,z,w
-      // because its struct puts x at offset 0). Wm3 stores those lanes as
+      // because its struct puts x at offset 0). moho::math::Quaternion stores those lanes as
       // (w,x,y,z), so index the storage directly rather than by name -- the
       // named transcription this replaced was correct only under the old
       // x-is-lane-0 convention and rotated every lane after the scalar-first

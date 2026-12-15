@@ -1189,8 +1189,8 @@ namespace moho
    * Resolves one bone transform and returns its forward direction vector.
    *
    * Ground truth (`FUN_0068B3F0.c`) rotates via `Moho::MultQuadVec(&n, &obj,
-   * (Wm3::Quaternionf*)&v10)`, not the generic `Quaternion::Rotate` (upstream
-   * WildMagic, `.w`-scalar `ToMat3()`) this replaces -- `boneTransform.
+   * (Wm3::Quaternionf*)&v10)`, not the generic `Quaternion::Rotate` (`.w`-scalar
+   * `ToMat3()`) this replaces -- `boneTransform.
    * orient_` is always this engine's scalar-first convention.
    */
   int cfunc_EntityGetBoneDirectionL(
@@ -2892,7 +2892,7 @@ namespace moho
    * `Moho::SPhysBody::AddLocalImpulse(mPhysBody, &a2, &a3)` directly, the same
    * method `Entity::AddLocalImpulse` and `Unit::AddLocalImpulse` already
    * delegate to. The previous body reimplemented that conversion inline via
-   * `Wm3::MultiplyQuaternionVector` (the quaternion-convention mismatch
+   * `moho::math::MultiplyQuaternionVector` (the quaternion-convention mismatch
    * shared with every other `mOrientation`/`orient_`-consuming site) and, on
    * top of that, never applied `mCollisionOffset` at all -- a second,
    * independent divergence from `SPhysBody::AddLocalImpulse`'s real behavior.
@@ -3842,7 +3842,7 @@ namespace moho
    * compose is `tran.orient = tiltDelta * o` (delta left/first, existing
    * orientation right/second) using `tiltDelta.w` as the delta's scalar lane
    * -- matching `BuildTiltShortestArcDelta`'s corrected labelling above, not
-   * the generic `Wm3::Quaternionf::Multiply` (`.w`-scalar on both operands),
+   * the generic `moho::math::Quaternionf::Multiply` (`.w`-scalar on both operands),
    * which produced a wrong composite once `tiltDelta` was mislabelled.
    */
   int cfunc_EntityPushOverL(

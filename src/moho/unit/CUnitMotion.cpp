@@ -449,7 +449,7 @@ namespace moho
       moho::math::Vector3f rotated{};
       // Ground truth for this call site's enclosing function
       // (0x006C1E20, CalcMoveCommon, FUN_006C1E20.c) rotates via
-      // Moho::MultQuadVec(&v87, &v86, &a2), not Wm3::MultiplyQuaternionVector,
+      // Moho::MultQuadVec(&v87, &v86, &a2), not moho::math::MultiplyQuaternionVector,
       // even though `rotation` (EulerRollToQuat's own output) is genuinely
       // .w-scalar -- the engine's rotate-vector call site doesn't care what
       // convention produced its quaternion argument.
@@ -476,7 +476,7 @@ namespace moho
 
     // Ground truth for this helper's callers (0x006BD7B0 CalcWingedOrientation,
     // FUN_006BD7B0.c; 0x006C1610 SnapToGround, FUN_006C1610.c) all rotate via
-    // Moho::MultQuadVec, not the generic Wm3::MultiplyQuaternionVector -- same
+    // Moho::MultQuadVec, not the generic moho::math::MultiplyQuaternionVector -- same
     // quaternion-convention mismatch as the other orient_-consuming sites.
     [[nodiscard]] moho::math::Vector3f RotateByQuaternion(
       const moho::math::Vector3f& vector,
@@ -1135,7 +1135,7 @@ namespace moho
       mTargetPosition = unit->GetPosition();
     } else {
       // 0x006B84D7 calls NormalizeVectorInto (0x0044F7E0), which only zeroes
-      // a zero-length velocity -- not Wm3's 1e-6 tolerance.
+      // a zero-length velocity -- not `moho::math::Vector3f::Normalize`'s 1e-6 tolerance.
       moho::math::Vector3f normalizedVelocity{};
       (void)NormalizeVectorInto(&normalizedVelocity, mVelocity);
       mTargetPosition = unit->GetPosition() + (normalizedVelocity * kStopLookAheadDistance);
@@ -1483,7 +1483,7 @@ namespace moho
 
       // Ground truth (FUN_006B8AC0.c) rotates via
       // Moho::MultQuadVec(&v42, &v41, &v6->mOrientation), not the generic
-      // Wm3::MultiplyQuaternionVector -- same quaternion-convention mismatch
+      // moho::math::MultiplyQuaternionVector -- same quaternion-convention mismatch
       // as the other mOrientation/orient_-consuming sites.
       MultQuadVec(&mTorque, &localAngularImpulse, &body->mOrientation);
 
@@ -2102,7 +2102,7 @@ namespace moho
     const float segmentLength = moveSegment.Extent * 2.0f;
 
     // Physics-body free-fall/spin step, gated on a stored angular impulse -
-    // Wm3::Vector3f::Compare (FAF-mod) returns true when the operands
+    // moho::math::Vector3f::Compare (FAF-mod) returns true when the operands
     // DIFFER, so this only runs when mTorque != 0.
     if (mTorque != moho::math::Vector3f::ZERO) {
       physBody->IntegrateFreefallStep(moho::math::Vector3f::ZERO, kSpinIntegrationDt, mTorque);
@@ -3403,8 +3403,8 @@ namespace moho
    *
    * What it does: see header.
    *
-   * Rotating `mWorldImpulse` through `Moho::MultQuadVec` rather than upstream
-   * WildMagic's `Conjugate().Rotate()` was already right and is unchanged.
+   * Rotating `mWorldImpulse` through `Moho::MultQuadVec` rather than the generic
+   * `Conjugate().Rotate()` was already right and is unchanged.
    *
    * The relative-orientation block is ordinary scalar-first. 0x006BE916 keeps
    * `[ebx+2Ch]` (lane 0) and 0x006BE93A / 0x006BE950 / 0x006BE966 negate lanes
@@ -3730,7 +3730,7 @@ namespace moho
               // The entity's own orientation quaternion. This used to be
               // rebuilt lane by lane, because the lane was declared a plain
               // (x,y,z,w) `moho::Vector4f` over the w-first quaternion words it
-              // actually stores; it is a `Wm3::Quatf` now.
+              // actually stores; it is a `moho::math::Quaternionf` now.
               //
               // 0x006BD2F4..0x006BD373 expands only the forward axis inline,
               // pairing the products before the `*2` (`QuatForwardAxis`); no
@@ -3875,7 +3875,7 @@ namespace moho
     //
     // 0x006BEED6..0x006BEF6F normalizes it inline with a `len > 0` test
     // (`fldz` / `fcomip`), the NormalizeVectorInto (0x0044F7E0) shape -- not
-    // Wm3's 1e-6 tolerance, which would zero a nearly vertical nose.
+    // `moho::math::Vector3f::Normalize`'s 1e-6 tolerance, which would zero a nearly vertical nose.
     moho::math::Vector3f headingVector = VAxes3(outTransform.orient_).vZ;
     headingVector.y = 0.0f;
     (void)NormalizeVectorInto(&headingVector, headingVector);
@@ -4197,7 +4197,7 @@ namespace moho
       // and nothing ever asked the airframe to rotate.
       //
       // 0x006BFE03 forms the normalization with NormalizeVectorInto
-      // (0x0044F7E0), which normalizes any non-zero length. Wm3's
+      // (0x0044F7E0), which normalizes any non-zero length. The old
       // `NormalizeOrZero` zeroed everything up to |v| = 0.001, so a flier
       // settled almost on its goal steered with no primary direction at all.
       moho::math::Vector3f desiredVelocityNorm{};

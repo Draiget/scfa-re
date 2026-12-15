@@ -691,7 +691,7 @@ CAiFormationInstance* CAiFormationDBImpl::NewFormation(
     units.push_back(WeakPtr<IUnit>(static_cast<Unit*>(entry)));
   }
 
-  // The by-value `Wm3::Quaternionf` argument spreads over four stack slots
+  // The by-value `moho::math::Quaternionf` argument spreads over four stack slots
   // in tuple (scalar-first) order; the caller-facing floats are its named
   // lanes, so it is reassembled here.
   const moho::math::Quaternionf orientation(orientW, orientX, orientY, orientZ);

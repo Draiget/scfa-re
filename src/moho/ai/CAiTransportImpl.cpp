@@ -812,8 +812,8 @@ bool CAiTransportImpl::TransportIsUnitAssignedForPickup(
  * Address: 0x005E66B0 (FUN_005E66B0)
  *
  * Ground truth (`FUN_005E66B0.c`) rotates via `Moho::MultQuadVec(&v13, &v12,
- * &this->mRes.mOri)`, not the generic `Quaternion::Rotate` (upstream
- * WildMagic, `.w`-scalar `ToMat3()`) this replaces -- `mPickupInfo.mOri` is
+ * &this->mRes.mOri)`, not the generic `Quaternion::Rotate` (`.w`-scalar
+ * `ToMat3()`) this replaces -- `mPickupInfo.mOri` is
  * always this engine's scalar-first convention.
  */
 SOCellPos CAiTransportImpl::TransportGetPickupUnitPos(
@@ -1647,7 +1647,7 @@ int CAiTransportImpl::TransportGetAttachBone(
  * Address: 0x005E77F0 (FUN_005E77F0)
  *
  * Ground truth (`FUN_005E77F0.c`) rotates via `Moho::MultQuadVec(&v17, &v16,
- * v7)`, not the generic `Quaternion::Rotate` (upstream WildMagic, `.w`-scalar
+ * v7)`, not the generic `Quaternion::Rotate` (`.w`-scalar
  * `ToMat3()`) this replaces.
  */
 SOCellPos CAiTransportImpl::TransportGetAttachPosition(
@@ -1673,7 +1673,7 @@ SOCellPos CAiTransportImpl::TransportGetAttachPosition(
  * Address: 0x005E7950 (FUN_005E7950)
  *
  * Ground truth (`FUN_005E7950.c`) rotates via `Moho::MultQuadVec(&v14, &v13,
- * v7)`, not the generic `Quaternion::Rotate` (upstream WildMagic, `.w`-scalar
+ * v7)`, not the generic `Quaternion::Rotate` (`.w`-scalar
  * `ToMat3()`) this replaces.
  */
 moho::math::Vector3f CAiTransportImpl::TransportGetAttachBonePosition(
@@ -1712,7 +1712,7 @@ VTransform CAiTransportImpl::TransportGetAttachBoneTransform(
  *
  * Ground truth (`FUN_005E7AD0.c`) builds the local-bone forward via
  * `Moho::VAxes3::VAxes3(&result, &a2)` and reads its `vZ` member -- NOT the
- * generic `Quaternion::Rotate((0,0,1))` (upstream WildMagic, `.w`-scalar
+ * generic `Quaternion::Rotate((0,0,1))` (`.w`-scalar
  * `ToMat3()`). `VAxes3::vZ` is the scalar-first rotation matrix's row 0 (see
  * `VAxes3::VAxes3`'s doc comment in `MathReflection.cpp` for the constructor
  * fix this depends on) -- numerically the same as `Moho::MultQuadVec`

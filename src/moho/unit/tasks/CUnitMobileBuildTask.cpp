@@ -63,10 +63,10 @@ namespace
   // caches each reflected `gpg::RType*` in a dedicated global initialized on
   // first use via `gpg::LookupRType(typeid(...))`. Where the type owns a
   // class-static `sType` (CCommandTask, WeakPtr<T>, gpg::Rect2<T>) we mirror
-  // that lane; where it does not (CBuildTaskHelper, Wm3::Vector3f,
-  // Wm3::Quaternionf) we mirror the binary's file-level `Xxx__sType` global
+  // that lane; where it does not (CBuildTaskHelper, moho::math::Vector3f,
+  // moho::math::Quaternionf) we mirror the binary's file-level `Xxx__sType` global
   // with a file-static cache, exactly as the sibling CUnitPatrolTask does for
-  // `Wm3::Box3f`.
+  // `moho::math::Box3f`.
 
   [[nodiscard]] gpg::RType* CachedRect2iType()
   {
@@ -504,7 +504,7 @@ namespace moho
       // task kept re-issuing a facing turn instead of starting work.
       // 0x005F7948: the flattened forward goes through `NormalizeVectorInto`
       // (0x0044F7E0, zero only at length 0); the direction to the site
-      // through Wm3 `Normalize` (0x00452AF0) at 0x005F7989.
+      // through `moho::math::Vector3f::Normalize` (0x00452AF0) at 0x005F7989.
       const moho::math::Vector3f flatForward{axes.vZ.x, 0.0f, axes.vZ.z};
       moho::math::Vector3f forward{};
       (void)NormalizeVectorInto(&forward, flatForward);

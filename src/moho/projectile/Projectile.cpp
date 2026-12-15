@@ -525,7 +525,7 @@ namespace moho
     }
 
     // Write current / previous / pending transforms verbatim from the launch
-    // transform. Every orientation lane is a `Wm3::Quatf` now, so this is the
+    // transform. Every orientation lane is a `moho::math::Quaternionf` now, so this is the
     // straight 4-float copy the binary does rather than a tuple-order rebuild
     // through a `moho::Vector4f`.
     const moho::math::Quaternionf& launchOrientation = launchTransform.orient_;
@@ -1023,7 +1023,7 @@ namespace moho
       // 0x0069C7A7: `comiss interp, 0.001; jbe -> 1000`, so NaN also yields 1000.
       const float pendingScale = (interp > 0.001f) ? (1.0f / interp) : 1000.0f;
       moho::math::Quaternionf lerped;
-      // Both lanes are `Wm3::Quatf`; these used to be rebuilt lane by lane
+      // Both lanes are `moho::math::Quaternionf`; these used to be rebuilt lane by lane
       // against the old `moho::Vector4f` spelling of the same words.
       const moho::math::Quaternionf& currentOrient = mVarDat.mCurTransform.orient_;
       const moho::math::Quaternionf& pendingOrient = mPendingTransform.orient_;
@@ -1032,7 +1032,7 @@ namespace moho
       // the same convention as the two inputs and is stored as it is. Rebuilding
       // it as `Quatf{lerped.x, lerped.y, lerped.z, lerped.w}` rotated the
       // quaternion by one lane; that predates the variable-data fold, since both
-      // sides of that init were already `Wm3::Quaternionf`.
+      // sides of that init were already `moho::math::Quaternionf`.
       tran.orient_ = lerped;
       tran.pos_ = mImpactPosition;
       this->SetPendingTransform(tran, pendingScale);
@@ -1394,7 +1394,7 @@ namespace moho
           // 0x0069D077..0x0069D082: `comiss 1e-6, lenSq; jbe` (flt_DFFBE8).
           if (!(1.0e-6f > lenSq)) {
             // 0x0069D0EF..0x0069D102: normalize the clipped forward in place
-            // (FUN_00452AF0, Wm3::Vector3f::Normalize) and orient along it.
+            // (FUN_00452AF0, moho::math::Vector3f::Normalize) and orient along it.
             (void)clippedForward.Normalize();
             trn.orient_ = moho::COORDS_Orient(clippedForward);
           } else {

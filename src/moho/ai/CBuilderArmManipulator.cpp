@@ -404,7 +404,7 @@ namespace moho
    * Same quaternion-convention mismatch as `CAimManipulator::CheckTracking`
    * (identical structure): ground truth (`FUN_00636220.c`) conjugates
    * `orient_` keeping `.x` fixed and negating `.y/.z/.w`, and rotates via
-   * `Moho::MultQuadVec`, not `Wm3::MultiplyQuaternionVector`. The local
+   * `Moho::MultQuadVec`, not `moho::math::MultiplyQuaternionVector`. The local
    * pitch-basis quaternion's raw stack-offset construction (`FUN_00636220.asm`
    * -- Hex-Rays falls back to unnamed stack slots here) resolves to
    * `.x = cos(halfCenter)`, `.y = sin(halfCenter)`, `.z = 0`, `.w = 0` once
@@ -479,7 +479,7 @@ namespace moho
       moho::math::Vector3f pitchSpaceTarget{};
       MultQuadVec(&pitchSpaceTarget, &transformedTarget, &pitchBasis);
       currentAngleLane = &mPitch;
-      // 0x0063632E calls `Moho::COORDS_Pitch(Wm3::Vector3<float> const&)` (0x0050B710):
+      // 0x0063632E calls `Moho::COORDS_Pitch(moho::math::Vector3<float> const&)` (0x0050B710):
       // `acos(y/|v|) - pi/2`, the negated elevation. The local `atan2(y, hypot(x, z))`
       // that stood here returned the opposite sign, mirroring the build arm's pitch.
       desiredAngle = angleCenter - moho::COORDS_Pitch(pitchSpaceTarget);
@@ -613,7 +613,7 @@ namespace moho
     const moho::math::Vector3f aimTarget =
       jobInputs != nullptr ? moho::math::Vector3f::ZERO : unit->AiBuilder->BuilderGetAimTarget();
     // 0x00636616..0x00636626: a 12-byte memcmp against `Vector3<float>::ZERO`
-    // (0x00F3D21C) -- Wm3 `operator==` -- so a `-0` lane counts as a target.
+    // (0x00F3D21C) -- `moho::math::Vector3f::operator==` -- so a `-0` lane counts as a target.
     if (!(aimTarget == moho::math::Vector3f::ZERO)) {
       moho::math::Vector3f direction{};
       (void)ComputeDirectionToReferenceBone(&direction, aimTarget);

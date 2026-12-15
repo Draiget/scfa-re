@@ -2622,8 +2622,8 @@ CScrLuaInitForm* moho::func_UnitGetNumBuildOrders_LuaFuncDef()
  *
  * Ground truth (`FUN_006C74F0.c`) rotates via
  * `Moho::MultQuadVec(&v13, &v15, v3)` (`v3` is the unit's transform, reread
- * as a `Wm3::Quaternionf*` since `orient` is its first member), not the
- * generic `Wm3::MultiplyQuaternionVector` -- same quaternion-convention
+ * as a `moho::math::Quaternionf*` since `orient` is its first member), not the
+ * generic `moho::math::MultiplyQuaternionVector` -- same quaternion-convention
  * mismatch as the other `orient_`-consuming sites.
  */
 int moho::cfunc_UnitCalculateWorldPositionFromRelativeL(

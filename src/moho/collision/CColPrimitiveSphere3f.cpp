@@ -133,7 +133,7 @@ namespace moho
    *
    * What it does:
    * Constructs/preregisters the startup-owned `DColPrimSphereTypeInfo`
-   * instance for `typeid(CColPrimitive<Wm3::Sphere3f>)`.
+   * instance for `typeid(CColPrimitive<moho::math::Sphere3f>)`.
    */
   [[nodiscard]] gpg::RType* preregister_DColPrimSphereTypeInfo()
   {
@@ -225,7 +225,7 @@ namespace moho
   }
 
   /**
-   * `gpg::SerSaveConstructHelper<CColPrimitive<Wm3::Sphere3f>>`, vtable 0x00E0D4DC.
+   * `gpg::SerSaveConstructHelper<CColPrimitive<moho::math::Sphere3f>>`, vtable 0x00E0D4DC.
    *
    * Address: 0x00BC7570 (FUN_00BC7570 -- constructs the global and registers its destructor.)
    * Address: 0x00BF1AA0 (FUN_00BF1AA0 -- the global's destructor.)
@@ -236,7 +236,7 @@ namespace moho
   {};
 
   /**
-   * `gpg::SerConstructHelper<CColPrimitive<Wm3::Sphere3f>>`, vtable 0x00E0D4EC.
+   * `gpg::SerConstructHelper<CColPrimitive<moho::math::Sphere3f>>`, vtable 0x00E0D4EC.
    *
    * Address: 0x00BC75A0 (FUN_00BC75A0 -- constructs the global and registers its destructor.)
    * Address: 0x00BF1AD0 (FUN_00BF1AD0 -- the global's destructor.)
@@ -260,7 +260,7 @@ namespace
 namespace moho
 {
   /**
-   * `gpg::SerSaveLoadHelper<Wm3::Sphere3f>`, vtable 0x00E038FC.
+   * `gpg::SerSaveLoadHelper<moho::math::Sphere3f>`, vtable 0x00E038FC.
    *
    * Address: 0x00BC4970 (FUN_00BC4970 -- constructs the global and registers its destructor.)
    * Address: 0x00BEF780 (FUN_00BEF780 -- the global's destructor.)
@@ -281,7 +281,7 @@ namespace
 namespace moho
 {
   /**
-   * `gpg::SerSaveLoadHelper<CColPrimitive<Wm3::Sphere3f>>`, vtable 0x00E0D4FC.
+   * `gpg::SerSaveLoadHelper<CColPrimitive<moho::math::Sphere3f>>`, vtable 0x00E0D4FC.
    *
    * Address: 0x00BC75E0 (FUN_00BC75E0 -- constructs the global and registers its destructor.)
    * Address: 0x00BF1B00 (FUN_00BF1B00 -- the global's destructor.)

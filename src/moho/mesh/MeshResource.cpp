@@ -40,13 +40,13 @@ namespace moho
   // a deleted overlay whose only member sat at +0x34 -- which is
   // exactly `CUIWorldMesh::mMeshInstance`. They are `CUIWorldMesh` accessors,
   // not free functions over an offset struct, and they now live there as
-  // `GetWorldSphere` / `GetWorldBounds` against real `Wm3::Sphere3f` and
-  // `Wm3::AxisAlignedBox3f` (spatial locality agrees: both predict
+  // `GetWorldSphere` / `GetWorldBounds` against real `moho::math::Sphere3f` and
+  // `moho::math::AxisAlignedBox3f` (spatial locality agrees: both predict
   // `moho/ui/CUIWorldMesh.cpp`). The sphere/bounds view structs they copied
-  // into were stand-ins for those same Wm3 types.
+  // into were stand-ins for those same moho::math types.
   //
   // 0x004FE260 went with them: it expanded one of those sphere views into one
-  // of those bounds views, so it has no reason to exist once both are real Wm3
+  // of those bounds views, so it has no reason to exist once both are real moho::math
   // types. Nothing in the tree referenced any of the three -- each was counted
   // with `grep -rc` across `src`, and all three report `xrefs_total: 0`
   // with no code, data, vtable or RTTI reference in the binary either.

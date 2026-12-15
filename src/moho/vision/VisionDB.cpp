@@ -99,7 +99,7 @@ namespace
 
     // The binary's `Wm3::IntrBox2Circle2f` keeps references to the two stack
     // temporaries it builds at 0x0081B4F2/0x0081B504 before the ctor call at
-    // 0x0081B52C; Wm3::TestBox2Circle2 is that query's Test.
+    // 0x0081B52C; moho::math::TestBox2Circle2 is that query's Test.
     if (!moho::math::TestBox2Circle2(box, sampled)) {
       return EVisionEntryResult::Outside;
     }

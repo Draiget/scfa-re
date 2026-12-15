@@ -1439,7 +1439,7 @@ namespace moho
             jobInputs != nullptr ? jobInputs->mLastOrient : unit->mVarDat.mLastTransform.orient_;
           // 0x0063FFDE: `0x004F0B40` is a 16-byte memcmp, so this is bitwise
           // inequality (a -0/+0 lane flip counts as turning), which is exactly
-          // Wm3 `Quaternion::operator==`.
+          // `moho::math::Quaternion::operator==`.
           const bool turning = !(orientation == prevOrientation);
           float motionScale = speedFraction * 10.0f;
           // 0x0063FFF5 `comiss scale, 0.25; jbe`: `scale > 0.25 ? scale : 0.25`.

@@ -203,8 +203,8 @@ namespace
    *
    * Ground truth (`FUN_0066D360.c`) builds `forwardXZ`/`rightXZ` from
    * `Moho::VAxes3::VAxes3(&v40, &transform.orient)`'s `.vZ`/`.vX` members,
-   * NOT the generic `Quaternion::Rotate((0,0,1))`/`Rotate((1,0,0))` (upstream
-   * WildMagic, `.w`-scalar `ToMat3()`) the previous body here used. `VAxes3`'s
+   * NOT the generic `Quaternion::Rotate((0,0,1))`/`Rotate((1,0,0))` (`.w`-scalar
+   * `ToMat3()`) the previous body here used. `VAxes3`'s
    * `vZ`/`vX` are the scalar-first rotation matrix's row 0 / row 2 (see
    * `VAxes3::VAxes3`'s doc comment in `MathReflection.cpp` for the
    * constructor fix this depends on) -- numerically the same as
@@ -2701,7 +2701,7 @@ namespace moho
     VTransform transform = entity->GetBoneWorldTransform(boneIndex);
     // Ground truth (`FUN_0066F220`, .c skipped by the decompiler; confirmed
     // from the .asm's `call Moho__MultQuadVec`) rotates via Moho::MultQuadVec,
-    // not the generic Quaternion::Rotate (upstream WildMagic, .w-scalar
+    // not the generic Quaternion::Rotate (.w-scalar
     // ToMat3()) this replaces.
     moho::math::Vector3f worldOffset{};
     MultQuadVec(&worldOffset, &localOffset, &transform.orient_);

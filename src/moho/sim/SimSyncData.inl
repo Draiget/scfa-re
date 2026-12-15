@@ -593,14 +593,14 @@ namespace
  *
  * The half-vector construction: normalize v1 and v2, normalize their sum,
  * and read the rotation off dot(add, v1) plus v1 x add. The scalar lands in
- * memory lane 0 and the cross terms in lanes 1..3, which is `Wm3::Quaternionf`
+ * memory lane 0 and the cross terms in lanes 1..3, which is `moho::math::Quaternionf`
  * `.w` then `.x/.y/.z` -- the same scalar-first layout `QuatToMatrix`
  * (0x00452FD0) consumes, where lane 0 is the term that appears in no
  * diagonal.
  *
  * An earlier pass read `FUN_0044F880.c`'s `dest->x = <dot>` literally and put
  * the scalar in `.x`. IDA's own struct for this type names offset 0 `x`, so
- * that line is lane 0, not `Wm3`'s `.x` (which is `m_afTuple[1]`). Every
+ * that line is lane 0, not `moho::math::Quaternion`'s `.x` (which is lane 1). Every
  * caller feeds the result straight into `MultQuadVec` -- `AddWireCircle`
  * below, `CD3DPrimBatcher::DRAW_Circle` -- so the shift rotated every
  * debug/prim circle out of its own plane.

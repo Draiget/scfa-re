@@ -181,7 +181,7 @@ namespace
     const float randomScale = CMersenneTwister::ToUnitFloat(rng.twister.NextUInt32()) * radius;
 
     // 0x005BEA95: `NormalizeVectorInto` (0x0044F7E0) -- zero only at length 0,
-    // not WildMagic's 1e-6 tolerance.
+    // not the 1e-6 tolerance of `moho::math::Vector3f::Normalize` (0x00452AF0).
     moho::math::Vector3f direction{};
     (void)NormalizeVectorInto(&direction, spread);
     return {direction.x * randomScale, direction.y * randomScale, direction.z * randomScale};

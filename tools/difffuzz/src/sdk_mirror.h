@@ -88,13 +88,13 @@ namespace mirror
   float QuantizeEdgeCost(float a, float b);
   /// moho::COORDS_ToGridRect with the rectangle as x0, z0, x1, z1.
   void COORDS_ToGridRect(int* outRect, float centerX, float centerZ, int sizeX, int sizeZ);
-  /// box: Center[3], Axis[3][3], Extent[3] (Wm3::Box3f's layout).
+  /// box: Center[3], Axis[3][3], Extent[3] (moho::math::Box3f's layout).
   void ProjectBoxOntoAxis(const float* box, const float* axis, float* outMin, float* outMax) noexcept;
   /// moho::VAxes3::VAxes3(quat) into vX, vY, vZ (9 floats).
   void VAxes3FromQuat(float* outAxes, const moho::math::Quaternionf& orientation);
   /// moho::VMatrix4::Set(quat, vec) into r[4] (16 floats).
   void VMatrix4Set(float* outRows, const moho::math::Quaternionf& quat, const moho::math::Vector3f& vec);
-  /// moho::AxisAlignedBoundsFromBox with Wm3::ContAlignedBox inlined.
+  /// moho::AxisAlignedBoundsFromBox with moho::math::ContAlignedBox3 inlined.
   void AxisAlignedBoundsFromBox(const moho::math::Box3f& box, float* outMin, float* outMax);
 
   // Sixth wave (scfa_math_dump calls the engine's own definitions).

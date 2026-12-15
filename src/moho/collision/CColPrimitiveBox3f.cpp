@@ -302,7 +302,7 @@ namespace moho
   }
 
   /**
-   * `gpg::SerSaveConstructHelper<CColPrimitive<Wm3::Box3f>>`, vtable 0x00E0D568.
+   * `gpg::SerSaveConstructHelper<CColPrimitive<moho::math::Box3f>>`, vtable 0x00E0D568.
    *
    * Address: 0x00BC7640 (FUN_00BC7640 -- constructs the global and registers its destructor.)
    * Address: 0x00BF1B90 (FUN_00BF1B90 -- the global's destructor.)
@@ -313,7 +313,7 @@ namespace moho
   {};
 
   /**
-   * `gpg::SerConstructHelper<CColPrimitive<Wm3::Box3f>>`, vtable 0x00E0D578.
+   * `gpg::SerConstructHelper<CColPrimitive<moho::math::Box3f>>`, vtable 0x00E0D578.
    *
    * Address: 0x00BC7670 (FUN_00BC7670 -- constructs the global and registers its destructor.)
    * Address: 0x00BF1BC0 (FUN_00BF1BC0 -- the global's destructor.)
@@ -337,7 +337,7 @@ namespace
 namespace moho
 {
   /**
-   * `gpg::SerSaveLoadHelper<Wm3::Box3f>`, vtable 0x00E03944.
+   * `gpg::SerSaveLoadHelper<moho::math::Box3f>`, vtable 0x00E03944.
    *
    * Address: 0x00BC4A40 (FUN_00BC4A40 -- constructs the global and registers its destructor.)
    * Address: 0x00BEF830 (FUN_00BEF830 -- the global's destructor.)
@@ -358,7 +358,7 @@ namespace
 namespace moho
 {
   /**
-   * `gpg::SerSaveLoadHelper<CColPrimitive<Wm3::Box3f>>`, vtable 0x00E0D588.
+   * `gpg::SerSaveLoadHelper<CColPrimitive<moho::math::Box3f>>`, vtable 0x00E0D588.
    *
    * Address: 0x00BC76B0 (FUN_00BC76B0 -- constructs the global and registers its destructor.)
    * Address: 0x00BF1BF0 (FUN_00BF1BF0 -- the global's destructor.)

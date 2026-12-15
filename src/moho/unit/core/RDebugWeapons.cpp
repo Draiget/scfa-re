@@ -50,7 +50,7 @@ namespace
   // that is the scalar-first `{w = cos, x = sin, y = 0, z = 0}` the rest of
   // the engine uses: a rotation about X, which is what a label pitch is. It
   // then rotates via `Moho::MultQuadVec(&v47, &v41, &v36)`, not
-  // `Wm3::MultiplyQuaternionVector`.
+  // `moho::math::MultiplyQuaternionVector`.
   [[nodiscard]] moho::math::Vector3f BuildWeaponLabelOffset(
     const float angle,
     const float radius

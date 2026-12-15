@@ -173,7 +173,7 @@ namespace moho
     std::int32_t mBestFormation;       // +0x3C
     std::int32_t mTravelFormation;     // +0x40
     std::int32_t mNumFormationScripts; // +0x44
-    moho::math::Quaternionf mDirection; // +0x48 (Wm3 layout: w@+0x48, x@+0x4C, y@+0x50, z@+0x54)
+    moho::math::Quaternionf mDirection; // +0x48 (moho::math::Quaternionf layout: w@+0x48, x@+0x4C, y@+0x50, z@+0x54)
     float mDirectionScale;             // +0x58
     float mTimeLeft;                   // +0x5C
     float mLastUpdate;                 // +0x60

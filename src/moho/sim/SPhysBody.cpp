@@ -44,7 +44,7 @@ namespace moho
    *
    * Ground truth (`FUN_00697750.c`) rotates via
    * `Moho::MultQuadVec(&v7, &a2->mCollisionOffset, &a2->mOrientation)`, not
-   * the generic `Wm3::MultiplyQuaternionVector`. `mOrientation` is always in
+   * the generic `moho::math::MultiplyQuaternionVector`. `mOrientation` is always in
    * this engine's scalar-first convention (it is copied byte-for-byte to/from
    * `VTransform::orient_` both here and in `SetTransform`, below).
    */
@@ -195,7 +195,7 @@ namespace moho
    *
    * Ground truth (`FUN_006976E0.c`) rotates via
    * `Moho::MultQuadVec(&v5, &a2->mCollisionOffset, &a1->orient)`, not the
-   * generic `Wm3::MultiplyQuaternionVector` -- same quaternion-convention
+   * generic `moho::math::MultiplyQuaternionVector` -- same quaternion-convention
    * mismatch as `BuildTransformFromSPhysBody`, above.
    */
   void SPhysBody::SetTransform(
@@ -221,8 +221,8 @@ namespace moho
    *
    * Ground truth (`FUN_00697E70.c`) builds the basis via `Moho::VAxes3::
    * VAxes3(&result, &mOrientation)` and uses its `vX`/`vY`/`vZ` members
-   * directly -- NOT the previous `Quaternion::Rotate` (upstream WildMagic,
-   * `.w`-scalar `ToMat3()`). An earlier pass here also tried substituting
+   * directly -- NOT the previous `Quaternion::Rotate`
+   * (`.w`-scalar `ToMat3()`). An earlier pass here also tried substituting
    * `MultQuadVec` against the three standard basis vectors and found it
    * numerically disagreed with `VAxes3` -- but that was because `VAxes3`'s
    * own constructor had an independent, pre-existing bug (fixed in
@@ -275,7 +275,7 @@ namespace moho
     const moho::math::Vector3f& worldPoint
   )
   {
-    // Inlined Wm3 `worldImpulse / mMass` (0x00697C20..0x00697C65): a zero mass
+    // Inlined `moho::math::Vector3f` `worldImpulse / mMass` (0x00697C20..0x00697C65): a zero mass
     // yields the vector (FLT_MAX, FLT_MAX, FLT_MAX) from 0x00D71C00, not the
     // impulse scaled by FLT_MAX.
     float velocityDeltaX = std::numeric_limits<float>::max();
@@ -312,8 +312,8 @@ namespace moho
    * Ground truth (`FUN_00697D10.c`) builds the body's world transform via
    * `sub_697750(&v30, a1)` (`BuildTransformFromSPhysBody`, above) and rotates
    * both the point and the impulse via two `Moho::MultQuadVec` calls against
-   * that transform's `orient` -- not `Quaternion::Rotate` (upstream WildMagic,
-   * same `.w`-scalar `ToMat3()` formula as `Wm3::MultiplyQuaternionVector`).
+   * that transform's `orient` -- not `Quaternion::Rotate`
+   * (the same `.w`-scalar `ToMat3()` formula as `moho::math::MultiplyQuaternionVector`).
    * `mOrientation` is always in this engine's scalar-first convention (see
    * `BuildTransformFromSPhysBody`/`SetTransform`, above), so the previous
    * `.Rotate()`-based body also silently dropped the collision-offset term
@@ -388,7 +388,7 @@ namespace moho
    * engine scalar-first convention this file already established elsewhere:
    * the conjugate keeps `.x` and negates `.y/.z/.w` (manually built, then fed
    * to `Moho::MultQuadVec`) -- not `Quaternion::Conjugate().Rotate()`
-   * (upstream WildMagic, keeps `.w`/negates `.x/.y/.z`, `.w`-scalar `ToMat3`)
+   * (which keeps `.w`/negates `.x/.y/.z`, `.w`-scalar `ToMat3`)
    * -- and the final compose is the same scalar-first Hamilton product as
    * `CAniPoseBone::Rotate`/`VTransform::Compose`, with `deltaOrientation` as
    * the left/first operand and the existing `mOrientation` as the

@@ -968,7 +968,7 @@ namespace moho
    * What it does:
    * Resolves one command-target world position: returns entity position when
    * target type is `Entity` and weak owner resolves, returns inline target
-   * position for `Position`, otherwise returns `Invalid<Wm3::Vector3f>()`.
+   * position for `Position`, otherwise returns `Invalid<moho::math::Vector3f>()`.
    * Defined in UserUnit.cpp; declared here so `Moho::ISSUE_SetCommandTarget`
    * (Sim.cpp) can resolve the drag-target world position it publishes.
    */

@@ -146,7 +146,7 @@ namespace fa
    * length): `(|axis.A2|*e2 + |axis.A1|*e1) + |axis.A0|*e0`, each dot summed
    * (y, z) then x, the whole chain kept on the x87 stack and stored to float
    * once (`ProjectBoxOntoAxis` 0x0047555E..0x00475602). `boxLanes` is a
-   * `Wm3::Box3f` as center(3), axis0..2(3 each), extent(3). Kept on x87
+   * `moho::math::Box3f` as center(3), axis0..2(3 each), extent(3). Kept on x87
    * because the box-vs-box SAT feeds it near-degenerate cross axes whose
    * products sit in the float denormal range, where per-product SSE rounding
    * loses the bits that decide the interval overlap.

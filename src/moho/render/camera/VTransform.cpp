@@ -122,7 +122,7 @@ namespace moho
   bool mem_InlineTransformCopy = true;
   TConVar<bool> gTConVar_mem_InlineTransformCopy(
     "mem_InlineTransformCopy",
-    "Copy transforms with inline byte copies instead of Wm3's out-of-line memcpy_s (same bytes).",
+    "Copy transforms with inline byte copies instead of the binary's out-of-line memcpy_s (same bytes).",
     &mem_InlineTransformCopy
   );
 
@@ -148,7 +148,7 @@ namespace moho
    * Returns true when the translation or the orientation differs bit for
    * bit, translation first. The binary calls `Vector3<float>::CompareArrays`
    * (0x004F0A50) then `Quaternion<float>::CompareArrays` (0x004F0B40), both
-   * plain `memcmp`s -- WildMagic's own `operator!=`. The earlier recovery
+   * plain `memcmp`s -- `moho::math`'s `operator!=`. The earlier recovery
    * compared with a 1e-5 tolerance, so sub-epsilon moves read as unchanged.
    */
   bool VTransform::Compare(
@@ -216,7 +216,7 @@ namespace moho
    * the transformed point to caller output.
    *
    * Ground truth (`FUN_00491200.c`) rotates via `Moho::MultQuadVec(&v5, a2,
-   * &a1->orient)`, not the generic `Wm3::MultiplyQuaternionVector` -- same
+   * &a1->orient)`, not the generic `moho::math::MultiplyQuaternionVector` -- same
    * `.x`-is-scalar-vs-`.w`-is-scalar convention mismatch as `Inverse()`
    * above (`orient_` is always `VMatrix4::Set`-convention here).
    */

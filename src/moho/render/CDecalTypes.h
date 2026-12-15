@@ -72,7 +72,7 @@ namespace moho
      * limit of 0x10), then runs the eh-vector destructor lane over the
      * two texture-name strings (count=2, stride=sizeof(fa::string))
      * to tear down `mTexName2` and `mTexName1` in reverse declaration
-     * order. Aligned `Wm3::Vec3f` lanes are trivial and need no teardown.
+     * order. Aligned `moho::math::Vector3f` lanes are trivial and need no teardown.
      */
     ~SDecalInfo();
 

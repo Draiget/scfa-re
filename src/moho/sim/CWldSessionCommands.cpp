@@ -1747,7 +1747,7 @@ namespace moho
 
     /**
      * The drag snapshot stores the cursor in screen space as a plain
-     * `Wm3::Vector2f`; the cursor-banner API names the same two floats
+     * `moho::math::Vector2f`; the cursor-banner API names the same two floats
      * `SMauiMousePos` (the binary just hands `&mMouseScreenPos` over in `ecx`
      * at 0x0081FEDA / 0x00820813).
      */

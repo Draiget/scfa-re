@@ -546,7 +546,7 @@ namespace moho
      * `gpg::fastvector_n4_WeakPtr_IUnit` collector. The four trailing floats
      * are the caller's `mDirection` quaternion, spread across contiguous
      * stack slots by the by-value ABI; reconstructed here as a single
-     * `Wm3::Quatf` parameter for clarity, since both sides of the only real
+     * `moho::math::Quaternionf` parameter for clarity, since both sides of the only real
      * call site pass/consume it as one unit.
      */
     [[nodiscard]] static CFormationInstance* Create(

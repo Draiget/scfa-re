@@ -497,7 +497,7 @@ namespace
     moho::math::Vector3f out{};
     // Ground truth (FUN_00679CE0.c) rotates via
     // Moho::MultQuadVec(&v13, &v12, &this->mVarDat.mCurTransform.orient), not
-    // the generic Wm3::MultiplyQuaternionVector -- same quaternion-convention
+    // the generic moho::math::MultiplyQuaternionVector -- same quaternion-convention
     // mismatch as the other orient_-consuming sites (`quaternion` above is a
     // byte-exact repack of the entity's own VTransform::orient_, which is
     // always in VMatrix4::Set's convention).
@@ -632,7 +632,7 @@ namespace
    *
    * Ground truth (`FUN_00676850.c`) keeps the child's lane 0 unnegated and
    * negates lanes 1..3 - the conjugate under the binary's scalar-first
-   * layout, which `Wm3::Quaternionf` spells "keep `.w`, negate `.x/.y/.z`".
+   * layout, which `moho::math::Quaternionf` spells "keep `.w`, negate `.x/.y/.z`".
    * The product then reduces exactly to `parent * conj(child)`, i.e. the
    * child-local transform undone from the composed parent world transform,
    * which is what the name says and an independent check on the lane
@@ -640,7 +640,7 @@ namespace
    * `1.0` the binary stores to `[edi+00]`.
    *
    * The position rotate uses `Moho::MultQuadVec(&v21, &v20, &a2->orient)`,
-   * not `Wm3::MultiplyQuaternionVector`.
+   * not `moho::math::MultiplyQuaternionVector`.
    */
   [[nodiscard]] moho::VTransform SolveAttachedWorldTransformFromChildLocal(
     const moho::VTransform& childLocalTransform,
@@ -3927,7 +3927,7 @@ namespace moho
    *   [eax+08] = sinHeading*cosPitch
    *   [eax+0C] = -(sinHeading*sinPitch)
    *
-   * Offset 0 therefore carries the scalar, which is what `Wm3::Quaternionf`
+   * Offset 0 therefore carries the scalar, which is what `moho::math::Quaternionf`
    * spells `.w` (`m_afTuple[0]`). IDA's own struct for the type names offset
    * 0 `x`, so the decompile's `dest->x = ...` line is lane 0, not `.x` - and
    * reading that literally is how this body came to sit one lane out of
@@ -4063,7 +4063,7 @@ namespace moho
    * compose is `*orientation = tiltDelta * oldOrientation` (delta left/
    * first, existing orientation right/second) using `tiltDelta.w` as the
    * delta's scalar lane -- matching `BuildTiltShortestArcDelta`'s corrected
-   * labelling, not the generic `Wm3::Quaternionf::Multiply` (`.w`-scalar on
+   * labelling, not the generic `moho::math::Quaternionf::Multiply` (`.w`-scalar on
    * both operands). Same pattern as `cfunc_EntityPushOverL`, which shares
    * this helper.
    */
@@ -4076,7 +4076,7 @@ namespace moho
       return;
     }
 
-    // 0x0050B829: Wm3 `Vector3::Normalize` (0x00452AF0); 0x0050B836 `jbe`
+    // 0x0050B829: `moho::math::Vector3::Normalize` (0x00452AF0); 0x0050B836 `jbe`
     // exits on `len <= 0` AND on an unordered (NaN) length.
     if (!(moho::math::Vector3f::Normalize(&surfaceNormal) > 0.0f)) {
       return;

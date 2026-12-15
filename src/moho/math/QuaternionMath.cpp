@@ -592,7 +592,7 @@ namespace moho
    *
    * Both operands are scalar-first, and so is the result. Mapping
    * `FUN_0069AA50.c`'s IDA field names to offsets (its `Wm3::Quaternionf`
-   * struct calls offset 0 `x`, so `a1->x` is lane 0 = `Wm3`'s `.w`), the
+   * struct calls offset 0 `x`, so `a1->x` is lane 0 = `moho::math::Quaternion`'s `.w`), the
    * column extraction is the textbook third column of the rotation matrix -
    * `2(xz + wy)`, `2(yz - xw)`, `1 - 2(x^2 + y^2)` - and the final product is
    * `delta * quat`, pre-multiplying the delta:
@@ -795,7 +795,7 @@ namespace moho
    *
    * What it does:
    * Multiplies two row-major 3x3 matrices (`result = a * b`), each stored as three
-   * consecutive `Wm3::Vector3f` rows. `result` must not alias `a` or `b`.
+   * consecutive `moho::math::Vector3f` rows. `result` must not alias `a` or `b`.
    */
   moho::math::Vector3f* Multiply3x3RowMatrices(
     moho::math::Vector3f* const result,
@@ -827,7 +827,7 @@ namespace moho
    * void *__userpurge sub_6D1E30@<eax>(void *a1@<esi>, float a2, float a3, float a4);
    *
    * What it does:
-   * Builds a row-major 3x3 rotation matrix (three `Wm3::Vector3f` rows) from
+   * Builds a row-major 3x3 rotation matrix (three `moho::math::Vector3f` rows) from
    * heading/pitch/roll Euler angles in radians: `outMatrix = headingY * pitchX * rollZ`.
    */
   moho::math::Vector3f* BuildRotationMatrixFromEulerHPR(
@@ -985,7 +985,7 @@ namespace moho
    *
    * Lifted out of `Entity.cpp`'s anonymous namespace, which is where the body
    * was recovered and where its `.w`-scalar lane order was established from
-   * `FUN_0050CB50.c` plus both callers' `Wm3::Quaternionf::Multiply` sites.
+   * `FUN_0050CB50.c` plus both callers' `moho::math::Quaternionf::Multiply` sites.
    * `CThrustManipulator.cpp` carried a second copy of it that wrote the
    * scalar to `.x` and cycled the three cross-product terms onto `.y/.z/.w` --
    * the same value set, one field out. Two callers in two files means one

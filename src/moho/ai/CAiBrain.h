@@ -63,7 +63,7 @@ namespace moho
   /**
    * `CAiBrain`'s outstanding build reservations, keyed by grid cell.
    *
-   * The shipped type is `std::map<Wm3::IVector2<int>, Moho::SBuildReserveInfo>`
+   * The shipped type is `std::map<moho::math::IVector2<int>, Moho::SBuildReserveInfo>`
    * - reflection registers it under exactly that name and `Init()` declares
    * `size_ = 0x0C`, the MSVC8 `{proxy, _Myhead, _Mysize}` triplet. `fa::map`
    * is that layout, so the field is the container itself rather than a
@@ -77,7 +77,7 @@ namespace moho
   using SBuildStructurePositionMap = fa::map<moho::math::Vector2i, SBuildReserveInfo>;
   SCFA_LAYOUT_ASSERT(sizeof(SBuildStructurePositionMap) == 0x0C, "SBuildStructurePositionMap size must be 0x0C");
 
-  // `SAiAttackVectorDebug` (`{Wm3::Vector3f mOrigin@0x00, mDirection@0x0C}`,
+  // `SAiAttackVectorDebug` (`{moho::math::Vector3f mOrigin@0x00, mDirection@0x0C}`,
   // 0x18) used to stand here too. It is `moho::SPointVector`
   // (moho/ai/SPointVector.h) under a second name: same two `Vector3<float>`
   // lanes at the same offsets, and the binary itself settles it -- the

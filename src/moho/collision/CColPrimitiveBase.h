@@ -86,8 +86,8 @@ namespace moho
    *
    * The addresses annotated on each method below are the **overrides**, and
    * they come in pairs because the implementer is a template with exactly two
-   * instantiations -- `Moho::CColPrimitive<Wm3::Box3f>` (vftable 0x00E0D50C)
-   * and `Moho::CColPrimitive<Wm3::Sphere3f>` (vftable 0x00E0D480), both
+   * instantiations -- `Moho::CColPrimitive<moho::math::Box3f>` (vftable 0x00E0D50C)
+   * and `Moho::CColPrimitive<moho::math::Sphere3f>` (vftable 0x00E0D480), both
    * deriving from this class with matching 10-slot tables. The first address
    * in each pair is the Box3f instantiation, the second the Sphere3f one.
    * Both are recovered below as explicit specializations; each keeps its
@@ -124,7 +124,7 @@ namespace moho
      * six floats, `{Min, Max}`, to `[eax+0x00..0x14]`, hand the same pointer
      * back in EAX and end `ret 4`, and the caller at 0x004FD516 passes the
      * result straight to `func_AABoxToRect`, which takes a
-     * `Wm3::AxisAlignedBox3f`.
+     * `moho::math::AxisAlignedBox3f`.
      */
     virtual moho::math::AxisAlignedBox3f GetBoundingBox() const = 0;
 
@@ -202,7 +202,7 @@ namespace moho
     ) const = 0;
 
     /**
-     * Wm3::Box3<float> const*, CollisionResult*
+     * moho::math::Box3<float> const*, CollisionResult*
      *
      * What it does:
      * Tests box-vs-shape overlap and fills penetration direction/depth on hit.
@@ -242,7 +242,7 @@ namespace moho
   class CColPrimitive;
 
   /**
-   * Box primitive (`Moho::CColPrimitive<Wm3::Box3<float>>`, vftable 0x00E0D50C).
+   * Box primitive (`Moho::CColPrimitive<moho::math::Box3<float>>`, vftable 0x00E0D50C).
    */
   template <>
   class CColPrimitive<moho::math::Box3f> final : public CColPrimitiveBase
@@ -251,8 +251,8 @@ namespace moho
     /**
      * What it does:
      * Nothing: the construct arguments carry the whole shape.
-     * `gpg::SerSaveLoadHelper<CColPrimitive<Wm3::Box3f>>::Deserialize` 0x004FF880 and `Serialize` 0x004FF890 are a bare
-     * `ret`.
+     * `gpg::SerSaveLoadHelper<CColPrimitive<moho::math::Box3f>>::Deserialize` 0x004FF880 and `Serialize` 0x004FF890 are
+     * a bare `ret`.
      */
     void MemberDeserialize(
       gpg::ReadArchive*
@@ -267,7 +267,7 @@ namespace moho
      * What it does:
      * Reads the shape and the local centre and builds a primitive from them
      * for an archive load, handed back unowned. Inlined into
-     * `SerConstructHelper<CColPrimitive<Wm3::Box3f>>::Construct` 0x004FF750.
+     * `SerConstructHelper<CColPrimitive<moho::math::Box3f>>::Construct` 0x004FF750.
      */
     static void
     MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
@@ -351,7 +351,7 @@ namespace moho
   };
 
   /**
-   * Sphere primitive (`Moho::CColPrimitive<Wm3::Sphere3<float>>`, vftable 0x00E0D480).
+   * Sphere primitive (`Moho::CColPrimitive<moho::math::Sphere3<float>>`, vftable 0x00E0D480).
    */
   template <>
   class CColPrimitive<moho::math::Sphere3f> final : public CColPrimitiveBase
@@ -360,8 +360,8 @@ namespace moho
     /**
      * What it does:
      * Nothing: the construct arguments carry the whole shape.
-     * `gpg::SerSaveLoadHelper<CColPrimitive<Wm3::Sphere3f>>::Deserialize` 0x004FEF40 and `Serialize` 0x004FEF50 are a
-     * bare `ret`.
+     * `gpg::SerSaveLoadHelper<CColPrimitive<moho::math::Sphere3f>>::Deserialize` 0x004FEF40 and `Serialize` 0x004FEF50
+     * are a bare `ret`.
      */
     void MemberDeserialize(
       gpg::ReadArchive*
@@ -376,7 +376,7 @@ namespace moho
      * What it does:
      * Reads the shape and the local centre and builds a primitive from them
      * for an archive load, handed back unowned. Inlined into
-     * `SerConstructHelper<CColPrimitive<Wm3::Sphere3f>>::Construct` 0x004FEE20.
+     * `SerConstructHelper<CColPrimitive<moho::math::Sphere3f>>::Construct` 0x004FEE20.
      */
     static void
     MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);

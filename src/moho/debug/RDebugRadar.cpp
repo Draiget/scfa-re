@@ -67,7 +67,7 @@ namespace
      *
      * The bounds test is the unsigned pair `x >= mWidth || z >= mHeight`, and
      * the index is `mGrid[z * mWidth + x]`, both exactly as
-     * `CIntelGrid::IsVisible(const Wm3::Vector2i&)` (0x005BE180) spells them.
+     * `CIntelGrid::IsVisible(const moho::math::Vector2i&)` (0x005BE180) spells them.
      * Zero callers: every use site inlined it and the linker kept the COMDAT.
      */
     [[nodiscard]] std::int8_t CoverageAt(

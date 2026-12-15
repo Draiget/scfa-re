@@ -20,7 +20,7 @@ namespace moho
   void register_Box3fTypeInfo();
 
   /**
-   * Owns reflected metadata for `CColPrimitive<Wm3::Box3<float>>`.
+   * Owns reflected metadata for `CColPrimitive<moho::math::Box3<float>>`.
    */
   class DColPrimBoxTypeInfo final : public gpg::RType
   {
@@ -30,7 +30,7 @@ namespace moho
      *
      * What it does:
      * Constructs the typeinfo object and pre-registers the
-     * `CColPrimitive<Wm3::Box3f>` RTTI lane.
+     * `CColPrimitive<moho::math::Box3f>` RTTI lane.
      */
     DColPrimBoxTypeInfo();
 
@@ -55,7 +55,7 @@ namespace moho
      * Slot: 9
      *
      * What it does:
-     * Initializes reflection metadata for `CColPrimitive<Wm3::Box3<float>>`
+     * Initializes reflection metadata for `CColPrimitive<moho::math::Box3<float>>`
      * (`sizeof = 0x4C`) and adds the `CColPrimitiveBase` base lane.
      */
     void Init() override;
@@ -90,7 +90,7 @@ namespace moho
      * Address: 0x00474410 (FUN_00474410, Moho::Box3fTypeInfo::Box3fTypeInfo)
      *
      * What it does:
-     * Constructs and preregisters reflection metadata for `Wm3::Box3<float>`.
+     * Constructs and preregisters reflection metadata for `moho::math::Box3<float>`.
      */
     Box3fTypeInfo();
 

@@ -3033,7 +3033,7 @@ void moho::CUIWorldView::UpdateSelection(
 
         GridPos searchFrom(&searchCenter, 1);
         // `{0, 0}` here selected GridPos's world-position constructor with a
-        // NULL Wm3::Vec3f* (GridPos is not an aggregate), so hovering with a
+        // NULL moho::math::Vector3f* (GridPos is not an aggregate), so hovering with a
         // mass-extractor build order dereferenced null in GridPos::GridPos.
         GridPos foundDeposit{};
         auto* const simResources = mWldSession->mSimResources.get();

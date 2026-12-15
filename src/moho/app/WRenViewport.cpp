@@ -1707,7 +1707,7 @@ void moho::WRenViewport::D3DWindowOnDeviceRender()
  *   destructor (vtable slot 0) - i.e. a plain `delete camera;`.
  * - The `1132462080` / `1132462080` pair the raw decompile assigns into the
  *   viewport-size local is the bit pattern of `256.0f` twice over (a
- *   `Wm3::Vector2f{256.0f, 256.0f}` written through adjacent stack slots),
+ *   `moho::math::Vector2f{256.0f, 256.0f}` written through adjacent stack slots),
  *   not a pointer or a stack-reuse token.
  * - `GetResources()->Func10(...)` is ID3DDeviceResources slot 18
  *   (vtable +0x48 / decompiled offset 72), the same lane

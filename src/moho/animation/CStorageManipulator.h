@@ -41,13 +41,13 @@ namespace moho
    * first store is `mov [esi+8], 0xB0`.
    *
    * The three vectors used to live behind a deleted overlay
-   * stand-in -- three bare floats, converted to and from `Wm3::Vector3f` by a
+   * stand-in -- three bare floats, converted to and from `moho::math::Vector3f` by a
    * pair of helpers on every use -- laid over the object together with a
    * `CStorageManipulator` that carried the whole 0xB0 layout as
    * vtable words and padding. Both are gone: the binary addresses these fields
    * directly (`lea edx, [ebx+0x84]` straight into `WriteArchive::Write` at
    * 0x00649F7D, no temporary), which is only expressible once they are the
-   * `Wm3::Vector3f` members they always were.
+   * `moho::math::Vector3f` members they always were.
    */
   class CStorageManipulator : public IAniManipulator
   {
@@ -130,7 +130,7 @@ namespace moho
      *
      * What it does:
      * Reads the `IAniManipulator` base payload, the owning unit as a tracked
-     * pointer, `mMax`/`mMin`/`mCur` as `Wm3::Vector3f` values and
+     * pointer, `mMax`/`mMin`/`mCur` as `moho::math::Vector3f` values and
      * `mResourceType` as an `EEconResource`.
      */
     void MemberDeserialize(gpg::ReadArchive* archive);

@@ -37,7 +37,7 @@ namespace
     float uv = 0.25f
   )
   {
-    // WildMagic default constructors need not initialize their floats.
+    // Value-initialized, so every field not set below is zero.
     Vertex vertex{};
     vertex.mPosition.x = static_cast<float>(id);
     vertex.mPosition.y = vertex.mPosition.z = 0.0f;

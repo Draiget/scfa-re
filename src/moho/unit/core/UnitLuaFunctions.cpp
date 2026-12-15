@@ -575,7 +575,7 @@ int moho::cfunc_UnitMeleeWarpAdjacentToTargetL(
       warpTargetPosition.z - worldPosition.z,
     };
     // 0x006CE175: `NormalizeVectorInto` (0x0044F7E0) -- zero only at length 0,
-    // no Wm3 1e-6 tolerance.
+    // not `moho::math::Vector3f::Normalize`'s 1e-6 tolerance.
     moho::math::Vector3f facingDirection{};
     (void)moho::NormalizeVectorInto(&facingDirection, toTarget);
 

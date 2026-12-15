@@ -22,7 +22,7 @@ namespace moho
 {
   struct VMatrix4;
 
-  /// Engine addition: VTransform copies as inline byte copies (true) or the Wm3 assignments. Live.
+  /// Engine addition: VTransform copies as inline byte copies (true) or the moho::math assignments. Live.
   extern bool mem_InlineTransformCopy;
 
   class VTransform
@@ -48,7 +48,7 @@ namespace moho
         std::memcpy(static_cast<void*>(&orient_), &rhs.orient_, sizeof(orient_));
         std::memcpy(static_cast<void*>(&pos_), &rhs.pos_, sizeof(pos_));
       } else {
-        orient_ = rhs.orient_; // the binary's Wm3 assignments
+        orient_ = rhs.orient_; // the binary's assignments
         pos_ = rhs.pos_;
       }
     }
@@ -103,7 +103,7 @@ namespace moho
      * What it does:
      * Copy-constructs transform state (equivalent to plain struct copy).
      *
-     * Inline, byte copies (engine change): `Wm3::Quaternion`'s copy goes through the out-of-line
+     * Inline, byte copies (engine change): `moho::math::Quaternion`'s copy goes through the out-of-line
      * `Wm3::System::Memcpy` (`memcpy_s`), a call per transform copy on the sim's hottest paths. The
      * bytes copied are the same.
      */

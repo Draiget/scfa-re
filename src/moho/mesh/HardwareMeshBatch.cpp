@@ -157,7 +157,7 @@ namespace moho
         // Hamilton product `composite.orient_ * restRotation`, transcribed from
         // the four inlined SSE blocks in `HardwareMeshBatch::Func9`/`FillBatch`
         // (0x007E7EA0). Both operands are ordinary `(w,x,y,z)`-storage
-        // quaternions - `Wm3::Quaternion` keeps `m_afTuple[0]=w,[1]=x,[2]=y,
+        // quaternions - `moho::math::Quaternion` keeps `m_afTuple[0]=w,[1]=x,[2]=y,
         // [3]=z`, and the binary loads `composite.orient_` from the transform's
         // `+0x00..+0x0C` and `restRotation` from `SAniSkelBone::mBoneTransform.
         // orient_`'s `+0x24..+0x30` as four raw floats in that same order - so

@@ -11,7 +11,7 @@
 namespace moho
 {
   /**
-   * Owns reflected metadata for `CColPrimitive<Wm3::Sphere3<float>>`.
+   * Owns reflected metadata for `CColPrimitive<moho::math::Sphere3<float>>`.
    */
   class DColPrimSphereTypeInfo final : public gpg::RType
   {
@@ -37,7 +37,7 @@ namespace moho
      * Slot: 9
      *
      * What it does:
-     * Initializes reflection metadata for `CColPrimitive<Wm3::Sphere3<float>>`
+     * Initializes reflection metadata for `CColPrimitive<moho::math::Sphere3<float>>`
      * (`sizeof = 0x20`) and adds the `CColPrimitiveBase` base lane.
      */
     void Init() override;

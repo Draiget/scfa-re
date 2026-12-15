@@ -1434,7 +1434,7 @@ namespace fa
      * instantiation this project relies on for engine behavior: the
      * binary's step routines take `_Node**` as `this` and never consult
      * a container back-pointer. A minority of instantiations (every one
-     * traced so far is WildMagic/`external_dependency` -- see
+     * traced so far is the binary's Wm3 library code -- see
      * `operator++`/`operator--`/`operator!=`/the constructor below)
      * compile as the real Dinkumware `_SECURE_SCL=1` *checked* iterator
      * instead: two words wide, `{_Mycont, _Ptr}`, with a
@@ -5319,8 +5319,8 @@ namespace fa
        * (Wild Magic 3.8's `Foundation/Containment/Wm3ConvexHull3.h:89`),
        * reached from `m_kHull.erase(pkTri)` in `ConvexHull3<Real>::Update`
        * (`Wm3ConvexHull3.cpp:324`) via the range-erase entry point
-       * (`sub_A65320`/`sub_A65430`, `external_dependency` -- WildMagic vendor
-       * code, not engine source; see those tokens' recovery notes). Both
+       * (`sub_A65320`/`sub_A65430`, the binary's Wm3 library code, not
+       * engine source; see those tokens' recovery notes). Both
        * `sub_A65320` and `sub_A65430` are compiled with checked iterators
        * (Secure SCL), unlike this codebase's own `fa::set`/`fa::map`
        * instantiations, but this member's own isNil-guard-and-throw shape is
@@ -5653,8 +5653,8 @@ namespace fa
       // std::set<HullTriangle3<float/double>*>::erase(const_iterator),
       // Wm3::ConvexHull3<Real>::m_kHull) are already cited above, on
       // `destroy_subtree`/`erase_node`'s original citation block --
-      // WildMagic vendor code (CLAUDE.md's named terminal external
-      // category), not this project's own fa::set<uint32_t>.
+      // the binary's Wm3 library code, not this project's own
+      // fa::set<uint32_t>.
       /**
        * Address: 0x007CAC80 (FUN_007CAC80, sub_7CAC80) -- `fa::
        * set<char>`'s `erase_node`, the same `CMatchLobby.cpp` ignore-names
@@ -6766,7 +6766,7 @@ namespace fa
        * calls a checked "how many nodes between these two iterators"
        * counting helper (`sub_A598A0`, stepping via the `rb_increment`-
        * equivalent `sub_A52760`) before erasing the range through
-       * `erase_range` (`sub_A65320`, also WildMagic/`external_dependency`
+       * `erase_range` (`sub_A65320`, also the binary's Wm3 library code
        * for this same `m_kHull` -- see that token's note) -- exactly the
        * classic Dinkumware `_Tree::erase(const key_type&)` shape
        * (necessary because `_Tree` is shared by `set`/`map`/`multiset`/

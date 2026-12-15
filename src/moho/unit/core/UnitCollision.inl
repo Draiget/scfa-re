@@ -113,10 +113,10 @@ bool Unit::DetachFrom(
  *
  * Ground truth (`FUN_0062CD40.c`) builds `rollRotation` via
  * `Moho::EulerRollToQuat(&v15, &v17.x, a2a.y * 0.1)`, not
- * `Wm3::Quaternionf::MakeFromAxisAngle` (numerically identical for this
+ * `moho::math::Quaternionf::MakeFromAxisAngle` (numerically identical for this
  * axis+angle, but not the function the binary actually calls), and rotates
  * via `Moho::MultQuadVec(&a2a, &v14, &v17)` each iteration, not the generic
- * `Wm3::MultiplyQuaternionVector` -- same quaternion-convention
+ * `moho::math::MultiplyQuaternionVector` -- same quaternion-convention
  * mismatch as the other `MultQuadVec` consumers in this bug class.
  */
 moho::math::Vector3f* Unit::PredictAheadBomb(

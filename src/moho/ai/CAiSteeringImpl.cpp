@@ -268,7 +268,7 @@ namespace
       return false;
     }
 
-    // 0x00596DA2..0x00596DC3: WildMagic's separating-axis test on the two boxes.
+    // 0x00596DA2..0x00596DC3: the separating-axis test on the two boxes (`moho::math::TestBox2Box2`).
     const moho::math::Box2f primaryBox =
       BuildCollisionBox2(primaryUnit, primaryPos, primaryLead, primaryInflatedLength);
     const moho::math::Box2f secondaryBox =

@@ -3501,7 +3501,7 @@ namespace moho
       if (!entityGone) {
         // The original tests whether the blacklisted entity moved this tick by
         // comparing its current world position against its previous-tick world
-        // position. `Wm3::Vector3f::Compare` returns true when the vectors DIFFER.
+        // position. `moho::math::Vector3f::Compare` returns true when the vectors DIFFER.
         entityMoved = blacklistedEntity->mVarDat.mCurTransform.pos_ != blacklistedEntity->mVarDat.mLastTransform.pos_;
       }
 
@@ -3554,7 +3554,7 @@ namespace moho
         return false;
       }
       if (candidate.targetType == EAiTargetType::AITARGET_Ground) {
-        // `Wm3::Vector3f::Compare` returns true when the vectors DIFFER, so the
+        // `moho::math::Vector3f::Compare` returns true when the vectors DIFFER, so the
         // targets are "same" only when the ground positions do NOT differ.
         return candidate.position == current.position;
       }
@@ -3934,7 +3934,7 @@ namespace moho
    * compose: `jitterOrientation` (from `COORDS_Orient`, already scalar-first)
    * composed with `launchTransform.orient_` matches the engine scalar-first
    * Hamilton product exactly, jitter left/first and the existing orientation
-   * right/second -- not the generic `Wm3::Quaternionf::Multiply` (`.w`-scalar
+   * right/second -- not the generic `moho::math::Quaternionf::Multiply` (`.w`-scalar
    * on both operands).
    */
   Projectile* UnitWeapon::CreateProjectile(

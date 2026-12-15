@@ -53,7 +53,7 @@ namespace
   ///
   /// Every reflected descriptor below is one process-global filled on first
   /// use, exactly as the binary does it: a plain pointer plus a null test, no
-  /// guard variable. `Wm3::Vector3f` is 0x010C6330 and `Wm3::Quaternionf` is
+  /// guard variable. `moho::math::Vector3f` is 0x010C6330 and `moho::math::Quaternionf` is
   /// 0x010C6D38; `IAniManipulator`, `WeakPtr<Unit>` and `CThrustManipulator`
   /// each own theirs as a class static (0x010C738C, 0x010C6FB0, 0x010C73E0).
 

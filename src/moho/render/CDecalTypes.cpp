@@ -110,7 +110,7 @@ namespace moho
    * runs the eh-vector destructor lane for the two texture-name strings
    * at `+0x24`/`+0x40` (count=2, stride=0x1C) which destroys `mTexName2`
    * followed by `mTexName1` in reverse declaration order. Aligned
-   * `Wm3::Vec3f` lanes are trivially destructible and need no teardown.
+   * `moho::math::Vector3f` lanes are trivially destructible and need no teardown.
    *
    * The explicit definition reifies the compiler-synthesized destructor
    * that lives at `0x00742360` in the shipped binary so that the

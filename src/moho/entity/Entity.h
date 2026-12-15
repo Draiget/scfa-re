@@ -1574,7 +1574,7 @@ namespace moho
      *   - `mMeshTypeClassId` was a `std::int32_t` holding an `RMeshBlueprint*`,
      *     cast at its one real use;
      *   - `Orientation` was a `moho::Vector4f`, which stores `{x,y,z,w}`, over
-     *     bytes that are a `Wm3::Quatf`, which stores `{w,x,y,z}` -- so every
+     *     bytes that are a `moho::math::Quaternionf`, which stores `{w,x,y,z}` -- so every
      *     read of a single lane by name was off by one, and
      *     `CEfxEmitter::InterpolatePosition` rotated them back by hand;
      *   - `mFootprintLayer` was not a footprint layer at all but the visibility
@@ -1622,7 +1622,7 @@ namespace moho
     SCFA_RETAIL_PLACE(EntitySetTemplate<Entity> mShooters); // 0x0218 (Entity:AddShooter/RemoveShooter ownership set)
     // World-space bounds of `CollisionExtents`, refreshed by `UpdateAABox`
     // (0x00679180, `?UpdateAABox@Entity@Moho@@QAEXXZ`); serialized through the
-    // `Wm3::AxisAlignedBox3<float>` RType.
+    // `moho::math::AxisAlignedBox3<float>` RType.
     SCFA_RETAIL_PLACE(moho::math::AxisAlignedBox3f mAABox);  // 0x0240
     SCFA_RETAIL_PLACE(LuaPlus::LuaObject mLuaPositionCache); // 0x0258 (cached `Entity:GetPosition()` vector table)
     SCFA_PACKED_PLACE(std::uint32_t mReserved74);

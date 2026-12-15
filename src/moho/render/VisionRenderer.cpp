@@ -51,7 +51,7 @@ namespace
   constexpr float kVisionAngleStep = 0.13962634f;                               // 2*pi/45
 
   /**
-   * Capacity, in whole `Wm3::Circle2f` instances, of the dynamic per-instance
+   * Capacity, in whole `moho::math::Circle2f` instances, of the dynamic per-instance
    * vertex buffer allocated by `VisionRenderer::Init` (`width_ = 12288` at
    * 0x0081C1E6) and used as the batch size limit by `RenderFogOfWar`
    * (`cmp eax, 3000h` at 0x0081C9DF) and the ring wrap point in
@@ -102,7 +102,7 @@ namespace
     std::uint32_t& outBaseInstance
   )
   {
-    constexpr std::uint32_t kCircleStride = 12u; // sizeof(Wm3::Circle2f)
+    constexpr std::uint32_t kCircleStride = 12u; // sizeof(moho::math::Circle2f)
 
     const std::uint32_t cursor = renderer.mInstanceRingCursor;
     if ((cursor + circleCount) < kVisionInstanceRingCapacity) {

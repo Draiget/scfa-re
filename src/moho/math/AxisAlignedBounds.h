@@ -11,7 +11,7 @@ namespace moho
    * Address: 0x004FE2D0 (FUN_004FE2D0, Wm3::AxisAlignedBox3f box constructor)
    *
    * What it does:
-   * Adapts the original box constructor missing from vendored WildMagic:
+   * The retail box constructor:
    * fits all eight vertices, then rebuilds min/max from center and extents.
    */
   [[nodiscard]] moho::math::AxisAlignedBox3f AxisAlignedBoundsFromBox(const moho::math::Box3f& box) noexcept;

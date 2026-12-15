@@ -64,11 +64,11 @@ namespace
   constexpr const char* kSelectionBracketEffectFile = "primbatcher";
 
   /**
-   * One of the four selection-bracket corners: which `Wm3::Box3f` ground-plane
+   * One of the four selection-bracket corners: which `moho::math::Box3f` ground-plane
    * vertex it sits on, and the top-left corner of its quarter of the 2x2
    * bracket atlas.
    *
-   * `Wm3::Box3f::ComputeVertices` writes `-X-Y-Z, +X-Y-Z, +X+Y-Z, -X+Y-Z,
+   * `moho::math::Box3f::ComputeVertices` writes `-X-Y-Z, +X-Y-Z, +X+Y-Z, -X+Y-Z,
    * -X-Y+Z, +X-Y+Z, +X+Y+Z, -X+Y+Z`; the pass flattens the Y extent to zero
    * first, so indices 0/1/5/4 are the four ground corners in counter-clockwise
    * order. That is exactly the order the binary draws them in, one `DrawQuad`

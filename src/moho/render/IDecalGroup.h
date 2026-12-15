@@ -62,7 +62,7 @@ namespace moho
    * dispatch the export does not capture, and the object overloads are reached
    * only through an `IDecalGroup*`. `CDecalManager::Load` (0x00877CD0) has no
    * dispatch through them, and `SDecalInfo` is not the argument type -- its
-   * constructor leads with three `Wm3::Vec3f`, putting `+0x18` inside the
+   * constructor leads with three `moho::math::Vector3f`, putting `+0x18` inside the
    * vectors.
    */
   class IDecalGroup

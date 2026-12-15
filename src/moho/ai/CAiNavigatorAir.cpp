@@ -229,7 +229,7 @@ void CAiNavigatorAir::AbortMove()
       // 0x005A4F54-0x005A5064: no acceleration or zero-speed gate. The speed
       // sums `(vz*vz + vy*vy) + vx*vx`, the braking distance is
       // `(10*speed)^2 / (MaxAcceleration*2)`, the velocity is turned into a
-      // direction by Wm3 `Normalize` (0x00452AF0, zero below 1e-6), and the
+      // direction by `moho::math::Vector3f::Normalize` (0x00452AF0, zero below 1e-6), and the
       // unit is always stopped at `position + dir * braking`.
       moho::math::Vector3f direction = mUnit->GetVelocity();
       const float speedTimesTen =

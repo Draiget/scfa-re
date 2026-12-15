@@ -57,7 +57,7 @@ namespace
 
   // 0x0076E4EA: `CIntel::Update` decides whether a handle has to be re-rastered
   // by calling `Vector3<float>::CompareArrays` (0x004F0A50) on the new and last
-  // positions: a 12-byte memcmp, i.e. WildMagic's own `operator!=`, so any bit
+  // positions: a 12-byte memcmp, i.e. `moho::math::Vector3f::operator!=`, so any bit
   // difference re-rasters. `CIntelPosHandle::Update` makes the same call at
   // 0x0076D8DC. (A 2026-09-14 change read that call as a 1e-5 epsilon compare;
   // the epsilon only ever existed in a recovery-era patch to Wm3Vector3.h.)

@@ -244,7 +244,7 @@ namespace moho
      * void __stdcall RecomputePatrolSearchBox(Moho::CUnitPatrolTask* this);
      *
      * What it does:
-     * Rebuilds the oriented world-space `mSearchBox` (Wm3::Box3f) covering the
+     * Rebuilds the oriented world-space `mSearchBox` (moho::math::Box3f) covering the
      * patrol leg. Resolves the queue front command and (when the tail command is
      * a Patrol/FormPatrol family, type 16/18) the queue back command to two
      * world positions via `COORDS_ToWorldPos` using the owner unit's footprint

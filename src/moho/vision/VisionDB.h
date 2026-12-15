@@ -38,7 +38,7 @@ namespace moho
      *
      * Each node carries two circles, the previous and current samples of the
      * same moving circle; `TryAdd` interpolates between them. They are
-     * `Wm3::Circle2f`: the binary builds them through that type's
+     * `moho::math::Circle2f`: the binary builds them through that type's
      * `(center, radius)` constructor, emitted in this TU at 0x0081A7E0.
      */
     struct Entry
@@ -291,7 +291,7 @@ namespace moho
     /**
      * Inline capacity of the circle accumulator `RenderFogOfWar` hands to
      * `TryAdd`: the shipped body binds `capacity_` to `inlineVec_ + 3000 bytes`
-     * (0x0081C7BF / 0x0081C7F0), i.e. 250 `Wm3::Circle2f` slots before the
+     * (0x0081C7BF / 0x0081C7F0), i.e. 250 `moho::math::Circle2f` slots before the
      * first heap growth.
      */
     static constexpr std::size_t kVisibleCircleInlineCapacity = 250u;
@@ -324,7 +324,7 @@ namespace moho
      * as one: the append grows through the inline-aware lane (0x0081B6E0 ->
      * 0x0081B830 -> 0x0081BBC0, which compares `start_` with `originalVec_` at
      * +0x0C and never frees the inline window). Taken as the plain
-     * `gpg::fastvector<Wm3::Circle2f>` base, `FastVector::Reserve` handed the
+     * `gpg::fastvector<moho::math::Circle2f>` base, `FastVector::Reserve` handed the
      * inline window - a stack buffer - to `operator delete` as soon as more
      * than 250 circles were in view.
      */

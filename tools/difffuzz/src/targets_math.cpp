@@ -6,7 +6,7 @@
 //   gen    - fills the input words (floats as raw bits)
 //   retail - unpacks the inputs, calls the retail:: thunk, packs every output
 //            word (written lanes, return value, in-place inputs after the call)
-//   ours   - the same, calling the recovered moho:: / fa:: / Wm3:: function
+//   ours   - the same, calling the recovered moho:: / fa:: function
 // Output buffers are pre-filled with kCanary so "did not write a lane" is
 // compared too.
 
@@ -863,7 +863,7 @@ namespace difffuzz
       out[0] = static_cast<unsigned int>(fa::TruncateToInt64(F(in, 0))); // math_randomseed
     }
 
-    // ---- Wm3::Vector3<float>::Normalize 0x00452AF0 --------------------------
+    // ---- moho::math::Vector3<float>::Normalize 0x00452AF0 --------------------------
     void GenV3(
       Rng& rng,
       u32* in
@@ -3810,7 +3810,7 @@ namespace difffuzz
        FmodOurs},
       {"Wm3Normalize",
        0x00452AF0,
-       "Wm3Vector3.h Vector3::Normalize(Vector3*)",
+       "moho/math/Vector3.h Vector3::Normalize(Vector3*)",
        3,
        4,
        "v[3]",

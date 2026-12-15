@@ -1521,7 +1521,7 @@ void moho::CAimManipulator::SetFiringArc(
  * Computes one heading/pitch tracking step against one watched pose bone,
  * clamps slew and arc lanes, and returns tracking-state bit flags.
  *
- * Rotates via `Moho::MultQuadVec`, not `Wm3::MultiplyQuaternionVector` - that
+ * Rotates via `Moho::MultQuadVec`, not `moho::math::MultiplyQuaternionVector` - that
  * part of the earlier recovery was right and is unchanged.
  *
  * Both quaternions here are ordinary scalar-first ones. The conjugate at
@@ -1620,7 +1620,7 @@ moho::CAimManipulator::STrackedAngle moho::CAimManipulator::ComputeTrackedAngle(
     moho::math::Vector3f pitchSpaceTarget{};
     MultQuadVec(&pitchSpaceTarget, &transformedTarget, &pitchBasis);
     currentAngleLane = &this->mPitch;
-    // 0x00630B04 calls `Moho::COORDS_Pitch(Wm3::Vector3<float> const&)` (0x0050B710),
+    // 0x00630B04 calls `Moho::COORDS_Pitch(moho::math::Vector3<float> const&)` (0x0050B710),
     // which returns `acos(y/|v|) - pi/2` -- the NEGATED elevation. A local
     // `atan2(y, hypot(x, z))` re-implementation stood here and returned `+asin(y/|v|)`
     // instead, so every gun mirrored its pitch: aiming at a target below the muzzle

@@ -96,7 +96,7 @@ The sixth wave (13 rows, 105 in all; plan WPR.21) covers what the sim still ran 
 
 The seventh wave (1 row, 106 in all; plan WPL.25) covers the integer floor and ceil sites. All 38 `static_cast<int>(std::floor/ceil(x))` sites in the sim folders were undefined for NaN and outside the int range. Retail does each one with the inline `frndint`/`fcompi`/`cmov`/`fistp` sequence (a few also with `cvttss2si`). They now call `fa::FloorToIntX87`, the new `fa::CeilToIntX87` (`cmova +1`, so a NaN ceils to 0x80000000) or `fa::TruncateToInt`. The row `CeilToIntX87` calls retail's standalone copy of the ceil sequence at 0x00425110.
 
-`build.bat` compiles `src/moho/collision/CColPrimitiveBase.cpp` and the two Wild Magic files for these rows; `src/engine_absent.cpp` stands in for the three engine definitions they reference but no row reaches (`VAxes3(quat)`, `gpg::HandleAssertFailure`, `gpg::STR_Printf`).
+`build.bat` compiles `src/moho/collision/CColPrimitiveBase.cpp` and `src/moho/math/GeomQueries.cpp` for these rows; `src/engine_absent.cpp` stands in for the three engine definitions they reference but no row reaches (`VAxes3(quat)`, `gpg::HandleAssertFailure`, `gpg::STR_Printf`).
 
 Rows whose engine function is in a TU this build cannot compile use a mirror in `sdk_mirror.cpp`; `scfa_math_dump` calls the engine's own definition instead (`ENGINE_OR_MIRROR` in `targets_math.cpp`), except for `RATE_GameRateToSpeed` and `ProjectBoxOntoAxis`, which the engine keeps in anonymous namespaces. New rows go at the end of `kTargets`: a row's random stream comes from its index.
 

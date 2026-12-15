@@ -352,8 +352,8 @@ namespace moho
   /**
    * Header-scope yaw rotations about +Y. Like the float limits in gpg core,
    * these are `static const` objects in a header, so every including
-   * translation unit owns a copy with its own dynamic initializer: WildMagic's
-   * axis-angle constructor calls `sin` then `cos` of the half angle and
+   * translation unit owns a copy with its own dynamic initializer: the binary's
+   * axis-angle constructor (`moho::math::Quaternion::MakeFromAxisAngle`) calls `sin` then `cos` of the half angle and
    * multiplies the sine by the axis, so lanes x and z come out as `0 * sin`
    * and lane y as `sin` (the `1 *` folds). The exe has 40 copies of each
    * (39 of the +45 one). The original header is not named anywhere in the

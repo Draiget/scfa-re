@@ -89,7 +89,7 @@ namespace
 
   // 0x0065DD90 is `moho::SEfxCurve::SEfxCurve()` -- the `{start_, end_,
   // capacity_, originalVec_}` head it writes at `+0x10` is `mKeys`, a
-  // `gpg::fastvector_n<Wm3::Vector3f, 2>`, and the 0x18 it adds for the
+  // `gpg::fastvector_n<moho::math::Vector3f, 2>`, and the 0x18 it adds for the
   // capacity is two 12-byte keys, not six dwords. It is cited on the container
   // (gpg/core/containers/FastVector.h) and on the curve (SEfxCurve.h); the
   // a deleted overlay that used to stand in for
@@ -360,7 +360,7 @@ namespace moho
         interp = 1.0f;
       }
 
-      // Both entity lanes are `Wm3::Quatf` now, so these are plain copies. They
+      // Both entity lanes are `moho::math::Quaternionf` now, so these are plain copies. They
       // were written lane by lane while the entity spelled its orientation
       // `moho::Vector4f` -- naming (x,y,z,w) over the quaternion's (w,x,y,z)
       // words -- where copying by field name would have rotated all four lanes.

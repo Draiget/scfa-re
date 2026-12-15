@@ -631,7 +631,7 @@ namespace moho
    * What it does:
    * `new WRenViewport(parent, title, wxSize(size.x, size.y), hasSecondHead)`.
    * The mangled size type is Wm3::IVector2<int>, which this tree spells
-   * Wm3::Vector2i.
+   * moho::math::Vector2i.
    */
   [[nodiscard]] WD3DViewport*
   REN_CreateGameViewport(ShellWindow* parent, gpg::StrArg title, const moho::math::Vector2i& size, bool hasSecondHead);

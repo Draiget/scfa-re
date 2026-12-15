@@ -474,7 +474,7 @@ moho::CSlideManipulator::CSlideManipulator(
  *
  * Ground truth (`FUN_00647300.c`) rotates via
  * `Moho::MultQuadVec(&v15, v8, (Wm3::Quaternionf*)(v11+32))` -- the bone's own
- * `orient_` field -- not the generic `Wm3::MultiplyQuaternionVector`, same
+ * `orient_` field -- not the generic `moho::math::MultiplyQuaternionVector`, same
  * quaternion-convention mismatch as the other `orient_`-consuming sites.
  */
 bool moho::CSlideManipulator::ManipulatorUpdate()

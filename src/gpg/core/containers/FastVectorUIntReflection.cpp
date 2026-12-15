@@ -390,7 +390,7 @@ namespace gpg
      *
      * What it does:
      * Returns base lexical text plus reflected vector size for one
-     * `fastvector<Wm3::Vector3f>` instance.
+     * `fastvector<moho::math::Vector3f>` instance.
      */
     [[nodiscard]] fa::string GetLexical(const gpg::RRef& ref) const override;
     [[nodiscard]] const gpg::RIndexed* IsIndexed() const override;
@@ -401,7 +401,7 @@ namespace gpg
      * Address: 0x00515F40 (FUN_00515F40, gpg::RFastVectorType_Vector3f::SetCount)
      *
      * What it does:
-     * Resizes one reflected `fastvector<Wm3::Vector3f>` lane and zero-fills
+     * Resizes one reflected `fastvector<moho::math::Vector3f>` lane and zero-fills
      * appended elements.
      */
     void SetCount(void* obj, int count) const override;
@@ -804,7 +804,7 @@ namespace
    * Address: 0x00515FF0 (FUN_00515FF0, gpg::RFastVectorType_Vector3f::SerLoad)
    *
    * What it does:
-   * Reads serialized count for one reflected `fastvector<Wm3::Vector3f>`,
+   * Reads serialized count for one reflected `fastvector<moho::math::Vector3f>`,
    * resizes backing storage with zeroed fill lanes, then deserializes each
    * element through `ReadArchive::Read`.
    */
@@ -877,7 +877,7 @@ namespace
    * Address: 0x00516080 (FUN_00516080, gpg::RFastVectorType_Vector3f::SerSave)
    *
    * What it does:
-   * Writes one reflected `fastvector<Wm3::Vector3f>` payload as archive count
+   * Writes one reflected `fastvector<moho::math::Vector3f>` payload as archive count
    * plus per-lane `WriteArchive::Write` serialization.
    */
   void SaveFastVectorVector3f(
@@ -2088,7 +2088,7 @@ namespace gpg
    *
    * What it does:
    * Constructs and preregisters startup RTTI descriptor for
-   * `gpg::fastvector<Wm3::Vector3<float>>`.
+   * `gpg::fastvector<moho::math::Vector3<float>>`.
    */
   gpg::RType* preregister_FastVectorVector3fType()
   {
@@ -2101,7 +2101,7 @@ namespace gpg
    * Address: 0x00BC84C0 (FUN_00BC84C0, register_FastVectorVector3fType)
    *
    * What it does:
-   * Startup wrapper that preregisters `gpg::fastvector<Wm3::Vector3<float>>`
+   * Startup wrapper that preregisters `gpg::fastvector<moho::math::Vector3<float>>`
    * and installs process-exit teardown through `atexit`.
    */
   void register_FastVectorVector3fType()
@@ -2133,7 +2133,7 @@ const char* gpg::RFastVectorType<moho::math::Vector3f>::GetName() const
  *
  * What it does:
  * Returns base lexical text plus reflected vector size for one
- * `fastvector<Wm3::Vector3f>` instance.
+ * `fastvector<moho::math::Vector3f>` instance.
  */
 fa::string gpg::RFastVectorType<moho::math::Vector3f>::GetLexical(
   const gpg::RRef& ref
@@ -2220,7 +2220,7 @@ size_t gpg::RFastVectorType<moho::math::Vector3f>::GetCount(
  * Address: 0x00515F40 (FUN_00515F40, gpg::RFastVectorType_Vector3f::SetCount)
  *
  * What it does:
- * Resizes one reflected `fastvector<Wm3::Vector3f>` lane and zero-fills
+ * Resizes one reflected `fastvector<moho::math::Vector3f>` lane and zero-fills
  * appended elements.
  */
 void gpg::RFastVectorType<moho::math::Vector3f>::SetCount(

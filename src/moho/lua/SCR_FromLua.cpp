@@ -94,7 +94,7 @@ moho::math::Quaternion<float> moho::SCR_FromLuaCopy<moho::math::Quaternion<float
  *
  * What it does:
  * Reads Lua vector table entries `[1]`, `[2]` as `(x,y)` and returns one
- * copied `Wm3::Vector2f`.
+ * copied `moho::math::Vector2f`.
  */
 template <>
 moho::math::Vector2<float> moho::SCR_FromLuaCopy<moho::math::Vector2<float>>(
@@ -117,7 +117,7 @@ moho::math::Vector2<float> moho::SCR_FromLuaCopy<moho::math::Vector2<float>>(
  *
  * What it does:
  * Reads Lua vector table entries `[1]`, `[2]`, `[3]` as `(x,y,z)` and
- * returns one copied `Wm3::Vector3f`.
+ * returns one copied `moho::math::Vector3f`.
  */
 template <>
 moho::math::Vector3<float> moho::SCR_FromLuaCopy<moho::math::Vector3<float>>(

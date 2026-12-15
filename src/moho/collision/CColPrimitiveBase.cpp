@@ -399,7 +399,7 @@ namespace moho
    * The query is Wild Magic's own `IntrSegment3Box3f` on the stack (ctor
    * 0x00A463A0 with `bSolid = false`, `Find` 0x00A462A0, `GetPoint(0)`
    * 0x00A46300 once per output, `~Intersector` 0x00A45500), here
-   * Wm3::FindSegment3Box3. The outputs are written direction, distance,
+   * moho::math::FindSegment3Box3. The outputs are written direction, distance,
    * position, in that order.
    */
   bool CColPrimitive<moho::math::Box3f>::CollideLine(
@@ -453,7 +453,7 @@ namespace moho
    * Tests sphere-vs-box overlap and fills penetration direction/depth.
    *
    * Wild Magic's `DistVector3Box3f` on the stack: ctor 0x00A45730,
-   * `GetSquared` 0x00A45C00, `~Distance` 0x00A38C40 (Wm3::SquaredDistanceVector3Box3).
+   * `GetSquared` 0x00A45C00, `~Distance` 0x00A38C40 (moho::math::SquaredDistanceVector3Box3).
    */
   bool CColPrimitive<moho::math::Box3f>::CollideSphere(
     const moho::math::Sphere3f* sphere,
@@ -484,7 +484,7 @@ namespace moho
    * Returns true when point lies inside oriented box extents.
    *
    * Calls Wild Magic's `InBox<float>` (0x00A3BC10, Wm3ContBox3.cpp) with the
-   * point and `mShape` (Wm3::PointInBox3).
+   * point and `mShape` (moho::math::PointInBox3).
    */
   bool CColPrimitive<moho::math::Box3f>::PointInShape(
     const moho::math::Vector3f* point
@@ -612,7 +612,7 @@ namespace moho
    *
    * Wild Magic's `IntrSegment3Sphere3f` on the stack (ctor 0x00A46A10,
    * `Find` 0x00A471C0, `GetPoint(0)` 0x00A46940 once per output), here
-   * Wm3::FindSegment3Sphere3; the same shape as the box primitive's line test.
+   * moho::math::FindSegment3Sphere3; the same shape as the box primitive's line test.
    */
   bool CColPrimitive<moho::math::Sphere3f>::CollideLine(
     const moho::math::Vector3f* lineStart,
@@ -647,8 +647,8 @@ namespace moho
    * contact point (0x00A414C0) gives the depth. `Find`'s time limit is this
    * translation unit's copy of `gpg::pInf` (0x010A9C04, set from `_FInf`
    * by 0x00BC74B0), not `FLT_MAX`, and both velocities are Wild Magic's
-   * `Vector3<float>::ZERO` (0x00F3D21C). Here Wm3::TestBox3Sphere3 and
-   * Wm3::FindBox3Sphere3.
+   * `Vector3<float>::ZERO` (0x00F3D21C). Here moho::math::TestBox3Sphere3 and
+   * moho::math::FindBox3Sphere3.
    */
   bool CColPrimitive<moho::math::Sphere3f>::CollideBox(
     const moho::math::Box3f* box,

@@ -216,7 +216,7 @@ namespace
       guardPosition = guardedUnit->GetPosition();
     }
 
-    // Wm3::Vector3f::Compare returns true when the vectors differ, so this is a
+    // moho::math::Vector3f::Compare returns true when the vectors differ, so this is a
     // "guard position is set (non-zero)" test.
     if (const moho::math::Vector3f zero = moho::math::Vector3f::Zero(); guardPosition != zero) {
       const RUnitBlueprintAI& ai = unit->GetBlueprint()->AI;

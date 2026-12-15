@@ -2198,7 +2198,7 @@ namespace moho
 
       // This count-only constructor call is FUN_0082A46C's `call sub_7E3730`
       // in the raw disassembly (Moho::DrawPathPreview is FUN_0082A380) --
-      // VC8's `vector(size_type)` materialises a default `Wm3::Vector3f()`
+      // VC8's `vector(size_type)` materialises a default `moho::math::Vector3f()`
       // temporary and forwards into the same allocate-then-fill path as
       // `vector(count, value)` (FUN_007E3730 -> FUN_007E4370 -> FUN_007E6460,
       // Vector.h). Every slot is overwritten by the loop immediately below,
