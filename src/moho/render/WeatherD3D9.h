@@ -32,14 +32,17 @@ float4 WeatherGroundPS(VS_OUTPUT input) : COLOR
     float2 noise = 0.5 * (tex2D(LowerNormalSampler, p.xz * 0.043).rg
         + tex2D(LowerNormalSampler, p.zx * float2(-0.079, 0.079)).gr);
     float wet = WeatherGround.x * dry;
-    float drift = 0.45 * WeatherNoise(p.xz / 9.0) + 0.35 * WeatherNoise(p.xz / 2.7 + 31.0)
-        + 0.2 * WeatherNoise(p.xz / 0.8 + 7.0);
+    float drift = 0.0;
+    if (WeatherGround.y > 0.0) {
+        drift = 0.45 * WeatherNoise(p.xz / 9.0) + 0.35 * WeatherNoise(p.xz / 2.7 + 31.0)
+            + 0.2 * WeatherNoise(p.xz / 0.8 + 7.0);
+    }
     float cover = WeatherGround.y * saturate((n.y - 0.35) / 0.55) * saturate(1.6 * drift - 0.15) * dry;
     float3 view = normalize(-input.mViewDirection);
     float grazing = 1.0 - saturate(dot(n, view));
     float pool = flat * wet * saturate((noise.y + 0.35 * wet - 0.85) * 6.0);
     float3 h = normalize(view + SunDirection);
-    float specular = pow(saturate(dot(n, h)), 48.0);
+    float specular = pow(saturate(dot(n, h)), 48.0) * saturate(1.0 - distance(p, CameraPosition) / 120.0);
     float3 film = pool * (0.11 + 0.55 * grazing * grazing)
         + wet * specular * 0.7 * SunColor;
     float3 snow = saturate(0.62 + 0.25 * SunAmbience + 0.35 * SunColor * saturate(dot(n, SunDirection)));
