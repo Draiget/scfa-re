@@ -3876,8 +3876,10 @@ void moho::CUIWorldView::Frame(
 {
   func_ProcessMouseScrubbing();
 
-  // Engine addition (issue #480): for the touch controls (UI_PlacingBuilding, UI_GamePlaying, UI_WorldViewAt).
-  if (!IsMiniMap()) {
+  // Engine addition (issue #480): for the touch controls (UI_PlacingBuilding, UI_GamePlaying, UI_WorldViewAt), where
+  // the game takes the fingers itself; elsewhere nothing reads them, and the command mode's query is a Lua call a
+  // frame.
+  if (!IsMiniMap() && platform::window::touch::TakesFingers()) {
     sMainWorldView = this;
     sPlacingBuilding.store(IsPlacingBuilding());
     sGamePlaying.store(mWldSession->IsGameOver == 0u);

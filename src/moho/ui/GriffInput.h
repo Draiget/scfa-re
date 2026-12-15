@@ -65,7 +65,6 @@ namespace moho::griff::input
 
   /// The scheme is on or off, with its sizes.
   void SetGriff(bool on, const Sizes& sizes);
-
   /// Where the layer's own pieces lie over the picture, boxes of left, top, right and bottom: the handle keeps clear of
   /// them, and a gesture finds none of the game's under them.
   void SetCovers(const int* boxes, int count);

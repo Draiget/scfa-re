@@ -255,16 +255,18 @@ end
 -- Touch screens (issue #480, docs/TOUCH_CONTROLS.md): each game says whose its fingers are, the menus' for the
 -- launcher's background battle, the game's otherwise. The touch scheme Griff follows the game's UI at the HUD's factor:
 -- its module reports the selection for Griff's handle each frame and shows Griff's pieces in FAF's UI while a touch
--- screen plays with Griff (Griff_Wanted). A desktop has no touch layer, so nothing of Griff's shows there.
+-- screen plays with Griff (Griff_Wanted). A desktop has no touch layer (Touch_Screen), so Griff's module doesn't start
+-- there: no frame updates, no command-mode behaviour, no wrapped order calls.
 -- ============================================================================
 local touchCreateUI = CreateUI
 function CreateUI(isReplay)
     local menuBattle = not isReplay and MenuBattle()
-    if rawget(_G, 'Touch_SetFingers') then
+    local touchScreen = rawget(_G, 'Touch_Screen') and Touch_Screen()
+    if touchScreen and rawget(_G, 'Touch_SetFingers') then
         Touch_SetFingers(menuBattle)
     end
     touchCreateUI(isReplay)
-    if menuBattle or not rawget(_G, 'Griff_Box') then
+    if menuBattle or not touchScreen or not rawget(_G, 'Griff_Box') then
         return
     end
     local ok, why = pcall(function()

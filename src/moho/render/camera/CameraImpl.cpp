@@ -1526,7 +1526,11 @@ namespace
   )
   {
     const camera_clear::Spans own{spanX, spanX, spanZ, spanZ};
-    if (camera_clear::gWorldCamera.None() || std::strcmp(camera.mName.c_str(), "WorldCamera") != 0) {
+    // Griff switched off in a game (another touch scheme): its margins stay measured but no longer apply.
+    if (
+      !camera_clear::gApplies.load() || camera_clear::gWorldCamera.None() ||
+      std::strcmp(camera.mName.c_str(), "WorldCamera") != 0
+    ) {
       return own;
     }
     const moho::GeomCamera3& view = camera.mCam;

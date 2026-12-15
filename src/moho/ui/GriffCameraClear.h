@@ -10,6 +10,7 @@
 // them (Allowed). The rules alone, for their tests (tests/touch/GriffCameraClearTests.cpp).
 
 #include <algorithm>
+#include <atomic>
 #include <cstddef>
 #include <iterator>
 #include <limits>
@@ -35,6 +36,10 @@ namespace moho::griff::camera_clear
   /// The margins the world camera's clamp goes by, as Griff last measured them (none: the engine's own clamp). Set and
   /// read on the game's thread.
   inline Margins gWorldCamera;
+
+  /// Whether Griff is on (griff::input::SetGriff): a phone switched to another scheme in a game keeps the margins
+  /// measured, and the clamp goes by the engine's own spans.
+  inline std::atomic<bool> gApplies{false};
 
   /// A box on the picture, in its pixels.
   struct Rect

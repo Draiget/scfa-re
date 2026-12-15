@@ -1608,6 +1608,13 @@ namespace
     // Its groups, and the camera's room past the map's edges, which the next game measures anew.
     ForgetGroups();
     moho::griff::camera_clear::gWorldCamera = moho::griff::camera_clear::Margins{};
+    // The last game's selection and its handle: the next game's first frame reports its own.
+    gSelection = Selection{};
+    {
+      const std::lock_guard<std::mutex> lock(gHandleMutex);
+      gHandle = Handle{};
+      gFree = moho::griff::place::Cross{};
+    }
     // Clicks that wait for a frame get none any more: their next step ends them, Shift too.
     if (gClicking) {
       gClicksWait = false;
@@ -5547,6 +5554,7 @@ void moho::griff::input::SetGriff(
   gGlideStop.store(sizes.glideStop);
   gDepositReach.store(sizes.depositReach);
   gOn.store(on);
+  moho::griff::camera_clear::gApplies.store(on);
 }
 
 void moho::griff::input::SetCovers(
