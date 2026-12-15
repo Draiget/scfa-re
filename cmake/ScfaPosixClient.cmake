@@ -410,6 +410,17 @@ target_link_libraries(scfa_script_sound_reap_tests PRIVATE
 set_target_properties(scfa_script_sound_reap_tests PROPERTIES FOLDER "Tests/Audio")
 add_test(NAME script_sound_reap COMMAND scfa_script_sound_reap_tests)
 set_tests_properties(script_sound_reap PROPERTIES LABELS "Audio")
+# The wave simulation's patch of the detailed water on the shipped water_hd.fx (tests/water, as Windows runs it):
+# the client's water objects, so CI's Linux job runs it.
+add_executable(scfa_water_detail_patch_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/water/WaterDetailPatchTests.cpp")
+target_include_directories(scfa_water_detail_patch_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_compile_definitions(scfa_water_detail_patch_tests PRIVATE
+  SCFA_WATER_HD_FX="${PROJECT_SOURCE_DIR}/data/scfa/effects/water_hd.fx")
+target_link_libraries(scfa_water_detail_patch_tests PRIVATE
+  scfa_sim scfa_client_objs scfa_client_dxc scfa_client_imaging scfa_directxtex_linux gtest_main)
+set_target_properties(scfa_water_detail_patch_tests PROPERTIES FOLDER "Tests/Render")
+add_test(NAME water_detail_patch COMMAND scfa_water_detail_patch_tests)
+set_tests_properties(water_detail_patch PROPERTIES LABELS "Render")
 # The engine's own Lua hooks and effects, which the engine mounts from the `scfa` folder next to
 # the executable at /scfa, replaced on every build as the Windows build does (src/CMakeLists.txt).
 add_custom_command(TARGET scfa_client POST_BUILD
