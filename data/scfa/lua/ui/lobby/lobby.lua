@@ -710,6 +710,11 @@ do
         local title = gameInfo.GameOptions.Title or ''
         if title ~= r.advertised then
             -- Not the invitation sent last: the host's own title (or one they set meanwhile).
+            if r.advertised and string.find(title, '[\128-\255]') and not string.find(r.base, '[\128-\255]') then
+                -- FAF's server refuses a title that isn't ASCII and keeps the one it had, the invitation: it gets
+                -- the host's previous title back, as it would have without invitations.
+                GpgNetSend('GameOption', 'Title', r.base)
+            end
             r.base = title
             r.advertised = nil
         end
@@ -728,7 +733,8 @@ do
             if gameName and gameName ~= 'GPGNetGame' then r.base = gameName end
             if view and view.match and view.match.title then r.base = view.match.title end
         end
-        if r.base == '' or r.base == 'GPGNetGame' then
+        -- FAF's server would refuse an invitation after a title that isn't ASCII.
+        if r.base == '' or r.base == 'GPGNetGame' or string.find(r.base, '[\128-\255]') then
             return
         end
         local nextTitle = ScfaInvitationTitle(r.base, r.nextIndex)
@@ -741,7 +747,8 @@ do
     HostGame = function(desiredGameName, scenarioFileName, inSinglePlayer)
         hostGame(desiredGameName, scenarioFileName, inSinglePlayer)
         local room = lobbyComm
-        if not room or inSinglePlayer then
+        -- On a game server the organiser's title stands (ServerRoomUi.cpp sets ServerLobbySession).
+        if not room or inSinglePlayer or rawget(_G, 'ServerLobbySession') then
             return
         end
         local r = { room = room, base = '', nextIndex = 1, held = false }
@@ -776,6 +783,29 @@ do
     end)
     if not wrapped then
         WARN('scfa-re lobby invitations: off, the title could not be restored before a launch: ' .. tostring(problem))
+    end
+
+    -- FAF's presets (presets.lua getPresetFromSettings) save the game's options from GetGameSettings(): a preset saved
+    -- while an invitation shows keeps the host's title.
+    local getGameSettings = GetGameSettings
+    if type(getGameSettings) == 'function' then
+        GetGameSettings = function()
+            local info = getGameSettings()
+            local r = rotation
+            if not (r and r.advertised and info and info.GameOptions and info.GameOptions.Title == r.advertised) then
+                return info
+            end
+            local copy = {}
+            for key, value in info do
+                copy[key] = value
+            end
+            copy.GameOptions = {}
+            for key, value in info.GameOptions do
+                copy.GameOptions[key] = value
+            end
+            copy.GameOptions.Title = r.base
+            return copy
+        end
     end
 end
 

@@ -29,6 +29,7 @@ namespace
         function GpgNetSend(command, key, value) table.insert(sent, command .. ' ' .. key .. ' ' .. value) end
         shown = nil
         function SetGameTitleText(title) shown = title end
+        function GetGameSettings() return gameInfo end
       )";
     }
 
@@ -202,5 +203,42 @@ namespace
       "HostGame('game', '/maps/x/x_scenario.lua', true)"
     );
     EXPECT_EQ(Num("return ThreadCount()"), 0.0);
+  }
+
+  TEST_F(
+    LuaLobbyInvitations,
+    ATitleTheServerRefusesGetsItThePreviousTitleNotTheInvitation
+  )
+  {
+    Host(true);
+    Run("RunThreads() gameInfo.GameOptions.Title = 'Сетонс' sent = {} RunThreads()");
+    EXPECT_EQ(Str("return sent[1]"), "GameOption Title Setons 4v4");
+    // Invitations after a title that isn't ASCII would be refused too: none is sent.
+    Run("RunThreads()");
+    EXPECT_EQ(Num("return table.getn(sent)"), 1.0);
+    EXPECT_EQ(Str("return gameInfo.GameOptions.Title"), "Сетонс");
+  }
+
+  TEST_F(
+    LuaLobbyInvitations,
+    ALobbyOnAGameServerKeepsTheOrganisersTitle
+  )
+  {
+    Run("ServerLobbySession = true");
+    Host(true);
+    EXPECT_EQ(Num("return ThreadCount()"), 0.0);
+  }
+
+  TEST_F(
+    LuaLobbyInvitations,
+    APresetSavedDuringAnInvitationKeepsTheHostsTitle
+  )
+  {
+    Host(true);
+    EXPECT_TRUE(Bool("return GetGameSettings() == gameInfo")); // nothing sent yet: FAF's own table
+    Run("RunThreads() settings = GetGameSettings()");
+    EXPECT_EQ(Str("return settings.GameOptions.Title"), "Setons 4v4");
+    EXPECT_EQ(Str("return gameInfo.GameOptions.Title"), "Setons 4v4 - Come and join");
+    EXPECT_TRUE(Bool("return settings.PlayerOptions == gameInfo.PlayerOptions"));
   }
 } // namespace
