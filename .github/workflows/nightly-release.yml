@@ -413,8 +413,8 @@ jobs:
         run: |
           export SCFA_ANDROID_KEYSTORE="$RUNNER_TEMP/scfa-release.p12"
           ./gradlew --no-daemon assembleRelease "-PscfaVersion=$TAG" || { sleep 60; ./gradlew --no-daemon assembleRelease "-PscfaVersion=$TAG"; }
-      # Signed with the release key, not a debug key: every signer's certificate is the keystore's own. apksigner names
-      # a signer "Signer #1", or "Signer (minSdkVersion=33, ...)" for a signature that only newer Android versions read.
+      # Signed with the release key, not a debug key: every signer's certificate is the keystore's own. apksigner's
+      # versions name a signer "Signer #1", "V2 Signer:" or "Signer (minSdkVersion=33, ...)".
       - if: *signed
         env:
           TAG: ${{ needs.plan.outputs.tag }}
@@ -424,7 +424,7 @@ jobs:
           cp android/app/build/outputs/apk/release/app-release.apk "$apk"
           apksigner="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)/apksigner"
           certs=$("$apksigner" verify --print-certs "$apk")
-          signer=$(printf '%s\n' "$certs" | sed -nE 's/^Signer .*certificate SHA-256 digest: *//p' | sort -u | paste -sd ' ')
+          signer=$(printf '%s\n' "$certs" | sed -nE 's/^.*Signer.*certificate SHA-256 digest: *//p' | sort -u | paste -sd ' ')
           expected=$("${JAVA_HOME:+$JAVA_HOME/bin/}keytool" -list -v -keystore "$RUNNER_TEMP/scfa-release.p12" -storetype PKCS12 -storepass:env SCFA_KS_PW -alias "$SCFA_ANDROID_KEY_ALIAS" \
             | sed -nE 's/^\s*SHA256: //p' | tr -d ':' | tr 'A-F' 'a-f')
           if [ -z "$signer" ] || [ "$signer" != "$expected" ]; then
