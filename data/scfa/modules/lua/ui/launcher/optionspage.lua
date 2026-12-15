@@ -117,6 +117,7 @@ function LauncherSections(data)
     local groups = {
         { 'Menu and lobby size', 'menu_scale', 'menu_text_scale' },
         { 'Network diagnostics', 'scfa_menu_ice_debug' },
+        { 'Hosting', 'scfa_lobby_rotate_invitations' },
         { 'Notifications', 'scfa_menu_toasts', 'scfa_menu_desktop', 'scfa_menu_match_sound',
             'scfa_menu_message_notices', 'scfa_menu_party_notices', 'scfa_menu_friend_notices' },
         { 'Appearance and sound', 'scfa_reduce_motion', 'scfa_menu_battle', 'scfa_menu_battle_sound' },

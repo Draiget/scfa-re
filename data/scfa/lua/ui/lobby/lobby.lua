@@ -660,55 +660,122 @@ do
     end
 end
 
--- Unlike retail, advertise a rotating invitation while hosting in classic view.
+--- Engine addition: a host may let the game's title invite players (Options, Menu Settings, "Invite players in my game
+--- title", scfa_lobby_rotate_invitations, off by default). Once a minute the classic lobby's title gets the next
+--- invitation after the title the host chose. Each change is one title update to FAF's server, which every client's
+--- game list receives, so the rate stays low. The host's own title comes back when the option goes off, when the
+--- lobby shows scfa-re's room view, and before a launch, so the game is saved under it. FAF's server keeps the first
+--- 128 characters of a title (its game_stats.gameName column), so the host's title is cut to leave room for the
+--- invitation. The setting is read on every tick, so turning it on or off in an open lobby takes effect.
 do
-    local hostGame = HostGame
-    local function Enabled()
-        return GetPreference('scfa_lobby_rotate_invitations', false) == true
+    local kInvitationSeconds = 60
+    local kTitleMaxChars = 128
+    ScfaInvitations = { 'Come and join', 'Join us now', 'All welcome' }
+
+    --- The title shown with invitation `index` after the host's title `base`, within FAF's title length.
+    function ScfaInvitationTitle(base, index)
+        local suffix = ' - ' .. ScfaInvitations[index]
+        return string.sub(base, 1, kTitleMaxChars - string.len(suffix)) .. suffix
     end
-    local invitations = { 'Come join now', 'You really want to join', 'What you waiting for ?' }
-    HostGame = function(desiredGameName, scenarioFileName, inSinglePlayer)
-        local result = hostGame(desiredGameName, scenarioFileName, inSinglePlayer)
-        local room = lobbyComm
-        if room and not inSinglePlayer and Enabled() then
-            ForkThread(function()
-                local views = import('/scfa/modules/lua/ui/room/roomview.lua')
-                local base, advertised, index = nil, nil, 1
-                while lobbyComm == room and room.IsHost and room:IsHost() do
-                    WaitSeconds(3)
-                    if lobbyComm ~= room or not room.IsHost or not room:IsHost() then return end
-                    if GUI and GUI.uiCreated and GUI.titleText and not IsDestroyed(GUI.titleText) then
-                        local view = views.Current()
-                        local title = gameInfo.GameOptions.Title or ''
-                        if title ~= advertised then base = title end
-                        local nextTitle
-                        if Enabled() and (not view or view.classic) then
-                            local prefix = base
-                            if not prefix or prefix == '' then
-                                if gameName ~= 'GPGNetGame' then prefix = gameName end
-                                if view and view.match then prefix = view.match.title or prefix end
-                            end
-                            if prefix and prefix ~= '' and prefix ~= 'GPGNetGame' then
-                                nextTitle = prefix .. ' - ' .. invitations[index]
-                                index = index + 1
-                                if index > table.getn(invitations) then index = 1 end
-                            end
-                        elseif advertised and title == advertised then
-                            nextTitle = base
-                        end
-                        if nextTitle and nextTitle ~= title then
-                            -- Publish through the normal lobby channels without saving a suffix to the profile.
-                            gameInfo.GameOptions.Title = nextTitle
-                            GpgNetSend('GameOption', 'Title', nextTitle)
-                            room:BroadcastData { Type = 'GameOptions', Options = { Title = nextTitle } }
-                            SetGameTitleText(nextTitle)
-                            advertised = nextTitle
-                        end
-                    end
-                end
-            end)
+
+    local function Enabled()
+        return Prefs.GetOption('scfa_lobby_rotate_invitations') == true
+    end
+
+    -- The hosted room's rotation: room, base (the host's title), advertised (the title last sent, nil when it is the
+    -- host's own), nextIndex, held (a launch was tried: skip one tick).
+    local rotation = nil
+    -- Set once TryLaunch is wrapped below; without it a game could be saved under an invitation, so none is sent.
+    local launchGuarded = false
+
+    local function Publish(r, title)
+        gameInfo.GameOptions.Title = title
+        GpgNetSend('GameOption', 'Title', title)
+        r.room:BroadcastData { Type = 'GameOptions', Options = { Title = title } }
+        SetGameTitleText(title)
+    end
+
+    -- The host's own title back, while the one shown is still the invitation this sent.
+    local function RestoreTitle(r)
+        if r.advertised and (gameInfo.GameOptions.Title or '') == r.advertised then
+            Publish(r, r.base)
         end
-        return result
+        r.advertised = nil
+    end
+
+    local function Tick(r)
+        if not (GUI and GUI.uiCreated and GUI.titleText and not IsDestroyed(GUI.titleText)) then
+            return
+        end
+        local title = gameInfo.GameOptions.Title or ''
+        if title ~= r.advertised then
+            -- Not the invitation sent last: the host's own title (or one they set meanwhile).
+            r.base = title
+            r.advertised = nil
+        end
+        if r.held then
+            r.held = false
+            return
+        end
+        local views = import('/scfa/modules/lua/ui/room/roomview.lua')
+        local view = views.Current and views.Current()
+        if not launchGuarded or not Enabled() or (view and not view.classic) then
+            RestoreTitle(r)
+            return
+        end
+        if r.base == '' then
+            -- No title set: FAF's game name, or the room view's match title.
+            if gameName and gameName ~= 'GPGNetGame' then r.base = gameName end
+            if view and view.match and view.match.title then r.base = view.match.title end
+        end
+        if r.base == '' or r.base == 'GPGNetGame' then
+            return
+        end
+        local nextTitle = ScfaInvitationTitle(r.base, r.nextIndex)
+        r.nextIndex = math.mod(r.nextIndex, table.getn(ScfaInvitations)) + 1
+        Publish(r, nextTitle)
+        r.advertised = nextTitle
+    end
+
+    local hostGame = HostGame
+    HostGame = function(desiredGameName, scenarioFileName, inSinglePlayer)
+        hostGame(desiredGameName, scenarioFileName, inSinglePlayer)
+        local room = lobbyComm
+        if not room or inSinglePlayer then
+            return
+        end
+        local r = { room = room, base = '', nextIndex = 1, held = false }
+        rotation = r
+        ForkThread(function()
+            while true do
+                WaitSeconds(kInvitationSeconds)
+                if rotation ~= r or lobbyComm ~= room or not room.IsHost or not room:IsHost() then
+                    return
+                end
+                Tick(r)
+            end
+        end)
+    end
+
+    -- FAF's TryLaunch sends the game's options (the title among them) to the players and the server: the host's own
+    -- title goes first.
+    local wrapped, problem = pcall(function()
+        local tryLaunch = TryLaunch
+        if type(tryLaunch) ~= 'function' then
+            error('TryLaunch is not a function here')
+        end
+        TryLaunch = function(skipNoObserversCheck)
+            local r = rotation
+            if r and lobbyComm == r.room and r.advertised then
+                RestoreTitle(r)
+                r.held = true
+            end
+            tryLaunch(skipNoObserversCheck)
+        end
+        launchGuarded = true
+    end)
+    if not wrapped then
+        WARN('scfa-re lobby invitations: off, the title could not be restored before a launch: ' .. tostring(problem))
     end
 end
 
