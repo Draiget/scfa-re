@@ -23,13 +23,16 @@ def jobs():
     return {name: "\n".join(lines) for name, lines in found.items()}
 
 
+BUILD_JOBS = ("build", "build-linux", "build-android")
+
+
 class ReleaseWorkflow(unittest.TestCase):
     def test_the_build_jobs_leave_tracked_files_alone(self):
-        for name in ("build", "build-linux"):
+        for name in BUILD_JOBS:
             self.assertNotIn("data/fa-lua", jobs()[name], name)
 
     def test_the_build_jobs_say_which_version_they_must_build(self):
-        for name in ("build", "build-linux"):
+        for name in BUILD_JOBS:
             self.assertIn("-DSCFA_EXPECT_VERSION=", jobs()[name], name)
             self.assertIn("-DSCFA_FA_LUA_DIR=", jobs()[name], name)
 
@@ -38,6 +41,19 @@ class ReleaseWorkflow(unittest.TestCase):
         check = release.index("tools/release/check_version.py")
         self.assertLess(check, release.index("release-sign"))
         self.assertLess(check, release.index("gh release create"))
+
+    def test_the_release_waits_for_every_build(self):
+        needs = re.search(r"needs: \[([^\]]*)\]", jobs()["release"]).group(1)
+        for name in BUILD_JOBS:
+            self.assertIn(name, [part.strip() for part in needs.split(",")], name)
+
+    def test_the_apk_is_published_signed_with_the_release_key(self):
+        android, release = jobs()["build-android"], jobs()["release"]
+        self.assertIn("secrets.SCFA_ANDROID_KEYSTORE_BASE64", android)
+        self.assertIn("apksigner", android)
+        self.assertIn("name: zip-android-arm64", android)
+        self.assertIn("scfa-engine-*.apk", release[release.index("sha256sum"):])
+        self.assertIn("apk[@]", release[release.index("gh release create"):])
 
 
 if __name__ == "__main__":

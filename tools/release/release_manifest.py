@@ -25,6 +25,8 @@ PACKAGES = (
     (re.compile(r"^scfa-engine-.+-x64\.zip$"), "windows-x64"),
     (re.compile(r"^scfa-engine-.+-x86\.zip$"), "windows-x86"),
     (re.compile(r"^scfa-engine-.+-linux-x64\.tar\.gz$"), "linux-x64"),
+    # The Android app, installed whole by the phone's own installer: no updater unpacks it.
+    (re.compile(r"^scfa-engine-.+-android-arm64\.apk$"), "android-arm64"),
 )
 SETUPS = {"scfa-re-setup.exe": "windows", "scfa-re-setup-linux": "linux"}
 

@@ -330,6 +330,112 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  # The Android app (android/): the arm64 client with the pinned NDK, as in Android client, then its APK, signed with the
+  # project's release key so that each release installs over the one before. The key is the PKCS12 keystore as base64
+  # (secret SCFA_ANDROID_KEYSTORE_BASE64) with SCFA_ANDROID_KEYSTORE_PASSWORD, SCFA_ANDROID_KEY_ALIAS and
+  # SCFA_ANDROID_KEY_PASSWORD (android/app/build.gradle.kts). Without it the release goes out without the APK: one
+  # signed with a runner's own key could never be updated.
+  build-android:
+    needs: [plan, fa-lua]
+    if: needs.plan.outputs.skip != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      # cmake/toolchains/android-pins.cmake
+      NDK_VERSION: "29.0.14206865"
+    steps:
+      - id: key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.SCFA_ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::warning::SCFA_ANDROID_KEYSTORE_BASE64 is not set: this release goes out without the Android APK"
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/scfa-release.p12"
+          echo "signed=true" >> "$GITHUB_OUTPUT"
+      # The app's versionCode counts the commits (android/app/build.gradle.kts), so the whole history.
+      - if: &signed steps.key.outputs.signed == 'true'
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+      # The fa-lua job's files, outside data/fa-lua as in the other build jobs.
+      - if: *signed
+        uses: actions/download-artifact@v8
+        with:
+          name: fa-lua
+          path: build/fa-lua-refreshed
+      - if: *signed
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ninja-build
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$NDK_VERSION" > /dev/null
+      - if: *signed
+        uses: actions/cache/restore@v6
+        with:
+          path: dependencies/.downloads
+          key: deps-${{ hashFiles('cmake/ScfaDependencies.cmake') }}
+      - if: *signed
+        run: cmake -DSCFA_DEPENDENCIES_ONLY="zlib-1.2.3;monocypher;zstd;vulkan;ffmpeg" -P cmake/ScfaDependencies.cmake
+      # The tag exists only here until the release creates it: the engine reports it as its version.
+      - if: *signed
+        env:
+          TAG: ${{ needs.plan.outputs.tag }}
+          SCFA_FAF_UID_PUBLIC_KEY_PEM: ${{ secrets.FAF_UID_PUBLIC_KEY_PEM }}
+        run: |
+          git tag "$TAG" HEAD
+          cmake --preset android-arm64-release -DSCFA_POSIX_CLIENT=ON "-DSCFA_FA_LUA_DIR=$PWD/build/fa-lua-refreshed" "-DSCFA_EXPECT_VERSION=$TAG"
+          cmake --build --preset android-arm64-release --target scfa_client
+      # Gradle's downloads, as Android client saves them.
+      - if: *signed
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('android/**/*.gradle.kts', 'android/gradle/wrapper/gradle-wrapper.properties', 'android/gradle.properties') }}
+          restore-keys: gradle-
+      # A refused download (429) is tried again once after a minute.
+      - if: *signed
+        working-directory: android
+        env:
+          TAG: ${{ needs.plan.outputs.tag }}
+          SCFA_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.SCFA_ANDROID_KEYSTORE_PASSWORD }}
+          SCFA_ANDROID_KEY_ALIAS: ${{ secrets.SCFA_ANDROID_KEY_ALIAS }}
+          SCFA_ANDROID_KEY_PASSWORD: ${{ secrets.SCFA_ANDROID_KEY_PASSWORD }}
+        run: |
+          export SCFA_ANDROID_KEYSTORE="$RUNNER_TEMP/scfa-release.p12"
+          ./gradlew --no-daemon assembleRelease "-PscfaVersion=$TAG" || { sleep 60; ./gradlew --no-daemon assembleRelease "-PscfaVersion=$TAG"; }
+      # Signed with the release key, not a debug key: the certificate is the keystore's own.
+      - if: *signed
+        env:
+          TAG: ${{ needs.plan.outputs.tag }}
+          SCFA_KS_PW: ${{ secrets.SCFA_ANDROID_KEYSTORE_PASSWORD }}
+          SCFA_ANDROID_KEY_ALIAS: ${{ secrets.SCFA_ANDROID_KEY_ALIAS }}
+        run: |
+          apk="scfa-engine-$TAG-android-arm64.apk"
+          cp android/app/build/outputs/apk/release/app-release.apk "$apk"
+          apksigner="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)/apksigner"
+          signer=$("$apksigner" verify --print-certs "$apk" | sed -nE 's/^Signer #1 certificate SHA-256 digest: //p')
+          expected=$("${JAVA_HOME:+$JAVA_HOME/bin/}keytool" -list -v -keystore "$RUNNER_TEMP/scfa-release.p12" -storetype PKCS12 -storepass:env SCFA_KS_PW -alias "$SCFA_ANDROID_KEY_ALIAS" \
+            | sed -nE 's/^\s*SHA256: //p' | tr -d ':' | tr 'A-F' 'a-f')
+          if [ -z "$signer" ] || [ "$signer" != "$expected" ]; then
+            echo "::error::$apk is signed with ${signer:-no certificate}, not the release key $expected"
+            exit 1
+          fi
+          echo "$apk: signed with the release key, certificate SHA-256 $signer" | tee -a "$GITHUB_STEP_SUMMARY"
+      - if: *signed
+        uses: actions/upload-artifact@v7
+        with:
+          name: zip-android-arm64
+          path: scfa-engine-*-android-arm64.apk
+          if-no-files-found: error
+          retention-days: 7
+
   # The Linux download loads on the distributions it is for, each in its own container image
   # (tools/release/linux/check-package.sh): the oldest supported and current ones.
   check-linux:
@@ -347,7 +453,7 @@ jobs:
       - run: bash tools/release/linux/check-package.sh linux/scfa-engine-*-linux-x64.tar.gz
 
   release:
-    needs: [plan, build, build-linux, check-linux]
+    needs: [plan, build, build-linux, check-linux, build-android]
     runs-on: ubuntu-24.04
     permissions:
       contents: write  # the release and its tag
@@ -362,7 +468,7 @@ jobs:
         with:
           python-version: ${{ env.PYTHON_VERSION }}
       # The packages and the installers (scfa-re-setup.exe from the Windows x64 job, scfa-re-setup-linux from the
-      # Linux one), and the signing tool from the Linux job.
+      # Linux one), the Android APK when its key is set, and the signing tool from the Linux job.
       - uses: actions/download-artifact@v8
         with:
           pattern: zip-*
@@ -393,8 +499,10 @@ jobs:
           PARITY_RUN: ${{ github.event.workflow_run.id || inputs.parity_run }}
           PARITY_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.event.workflow_run.id || inputs.parity_run }}
         run: |
+          # The APK is there only when the Android key is set.
+          shopt -s nullglob
           # The exes also ship on their own, for replacing one that is already installed.
-          (cd zips && for z in scfa-engine-*.zip; do unzip -j -o "$z" 'main*.exe'; done && sha256sum scfa-engine-*.zip scfa-engine-*.tar.gz main*.exe scfa-re-setup* > SHA256SUMS.txt)
+          (cd zips && for z in scfa-engine-*.zip; do unzip -j -o "$z" 'main*.exe'; done && sha256sum scfa-engine-*.zip scfa-engine-*.tar.gz scfa-engine-*.apk main*.exe scfa-re-setup* > SHA256SUMS.txt)
           # What the game's updater and setup read: every file with its SHA-256, and the FAF game versions this
           # release was tested on (tools/release/README.md).
           python tools/release/release_manifest.py --out zips/release.json
@@ -426,13 +534,17 @@ jobs:
           SHA: ${{ needs.plan.outputs.sha }}
           TAG: ${{ needs.plan.outputs.tag }}
         run: |
-          gh release create "$TAG" zips/scfa-engine-*.zip zips/scfa-engine-*.tar.gz zips/main*.exe zips/scfa-re-setup* zips/SHA256SUMS.txt zips/release.json* player-notes.md --target "$SHA" --latest \
-            --title "$TAG x64\\x86\\Linux" --notes-file notes.md
+          shopt -s nullglob
+          apk=(zips/scfa-engine-*.apk)
+          title="$TAG x64\\x86\\Linux"
+          if [ ${#apk[@]} -gt 0 ]; then title="$title\\Android"; fi
+          gh release create "$TAG" zips/scfa-engine-*.zip zips/scfa-engine-*.tar.gz "${apk[@]}" zips/main*.exe zips/scfa-re-setup* zips/SHA256SUMS.txt zips/release.json* player-notes.md --target "$SHA" --latest \
+            --title "$title" --notes-file notes.md
           gh release view "$TAG" --json tagName,isPrerelease,url | tee -a "$GITHUB_STEP_SUMMARY"
 
   # A failed build or publish of a nightly is CI's: Nightly retry re-runs the failed jobs, twice at most.
   retry:
-    needs: [plan, build, build-linux, check-linux, release]
+    needs: [plan, build, build-linux, check-linux, build-android, release]
     if: failure() && github.run_attempt < 3 && (github.event_name == 'workflow_run' || inputs.publish)
     runs-on: ubuntu-24.04
     permissions:
