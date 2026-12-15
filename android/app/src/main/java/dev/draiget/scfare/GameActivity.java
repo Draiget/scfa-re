@@ -19,8 +19,17 @@ public class GameActivity extends SDLActivity {
 
     @Override
     protected String[] getArguments() {
+        // SDL asks once, as it starts the engine: the run before keeps its log, for a crash's report (Logs).
+        Logs.keepPrevious(this);
         // The program path first, which ClientMainPosix.cpp takes as the executable's, then the command line.
-        return new String[] {GameFiles.program(this).getPath(), "/init", GameFiles.initFile(this).getPath()};
+        return new String[] {GameFiles.program(this).getPath(), "/init", GameFiles.initFile(this).getPath(), "/log",
+            Logs.current(this).getPath()};
+    }
+
+    /** The engine's ShareLogs (platform/Process.h, through JNI from its thread): the logs to the share sheet. */
+    public boolean shareLogs() {
+        Logs.share(this, null);
+        return true;
     }
 
     @Override

@@ -303,7 +303,7 @@ cmake --build --preset android-arm64-release --target scfa_client
 cd android && ./gradlew assembleRelease   # app/build/outputs/apk/release/app-release.apk
 ```
 
-The app's first start asks for the game files, Forged Alliance's folder and FAF's data folder, and copies them onto the phone; every start after that goes straight to the game's menu. The fingers are the mouse: a tap clicks, a finger held still presses the right button (orders), a finger that moves drags with the left (a selection box), and two fingers move the camera or zoom. Back is Escape. FAF's lobby can't be joined yet: FAF's unique_id has no Android version.
+The app's first start asks for the game files, Forged Alliance's folder and FAF's data folder, and copies them onto the phone; every start after that goes straight to the game's menu. The fingers are the mouse: a tap clicks, a finger held still presses the right button (orders), a finger that moves drags with the left (a selection box), and two fingers move the camera or zoom. Back is Escape. Share log, in the game menu, on the launcher's bar and on the app icon's menu, hands the game's logs to the system's share sheet for a bug report. FAF's lobby can't be joined yet: FAF's unique_id has no Android version.
 
 ### IDEs
 

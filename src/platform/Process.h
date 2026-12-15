@@ -53,6 +53,16 @@ namespace platform::process
    * side), which sets this when it starts (src/platform/posix/WindowSdlPosix.cpp). Any thread may call it.
    */
   extern bool (*gOpenInBrowserHook)(const char* utf8Url);
+
+  /**
+   * The game's logs for a bug report, where a computer opens their folder (moho/app/NetworkTray.h): the app gathers
+   * them (this run's /log file, the run's before it, the crash report) and hands them to the system's share sheet,
+   * through gShareLogsHook. Returns once the app took them; any thread.
+   */
+  [[nodiscard]] std::expected<void, std::string> ShareLogs();
+
+  /** The app's side of ShareLogs, set by the window system as gOpenInBrowserHook is. */
+  extern bool (*gShareLogsHook)();
 #endif
 
   /** The running program's process id: the updater's setup waits for it to end before it swaps the files. */

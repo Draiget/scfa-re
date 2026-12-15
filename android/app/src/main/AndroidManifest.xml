@@ -28,7 +28,24 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Share log on the app icon's menu, for a game that doesn't start (ShareLogsActivity). -->
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity>
+
+        <!-- The share sheet over nothing, in a task of its own: the shortcut clears the task it starts in. -->
+        <activity
+            android:name=".ShareLogsActivity"
+            android:exported="false"
+            android:taskAffinity="${applicationId}.logs"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:configChanges="layoutDirection|locale|grammaticalGender|fontScale|fontWeightAdjustment|density|orientation|uiMode|screenLayout|screenSize|smallestScreenSize|keyboard|keyboardHidden|navigation" />
+
+        <!-- Share log's zips (Logs), read-only, for the app the share sheet hands one to. -->
+        <provider
+            android:name=".LogProvider"
+            android:authorities="${applicationId}.logs"
+            android:exported="false"
+            android:grantUriPermissions="true" />
 
         <!-- SDL's activity, as SDL's own manifest has it (dependencies/SDL3/android-project), in the task the setup
              page started it in: the app's icon brings a running game back. -->

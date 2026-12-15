@@ -12,6 +12,9 @@
 #include <vector>
 
 #include <SDL3/SDL.h>
+#if SCFA_PLATFORM_ANDROID // the app's Java side shares the logs (ShareLogsHook)
+#include <jni.h>
+#endif
 
 #include <Windows.h>
 
@@ -202,7 +205,7 @@ namespace
     return SDL_OpenURL(utf8Url);
   }
 
-#if SCFA_PLATFORM_ANDROID // an app starts no programs: the system opens pages (Process.h)
+#if SCFA_PLATFORM_ANDROID // an app starts no programs: the system opens pages, the app shares the logs (Process.h)
   bool OpenInBrowserHook(
     const char* const utf8Url
   )
@@ -218,6 +221,28 @@ namespace
       asked->opened = SDL_OpenURL(asked->url);
     };
     return SDL_RunOnMainThread(open, &request, true) && request.opened;
+  }
+
+  bool ShareLogsHook()
+  {
+    // The game's activity (GameActivity.shareLogs, android/app) gathers the logs on a thread of its own and opens the
+    // share sheet; the call only hands it the job, from any thread SDL's JNI attaches.
+    auto* const env = static_cast<JNIEnv*>(SDL_GetAndroidJNIEnv());
+    const auto activity = static_cast<jobject>(SDL_GetAndroidActivity()); // a local reference, released below
+    if (env == nullptr || activity == nullptr) {
+      return false;
+    }
+    const jclass type = env->GetObjectClass(activity);
+    const jmethodID share = env->GetMethodID(type, "shareLogs", "()Z");
+    const bool taken = share != nullptr && env->CallBooleanMethod(activity, share) == JNI_TRUE;
+    // An app without the method, or one that threw: the game goes on, and the caller says the logs weren't taken.
+    const bool failed = env->ExceptionCheck() == JNI_TRUE;
+    if (failed) {
+      env->ExceptionClear();
+    }
+    env->DeleteLocalRef(type);
+    env->DeleteLocalRef(activity);
+    return taken && !failed;
   }
 #endif
 
@@ -254,8 +279,9 @@ namespace platform::window::sdl
     platform::posix::gMessageBoxHook = &MessageBoxHook;
     platform::posix::gOpenUrlHook = &OpenUrlHook;
     platform::posix::gWindowEventsPendingHook = &EventsPending;
-#if SCFA_PLATFORM_ANDROID // an app starts no programs: the system opens pages
+#if SCFA_PLATFORM_ANDROID // an app starts no programs: the system opens pages and takes the logs
     platform::process::gOpenInBrowserHook = &OpenInBrowserHook;
+    platform::process::gShareLogsHook = &ShareLogsHook;
 #endif
   }
 

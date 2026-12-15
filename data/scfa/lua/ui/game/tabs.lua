@@ -45,11 +45,27 @@ do
                 table.insert(list, entry)
             end
         end
+        -- The logs for a bug report where the game has no log folder to open (Android's engine has ScfaLogs_Share),
+        -- before Return.
+        if rawget(_G, 'ScfaLogs_Share') then
+            local at = table.getn(list) + 1
+            if at > 1 and list[at - 1].action == 'Return' then
+                at = at - 1
+            end
+            table.insert(list, at, { action = 'ScfaShareLogs', label = 'Share log' })
+        end
         return list
     end
 
     actions.ScfaSaveVote = function()
         import('/scfa/modules/lua/ui/game/savevote.lua').Request()
+    end
+
+    actions.ScfaShareLogs = function()
+        local ok, why = ScfaLogs_Share()
+        if not ok then
+            WARN('GAME MENU: the logs weren\'t shared: ' .. tostring(why))
+        end
     end
 
     function BuildContent(contentID)

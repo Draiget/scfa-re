@@ -667,6 +667,14 @@ namespace moho
 
 #else
 
+#if SCFA_PLATFORM_ANDROID // a phone's log folder is the share sheet (platform::process::ShareLogs)
+#include "lua/LuaObject.h"
+#include "moho/lua/CScrLuaBinder.h"
+#include "moho/lua/CScrLuaInitForm.h"
+#include "moho/misc/StartupHelpers.h"
+#include "platform/Process.h"
+#endif
+
 namespace moho
 {
   void NETTRAY_LauncherNotice(
@@ -680,11 +688,25 @@ namespace moho
     void*
   )
   {
+#if SCFA_PLATFORM_ANDROID // a phone has no log folder to open: the app shares the logs
+    const auto shared = platform::process::ShareLogs();
+    return shared ? std::string("The logs went to the share sheet") : "The logs weren't shared: " + shared.error();
+#else
     return {};
+#endif
   }
   std::string NETDIAG_LogFilePath()
   {
+#if SCFA_PLATFORM_ANDROID // the app names it (android/app's GameActivity), as the Windows tray reads it
+    fa::vector<fa::string> args;
+    if (!CFG_GetArgOption("/log", 1, &args) || args.empty()) {
+      return {};
+    }
+    const fa::string file = FILE_SuggestedExt(args[0].c_str(), "sclog");
+    return std::string(file.c_str(), file.size());
+#else
     return {};
+#endif
   }
   std::string NETDIAG_Text()
   {
@@ -698,5 +720,59 @@ namespace moho
     return false;
   }
 } // namespace moho
+
+#if SCFA_PLATFORM_ANDROID // the share sheet is the app's
+namespace
+{
+  /**
+   * ok, why = ScfaLogs_Share(): the game's logs to the system's share sheet for a bug report, the network panel's Log
+   * folder for the UI Lua; the game menu and the launcher's bar offer it where it exists (data/scfa).
+   */
+  int ShareLogsBody(
+    lua_State* const L
+  )
+  {
+    const auto shared = platform::process::ShareLogs();
+    lua_pushboolean(L, shared ? 1 : 0);
+    if (shared) {
+      lua_pushnil(L);
+    } else {
+      lua_pushstring(L, shared.error().c_str());
+    }
+    return 2;
+  }
+
+  template <int (*Body)(lua_State*)>
+  int Binding(
+    lua_State* const luaContext
+  )
+  {
+    LuaPlus::LuaState* const state = moho::SCR_ResolveBindingState(luaContext);
+    return state != nullptr && state->m_state != nullptr ? Body(state->m_state) : 0;
+  }
+
+  void RegisterLogsBindings()
+  {
+    static moho::CScrLuaBinder share(
+      moho::SCR_UserLuaInitSet(),
+      "ScfaLogs_Share",
+      &Binding<&ShareLogsBody>,
+      nullptr,
+      "<global>",
+      "bool, string ScfaLogs_Share() - the game's logs to the system's share sheet (Android), for a bug report."
+    );
+  }
+
+  struct LogsLuaFuncDefBootstrap
+  {
+    LogsLuaFuncDefBootstrap()
+    {
+      RegisterLogsBindings();
+    }
+  };
+
+  LogsLuaFuncDefBootstrap gLogsLuaFuncDefBootstrap;
+} // namespace
+#endif
 
 #endif
