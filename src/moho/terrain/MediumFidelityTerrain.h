@@ -142,7 +142,7 @@ namespace moho
 
     /**
      * Draws one terrain triangle-list pass using `mTerrainIndexSheet` and `mTerrainVertexSheet` with
-     * `(start=0, base=0)` and the clamped legacy index count when it is positive and divisible by 3.
+     * `(start=0, base=0)` and the index count clamped to active sheet capacity, aligned down to whole triangles.
      */
     void DrawTriangles();
 

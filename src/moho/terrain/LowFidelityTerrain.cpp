@@ -3,6 +3,7 @@
 #include "moho/terrain/LowFidelityTerrain.h"
 #include "moho/terrain/SplatChunkRenderer.h"
 #include "moho/terrain/SplatBudget.h"
+#include "moho/terrain/TerrainIndexBudget.h"
 
 #include <utility>
 #include <algorithm>
@@ -40,7 +41,6 @@
 
 namespace
 {
-  constexpr std::int32_t kSkirtMaxIndexCount = 199998;
   constexpr std::int32_t kTriangleListPrimitiveType = 4;
   constexpr float kMinDecalAlpha = 0.0039215689f; // 1/255
 
@@ -67,30 +67,6 @@ namespace
   // ----- Decal / splat draw helpers -----
   // mDecalDrawCommands (+0x50) holds up to 500 TerrainDecalDrawCommand and
   // mSplatVertices (+0x2F40) up to 1000 CWldSplat::SplatVertex.
-
-  /// Binds one command's index/vertex sub-range and submits one indexed triangle-list draw over the terrain sheets
-  /// (mirror of the medium-fidelity SubmitDecalCommandDraw helper).
-  void SubmitLowFidelityDecalDraw(
-    moho::CD3DVertexSheet* const vertexSheet,
-    moho::CD3DIndexSheet* const indexSheet,
-    const moho::TerrainDecalDrawCommand& command
-  )
-  {
-    std::int32_t primitiveType = kTriangleListPrimitiveType;
-
-    moho::SD3DIndexRange indexView{};
-    indexView.sheet = indexSheet;
-    indexView.startIndex = command.startIndex;
-    indexView.indexCount = command.indexCount;
-
-    moho::SD3DVertexRange vertexView{};
-    vertexView.sheet = vertexSheet;
-    vertexView.startVertex = command.startVertex;
-    vertexView.baseVertex = 0;
-    vertexView.endVertex = command.endVertex;
-
-    (void)moho::D3D_GetDevice()->DrawTriangleList(&vertexView, &indexView, &primitiveType);
-  }
 
   /// Resolves one animated decal texture slot and binds it into `target`. Frame
   /// seed is the game tick.
@@ -256,11 +232,13 @@ namespace moho
       mTerrainVertexSheet = nextTerrainVertexSheet;
     }
 
-    CD3DIndexSheet* const nextTerrainIndexSheet = terrainResources->CreateIndexSheet(true, 0x30D3E);
+    CD3DIndexSheet* const nextTerrainIndexSheet =
+      terrainResources->CreateIndexSheet(true, kInitialTerrainIndexCapacity);
     if (nextTerrainIndexSheet != mTerrainIndexSheet) {
       DeleteOwned(mTerrainIndexSheet);
       mTerrainIndexSheet = nextTerrainIndexSheet;
     }
+    MarkTerrainIndexSheetLockedRangeOnly(mTerrainIndexSheet);
 
     CD3DVertexFormat* const dynamicVertexFormat = D3D_GetDevice()->GetResources()->GetVertexFormat(4);
     if (!sTerrainGridTexture) {
@@ -319,28 +297,14 @@ namespace moho
    */
   void LowFidelityTerrain::DrawTriangles()
   {
-    if (mSkirtStartIndex == 0u || mTerrainVertexSheet == nullptr || mTerrainIndexSheet == nullptr) {
-      return;
-    }
-
-    CD3DDevice* const device = D3D_GetDevice();
-    if (device == nullptr) {
-      return;
-    }
-
-    SD3DVertexRange vertexView{};
-    vertexView.sheet = mTerrainVertexSheet;
-    vertexView.startVertex = 0;
-    vertexView.baseVertex = 0;
-    vertexView.endVertex = static_cast<std::int32_t>(mTerrainEndVertex);
-
-    SD3DIndexRange indexView{};
-    indexView.sheet = mTerrainIndexSheet;
-    indexView.startIndex = 0;
-    indexView.indexCount = static_cast<std::int32_t>(mSkirtStartIndex);
-
-    std::int32_t primitiveType = kTriangleListPrimitiveType;
-    (void)device->DrawTriangleList(&vertexView, &indexView, &primitiveType);
+    DrawTerrainIndexedRange(
+      mTerrainVertexSheet,
+      mTerrainIndexSheet,
+      0,
+      static_cast<std::int32_t>(mSkirtStartIndex),
+      0,
+      static_cast<std::int32_t>(mTerrainEndVertex)
+    );
   }
 
   /**
@@ -436,25 +400,14 @@ namespace moho
     CD3DDevice* const device = D3D_GetDevice();
     device->SelectTechnique("TTerrainSkirt");
 
-    std::int32_t indexCount = static_cast<std::int32_t>(mSkirtEndIndex - mSkirtStartIndex);
-    if (indexCount > kSkirtMaxIndexCount) {
-      indexCount = kSkirtMaxIndexCount;
-    }
-
-    std::int32_t primitiveType = kTriangleListPrimitiveType;
-
-    SD3DIndexRange indexView{};
-    indexView.sheet = mTerrainIndexSheet;
-    indexView.startIndex = static_cast<std::int32_t>(mSkirtStartIndex);
-    indexView.indexCount = indexCount;
-
-    SD3DVertexRange vertexView{};
-    vertexView.sheet = mTerrainVertexSheet;
-    vertexView.startVertex = mSkirtBaseVertex;
-    vertexView.baseVertex = 0;
-    vertexView.endVertex = mSkirtEndVertex;
-
-    (void)device->DrawTriangleList(&vertexView, &indexView, &primitiveType);
+    DrawTerrainIndexedRange(
+      mTerrainVertexSheet,
+      mTerrainIndexSheet,
+      static_cast<std::int32_t>(mSkirtStartIndex),
+      static_cast<std::int32_t>(mSkirtEndIndex - mSkirtStartIndex),
+      mSkirtBaseVertex,
+      mSkirtEndVertex
+    );
   }
 
   /**
@@ -637,7 +590,7 @@ namespace moho
         shaderVars.decalAlpha.SetFloat(command.alpha);
       }
 
-      SubmitLowFidelityDecalDraw(mTerrainVertexSheet, mTerrainIndexSheet, command);
+      SubmitTerrainDecalDraw(mTerrainVertexSheet, mTerrainIndexSheet, command);
     }
   }
 
@@ -679,7 +632,7 @@ namespace moho
         shaderVars.decalAlpha.SetFloat(command.alpha);
       }
 
-      SubmitLowFidelityDecalDraw(mTerrainVertexSheet, mTerrainIndexSheet, command);
+      SubmitTerrainDecalDraw(mTerrainVertexSheet, mTerrainIndexSheet, command);
     }
   }
 
@@ -752,7 +705,6 @@ namespace moho
     }
 
     auto& shaderVars = GetTerrainShaderVars();
-    CD3DDevice* const device = D3D_GetDevice();
 
     LoadShaderVars();
     DrawTriangles();
@@ -793,22 +745,9 @@ namespace moho
         &maxValue
       );
 
-      if (rangeStart + static_cast<std::int32_t>(rangeCount) < kSkirtMaxIndexCount && rangeCount != 0U) {
-        std::int32_t primitiveType = kTriangleListPrimitiveType;
-
-        SD3DIndexRange indexView{};
-        indexView.sheet = mTerrainIndexSheet;
-        indexView.startIndex = rangeStart;
-        indexView.indexCount = static_cast<std::int32_t>(rangeCount);
-
-        SD3DVertexRange vertexView{};
-        vertexView.sheet = mTerrainVertexSheet;
-        vertexView.startVertex = minValue;
-        vertexView.baseVertex = 0;
-        vertexView.endVertex = maxValue;
-
-        (void)device->DrawTriangleList(&vertexView, &indexView, &primitiveType);
-      }
+      DrawTerrainIndexedRange(
+        mTerrainVertexSheet, mTerrainIndexSheet, rangeStart, static_cast<std::int32_t>(rangeCount), minValue, maxValue
+      );
     }
 
     DrawDecalPass(gameTick, deltaSeconds, WldTerrainDecalType_GlowMask, "TDecalGlowMask");
@@ -942,7 +881,7 @@ namespace moho
             );
             command.indexCount = static_cast<std::int32_t>(addedIndexCount);
 
-            if (command.indexCount > 0 && (command.startIndex + command.indexCount) < kSkirtMaxIndexCount) {
+            if (TerrainIndexRangeFits(command.startIndex, command.indexCount)) {
               mDecalDrawCommands.PushBack(command);
 
               if (sEngineStatRenderFlatDecals == nullptr) {
@@ -968,10 +907,7 @@ namespace moho
               &maxRectIndex
             );
 
-            if (
-              addedIndexCount > 0 &&
-              (baselineIndexCount + static_cast<std::int32_t>(addedIndexCount)) < kSkirtMaxIndexCount
-            ) {
+            if (TerrainIndexRangeFits(baselineIndexCount, static_cast<std::int32_t>(addedIndexCount))) {
               command.startIndex = baselineIndexCount;
               command.indexCount = static_cast<std::int32_t>(addedIndexCount);
               command.startVertex = minRectIndex;
@@ -1069,10 +1005,7 @@ namespace moho
     }
 
     const std::int32_t rectCacheCount = mTesselator->GetRectCacheCount();
-    std::int32_t collisionIndexCount = mTesselator->GetCollisionIndexCount();
-    if (collisionIndexCount > kSkirtMaxIndexCount) {
-      collisionIndexCount = kSkirtMaxIndexCount;
-    }
+    const std::int32_t collisionIndexCount = mTesselator->GetCollisionIndexCount();
 
     if (rectCacheCount > 0) {
       void* const lockedVertices = mTerrainVertexSheet->GetVertStream(0U)->Lock(0, rectCacheCount, false, true);
@@ -1081,11 +1014,6 @@ namespace moho
       mTerrainVertexSheet->GetVertStream(0U)->Unlock();
     }
 
-    if (collisionIndexCount > 0) {
-      std::int16_t* const lockedIndices = mTerrainIndexSheet->Lock(0, collisionIndexCount, false, true);
-      // Raw GPU upload: collision index blob into the locked sheet.
-      std::copy_n(mTesselator->GetCollisionIndexData(), collisionIndexCount, lockedIndices);
-      mTerrainIndexSheet->Unlock();
-    }
+    (void)UploadTerrainIndices(mTerrainIndexSheet, mTesselator->GetCollisionIndexData(), collisionIndexCount);
   }
 } // namespace moho
