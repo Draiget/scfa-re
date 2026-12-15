@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/images/logo.png" alt="scfa-re logo" width="160">
+
 # scfa-re
 
 **A modern C++23 engine for *Supreme Commander: Forged Alliance***
@@ -10,8 +12,9 @@
 [![Linux](https://img.shields.io/badge/Linux-x64-FCC624?logo=linux&logoColor=black)](#linux)
 [![macOS](https://img.shields.io/badge/macOS-Apple%20silicon-000000?logo=apple&logoColor=white)](#macos-apple-silicon)
 [![Line coverage](https://img.shields.io/badge/line%20coverage-73.2%25-yellowgreen)](tests/README.md#coverage)
+[![Discord](https://img.shields.io/badge/Discord-join%20the%20server-5865F2?logo=discord&logoColor=white)](https://discord.gg/fFfH6ybKn)
 
-[About](#about) · [Features](#features) · [Install](#install-a-release) · [Build](#build) · [Architecture](docs/ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md)
+[About](#about) · [Features](#features) · [Install](#install-a-release) · [Build](#build) · [Architecture](docs/ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md) · [Discord](https://discord.gg/fFfH6ybKn)
 
 </div>
 
