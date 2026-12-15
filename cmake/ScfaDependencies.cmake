@@ -77,10 +77,30 @@ function(_scfa_patch_stamp_text out)
 endfunction()
 
 # Re-creates a tree from its baseline: a fresh extraction for a download, a
-# hard reset and clean for a submodule.
+# hard reset and clean for a submodule. What a submodule holds besides its
+# patch stamp (edits and new files, its patches' changes among them) goes into
+# its own stash first, so a reset never deletes anyone's work (issue #644);
+# configure stops if it can't be kept.
 function(_scfa_rebaseline name kind)
   set(_dir "${SCFA_DEPENDENCIES_DIR}/${name}")
   if(kind STREQUAL "submodule")
+    _scfa_git("${_dir}" _rc status --porcelain --untracked-files=all)
+    if(NOT _rc EQUAL 0)
+      message(FATAL_ERROR "Dependencies: could not read the state of dependencies/${name}, so it is left as it is:\n"
+                          "${_scfa_git_output}")
+    endif()
+    string(REGEX REPLACE "\\?\\? \\.(scfa|faf)-patches\n?" "" _changes "${_scfa_git_output}")
+    string(STRIP "${_changes}" _changes)
+    if(NOT _changes STREQUAL "")
+      _scfa_git("${_dir}" _rc stash push --include-untracked -q
+                -m "scfa-re configure: dependencies/${name} as it was before configure reset it")
+      if(NOT _rc EQUAL 0)
+        message(FATAL_ERROR "Dependencies: dependencies/${name} has changes a reset would delete, and they could not "
+                            "be kept in its stash:\n${_scfa_git_output}\nCommit or stash them, then configure again.")
+      endif()
+      message(WARNING "Dependencies: dependencies/${name} held changes of its own or of its patches; they are in its "
+                      "stash before the reset (git -C dependencies/${name} stash show -p --include-untracked)")
+    endif()
     _scfa_git("${_dir}" _rc reset --hard -q)
     _scfa_git("${_dir}" _rc2 clean -fdxq)
     if(_rc OR _rc2)

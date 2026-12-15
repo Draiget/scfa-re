@@ -261,7 +261,7 @@ cmake --build --preset clang-x64-release   # build/clang-x64-release/src/main_x6
 
 ### Dependencies
 
-Configuring brings `dependencies/` up to date: it clones missing submodules, fetches missing downloads pinned by commit or SHA256, and applies the FAF patches in `dependencies/patches/`. The full list is in [Libraries the engine uses](#libraries-the-engine-uses). `cmake -P cmake/ScfaDependencies.cmake` does the same without configuring.
+Configuring brings `dependencies/` up to date: it clones missing submodules, fetches missing downloads pinned by commit or SHA256, and applies the FAF patches in `dependencies/patches/`. A submodule that isn't on its pinned commit, or whose patches changed, is reset first; anything changed or added in it goes into that submodule's own stash before the reset (`git -C dependencies/<name> stash list`), and configure says so. The full list is in [Libraries the engine uses](#libraries-the-engine-uses). `cmake -P cmake/ScfaDependencies.cmake` does the same without configuring.
 
 ### Linux
 
