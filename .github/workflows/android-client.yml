@@ -59,10 +59,28 @@ jobs:
       - run: cmake --preset android-arm64-release -DSCFA_POSIX_CLIENT=ON
       # libscfa_client.so, libdxcompiler.so, the scfa folder and scfa-lua.nx2: what the app packages.
       - run: cmake --build --preset android-arm64-release --target scfa_client
-      # The runner's JDK and Android SDK; Gradle itself comes through the wrapper.
+      # Gradle's downloads (the wrapper's Gradle, the plugins and libraries): without them every run asks Maven Central
+      # for all of them, which answers 429 Too Many Requests often enough to fail the job. Master pushes save them.
+      - id: gradle-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('android/**/*.gradle.kts', 'android/gradle/wrapper/gradle-wrapper.properties', 'android/gradle.properties') }}
+          restore-keys: gradle-
+      # The runner's JDK and Android SDK; Gradle itself comes through the wrapper. A refused download (429) is tried
+      # again once after a minute.
       - name: APK
         working-directory: android
-        run: ./gradlew --no-daemon assembleRelease
+        run: ./gradlew --no-daemon assembleRelease || { sleep 60; ./gradlew --no-daemon assembleRelease; }
+      - if: github.event_name != 'pull_request' && steps.gradle-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('android/**/*.gradle.kts', 'android/gradle/wrapper/gradle-wrapper.properties', 'android/gradle.properties') }}
       - uses: actions/upload-artifact@v7
         with:
           name: scfa-re-android-arm64
