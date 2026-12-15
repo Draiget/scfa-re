@@ -71,6 +71,9 @@ namespace moho
 
     [[nodiscard]] EFlowFieldAgreement FlowFieldAgreement(std::int32_t uid) const;
 
+    /// The features `uid` announced (`PeerFeatureBit`s); 0 for a player that announced nothing, as retail never does.
+    [[nodiscard]] std::uint64_t AnnouncedMask(std::int32_t uid) const;
+
     /// How long ago `uid`'s link was established; zero for a player this client has no link to.
     [[nodiscard]] std::chrono::steady_clock::duration SinceEstablished(std::int32_t uid) const;
 

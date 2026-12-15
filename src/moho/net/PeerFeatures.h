@@ -44,7 +44,13 @@ namespace moho
     FlowFieldPathing = 6,
     /// net_SessionSave: this client takes part in a multiplayer save vote and saves at the agreed beat (issue #575).
     SessionSave = 7,
+    /// Announced in the lobby: this client's lobby answers the host's connection test (docs/CONNECTION_TEST.md).
+    LobbyConnectionTest = 8,
   };
+
+  /// The feature's name as the lobby script sees it in `CLobby.GetPeers`' `features` table; nullptr for a bit this
+  /// build doesn't know.
+  [[nodiscard]] const char* PeerFeatureName(EPeerFeature feature) noexcept;
 
   /// The first payload byte of a peer features message; other values are feature traffic.
   inline constexpr std::uint8_t kPeerKindAnnounce = 0;

@@ -401,7 +401,8 @@ void CMatchLobbyPeerFeatures::PeerEstablished(
     return;
   }
 
-  std::uint64_t mask = PeerBuildMask() | (mKey != nullptr ? PeerFeatureBit(EPeerFeature::SignedStyle) : 0u);
+  std::uint64_t mask = PeerBuildMask() | (mKey != nullptr ? PeerFeatureBit(EPeerFeature::SignedStyle) : 0u) |
+    PeerFeatureBit(EPeerFeature::LobbyConnectionTest);
   if (mFlowField) {
     mask |= PeerFeatureBit(EPeerFeature::FlowFieldPathing);
   }
@@ -513,6 +514,14 @@ CMatchLobbyPeerFeatures::EFlowFieldAgreement CMatchLobbyPeerFeatures::FlowFieldA
   }
   const bool peerHas = (found->second.announcement.mask & PeerFeatureBit(EPeerFeature::FlowFieldPathing)) != 0u;
   return peerHas == mFlowField ? EFlowFieldAgreement::Agrees : EFlowFieldAgreement::Differs;
+}
+
+std::uint64_t CMatchLobbyPeerFeatures::AnnouncedMask(
+  const std::int32_t uid
+) const
+{
+  const auto found = mPeers.find(uid);
+  return found != mPeers.end() && found->second.announced ? found->second.announcement.mask : 0u;
 }
 
 std::chrono::steady_clock::duration CMatchLobbyPeerFeatures::SinceEstablished(

@@ -23,6 +23,8 @@ A game link only exists once a game has begun, so while players are still in the
 
 Feature traffic for the lobby goes in this message with a first byte other than 0, as it does in the game.
 
+The lobby script reads what a player announced from `CLobby.GetPeers` and `CLobby.GetPeer`: a player that announced has `features`, a table of the names of its features (`features.LobbyConnectionTest == true`); one that announced nothing, as a retail client, has none.
+
 ## Features
 
 | Feature | Bit | Announced when | What it means |
@@ -35,6 +37,7 @@ Feature traffic for the lobby goes in this message with a first byte other than 
 | `ServerSession` | 5 | Always, in a build with server mode (`SCFA_SERVER_MODE`) | This client can play a game whose only sim runs on a game server (`/connectserver`, a launcher's `JoinServer`). It is announced to a launcher too, see below |
 | `FlowFieldPathing` | 6 | `path_FlowField` was on when the lobby was made (in the game: the session plays with it) | This client plays with experimental flow-field pathing. It changes what the sim computes, so a lobby only starts a game whose players all announce it or all don't; with it on, a player who announced nothing within 6 seconds counts as without it, and the host removes players who differ (`CLobby::CheckFlowField`, [SWITCHES.md](SWITCHES.md#flow-field-pathing-experimental)) |
 | `SessionSave` | 7 | `net_SessionSave` is on (the default) | This client takes part in a multiplayer save vote and saves at the agreed beat ([MULTIPLAYER_SAVES.md](MULTIPLAYER_SAVES.md)). The game menu offers the save only when every player announces it |
+| `LobbyConnectionTest` | 8 | Always, in the lobby | This client's lobby answers the host's connection test ([CONNECTION_TEST.md](CONNECTION_TEST.md)). The host starts it only when every connected player announced it. Its probes and echoes are the test's own lobby script messages |
 
 `SignedStyle` is announced only in the lobby. A player who announces it can prove a style with a key: the other player sends a random challenge (kind 1), and the answer (kind 2) is the colour with a signature over both players' ids, the challenge and the colour (`src/remote/net/StyleProof.h`). Lobby kinds 3 to 5 pass a multiplayer save to a player who hasn't got it ([MULTIPLAYER_SAVES.md](MULTIPLAYER_SAVES.md)). The engine keeps only the public key. The key file is `peer_style.key` beside the exe, or `/peerstylekey <file>`: the seed in hex, then the colour as `rrggbb`. A proven colour shows on the player's name in the lobby: the engine wraps the lobby script's `SetSlotInfo` (`CLobbyPeerFeatures::InstallSlotStyles`), with no script file of its own.
 

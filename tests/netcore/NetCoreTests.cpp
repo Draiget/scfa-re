@@ -17,6 +17,7 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <set>
 #include <stdexcept>
 #include <string>
 
@@ -149,6 +150,25 @@ TEST(
   // A name without its NUL (a later format's fields would follow it) stops at the payload's end.
   ASSERT_TRUE(moho::ReadPeerAnnouncement(payload, size - 1u, read));
   EXPECT_EQ(read.build.size(), size - 11u);
+}
+
+// The names the lobby script reads in CLobby.GetPeers' `features`: one per known bit, none for a bit this build
+// doesn't know (a later build's).
+TEST(
+  NetCore,
+  PeerFeatureNamesForTheLobbyScript
+)
+{
+  using moho::EPeerFeature;
+  EXPECT_STREQ(moho::PeerFeatureName(EPeerFeature::LobbyConnectionTest), "LobbyConnectionTest");
+  EXPECT_STREQ(moho::PeerFeatureName(EPeerFeature::SessionSave), "SessionSave");
+  std::set<std::string> names;
+  for (unsigned bit = 0; bit <= static_cast<unsigned>(EPeerFeature::LobbyConnectionTest); ++bit) {
+    const char* const name = moho::PeerFeatureName(static_cast<EPeerFeature>(bit));
+    ASSERT_NE(name, nullptr) << bit;
+    EXPECT_TRUE(names.insert(name).second) << name;
+  }
+  EXPECT_EQ(moho::PeerFeatureName(static_cast<EPeerFeature>(63)), nullptr);
 }
 
 TEST(
