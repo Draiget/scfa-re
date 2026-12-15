@@ -124,6 +124,34 @@ namespace gpg::gal::dxgi
     }
   }
 
+  int Factory::HighPerformanceIndex() const
+  {
+    ComPtr<IDXGIFactory6> factory6;
+    if (mAdapters.size() < 2U || FAILED(mFactory.As(&factory6))) {
+      return -1;
+    }
+
+    ComPtr<IDXGIAdapter1> preferred;
+    DXGI_ADAPTER_DESC1 desc{};
+    if (
+      FAILED(
+        factory6->EnumAdapterByGpuPreference(0U, DXGI_GPU_PREFERENCE_HIGH_PERFORMANCE, IID_PPV_ARGS(&preferred))
+      ) ||
+      FAILED(preferred->GetDesc1(&desc))
+    ) {
+      return -1;
+    }
+
+    // Keep EnumAdapters1 order for /adapter. Two cards can have the same name, but each has its own LUID.
+    for (std::size_t i = 0; i < mAdapters.size(); ++i) {
+      const LUID& id = mAdapters[i].desc.AdapterLuid;
+      if (id.LowPart == desc.AdapterLuid.LowPart && id.HighPart == desc.AdapterLuid.HighPart) {
+        return static_cast<int>(i);
+      }
+    }
+    return -1;
+  }
+
   std::uint32_t Factory::ChooseAdapter(
     const std::int32_t contextAdapter
   ) const
@@ -133,10 +161,10 @@ namespace gpg::gal::dxgi
       candidates.push_back(AdapterCandidate{adapter.Name(), false, true});
     }
     const AdapterChoice& choice = GetAdapterChoice();
-    // Automatic is the first: EnumAdapters1 lists the card Windows' graphics setting gives the program first.
-    const AdapterPick pick = PickAdapter(candidates, choice.byIndex, contextAdapter, choice.name, false);
+    const AdapterPick pick =
+      PickAdapter(candidates, choice.byIndex, contextAdapter, choice.name, false, HighPerformanceIndex());
     if (pick.nameMissing) {
-      gpg::Warnf("dxgi: the chosen graphics card '%s' is not here; using the first", choice.name.c_str());
+      gpg::Warnf("dxgi: the chosen graphics card '%s' is not here, using Automatic", choice.name.c_str());
     }
     return pick.index >= 0 ? static_cast<std::uint32_t>(pick.index) : 0U;
   }

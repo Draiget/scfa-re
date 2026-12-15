@@ -28,20 +28,24 @@ namespace gpg::gal
 
   /**
    * `byIndex`: the candidate at `index` when it is usable (the `/adapter` switch). Otherwise the first usable
-   * candidate named `name`, when `name` is not empty. Otherwise the first usable discrete candidate when
-   * `preferDiscrete`, then the first usable one.
+   * candidate named `name`, when `name` is not empty. Automatic uses the backend's `preferredIndex` (DXGI)
+   * or the first usable discrete candidate when `preferDiscrete` (Vulkan), then the first usable one.
    */
   [[nodiscard]] inline AdapterPick PickAdapter(
     const std::vector<AdapterCandidate>& candidates,
     const bool byIndex,
     const int index,
     const std::string& name,
-    const bool preferDiscrete
+    const bool preferDiscrete,
+    const int preferredIndex = -1
   )
   {
     AdapterPick pick;
     const int count = static_cast<int>(candidates.size());
-    if (byIndex && index >= 0 && index < count && candidates[static_cast<std::size_t>(index)].usable) {
+    const auto usable = [&](const int at) {
+      return at >= 0 && at < count && candidates[static_cast<std::size_t>(at)].usable;
+    };
+    if (byIndex && usable(index)) {
       pick.index = index;
       return pick;
     }
@@ -54,6 +58,10 @@ namespace gpg::gal
         }
       }
       pick.nameMissing = true;
+    }
+    if (usable(preferredIndex)) {
+      pick.index = preferredIndex;
+      return pick;
     }
     for (int pass = preferDiscrete ? 0 : 1; pass < 2; ++pass) {
       for (int at = 0; at < count; ++at) {
