@@ -16,7 +16,10 @@
 //
 // Cases named `libm.*` go through the C library's transcendental functions
 // (sin, cos, acos, atan2), whose last bit differs between C libraries: they are
-// compared on Windows x64 only and reported as skipped elsewhere.
+// compared on Windows x64 only and reported as skipped elsewhere. On Windows x64
+// the UCRT also takes an FMA3 path on CPUs that have one, where acosf rounds
+// some last bits differently; the golden file was written without it, so main()
+// turns that path off and every CPU gives the golden bits.
 //
 // Usage:
 //   scfa_math_types_tests <golden.txt>              check (exit 1 on any difference)
@@ -1334,6 +1337,10 @@ int main(
   char** argv
 )
 {
+#if SCFA_PLATFORM_WINDOWS && SCFA_ARCH_X64
+  // The libm cases on the UCRT's baseline path on every CPU (see the file comment).
+  (void)_set_FMA3_enable(0);
+#endif
   if (argc > 2 && std::strcmp(argv[1], "--generate") == 0) {
     const std::vector<std::string> lines = Collect();
     std::ofstream out(argv[2], std::ios::binary);
