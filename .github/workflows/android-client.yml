@@ -55,7 +55,7 @@ jobs:
           path: dependencies/.downloads
           key: deps-${{ hashFiles('cmake/ScfaDependencies.cmake') }}
       # The simulation's dependencies and the client's submodules; the client's configure fetches its downloads.
-      - run: cmake -DSCFA_DEPENDENCIES_ONLY="WildMagic3p8;zlib-1.2.3;monocypher;zstd;vulkan;ffmpeg" -P cmake/ScfaDependencies.cmake
+      - run: cmake -DSCFA_DEPENDENCIES_ONLY="zlib-1.2.3;monocypher;zstd;vulkan;ffmpeg" -P cmake/ScfaDependencies.cmake
       - run: cmake --preset android-arm64-release -DSCFA_POSIX_CLIENT=ON
       # libscfa_client.so, libdxcompiler.so, the scfa folder and scfa-lua.nx2: what the app packages.
       - run: cmake --build --preset android-arm64-release --target scfa_client
