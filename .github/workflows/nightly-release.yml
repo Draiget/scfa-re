@@ -230,7 +230,9 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           # x64 also builds the server program a player's game hosts its own server games with (docs/CLIENT_SERVER.md),
           # and scfa-re-setup (tools/setup), which installs either Windows engine.
-          $targets = if ("${{ matrix.arch }}" -eq "x64") { @("scfa_main", "server", "scfa_re_setup") } else { @("scfa_main") }
+          # @(...) around the whole if: a one-name list would come out of it as a string, which @targets splats into
+          # letters ("unknown target 's'").
+          $targets = @(if ("${{ matrix.arch }}" -eq "x64") { "scfa_main", "server", "scfa_re_setup" } else { "scfa_main" })
           cmake --build --preset clang-${{ matrix.arch }}-release --target @targets
       - if: steps.downloads.outputs.cache-hit != 'true' && matrix.arch == 'x64'
         uses: actions/cache/save@v6
@@ -332,9 +334,9 @@ jobs:
 
   # The Android app (android/): the arm64 client with the pinned NDK, as in Android client, then its APK, signed with the
   # project's release key so that each release installs over the one before. The key is the PKCS12 keystore as base64
-  # (secret SCFA_ANDROID_KEYSTORE_BASE64) with SCFA_ANDROID_KEYSTORE_PASSWORD, SCFA_ANDROID_KEY_ALIAS and
-  # SCFA_ANDROID_KEY_PASSWORD (android/app/build.gradle.kts). Without it the release goes out without the APK: one
-  # signed with a runner's own key could never be updated.
+  # (secret SCFA_ANDROID_KEYSTORE_BASE64) with the secrets SCFA_ANDROID_KEYSTORE_PASSWORD and SCFA_ANDROID_KEY_PASSWORD
+  # (android/app/build.gradle.kts). Without it the release goes out without the APK: one signed with a runner's own key
+  # could never be updated.
   build-android:
     needs: [plan, fa-lua]
     if: needs.plan.outputs.skip != 'true'
@@ -343,6 +345,8 @@ jobs:
     env:
       # cmake/toolchains/android-pins.cmake
       NDK_VERSION: "29.0.14206865"
+      # The key's name in the keystore. Not a secret: as one, every "scfa" in the job's log would be masked.
+      SCFA_ANDROID_KEY_ALIAS: scfa
     steps:
       - id: key
         env:
@@ -405,25 +409,26 @@ jobs:
         env:
           TAG: ${{ needs.plan.outputs.tag }}
           SCFA_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.SCFA_ANDROID_KEYSTORE_PASSWORD }}
-          SCFA_ANDROID_KEY_ALIAS: ${{ secrets.SCFA_ANDROID_KEY_ALIAS }}
           SCFA_ANDROID_KEY_PASSWORD: ${{ secrets.SCFA_ANDROID_KEY_PASSWORD }}
         run: |
           export SCFA_ANDROID_KEYSTORE="$RUNNER_TEMP/scfa-release.p12"
           ./gradlew --no-daemon assembleRelease "-PscfaVersion=$TAG" || { sleep 60; ./gradlew --no-daemon assembleRelease "-PscfaVersion=$TAG"; }
-      # Signed with the release key, not a debug key: the certificate is the keystore's own.
+      # Signed with the release key, not a debug key: every signer's certificate is the keystore's own. apksigner names
+      # a signer "Signer #1", or "Signer (minSdkVersion=33, ...)" for a signature that only newer Android versions read.
       - if: *signed
         env:
           TAG: ${{ needs.plan.outputs.tag }}
           SCFA_KS_PW: ${{ secrets.SCFA_ANDROID_KEYSTORE_PASSWORD }}
-          SCFA_ANDROID_KEY_ALIAS: ${{ secrets.SCFA_ANDROID_KEY_ALIAS }}
         run: |
           apk="scfa-engine-$TAG-android-arm64.apk"
           cp android/app/build/outputs/apk/release/app-release.apk "$apk"
           apksigner="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)/apksigner"
-          signer=$("$apksigner" verify --print-certs "$apk" | sed -nE 's/^Signer #1 certificate SHA-256 digest: //p')
+          certs=$("$apksigner" verify --print-certs "$apk")
+          signer=$(printf '%s\n' "$certs" | sed -nE 's/^Signer .*certificate SHA-256 digest: *//p' | sort -u | paste -sd ' ')
           expected=$("${JAVA_HOME:+$JAVA_HOME/bin/}keytool" -list -v -keystore "$RUNNER_TEMP/scfa-release.p12" -storetype PKCS12 -storepass:env SCFA_KS_PW -alias "$SCFA_ANDROID_KEY_ALIAS" \
             | sed -nE 's/^\s*SHA256: //p' | tr -d ':' | tr 'A-F' 'a-f')
           if [ -z "$signer" ] || [ "$signer" != "$expected" ]; then
+            printf '%s\n' "$certs"
             echo "::error::$apk is signed with ${signer:-no certificate}, not the release key $expected"
             exit 1
           fi
