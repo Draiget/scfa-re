@@ -293,6 +293,18 @@ The client runs on the game's files (Forged Alliance's `gamedata`, `fonts`, `sou
 
 Apple silicon has no x87 unit, so the simulation's x87 routines run in software there (`src/legacy/math/X87Soft.cpp`), checked against the x87 unit on x86-64 by `tools/x87-oracle`. A NaN made by an invalid operation has a positive sign on ARM and a negative one on x86; `tests/sim_math/known_macos-arm64.txt` lists the golden cases where that is the only difference.
 
+### Android
+
+An arm64 app for Android 13 or later (the first whose Vulkan loader is 1.3, which the renderer needs), built on a Linux or macOS host with the pinned NDK (`cmake/toolchains/android-pins.cmake`, looked for under `$ANDROID_HOME/ndk`), CMake 3.25+ and Ninja, and for the app JDK 17 and the Android SDK. The client is a shared library, `libscfa_client.so`, which the app's SDL activity starts (`android/`); DXC and FFmpeg are cross-built from their sources. The same presets build the headless simulation and its tests.
+
+```sh
+cmake --preset android-arm64-release -DSCFA_POSIX_CLIENT=ON
+cmake --build --preset android-arm64-release --target scfa_client
+cd android && ./gradlew assembleRelease   # app/build/outputs/apk/release/app-release.apk
+```
+
+The app's first start asks for Forged Alliance's folder, which it copies onto the phone, and downloads FAF's game files from FAF's update server (about 700 MB); every start after that goes straight to the game's menu. The fingers are the mouse: a tap clicks, a finger held still presses the right button (orders), a finger that moves drags with the left (a selection box), and two fingers move the camera or zoom. Back is Escape. Share log, in the game menu, on the launcher's bar and on the app icon's menu, hands the game's logs to the system's share sheet for a bug report. FAF's lobby can't be joined yet: FAF's unique_id has no Android version.
+
 ### IDEs
 
 - **Visual Studio 2022:** File → Open → Folder, then pick a preset.

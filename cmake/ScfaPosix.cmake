@@ -365,7 +365,7 @@ include(ScfaPrecompiledHeaders)
 scfa_precompile(scfa_sim)
 
 # --- The game client (issue #255, macOS #273) ------------------------------------------------
-option(SCFA_POSIX_CLIENT "Build the Linux / macOS game client" OFF)
+option(SCFA_POSIX_CLIENT "Build the Linux / macOS / Android game client" OFF)
 # The option's earlier name, which existing command lines and workflows pass.
 option(SCFA_LINUX_CLIENT "Old name of SCFA_POSIX_CLIENT" OFF)
 if(SCFA_POSIX_CLIENT OR SCFA_LINUX_CLIENT)

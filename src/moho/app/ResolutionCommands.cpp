@@ -136,6 +136,11 @@ namespace moho
       gpg::Logf("SC_PrimaryAdapter: the map editor keeps its window");
       return;
     }
+#if SCFA_PLATFORM_ANDROID // an app keeps the whole screen at its own size (CScApp's SetUpHeads)
+    // Engine addition (the Android client): no option changes the display's mode or the window.
+    gpg::Logf("SC_PrimaryAdapter: the game keeps the whole screen");
+    return;
+#endif
 
     gpg::gal::Device* const deviceInstance = gpg::gal::Device::GetInstance();
     CD3DDevice* const device = D3D_GetDevice();

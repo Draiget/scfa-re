@@ -1,0 +1,147 @@
+package dev.draiget.scfare;
+
+import android.app.Activity;
+import android.content.ClipData;
+import android.content.Context;
+import android.content.Intent;
+import android.util.Log;
+import android.widget.Toast;
+
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
+
+/**
+ * The game's logs for a bug report. The engine writes this run's into logs/game.log in the game's home folder (the /log
+ * GameActivity passes), the run before it stays beside it as game.previous.log, and a crash leaves its report beside
+ * the program (gpg/core/diagnostics/posix/DiagnosticsPosix.cpp). Share log zips what of them there is and hands the
+ * zip to the app the player picks in the system's share sheet (LogProvider): from the game (the engine's ShareLogs,
+ * platform/Process.h) and from the app icon's menu (ShareLogsActivity), for a game that doesn't start.
+ */
+final class Logs {
+    private static final String TAG = "scfa";
+    /** The engine's diagnostics beside the program: the last crash's report and the C runtime's records. */
+    private static final String[] ENGINE_FILES = {"scfa_crash_latest.txt", "scfa_diag.log"};
+
+    private Logs() {}
+
+    static File current(Context context) {
+        return new File(new File(GameFiles.home(context), "logs"), "game.log");
+    }
+
+    private static File previous(Context context) {
+        return new File(current(context).getParentFile(), "game.previous.log");
+    }
+
+    /**
+     * The zip Share log made, which LogProvider serves: among the app's files, not in its cache, which the system
+     * empties every minute while the storage runs low, before the app the player picked may have read the zip.
+     */
+    static File shared(Context context) {
+        return new File(context.getFilesDir(), "shared-logs");
+    }
+
+    /** Before the engine starts: the last run's log becomes the previous one, which a start after a crash still has. */
+    static void keepPrevious(Context context) {
+        File current = current(context);
+        File folder = current.getParentFile();
+        if (current.isFile() && !current.renameTo(previous(context))) {
+            Log.w(TAG, "the last game's log couldn't be kept as " + previous(context));
+        }
+        if (!folder.isDirectory() && !folder.mkdirs()) {
+            Log.w(TAG, "can't make " + folder + ": the game runs without a log file");
+        }
+    }
+
+    /**
+     * Zips the logs on a thread of its own, then opens the share sheet over `activity` and runs `after` (on its UI
+     * thread, also when there was nothing to share).
+     */
+    static void share(Activity activity, Runnable after) {
+        new Thread(() -> {
+            File zip = null;
+            String failed = null;
+            try {
+                zip = zipLogs(activity);
+            } catch (IOException e) {
+                Log.w(TAG, "the logs couldn't be zipped", e);
+                failed = String.valueOf(e.getMessage());
+            }
+            File shared = zip;
+            String why = failed;
+            activity.runOnUiThread(() -> {
+                if (activity.isDestroyed()) {
+                    return; // the player left meanwhile
+                }
+                if (shared != null) {
+                    activity.startActivity(Intent.createChooser(send(activity, shared), null));
+                } else {
+                    Toast.makeText(activity, why != null ? activity.getString(R.string.logs_failed, why)
+                        : activity.getString(R.string.no_logs), Toast.LENGTH_LONG).show();
+                }
+                if (after != null) {
+                    after.run();
+                }
+            });
+        }, "share logs").start();
+    }
+
+    /** A zip of the logs there are, in place of the earlier ones; null when there are none. */
+    private static File zipLogs(Context context) throws IOException {
+        File folder = shared(context);
+        File[] earlier = folder.listFiles();
+        if (earlier != null) {
+            for (File file : earlier) {
+                file.delete();
+            }
+        }
+        if (!folder.isDirectory() && !folder.mkdirs()) {
+            throw new IOException("can't make " + folder);
+        }
+        File engine = GameFiles.program(context).getParentFile();
+        File[] files = {current(context), previous(context), new File(engine, ENGINE_FILES[0]),
+            new File(engine, ENGINE_FILES[1])};
+        String stamp = new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.ROOT).format(new Date());
+        File zip = new File(folder, "scfa-re-logs-" + stamp + ".zip");
+        int added = 0;
+        byte[] buffer = new byte[64 * 1024];
+        try (ZipOutputStream out = new ZipOutputStream(new FileOutputStream(zip))) {
+            for (File file : files) {
+                if (!file.isFile()) {
+                    continue;
+                }
+                // The engine may still write this run's log: the zip takes what is there now.
+                out.putNextEntry(new ZipEntry(file.getName()));
+                try (InputStream in = new FileInputStream(file)) {
+                    for (int read; (read = in.read(buffer)) > 0; ) {
+                        out.write(buffer, 0, read);
+                    }
+                }
+                out.closeEntry();
+                ++added;
+            }
+        }
+        if (added == 0) {
+            zip.delete();
+            return null;
+        }
+        return zip;
+    }
+
+    private static Intent send(Context context, File zip) {
+        Intent send = new Intent(Intent.ACTION_SEND)
+            .setType("application/zip")
+            .putExtra(Intent.EXTRA_STREAM, LogProvider.uri(context, zip))
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        // The grant reaches the app chosen in the share sheet through the clip.
+        send.setClipData(ClipData.newRawUri(zip.getName(), LogProvider.uri(context, zip)));
+        return send;
+    }
+}

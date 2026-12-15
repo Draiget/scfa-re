@@ -3439,6 +3439,13 @@ local function BuildTopBar(launcher, body)
             launcher:ShowPage(last and launcher.pages[last] and last or (launcher.pages.news and 'news' or 'links'))
         end, kNewsPages, true },
         { 'changelog', 'Changelog', function() launcher:ShowPage('changelog') end, { changelog = true }, true },
+        -- The logs for a bug report where the game has no log folder to open (Android's engine has ScfaLogs_Share).
+        rawget(_G, 'ScfaLogs_Share') and { 'upload', 'Share log', function()
+            local ok, why = ScfaLogs_Share()
+            if not ok then
+                WARN('LAUNCHER: the logs weren\'t shared: ' .. tostring(why))
+            end
+        end, {}, true } or false,
         { 'settings', 'Settings', function() launcher:Options() end, { options = true }, true },
     }
     launcher.navItems = {}

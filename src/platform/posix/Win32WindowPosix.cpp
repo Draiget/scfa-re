@@ -21,11 +21,13 @@
 #include <csignal>
 #include <cstdio>
 
-#include <execinfo.h>
+#if !SCFA_PLATFORM_ANDROID // bionic declares posix_spawn from API level 28 only
 #include <spawn.h>
+#endif
 
 #include <Windows.h>
 
+#include "platform/posix/Backtrace.h"
 #include "platform/posix/SystemPosix.h" // Environment
 
 namespace
@@ -146,6 +148,9 @@ namespace platform::posix
     if (gOpenUrlHook != nullptr && gOpenUrlHook(utf8Url)) {
       return;
     }
+#if SCFA_PLATFORM_ANDROID // an app starts no programs: only the system opens links, which the hook asked
+    std::fprintf(stderr, "OpenUrl: the system could not open the link\n");
+#else
     // The URL is one argument of its own: no shell sees it.
     char program[] = "xdg-open";
     std::string url = utf8Url;
@@ -156,6 +161,7 @@ namespace platform::posix
     }
     // The child is not waited for; SIGCHLD's default disposition leaves a zombie until exit,
     // which is harmless for the few links a session opens.
+#endif
   }
 
   bool (*gMessageBoxHook)(void* window, const char* utf8Text, const char* utf8Caption, bool yesNo) = nullptr;
@@ -857,7 +863,7 @@ USHORT RtlCaptureStackBackTrace(
 )
 {
   void* buffer[128];
-  const int captured = ::backtrace(buffer, 128);
+  const int captured = platform::posix::Backtrace(buffer, 128);
   USHORT written = 0;
   // buffer[0] is this function.
   for (int index = 1 + static_cast<int>(skip); index < captured && written < count; ++index) {

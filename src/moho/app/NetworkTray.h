@@ -11,7 +11,8 @@
 // game window is minimised out of fullscreen. It also shows the launcher's notices
 // as Windows notifications while another app is in front, starting the icon for
 // that if no link has. Switch: net_TrayIcon (default 1).
-// Windows only; elsewhere these do nothing.
+// Windows only; elsewhere these do nothing, but for the log on Android, where the log folder is the system's share
+// sheet (NETDIAG_OpenLogFolder, NETDIAG_LogFilePath, and ScfaLogs_Share for the UI Lua).
 
 #include <string>
 

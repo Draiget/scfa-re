@@ -2311,6 +2311,13 @@ namespace moho
     void Frame(float deltaSeconds) override;
 
     /**
+     * Engine addition (issue #409): tells the main window where this box is, for an input method's
+     * windows and a keyboard on the screen (platform::window::SetTextInputArea), when its place or
+     * the display's scale changed since the last box's, or `always`.
+     */
+    void PlaceTextInput(bool always);
+
+    /**
      * Address: 0x0078F820 (FUN_0078F820, Moho::CMauiEdit::DoRender)
      *
      * What it does:
@@ -4601,6 +4608,14 @@ namespace moho
    * Updates global focus-owner intrusive link and notifies previous owner.
    */
   void MAUI_SetKeyboardFocus(CMauiControl* control, bool blocksKeyDown);
+
+  /**
+   * Engine addition (the Android client): tells the main window whether an edit box has the
+   * keyboard (platform::window::SetTyping; a click on a box says more, CMauiEdit::HandleClickEvent).
+   * `focusMoved`: the focus was just given; false only ends the typing when no box has the focus,
+   * after a box was destroyed with it.
+   */
+  void MAUI_UpdateTyping(bool focusMoved);
 
   /**
    * Address: 0x0079CB70 (FUN_0079CB70, Moho::MAUI_KeyIsDown)

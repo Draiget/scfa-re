@@ -880,7 +880,12 @@ namespace moho
     folder.kind = Click::Kind::LogFolder;
     Click close;
     close.kind = Click::Kind::Close;
-    b.RightButtons({{"Copy diagnostics", diag}, {"Log folder", folder}, {"X", close}});
+#if SCFA_PLATFORM_ANDROID // a phone's log folder is the share sheet (NetworkTray.h)
+    constexpr const char* kLogFolder = "Share log";
+#else
+    constexpr const char* kLogFolder = "Log folder";
+#endif
+    b.RightButtons({{"Copy diagnostics", diag}, {kLogFolder, folder}, {"X", close}});
     b.NewLine();
     const auto tabButton = [&](const std::string& label, const Tab which) {
       Click click;

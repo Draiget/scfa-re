@@ -95,6 +95,14 @@ namespace platform::posix
   /// The absolute path of the running executable, empty when unknown.
   [[nodiscard]] std::string ExecutablePath();
 
+#if SCFA_PLATFORM_ANDROID // the client is a library in the app's process, whose executable is the app runtime's
+  /**
+   * The program's path ExecutablePath answers from now on: the client's entry (ClientMainPosix.cpp) sets the one
+   * the app names, whose folder holds the engine's files as an install's does. Set before any other thread asks.
+   */
+  void SetExecutablePath(std::string path);
+#endif
+
   /// The file system mount points, bind mounts included (Linux); empty when the system won't say.
   [[nodiscard]] std::vector<std::string> MountPoints();
 

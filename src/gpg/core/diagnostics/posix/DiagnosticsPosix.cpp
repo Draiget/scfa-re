@@ -19,6 +19,7 @@
 #include "gpg/core/diagnostics/ProbeWatch.h"
 #include "gpg/core/utils/Global.h"
 #include "platform/posix/Backtrace.h"
+#include "platform/posix/SystemPosix.h"
 
 #include <algorithm>
 #include <array>
@@ -75,6 +76,15 @@ namespace
   const char* ExeDir()
   {
     if (gExeDir[0] == '\0') {
+#if SCFA_PLATFORM_ANDROID // the client is a library in the app's process, where /proc/self/exe is the app runtime
+      // The program path the app named (SystemPosix.h), found here once before a fatal signal can ask:
+      // InstallCrtDiagnosticHooks writes its line to the log beside it.
+      const std::string exe = platform::posix::ExecutablePath();
+      const std::size_t slash = exe.rfind('/');
+      std::snprintf(
+        gExeDir, sizeof(gExeDir), "%s", slash != std::string::npos ? exe.substr(0, slash + 1).c_str() : "./"
+      );
+#else
       char exe[kPathBytes]{};
       const ssize_t length = ::readlink("/proc/self/exe", exe, sizeof(exe) - 1);
       if (length > 0) {
@@ -87,6 +97,7 @@ namespace
       } else {
         std::snprintf(gExeDir, sizeof(gExeDir), "./");
       }
+#endif
     }
     return gExeDir;
   }

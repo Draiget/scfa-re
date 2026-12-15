@@ -12,9 +12,13 @@
 #include <vector>
 
 #include <SDL3/SDL.h>
+#if SCFA_PLATFORM_ANDROID // the app's Java side shares the logs (ShareLogsHook)
+#include <jni.h>
+#endif
 
 #include <Windows.h>
 
+#include "platform/Process.h"
 #include "platform/Window.h"
 #include "platform/posix/Win32WindowPosix.h"
 #include "platform/sdl/SetFocusRaise.h"
@@ -201,6 +205,47 @@ namespace
     return SDL_OpenURL(utf8Url);
   }
 
+#if SCFA_PLATFORM_ANDROID // an app starts no programs: the system opens pages, the app shares the logs (Process.h)
+  bool OpenInBrowserHook(
+    const char* const utf8Url
+  )
+  {
+    // SDL opens pages on its main thread, the game's; FAF's sign-in asks from a thread of its own (OnlineLauncher.cpp).
+    struct Request
+    {
+      const char* url = nullptr;
+      bool opened = false;
+    } request{utf8Url};
+    const auto open = [](void* const data) {
+      auto* const asked = static_cast<Request*>(data);
+      asked->opened = SDL_OpenURL(asked->url);
+    };
+    return SDL_RunOnMainThread(open, &request, true) && request.opened;
+  }
+
+  bool ShareLogsHook()
+  {
+    // The game's activity (GameActivity.shareLogs, android/app) gathers the logs on a thread of its own and opens the
+    // share sheet; the call only hands it the job, from any thread SDL's JNI attaches.
+    auto* const env = static_cast<JNIEnv*>(SDL_GetAndroidJNIEnv());
+    const auto activity = static_cast<jobject>(SDL_GetAndroidActivity()); // a local reference, released below
+    if (env == nullptr || activity == nullptr) {
+      return false;
+    }
+    const jclass type = env->GetObjectClass(activity);
+    const jmethodID share = env->GetMethodID(type, "shareLogs", "()Z");
+    const bool taken = share != nullptr && env->CallBooleanMethod(activity, share) == JNI_TRUE;
+    // An app without the method, or one that threw: the game goes on, and the caller says the logs weren't taken.
+    const bool failed = env->ExceptionCheck() == JNI_TRUE;
+    if (failed) {
+      env->ExceptionClear();
+    }
+    env->DeleteLocalRef(type);
+    env->DeleteLocalRef(activity);
+    return taken && !failed;
+  }
+#endif
+
   bool EventsPending()
   {
     return platform::window::HasEvents();
@@ -215,6 +260,11 @@ namespace platform::window::sdl
     // default double-click box (4 x 4, SM_CXDOUBLECLK) that the game was made with. SDL's own
     // radius is 32, so two quick clicks on neighbouring list rows made a double click.
     (void)SDL_SetHint(SDL_HINT_MOUSE_DOUBLE_CLICK_RADIUS, "2");
+#if SCFA_PLATFORM_ANDROID // a phone is played with the fingers
+    // SDL's mouse of the first finger has no right button and no camera: the window layer makes
+    // the fingers the mouse instead (WindowSdl.cpp's touch section).
+    (void)SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");
+#endif
     platform::posix::gWarpCursorHook = &WarpCursor;
     platform::posix::gFocusHook = &Focus;
     platform::posix::gShowWindowHook = &ShowWindowCommand;
@@ -229,6 +279,10 @@ namespace platform::window::sdl
     platform::posix::gMessageBoxHook = &MessageBoxHook;
     platform::posix::gOpenUrlHook = &OpenUrlHook;
     platform::posix::gWindowEventsPendingHook = &EventsPending;
+#if SCFA_PLATFORM_ANDROID // an app starts no programs: the system opens pages and takes the logs
+    platform::process::gOpenInBrowserHook = &OpenInBrowserHook;
+    platform::process::gShareLogsHook = &ShareLogsHook;
+#endif
   }
 
   void OnShutdown()
@@ -243,6 +297,10 @@ namespace platform::window::sdl
   {
     // The Vulkan backend makes its surface from the SDL window here (VulkanSurface.cpp).
     (void)SDL_SetBooleanProperty(properties, SDL_PROP_WINDOW_CREATE_VULKAN_BOOLEAN, true);
+#if SCFA_PLATFORM_ANDROID // an app's one window is the whole screen
+    // Full screen hides the system's bars over it; the game's head has the display's size (CScApp's SetUpHeads).
+    (void)SDL_SetBooleanProperty(properties, SDL_PROP_WINDOW_CREATE_FULLSCREEN_BOOLEAN, true);
+#endif
   }
 
   void OnWindowCreated(

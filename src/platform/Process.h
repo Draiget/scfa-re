@@ -19,6 +19,8 @@
 #include <string>
 #include <vector>
 
+#include "platform/PlatformDefines.h"
+
 namespace platform::process
 {
   struct Output
@@ -40,9 +42,28 @@ namespace platform::process
    * took it or refused it. Windows: the shell, with COM set up on the calling thread for the call, as the shell's
    * handlers need, or on an account with no default browser the command a browser registered for https links; run it
    * off the game's thread, as it can take a moment. Linux: xdg-open from PATH; macOS: /usr/bin/open. An opener still
-   * running after a few seconds runs the browser itself: it took the page, and it is left running.
+   * running after a few seconds runs the browser itself: it took the page, and it is left running. Android:
+   * gOpenInBrowserHook.
    */
   [[nodiscard]] std::expected<void, std::string> OpenInBrowser(const std::string& url);
+
+#if SCFA_PLATFORM_ANDROID // an app starts no programs
+  /**
+   * Android's opener for OpenInBrowser: the system opens pages for the window system (SDL, through the app's Java
+   * side), which sets this when it starts (src/platform/posix/WindowSdlPosix.cpp). Any thread may call it.
+   */
+  extern bool (*gOpenInBrowserHook)(const char* utf8Url);
+
+  /**
+   * The game's logs for a bug report, where a computer opens their folder (moho/app/NetworkTray.h): the app gathers
+   * them (this run's /log file, the run's before it, the crash report) and hands them to the system's share sheet,
+   * through gShareLogsHook. Returns once the app took them; any thread.
+   */
+  [[nodiscard]] std::expected<void, std::string> ShareLogs();
+
+  /** The app's side of ShareLogs, set by the window system as gOpenInBrowserHook is. */
+  extern bool (*gShareLogsHook)();
+#endif
 
   /** The running program's process id: the updater's setup waits for it to end before it swaps the files. */
   [[nodiscard]] unsigned long CurrentProcessId();

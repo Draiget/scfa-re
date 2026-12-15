@@ -246,6 +246,13 @@ namespace platform::window
   void HideSplash();
 
   // Typed text is reported for this window from now on (on by default for every window), with
-  // the input method's candidate window placed near the client rectangle given, in pixels.
+  // the input method's candidate window placed near the client rectangle given, in pixels. Where
+  // the player types on a keyboard on the screen, SetTyping says when, and this only places it.
   void SetTextInputArea(Handle window, int x, int y, int width, int height);
+  // Whether one of the window's edit boxes has the keyboard, and whether the player just picked it
+  // (a click on it). Where the player types on a keyboard on the screen (a phone's), typed text is
+  // reported only while one has, and that keyboard shows when the box is picked, again after the
+  // player put it away; a box the game's script focused takes the text of a keyboard of the
+  // player's own until then. Elsewhere typed text is always reported and this does nothing.
+  void SetTyping(Handle window, bool typing, bool picked);
 } // namespace platform::window

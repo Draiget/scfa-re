@@ -90,6 +90,128 @@ namespace gpg::gal::vulkan
 } // namespace gpg::gal::vulkan
 #endif
 
+#if SCFA_PLATFORM_ANDROID // the activity's surface goes when it goes to the back, and another comes
+#include <cstdint>
+#include <mutex>
+
+#include <android/native_window.h>
+
+#include <SDL3/SDL_properties.h>
+#include <SDL3/SDL_video.h>
+
+namespace gpg::gal::vulkan
+{
+  // The window's surface is the activity's (SDL's ANativeWindow, SDL_PROP_WINDOW_ANDROID_WINDOW_POINTER). It goes
+  // when the activity goes to the back and another comes when it is in front again, and the same one can change its
+  // size. DeviceVulkan::TestCooperativeLevel lets go of a surface that is no longer current and takes the next once
+  // there is one; in between, Android's swap chain answers VK_ERROR_SURFACE_LOST_KHR and draws nothing. The surface
+  // taken keeps a reference of this file's, so that its size can be read while the activity changes it: SDL lets go
+  // of its own when the activity's surface goes.
+  namespace
+  {
+    /// The surface a VkSurfaceKHR was made from, and its size then.
+    struct TakenSurface
+    {
+      SDL_Window* window = nullptr;
+      ANativeWindow* surface = nullptr;
+      std::int32_t width = 0;
+      std::int32_t height = 0;
+    };
+
+    std::mutex gTakenLock;
+    TakenSurface gTaken; // under gTakenLock
+
+    /// The activity's surface `window` is on now, or null while the activity has none.
+    [[nodiscard]] ANativeWindow* SurfaceOf(
+      SDL_Window* const window
+    ) noexcept
+    {
+      if (window == nullptr) {
+        return nullptr;
+      }
+      return static_cast<ANativeWindow*>(
+        SDL_GetPointerProperty(SDL_GetWindowProperties(window), SDL_PROP_WINDOW_ANDROID_WINDOW_POINTER, nullptr)
+      );
+    }
+
+    void ReleaseTaken() noexcept
+    {
+      if (gTaken.surface != nullptr) {
+        ANativeWindow_release(gTaken.surface);
+      }
+      gTaken = TakenSurface{};
+    }
+  } // namespace
+
+  VkSurfaceKHR CreateWindowSurface(
+    const VkInstance instance,
+    void* const window,
+    VkResult& result
+  )
+  {
+    SDL_Window* const sdlWindow = static_cast<SDL_Window*>(window);
+    ANativeWindow* const surface = SurfaceOf(sdlWindow);
+    if (surface == nullptr) {
+      // The activity is in the back: the window has no surface until it is in front again.
+      result = (sdlWindow != nullptr) ? VK_ERROR_SURFACE_LOST_KHR : VK_ERROR_INITIALIZATION_FAILED;
+      return VK_NULL_HANDLE;
+    }
+    ANativeWindow_acquire(surface);
+    VkSurfaceKHR made = CreatePlatformSurface(instance, window, result);
+    // SDL makes it from the surface it has then: one that came or went meanwhile is the next one to take,
+    // also when SDL failed for want of one.
+    if (SurfaceOf(sdlWindow) != surface) {
+      if (made != VK_NULL_HANDLE) {
+        Vk().vkDestroySurfaceKHR(instance, made, nullptr);
+        made = VK_NULL_HANDLE;
+      }
+      result = VK_ERROR_SURFACE_LOST_KHR;
+    }
+    if (made == VK_NULL_HANDLE) {
+      ANativeWindow_release(surface);
+      return VK_NULL_HANDLE;
+    }
+    const std::lock_guard<std::mutex> lock(gTakenLock);
+    ReleaseTaken();
+    gTaken = TakenSurface{sdlWindow, surface, ANativeWindow_getWidth(surface), ANativeWindow_getHeight(surface)};
+    return made;
+  }
+
+  void DestroyWindowSurface(
+    const VkInstance instance,
+    const VkSurfaceKHR surface
+  ) noexcept
+  {
+    Vk().vkDestroySurfaceKHR(instance, surface, nullptr);
+    const std::lock_guard<std::mutex> lock(gTakenLock);
+    ReleaseTaken();
+  }
+
+  bool WindowSurfaceIsCurrent(
+    void* const window
+  ) noexcept
+  {
+    // The taken surface's reference keeps it while its size is read.
+    const std::lock_guard<std::mutex> lock(gTakenLock);
+    return gTaken.surface != nullptr && gTaken.window == window && SurfaceOf(gTaken.window) == gTaken.surface &&
+      ANativeWindow_getWidth(gTaken.surface) == gTaken.width &&
+      ANativeWindow_getHeight(gTaken.surface) == gTaken.height;
+  }
+
+  void WaitForWindowSurface(
+    void* const window
+  ) noexcept
+  {
+    // The program can get here with the activity in the back. SDL takes the next surface on the activity's thread,
+    // so nothing of the program's need run for it to come. A null window has none to wait for:
+    // CreateWindowSurface refuses it.
+    SDL_Window* const sdlWindow = static_cast<SDL_Window*>(window);
+    while (sdlWindow != nullptr && SurfaceOf(sdlWindow) == nullptr) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+  }
+} // namespace gpg::gal::vulkan
+#else
 namespace gpg::gal::vulkan
 {
   // A desktop window's surface stays while the program runs: nothing to wait for or to let go of, unless the
@@ -166,3 +288,4 @@ namespace gpg::gal::vulkan
     }
   }
 } // namespace gpg::gal::vulkan
+#endif // SCFA_PLATFORM_ANDROID
