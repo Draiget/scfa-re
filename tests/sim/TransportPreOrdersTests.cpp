@@ -538,10 +538,10 @@ namespace
 
   TEST(
     TransportPreOrdersTests,
-    DefaultSwitchStateIsOn
+    DefaultSwitchStateIsOff
   )
   {
-    EXPECT_TRUE(moho::ui_TransportPreOrders);
+    EXPECT_FALSE(moho::ui_TransportPreOrders);
   }
 
   TEST(

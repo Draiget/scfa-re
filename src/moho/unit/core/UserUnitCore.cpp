@@ -13,7 +13,7 @@
 
 /// Added in our engine implementation (`ui_TransportPreOrders`): orders for units inside a transport, sent
 /// when they leave it.
-bool moho::ui_TransportPreOrders = true;
+bool moho::ui_TransportPreOrders = false;
 
 namespace
 {
