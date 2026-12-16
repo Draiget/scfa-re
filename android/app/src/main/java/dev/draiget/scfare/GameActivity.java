@@ -24,8 +24,10 @@ public class GameActivity extends SDLActivity {
 
     @Override
     protected String[] getArguments() {
-        // SDL asks once, as it starts the engine: the run before keeps its log, for a crash's report (Logs).
+        // SDL asks once, as it starts the engine: the run before keeps its log, for a crash's report (Logs), and
+        // Android notes that this process has the game (Exits).
         Logs.keepPrevious(this);
+        Exits.noteGame(this);
         // The program path first, which ClientMainPosix.cpp takes as the executable's, then the command line.
         return new String[] {GameFiles.program(this).getPath(), "/init", GameFiles.initFile(this).getPath(), "/log",
             Logs.current(this).getPath()};
