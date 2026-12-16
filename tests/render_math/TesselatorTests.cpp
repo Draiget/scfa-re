@@ -228,7 +228,7 @@ namespace
     );
     configure(*map, field, heights);
 
-    gpg::Rect2i all{};
+    scfa::Rect2i all{};
     all.x0 = 0;
     all.z0 = 0;
     all.x1 = field.width - 1;

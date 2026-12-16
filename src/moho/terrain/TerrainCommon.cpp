@@ -8,7 +8,7 @@
 
 #include "moho/console/CConCommand.h"
 
-#include "gpg/gal/DrawContext.hpp"
+#include "scfa/gal/DrawContext.hpp"
 #include "moho/misc/ID3DDeviceResources.h"
 #include "moho/render/d3d/CD3DDevice.h"
 #include "moho/render/d3d/CD3DIndexSheet.h"
@@ -88,7 +88,7 @@ namespace moho
       return;
     }
 
-    std::int32_t primitiveType = gpg::gal::DrawContext::TOPOLOGY_TRIANGLELIST;
+    std::int32_t primitiveType = scfa::gal::DrawContext::TOPOLOGY_TRIANGLELIST;
 
     SD3DIndexRange indexView{};
     indexView.sheet = indexSheet;

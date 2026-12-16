@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <cstdint>
 
-#include "gpg/gal/Device.hpp"
+#include "scfa/gal/Device.hpp"
 #include "moho/render/ID3DIndexSheet.h"
 
 namespace moho
@@ -75,7 +75,7 @@ namespace moho
     if (sheet == nullptr) {
       return;
     }
-    if (gpg::gal::Device* const galDevice = gpg::gal::Device::GetInstance(); galDevice != nullptr) {
+    if (scfa::gal::Device* const galDevice = scfa::gal::Device::GetInstance(); galDevice != nullptr) {
       ID3DIndexSheet::BufferHandle indexBuffer;
       if (sheet->GetBuffer(indexBuffer) && indexBuffer) {
         galDevice->CopyLockedRangeOnly(*indexBuffer);
