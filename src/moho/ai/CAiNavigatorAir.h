@@ -116,25 +116,10 @@ namespace moho
      * by both serializers - an attack order on something seen only on radar
      * puts a `ReconBlip` in here, not a `Unit`.
      */
-    WeakPtr<Entity> mDestinationEntity; // +0x68
-    moho::math::Vector3f mCurrentTargetPos; // +0x70
-    moho::math::Vector3f mGoalPos;          // +0x7C
-    std::uint8_t mTrackFormationTarget; // +0x88
-    std::uint8_t mPad89[3];             // +0x89
+    WeakPtr<Entity> mDestinationEntity;
+    moho::math::Vector3f mCurrentTargetPos;
+    moho::math::Vector3f mGoalPos;
+    std::uint8_t mTrackFormationTarget;
+    std::uint8_t mPad89[3];
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CAiNavigatorAir) == 0x8C, "CAiNavigatorAir size must be 0x8C");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiNavigatorAir, mDestinationEntity) == 0x68,
-    "CAiNavigatorAir::mDestinationEntity offset must be 0x68"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiNavigatorAir, mCurrentTargetPos) == 0x70,
-    "CAiNavigatorAir::mCurrentTargetPos offset must be 0x70"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CAiNavigatorAir, mGoalPos) == 0x7C, "CAiNavigatorAir::mGoalPos offset must be 0x7C");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiNavigatorAir, mTrackFormationTarget) == 0x88,
-    "CAiNavigatorAir::mTrackFormationTarget offset must be 0x88"
-  );
 } // namespace moho

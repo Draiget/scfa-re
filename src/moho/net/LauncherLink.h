@@ -107,7 +107,6 @@ namespace moho
       return *this;
     }
   };
-  SCFA_LAYOUT_ASSERT(sizeof(SNetCommandArg) == 0x24, "SNetCommandArg size must be 0x24");
 
   struct SNetCommand
   {
@@ -133,7 +132,6 @@ namespace moho
      */
     ~SNetCommand();
   };
-  SCFA_LAYOUT_ASSERT(sizeof(SNetCommand) == 0x30, "SNetCommand size must be 0x30");
 
   class CLauncherLink :
     public CPullTask<CLauncherLink>,
@@ -361,7 +359,6 @@ namespace moho
     LuaPlus::LuaObject mLobbyObject;
     std::weak_ptr<INetNATTraversalHandler> mNATHandler;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(CPullTask<CLauncherLink>) == 0x18, "CPullTask<CLauncherLink> size must be 0x18");
 
   /**
    * Wraps a `boost::weak_ptr<INetNATTraversalProvider>` into a typed LuaPlus userdata. Resolves the metatable from

@@ -48,10 +48,8 @@ namespace scfa::gal
      */
     [[nodiscard]] static std::uint32_t CountPrimitives(TOPOLOGY topology, std::uint32_t count);
 
-    TOPOLOGY topology_;         // +0x04
-    std::uint32_t vertexCount_; // +0x08 D3D10 Draw takes it as is; D3D9 converts it
-    std::uint32_t startVertex_; // +0x0C
+    TOPOLOGY topology_;
+    std::uint32_t vertexCount_; // D3D10 Draw takes it as is; D3D9 converts it
+    std::uint32_t startVertex_;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(DrawContext) == 0x10, "DrawContext size must be 0x10");
 } // namespace scfa::gal

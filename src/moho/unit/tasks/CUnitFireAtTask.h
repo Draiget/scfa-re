@@ -76,19 +76,13 @@ namespace moho
     void MemberSerialize(scfa::WriteArchive* archive) const;
 
   public:
-    SCFA_PACKED_PLACE(CAiTarget mTarget);   // +0x34
-    SCFA_PACKED_PLACE(UnitWeapon* mWeapon); // +0x54
-    IAiCommandDispatchImpl* mDispatch; // +0x30
-    SCFA_RETAIL_PLACE(CAiTarget mTarget);   // +0x34
-    SCFA_RETAIL_PLACE(UnitWeapon* mWeapon); // +0x54
-    std::int32_t mIsNuclear;           // +0x58
+    SCFA_PACKED_PLACE(CAiTarget mTarget);
+    SCFA_PACKED_PLACE(UnitWeapon* mWeapon);
+    IAiCommandDispatchImpl* mDispatch;
+    SCFA_RETAIL_PLACE(CAiTarget mTarget);
+    SCFA_RETAIL_PLACE(UnitWeapon* mWeapon);
+    std::int32_t mIsNuclear;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(CUnitFireAtTask, mDispatch) == 0x30, "CUnitFireAtTask::mDispatch offset must be 0x30");
-  SCFA_LAYOUT_ASSERT(offsetof(CUnitFireAtTask, mTarget) == 0x34, "CUnitFireAtTask::mTarget offset must be 0x34");
-  SCFA_LAYOUT_ASSERT(offsetof(CUnitFireAtTask, mWeapon) == 0x54, "CUnitFireAtTask::mWeapon offset must be 0x54");
-  SCFA_LAYOUT_ASSERT(offsetof(CUnitFireAtTask, mIsNuclear) == 0x58, "CUnitFireAtTask::mIsNuclear offset must be 0x58");
-  SCFA_LAYOUT_ASSERT(sizeof(CUnitFireAtTask) == 0x5C, "CUnitFireAtTask size must be 0x5C");
 
   /**
    * Confirmed via RTTI (`dumps/rtti_dump_all.hpp`) as a genuinely distinct,

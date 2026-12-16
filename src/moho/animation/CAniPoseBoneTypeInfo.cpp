@@ -198,10 +198,6 @@ namespace scfa
 
   void RFastVectorType<moho::CAniPoseBone>::Init()
   {
-    SCFA_LAYOUT_ASSERT(
-      sizeof(scfa::core::FastVectorInline<moho::CAniPoseBone>) == 0x10,
-      "scfa::core::FastVectorInline<moho::CAniPoseBone> is 0x10 bytes on x86"
-    );
     size_ = sizeof(scfa::core::FastVectorInline<moho::CAniPoseBone>);
     version_ = 1;
     serLoadFunc_ = &LoadFastVectorCAniPoseBone;

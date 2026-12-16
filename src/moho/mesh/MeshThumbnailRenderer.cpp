@@ -266,7 +266,7 @@ namespace moho
 
     // Three 512 x 512 surfaces. The read-back texture through the gal device's CreateTexture (vtable +0x28) with a
     // context of source 2, usage 3, format 2, one mip level; the colour target (format 2) and the depth-stencil
-    // (format 3) through the device resources' CreateRenderTarget (+0x08) and CreateDepthStencil (+0x10).
+    // (format 3) through the device resources' CreateRenderTarget and CreateDepthStencil.
     CD3DDevice* const device = D3D_GetDevice();
     if (device == nullptr || device->GetResources() == nullptr || device->GetGalDevice() == nullptr) {
       return;

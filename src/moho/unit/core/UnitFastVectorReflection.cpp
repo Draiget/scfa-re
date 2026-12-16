@@ -267,10 +267,6 @@ namespace scfa
 
   void RFastVectorType<moho::WeakPtr<moho::Entity>>::Init()
   {
-    SCFA_LAYOUT_ASSERT(
-      sizeof(scfa::core::FastVectorInline<moho::WeakPtr<moho::Entity>>) == 0x10,
-      "scfa::core::FastVectorInline<moho::WeakPtr<moho::Entity>> is 0x10 bytes on x86"
-    );
     size_ = sizeof(scfa::core::FastVectorInline<moho::WeakPtr<moho::Entity>>);
     version_ = 1;
     serLoadFunc_ = &LoadFastVectorWeakPtrEntity;
@@ -341,10 +337,6 @@ namespace scfa
 
   void RFastVectorType<moho::ReconBlip*>::Init()
   {
-    SCFA_LAYOUT_ASSERT(
-      sizeof(scfa::core::FastVectorInline<moho::ReconBlip*>) == 0x10,
-      "scfa::core::FastVectorInline<moho::ReconBlip*> is 0x10 bytes on x86"
-    );
     size_ = sizeof(scfa::core::FastVectorInline<moho::ReconBlip*>);
     version_ = 1;
     serLoadFunc_ = &LoadFastVectorReconBlipPointer;

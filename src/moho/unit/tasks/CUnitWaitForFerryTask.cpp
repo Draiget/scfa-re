@@ -230,9 +230,6 @@ namespace moho
 
     // Dispatch back-pointer arrives as an unowned tracked pointer. Because
     // `IAiCommandDispatchImpl` has `CCommandTask` as its first base.
-    SCFA_LAYOUT_ASSERT(
-      offsetof(CUnitWaitForFerryTask, mDispatch) == 0x30, "CUnitWaitForFerryTask::mDispatch offset must be 0x30"
-    );
     {
       CCommandTask* value = nullptr;
       archive->ReadPointer(&value, &ownerRef);

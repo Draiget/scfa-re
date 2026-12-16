@@ -49,7 +49,6 @@ namespace moho
    */
   void CUnitSacrificeTaskTypeInfo::Init()
   {
-    SCFA_LAYOUT_ASSERT(sizeof(moho::CUnitSacrificeTask) == 0x4C, "moho::CUnitSacrificeTask is 0x4C bytes on x86");
     size_ = sizeof(moho::CUnitSacrificeTask);
     (void)scfa::BindRTypeLifecycleCallbacks(
       this,

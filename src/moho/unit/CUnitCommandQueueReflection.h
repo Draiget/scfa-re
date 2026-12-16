@@ -29,7 +29,5 @@ namespace moho
     static void AddBase_Broadcaster_EUnitCommandQueueStatus(scfa::RType* typeInfo);
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(CUnitCommandQueueTypeInfo) == 0x64, "CUnitCommandQueueTypeInfo size must be 0x64");
-
   void register_CUnitCommandQueueTypeInfo();
 } // namespace moho

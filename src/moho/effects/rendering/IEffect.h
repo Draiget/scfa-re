@@ -102,17 +102,9 @@ namespace moho
     virtual void OnTick();
 
   public:
-    IEffectManager* mManager;        // +0x3C
-    std::int32_t mScriptObjectToken; // +0x40
+    IEffectManager* mManager;
+    std::int32_t mScriptObjectToken;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    sizeof(CScriptObject) == 0x34,
-    "CScriptObject size must be 0x34 (IEffect's list link sits at +0x34)"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(IEffect, mManager) == 0x3C, "IEffect::mManager offset must be 0x3C");
-  SCFA_LAYOUT_ASSERT(offsetof(IEffect, mScriptObjectToken) == 0x40, "IEffect::mScriptObjectToken offset must be 0x40");
-  SCFA_LAYOUT_ASSERT(sizeof(IEffect) == 0x44, "IEffect size must be 0x44");
 
   /**
    * Returns cached `IEffect` metatable object from Lua object-factory storage.

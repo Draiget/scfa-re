@@ -33,8 +33,6 @@ namespace
     void Init() override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(CAiBuilderRebuildMapTypeInfo) == 0x64, "CAiBuilderRebuildMapTypeInfo size must be 0x64");
-
   [[nodiscard]] CAiBuilderImplTypeInfo* AcquireCAiBuilderImplTypeInfo()
   {
     static CAiBuilderImplTypeInfo sInstance;

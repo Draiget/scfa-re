@@ -57,8 +57,6 @@ namespace moho
     static void Destruct(void* objectPtr);
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(CIntelTypeInfo) == 0x64, "CIntelTypeInfo size must be 0x64");
-
   /**
    * Builds the startup `CIntelTypeInfo` object.
    */

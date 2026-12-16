@@ -97,25 +97,15 @@ namespace moho
   public:
     static scfa::RType* sType;
 
-    Sim* mSim;                                     // +0x00
-    std::int32_t mIndex;                           // +0x04
-    SEconValue mResources;                         // +0x08
-    SEconValue mPendingResources;                  // +0x10
-    SEconTotals mTotals;                           // +0x18
-    std::unique_ptr<CEconStorage> mExtraStorage;   // +0x50
-    std::uint8_t mResourceSharing;                 // +0x54
-    TDatListItem<void, void> mConsumptionData;     // +0x58
+    Sim* mSim;
+    std::int32_t mIndex;
+    SEconValue mResources;
+    SEconValue mPendingResources;
+    SEconTotals mTotals;
+    std::unique_ptr<CEconStorage> mExtraStorage;
+    std::uint8_t mResourceSharing;
+    TDatListItem<void, void> mConsumptionData;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(CEconomy, mSim) == 0x00, "CEconomy::mSim offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(CEconomy, mIndex) == 0x04, "CEconomy::mIndex offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(offsetof(CEconomy, mResources) == 0x08, "CEconomy::mResources offset must be 0x08");
-  SCFA_LAYOUT_ASSERT(offsetof(CEconomy, mPendingResources) == 0x10, "CEconomy::mPendingResources offset must be 0x10");
-  SCFA_LAYOUT_ASSERT(offsetof(CEconomy, mTotals) == 0x18, "CEconomy::mTotals offset must be 0x18");
-  SCFA_LAYOUT_ASSERT(offsetof(CEconomy, mExtraStorage) == 0x50, "CEconomy::mExtraStorage offset must be 0x50");
-  SCFA_LAYOUT_ASSERT(offsetof(CEconomy, mResourceSharing) == 0x54, "CEconomy::mResourceSharing offset must be 0x54");
-  SCFA_LAYOUT_ASSERT(offsetof(CEconomy, mConsumptionData) == 0x58, "CEconomy::mConsumptionData offset must be 0x58");
-  SCFA_LAYOUT_ASSERT(sizeof(CEconomy) == 0x60, "CEconomy size must be 0x60");
 
   /**
    * Constructs/preregisters RTTI metadata for `SEconValue`.

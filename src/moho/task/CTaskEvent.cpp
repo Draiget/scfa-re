@@ -319,10 +319,6 @@ const scfa::RIndexed* RWeakPtrType<STaskEventLinkage>::IsPointer() const
 
 void RWeakPtrType<STaskEventLinkage>::Init()
 {
-  SCFA_LAYOUT_ASSERT(
-    sizeof(moho::WeakPtr<moho::STaskEventLinkage>) == 0x08,
-    "moho::WeakPtr<moho::STaskEventLinkage> is 0x08 bytes on x86"
-  );
   size_ = sizeof(moho::WeakPtr<moho::STaskEventLinkage>);
   version_ = 1;
   serLoadFunc_ = &LoadWeakPtrSTaskEventLinkage;

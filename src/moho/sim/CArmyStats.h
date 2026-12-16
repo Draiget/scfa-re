@@ -44,22 +44,18 @@ namespace moho
   // private -- but it is pinned by construction: links at 0/4/8, an 8-byte
   // `pair<const RUnitBlueprint*, float>` at +0x0C, colour at +0x14 and
   // nil at +0x15, which the RbTree node template lays out exactly.
-  SCFA_LAYOUT_ASSERT(sizeof(ArmyBlueprintStatTree) == 0x0C, "ArmyBlueprintStatTree size must be 0x0C");
 
   struct ArmyNameIndexNode
   {
-    ArmyNameIndexNode* left;   // +0x00
-    ArmyNameIndexNode* parent; // +0x04
-    ArmyNameIndexNode* right;  // +0x08
-    fa::string key;            // +0x0C
-    CArmyStatItem* value;      // +0x28
-    std::uint8_t color;        // +0x2C
-    std::uint8_t isNil;        // +0x2D
+    ArmyNameIndexNode* left;
+    ArmyNameIndexNode* parent;
+    ArmyNameIndexNode* right;
+    fa::string key;
+    CArmyStatItem* value;
+    std::uint8_t color;
+    std::uint8_t isNil;
     std::uint8_t pad_002E[2];
   };
-  SCFA_LAYOUT_ASSERT(offsetof(ArmyNameIndexNode, key) == 0x0C, "ArmyNameIndexNode::key offset must be 0x0C");
-  SCFA_LAYOUT_ASSERT(offsetof(ArmyNameIndexNode, value) == 0x28, "ArmyNameIndexNode::value offset must be 0x28");
-  SCFA_LAYOUT_ASSERT(sizeof(ArmyNameIndexNode) == 0x30, "ArmyNameIndexNode size must be 0x30");
 
   /**
    * The by-name item index is `std::map<std::string, CArmyStatItem*>`: the
@@ -74,8 +70,6 @@ namespace moho
    */
   using ArmyNameIndexTree = fa::map<fa::string, CArmyStatItem*>;
 
-  SCFA_LAYOUT_ASSERT(sizeof(ArmyNameIndexTree) == 0x0C, "ArmyNameIndexTree size must be 0x0C");
-
   /**
    * The army's triggers. The 0x0C `{proxy, head, size}` head at `+0x20` sits
    * over a 0x10 `{next, prev, shared_ptr<STrigger>}` node, which is exactly
@@ -83,7 +77,6 @@ namespace moho
    * bytes and self-links `{next, prev}`.
    */
   using ArmyTriggerList = fa::list<std::shared_ptr<STrigger>>;
-  SCFA_LAYOUT_ASSERT(sizeof(ArmyTriggerList) == 0x0C, "ArmyTriggerList size must be 0x0C");
 
   class CArmyStatItem : public StatItem
   {
@@ -139,13 +132,8 @@ namespace moho
     void DestroyBlueprintTree();
 
   public:
-    ArmyBlueprintStatTree mBlueprintStats; // +0xA0
+    ArmyBlueprintStatTree mBlueprintStats;
   };
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CArmyStatItem, mBlueprintStats) == 0xA0,
-    "CArmyStatItem::mBlueprintStats offset must be 0xA0"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(CArmyStatItem) == 0xAC, "CArmyStatItem size must be 0xAC");
 
   class CArmyStats : public Stats<CArmyStatItem>
   {
@@ -285,16 +273,12 @@ namespace moho
   private:
 
   public:
-    SCFA_PACKED_PLACE(ArmyNameIndexTree mNameIndex); // +0x14
-    SCFA_PACKED_PLACE(ArmyTriggerList mTriggers);    // +0x20
-    CAiBrain* mOwnerArmy;         // +0x10
-    SCFA_RETAIL_PLACE(ArmyNameIndexTree mNameIndex); // +0x14
-    SCFA_RETAIL_PLACE(ArmyTriggerList mTriggers);    // +0x20
+    SCFA_PACKED_PLACE(ArmyNameIndexTree mNameIndex);
+    SCFA_PACKED_PLACE(ArmyTriggerList mTriggers);
+    CAiBrain* mOwnerArmy;
+    SCFA_RETAIL_PLACE(ArmyNameIndexTree mNameIndex);
+    SCFA_RETAIL_PLACE(ArmyTriggerList mTriggers);
   };
-  SCFA_LAYOUT_ASSERT(offsetof(CArmyStats, mOwnerArmy) == 0x10, "CArmyStats::mOwnerArmy offset must be 0x10");
-  SCFA_LAYOUT_ASSERT(offsetof(CArmyStats, mNameIndex) == 0x14, "CArmyStats::mNameIndex offset must be 0x14");
-  SCFA_LAYOUT_ASSERT(offsetof(CArmyStats, mTriggers) == 0x20, "CArmyStats::mTriggers offset must be 0x20");
-  SCFA_LAYOUT_ASSERT(sizeof(CArmyStats) == 0x2C, "CArmyStats size must be 0x2C");
 
   /**
    * Resolves one army-stat item by path from the name-index cache and creates

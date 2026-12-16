@@ -137,132 +137,62 @@ namespace moho
   public:
     static scfa::RType* sType;
 
-    SCFA_PACKED_PLACE(EAiPathNavigatorState mState);             // +0x0C
-    SCFA_PACKED_PLACE(CAiPathFinder* mPathFinder);               // +0x10
-    SCFA_PACKED_PLACE(SNavPath mPath);                           // +0x14
-    SCFA_PACKED_PLACE(SOCellPos mCurrentPos);                    // +0x24
-    SCFA_PACKED_PLACE(SOCellPos mTargetPos);                     // +0x28
-    SCFA_PACKED_PLACE(Sim* mSim);                                // +0x58
-    SCFA_PACKED_PLACE(std::int32_t mPathRetryDelayFrames);       // +0x64
-    SCFA_PACKED_PLACE(std::int32_t mNoForwardDistanceFailCount); // +0x68
-    SCFA_PACKED_PLACE(float mRepathDistanceThreshold);           // +0x6C
-    SCFA_PACKED_PLACE(std::int32_t mLastRepathTick);             // +0x70
-    SCFA_PACKED_PLACE(std::int32_t mNoProgressTickCount);        // +0x74
-    SCFA_PACKED_PLACE(std::int32_t mLastFormationSyncTick);      // +0x78
-    SCFA_PACKED_PLACE(moho::math::Vector3f mLeaderTargetPos);    // +0x84
-    SCFA_PACKED_PLACE(std::uint8_t mIsInFormation);              // +0x90
-    SCFA_PACKED_PLACE(std::uint8_t mLeaderBusy);                 // +0x91 (leader builder busy gate)
-    SCFA_PACKED_PLACE(std::uint8_t mHasLeaderTargetPos);         // +0x92
-    SCFA_PACKED_PLACE(std::uint8_t mHasForwardProbe);            // +0x93
-    SCFA_PACKED_PLACE(std::uint8_t mRepathRequested);            // +0x94
-    SCFA_PACKED_PLACE(std::uint8_t mUseExtendedPathProbe);       // +0x95
-    SCFA_PACKED_PLACE(std::uint8_t mTargetWithinOneCell);        // +0x96
-    SCFA_PACKED_PLACE(std::uint8_t mPad97);                      // +0x97
-    SCFA_PACKED_PLACE(std::int32_t mPathRequestMode);            // +0x98
-    SCFA_PACKED_PLACE(std::int32_t mPathRequestCountdown);       // +0x9C
-    SCFA_PACKED_PLACE(std::int32_t mTickBucket7);                // +0xA0
-    SCFA_RETAIL_PLACE(EAiPathNavigatorState mState);             // +0x0C
-    SCFA_RETAIL_PLACE(CAiPathFinder* mPathFinder);               // +0x10
-    SCFA_RETAIL_PLACE(SNavPath mPath);                           // +0x14
-    SCFA_RETAIL_PLACE(SOCellPos mCurrentPos);                    // +0x24
-    SCFA_RETAIL_PLACE(SOCellPos mTargetPos);                     // +0x28
-    std::uint32_t mLastBlockedCell;           // +0x2C
-    SAiNavigatorGoal mGoal;                   // +0x30
-    std::uint32_t mLastPathLayerToken;        // +0x54
-    SCFA_RETAIL_PLACE(Sim* mSim);             // +0x58
-    std::int32_t mLastPathNodeIndex;          // +0x5C
-    std::int32_t mPathSearchFailCount;        // +0x60
-    SCFA_RETAIL_PLACE(std::int32_t mPathRetryDelayFrames);       // +0x64
-    SCFA_RETAIL_PLACE(std::int32_t mNoForwardDistanceFailCount); // +0x68
-    SCFA_RETAIL_PLACE(float mRepathDistanceThreshold);           // +0x6C
-    SCFA_RETAIL_PLACE(std::int32_t mLastRepathTick);             // +0x70
-    SCFA_RETAIL_PLACE(std::int32_t mNoProgressTickCount);        // +0x74
-    SCFA_RETAIL_PLACE(std::int32_t mLastFormationSyncTick);      // +0x78
-    WeakPtr<Unit> mLeaderLink;                // +0x7C
-    SCFA_RETAIL_PLACE(moho::math::Vector3f mLeaderTargetPos); // +0x84
-    SCFA_RETAIL_PLACE(std::uint8_t mIsInFormation);        // +0x90
-    SCFA_RETAIL_PLACE(std::uint8_t mLeaderBusy);           // +0x91 (leader builder busy gate)
-    SCFA_RETAIL_PLACE(std::uint8_t mHasLeaderTargetPos);   // +0x92
-    SCFA_RETAIL_PLACE(std::uint8_t mHasForwardProbe);      // +0x93
-    SCFA_RETAIL_PLACE(std::uint8_t mRepathRequested);      // +0x94
-    SCFA_RETAIL_PLACE(std::uint8_t mUseExtendedPathProbe); // +0x95
-    SCFA_RETAIL_PLACE(std::uint8_t mTargetWithinOneCell);  // +0x96
-    SCFA_RETAIL_PLACE(std::uint8_t mPad97);                // +0x97
-    SCFA_RETAIL_PLACE(std::int32_t mPathRequestMode);      // +0x98
-    SCFA_RETAIL_PLACE(std::int32_t mPathRequestCountdown); // +0x9C
-    SCFA_RETAIL_PLACE(std::int32_t mTickBucket7);          // +0xA0
-    std::int32_t mTickBucket13;               // +0xA4
+    SCFA_PACKED_PLACE(EAiPathNavigatorState mState);
+    SCFA_PACKED_PLACE(CAiPathFinder* mPathFinder);
+    SCFA_PACKED_PLACE(SNavPath mPath);
+    SCFA_PACKED_PLACE(SOCellPos mCurrentPos);
+    SCFA_PACKED_PLACE(SOCellPos mTargetPos);
+    SCFA_PACKED_PLACE(Sim* mSim);
+    SCFA_PACKED_PLACE(std::int32_t mPathRetryDelayFrames);
+    SCFA_PACKED_PLACE(std::int32_t mNoForwardDistanceFailCount);
+    SCFA_PACKED_PLACE(float mRepathDistanceThreshold);
+    SCFA_PACKED_PLACE(std::int32_t mLastRepathTick);
+    SCFA_PACKED_PLACE(std::int32_t mNoProgressTickCount);
+    SCFA_PACKED_PLACE(std::int32_t mLastFormationSyncTick);
+    SCFA_PACKED_PLACE(moho::math::Vector3f mLeaderTargetPos);
+    SCFA_PACKED_PLACE(std::uint8_t mIsInFormation);
+    SCFA_PACKED_PLACE(std::uint8_t mLeaderBusy); // leader builder busy gate
+    SCFA_PACKED_PLACE(std::uint8_t mHasLeaderTargetPos);
+    SCFA_PACKED_PLACE(std::uint8_t mHasForwardProbe);
+    SCFA_PACKED_PLACE(std::uint8_t mRepathRequested);
+    SCFA_PACKED_PLACE(std::uint8_t mUseExtendedPathProbe);
+    SCFA_PACKED_PLACE(std::uint8_t mTargetWithinOneCell);
+    SCFA_PACKED_PLACE(std::uint8_t mPad97);
+    SCFA_PACKED_PLACE(std::int32_t mPathRequestMode);
+    SCFA_PACKED_PLACE(std::int32_t mPathRequestCountdown);
+    SCFA_PACKED_PLACE(std::int32_t mTickBucket7);
+    SCFA_RETAIL_PLACE(EAiPathNavigatorState mState);
+    SCFA_RETAIL_PLACE(CAiPathFinder* mPathFinder);
+    SCFA_RETAIL_PLACE(SNavPath mPath);
+    SCFA_RETAIL_PLACE(SOCellPos mCurrentPos);
+    SCFA_RETAIL_PLACE(SOCellPos mTargetPos);
+    std::uint32_t mLastBlockedCell;
+    SAiNavigatorGoal mGoal;
+    std::uint32_t mLastPathLayerToken;
+    SCFA_RETAIL_PLACE(Sim* mSim);
+    std::int32_t mLastPathNodeIndex;
+    std::int32_t mPathSearchFailCount;
+    SCFA_RETAIL_PLACE(std::int32_t mPathRetryDelayFrames);
+    SCFA_RETAIL_PLACE(std::int32_t mNoForwardDistanceFailCount);
+    SCFA_RETAIL_PLACE(float mRepathDistanceThreshold);
+    SCFA_RETAIL_PLACE(std::int32_t mLastRepathTick);
+    SCFA_RETAIL_PLACE(std::int32_t mNoProgressTickCount);
+    SCFA_RETAIL_PLACE(std::int32_t mLastFormationSyncTick);
+    WeakPtr<Unit> mLeaderLink;
+    SCFA_RETAIL_PLACE(moho::math::Vector3f mLeaderTargetPos);
+    SCFA_RETAIL_PLACE(std::uint8_t mIsInFormation);
+    SCFA_RETAIL_PLACE(std::uint8_t mLeaderBusy); // leader builder busy gate
+    SCFA_RETAIL_PLACE(std::uint8_t mHasLeaderTargetPos);
+    SCFA_RETAIL_PLACE(std::uint8_t mHasForwardProbe);
+    SCFA_RETAIL_PLACE(std::uint8_t mRepathRequested);
+    SCFA_RETAIL_PLACE(std::uint8_t mUseExtendedPathProbe);
+    SCFA_RETAIL_PLACE(std::uint8_t mTargetWithinOneCell);
+    SCFA_RETAIL_PLACE(std::uint8_t mPad97);
+    SCFA_RETAIL_PLACE(std::int32_t mPathRequestMode);
+    SCFA_RETAIL_PLACE(std::int32_t mPathRequestCountdown);
+    SCFA_RETAIL_PLACE(std::int32_t mTickBucket7);
+    std::int32_t mTickBucket13;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CAiPathNavigator) == 0xA8, "CAiPathNavigator size must be 0xA8");
-  SCFA_LAYOUT_ASSERT(offsetof(CAiPathNavigator, mState) == 0x0C, "CAiPathNavigator::mState offset must be 0x0C");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiPathNavigator, mPathFinder) == 0x10,
-    "CAiPathNavigator::mPathFinder offset must be 0x10"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CAiPathNavigator, mPath) == 0x14, "CAiPathNavigator::mPath offset must be 0x14");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiPathNavigator, mCurrentPos) == 0x24,
-    "CAiPathNavigator::mCurrentPos offset must be 0x24"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiPathNavigator, mTargetPos) == 0x28,
-    "CAiPathNavigator::mTargetPos offset must be 0x28"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CAiPathNavigator, mGoal) == 0x30, "CAiPathNavigator::mGoal offset must be 0x30");
-  SCFA_LAYOUT_ASSERT(offsetof(CAiPathNavigator, mSim) == 0x58, "CAiPathNavigator::mSim offset must be 0x58");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiPathNavigator, mLeaderLink) == 0x7C,
-    "CAiPathNavigator::mLeaderLink offset must be 0x7C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiPathNavigator, mLeaderTargetPos) == 0x84,
-    "CAiPathNavigator::mLeaderTargetPos offset must be 0x84"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiPathNavigator, mIsInFormation) == 0x90,
-    "CAiPathNavigator::mIsInFormation offset must be 0x90"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiPathNavigator, mLeaderBusy) == 0x91,
-    "CAiPathNavigator::mLeaderBusy offset must be 0x91"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiPathNavigator, mHasLeaderTargetPos) == 0x92,
-    "CAiPathNavigator::mHasLeaderTargetPos offset must be 0x92"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiPathNavigator, mHasForwardProbe) == 0x93,
-    "CAiPathNavigator::mHasForwardProbe offset must be 0x93"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiPathNavigator, mRepathRequested) == 0x94,
-    "CAiPathNavigator::mRepathRequested offset must be 0x94"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiPathNavigator, mUseExtendedPathProbe) == 0x95,
-    "CAiPathNavigator::mUseExtendedPathProbe offset must be 0x95"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiPathNavigator, mTargetWithinOneCell) == 0x96,
-    "CAiPathNavigator::mTargetWithinOneCell offset must be 0x96"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiPathNavigator, mPathRequestMode) == 0x98,
-    "CAiPathNavigator::mPathRequestMode offset must be 0x98"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiPathNavigator, mPathRequestCountdown) == 0x9C,
-    "CAiPathNavigator::mPathRequestCountdown offset must be 0x9C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiPathNavigator, mTickBucket7) == 0xA0,
-    "CAiPathNavigator::mTickBucket7 offset must be 0xA0"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiPathNavigator, mTickBucket13) == 0xA4,
-    "CAiPathNavigator::mTickBucket13 offset must be 0xA4"
-  );
 
   class CScrLuaInitForm;
 

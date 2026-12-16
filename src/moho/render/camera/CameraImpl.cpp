@@ -447,7 +447,7 @@ moho::CameraImpl::CameraImpl(
   , mCam()
 {
   // `RCamCamera` (vtable + broadcaster ring, +0x00..+0x0C) and
-  // `CScriptEvent` (+0x0C..+0x50) are both real C++ bases and already fully
+  // `CScriptEvent` are both real C++ bases and already fully
   // constructed by the initializer list above.
 
   // Bind terrain-map context.
@@ -502,7 +502,7 @@ moho::CameraImpl::CameraImpl(
   mFrustumCacheTimer = 0.0f;
   mFrustumCacheZoomMark = 0.0f;
 
-  // Max-zoom multiplier (+0x850).
+  // Max-zoom multiplier.
   mMaxZoomMult = 1.4f;
 
   // Install the two heap-owned time sources.
@@ -554,7 +554,7 @@ moho::CameraImpl::~CameraImpl()
   // the `mName` `fa::string` are destroyed by the compiler after this body
   // returns, because both are members.
 
-  // `CScriptEvent` (+0x0C) and `RCamCamera` (+0x00, forgetting this camera
+  // `CScriptEvent` and `RCamCamera` (+0x00, forgetting this camera
   // from the global manager and rejoining the broadcaster sentinel -- see
   // `RCamCamera::~RCamCamera`) are both real bases now and tear down
   // automatically, in reverse construction order, once this body returns.
@@ -707,9 +707,9 @@ void moho::CameraImpl::CameraReset()
   mFarFov = cam_FarFOV * kDegreesToRadians;
   mHeading = kPi;
   mIsRotated = 0u;
-  // The far pitch is stored into both the far-pitch (+0x344) and current-pitch
-  // (+0x348) lanes, the nose-cam adjust (+0x3D0) is zeroed, and the
-  // heading-zoom lane (+0x350) gets the same pi constant as the heading
+  // The far pitch is stored into both the far-pitch and current-pitch
+  // (+0x348) lanes, the nose-cam adjust is zeroed, and the
+  // heading-zoom lane gets the same pi constant as the heading
   // (+0x34C), so a Hermite transition started right after a reset holds the
   // current heading and pitch instead of swinging to 0.
   mFarPitch = cam_FarPitch * kDegreesToRadians;

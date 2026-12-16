@@ -33,19 +33,12 @@ namespace moho
 
   struct CEntityDbAllUnitsNode : fa::Tree<CEntityDbAllUnitsNode>
   {
-    std::uint32_t key;      // +0x0C
-    void* unitListNode;     // +0x10 (points to intrusive unit list node)
-    std::uint8_t color;     // +0x14
-    std::uint8_t isNil;     // +0x15
-    std::uint8_t pad_16[2]; // +0x16
+    std::uint32_t key;
+    void* unitListNode; // points to intrusive unit list node
+    std::uint8_t color;
+    std::uint8_t isNil;
+    std::uint8_t pad_16[2];
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(CEntityDbAllUnitsNode, key) == 0x0C, "CEntityDbAllUnitsNode::key offset must be 0x0C");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CEntityDbAllUnitsNode, unitListNode) == 0x10,
-    "CEntityDbAllUnitsNode::unitListNode offset must be 0x10"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(CEntityDbAllUnitsNode) == 0x18, "CEntityDbAllUnitsNode size must be 0x18");
 
   /**
    * Binary layout of
@@ -58,9 +51,9 @@ namespace moho
    */
   struct CEntityDbBoundedPropQueue
   {
-    fa::vector<CEntityDbBoundedPropQueueNode> heap; // +0x00 (proxy +0x00, first +0x04, last +0x08, end +0x0C)
-    fa::vector<std::int32_t> handleSlots;           // +0x10 (proxy +0x10, first +0x14, last +0x18, end +0x1C)
-    std::int32_t lastHandle = -1;                   // +0x20
+    fa::vector<CEntityDbBoundedPropQueueNode> heap; // proxy +0x00, first +0x04, last +0x08, end +0x0C
+    fa::vector<std::int32_t> handleSlots;           // proxy +0x10, first +0x14, last +0x18, end +0x1C
+    std::int32_t lastHandle = -1;
 
     CEntityDbBoundedPropQueue() noexcept = default;
 
@@ -103,19 +96,6 @@ namespace moho
      */
     void Swap(std::int32_t lhs, std::int32_t rhs) noexcept;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(CEntityDbBoundedPropQueue) == 0x24, "CEntityDbBoundedPropQueue size must be 0x24");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CEntityDbBoundedPropQueue, heap) == 0x00,
-    "CEntityDbBoundedPropQueue::heap offset must be 0x00"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CEntityDbBoundedPropQueue, handleSlots) == 0x10,
-    "CEntityDbBoundedPropQueue::handleSlots offset must be 0x10"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CEntityDbBoundedPropQueue, lastHandle) == 0x20,
-    "CEntityDbBoundedPropQueue::lastHandle offset must be 0x20"
-  );
 
   /**
    * Iterator payload used by all-army unit scans against `EntityDB::mAllUnits`.
@@ -141,15 +121,10 @@ namespace moho
     void Next() noexcept;
 
   public:
-    CEntityDbAllUnitsNode* mItr; // +0x00
-    CEntityDbAllUnitsNode* mEnd; // +0x04
-    Unit* mCur;                  // +0x08
+    CEntityDbAllUnitsNode* mItr;
+    CEntityDbAllUnitsNode* mEnd;
+    Unit* mCur;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CUnitIterAllArmies) == 0x0C, "CUnitIterAllArmies size must be 0x0C");
-  SCFA_LAYOUT_ASSERT(offsetof(CUnitIterAllArmies, mItr) == 0x00, "CUnitIterAllArmies::mItr offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(CUnitIterAllArmies, mEnd) == 0x04, "CUnitIterAllArmies::mEnd offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(offsetof(CUnitIterAllArmies, mCur) == 0x08, "CUnitIterAllArmies::mCur offset must be 0x08");
 
   extern bool sim_EntityFlatLists;
 
@@ -243,7 +218,7 @@ namespace moho
     std::uint32_t mVersion = 0u; // counts inserts and erases
   };
 
-#if SCFA_ARCH_64BIT && !SCFA_RETAIL_LAYOUT
+#if SCFA_ARCH_64BIT
   extern bool sim_SubsetUnitCap;
 
   /**
@@ -295,21 +270,13 @@ namespace moho
     /// The flat list of the units.
     [[nodiscard]] const CEntityFlatList* FlatUnits() const noexcept
     {
-#if SCFA_RETAIL_LAYOUT
-      return nullptr;
-#else
       return sim_EntityFlatLists ? &mFlatUnits : nullptr;
-#endif
     }
 
     /// The flat list of the recon blips, likewise.
     [[nodiscard]] const CEntityFlatList* FlatBlips() const noexcept
     {
-#if SCFA_RETAIL_LAYOUT
-      return nullptr;
-#else
       return sim_EntityFlatLists ? &mFlatBlips : nullptr;
-#endif
     }
 
     /// Stores the entity an id was reserved for: `mAllUnits.find(id)->second = entity`.
@@ -444,26 +411,24 @@ namespace moho
     // `std::map<moho::EntId, moho::Entity*>`. The node layout is the
     // `CEntityDbAllUnitsNode` view below (`AllUnitsHead()` hands it out for the
     // family-boundary iterators).
-    fa::map<std::uint32_t, Entity*> mAllUnits; // +0x00
+    fa::map<std::uint32_t, Entity*> mAllUnits;
     // `std::map<unsigned int, moho::IdPool>`. Confirmed against
     // `scfa/core/containers/ArchiveSerialization.cpp` and `EntityDb.cpp`'s own
     // reflection typing, both of which read this field through
     // `typeid(std::map<unsigned int, moho::IdPool>)`.
-    fa::map<std::uint32_t, IdPool> mIdPoolTree; // +0x0C
+    fa::map<std::uint32_t, IdPool> mIdPoolTree;
     // Every live entity set (`EntitySetBase` and each `EntitySetTemplate<T>`),
     // for `Purge` to drop destroyed entities from and `SerSets` to save.
-    TDatList<EntitySetBase, void> mRegisteredEntitySets; // +0x18
+    TDatList<EntitySetBase, void> mRegisteredEntitySets;
     // `std::list<moho::Entity*>` (`moho::EntityDB::mEntList`): the entities
     // waiting for `Purge` to destroy them. `Entity::OnDestroy` appends with
     // `push_back`, `Purge` drains it, and `MemberSerialize` writes it whole at
     // `this + 0x20`. Every live entity is in `mAllUnits`, not here.
-    fa::list<Entity*> mEntList;              // +0x20
-    CEntityDbBoundedPropQueue mBoundedProps; // +0x2C
-#if !SCFA_RETAIL_LAYOUT
+    fa::list<Entity*> mEntList;
+    CEntityDbBoundedPropQueue mBoundedProps;
     CEntityFlatList mFlatUnits;
     CEntityFlatList mFlatBlips;
-#endif
-#if SCFA_ARCH_64BIT && !SCFA_RETAIL_LAYOUT
+#if SCFA_ARCH_64BIT
     CUnitCapLists mUnitCaps; // Added in our engine implementation (sim_SubsetUnitCap)
 #endif
 
@@ -472,24 +437,9 @@ namespace moho
     [[nodiscard]] CEntityFlatList* FlatListOf(std::uint32_t id) noexcept;
   };
 
-#if SCFA_ARCH_64BIT && !SCFA_RETAIL_LAYOUT
+#if SCFA_ARCH_64BIT
   /// Added in our engine implementation (sim_SubsetUnitCap): a write to the unit's UNITSTATE_NoCost bit; its army's
   /// unit-cap total reads the unit again. Every writer of that bit on a sim unit calls it.
   void SIM_NoteUnitCostState(Entity* unit) noexcept;
 #endif
-
-  SCFA_LAYOUT_ASSERT(offsetof(EntityDB, mAllUnits) == 0x00, "EntityDB::mAllUnits offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(
-    sizeof(fa::map<std::uint32_t, Entity*>) == 0x0C,
-    "EntityDB::mAllUnits must be the 12-byte MSVC8 map header"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(EntityDB, mIdPoolTree) == 0x0C, "EntityDB::mIdPoolTree offset must be 0x0C");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(EntityDB, mRegisteredEntitySets) == 0x18,
-    "EntityDB::mRegisteredEntitySets offset must be 0x18"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(EntityDB, mEntList) == 0x20, "EntityDB::mEntList offset must be 0x20");
-  SCFA_LAYOUT_ASSERT(offsetof(EntityDB, mBoundedProps) == 0x2C, "EntityDB::mBoundedProps offset must be 0x2C");
-  SCFA_LAYOUT_ASSERT(sizeof(EntityDB) == 0x50, "EntityDB size must be 0x50");
-
 } // namespace moho

@@ -100,7 +100,6 @@ namespace moho
     uint32_t payloadSizeBytes{0}; // packet/message payload size in bytes
     uint32_t reserved1{0};        // carried in records; semantics unresolved
   };
-  SCFA_LAYOUT_ASSERT(sizeof(SSendStamp) == 0x18, "SSendStamp size must be 0x18");
 
   struct SSendStampWindow
   {
@@ -169,14 +168,12 @@ namespace moho
      */
     uint32_t EmplaceAndAdvance(const SSendStamp& stamp) noexcept;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(SSendStampBuffer) == 0x18008, "SSendStampBuffer size must be 0x18008");
 
   struct SBandwidthUsageSample
   {
     float outboundBytesPerSec{0.0f};
     float inboundBytesPerSec{0.0f};
   };
-  SCFA_LAYOUT_ASSERT(sizeof(SBandwidthUsageSample) == 0x8, "SBandwidthUsageSample size must be 0x8");
 
   struct SBandwidthUsageSeries
   {

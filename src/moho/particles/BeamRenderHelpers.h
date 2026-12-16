@@ -35,11 +35,11 @@ namespace moho
    */
   struct BeamDrawContext
   {
-    CD3DVertexSheet* sheet = nullptr; // +0x00
-    std::int32_t maxQuadCount = 0;    // +0x04
-    std::int32_t maxVertexCount = 0;  // +0x08  always 4 * maxQuadCount
-    std::int32_t quadCount = 0;       // +0x0C  appended since the last BeginMap
-    float* writeCursor = nullptr;     // +0x10  null outside a map session
+    CD3DVertexSheet* sheet = nullptr;
+    std::int32_t maxQuadCount = 0;
+    std::int32_t maxVertexCount = 0; // always 4 * maxQuadCount
+    std::int32_t quadCount = 0;      // appended since the last BeginMap
+    float* writeCursor = nullptr;    // null outside a map session
 
     /**
      * Lazy first-use setup, a no-op once a sheet exists: records the quad capacity, derives the vertex capacity as
@@ -65,22 +65,6 @@ namespace moho
     CD3DVertexSheet* CreateVertexSheet();
   };
 
-  SCFA_LAYOUT_ASSERT(offsetof(BeamDrawContext, sheet) == 0x00, "BeamDrawContext::sheet offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(BeamDrawContext, maxQuadCount) == 0x04,
-    "BeamDrawContext::maxQuadCount offset must be 0x04"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(BeamDrawContext, maxVertexCount) == 0x08,
-    "BeamDrawContext::maxVertexCount offset must be 0x08"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(BeamDrawContext, quadCount) == 0x0C, "BeamDrawContext::quadCount offset must be 0x0C");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(BeamDrawContext, writeCursor) == 0x10,
-    "BeamDrawContext::writeCursor offset must be 0x10"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(BeamDrawContext) == 0x14, "BeamDrawContext size must be 0x14");
-
   using TextureSheetHandle = std::shared_ptr<ID3DTextureSheet>;
 
   /**
@@ -89,15 +73,10 @@ namespace moho
    */
   struct SBeamBucketKey
   {
-    TextureSheetHandle texture0; // +0x00
-    TextureSheetHandle texture1; // +0x08
-    std::int32_t blendMode = 0;  // +0x10
+    TextureSheetHandle texture0;
+    TextureSheetHandle texture1;
+    std::int32_t blendMode = 0;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(SBeamBucketKey, texture0) == 0x00, "SBeamBucketKey::texture0 offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(SBeamBucketKey, texture1) == 0x08, "SBeamBucketKey::texture1 offset must be 0x08");
-  SCFA_LAYOUT_ASSERT(offsetof(SBeamBucketKey, blendMode) == 0x10, "SBeamBucketKey::blendMode offset must be 0x10");
-  SCFA_LAYOUT_ASSERT(sizeof(SBeamBucketKey) == 0x14, "SBeamBucketKey size must be 0x14");
 
   /**
    * Comparator lane for `SBeamBucketKey`, matching binary ordering:
@@ -118,25 +97,25 @@ namespace moho
    */
   struct SBeamVertex
   {
-    moho::math::Vector3<float> worldPosition; // +0x00
-    moho::math::Vector3<float> axis;          // +0x0C
-    float width;                       // +0x18
-    Vector4f color;                    // +0x1C
-    float sideSign;                    // +0x2C
-    float repeatCoord;                 // +0x30
-    float uShift;                      // +0x34
-    float vShift;                      // +0x38
+    moho::math::Vector3<float> worldPosition;
+    moho::math::Vector3<float> axis;
+    float width;
+    Vector4f color;
+    float sideSign;
+    float repeatCoord;
+    float uShift;
+    float vShift;
   };
 
-  SCFA_LAYOUT_ASSERT(offsetof(SBeamVertex, worldPosition) == 0x00, "SBeamVertex::worldPosition offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(SBeamVertex, axis) == 0x0C, "SBeamVertex::axis offset must be 0x0C");
-  SCFA_LAYOUT_ASSERT(offsetof(SBeamVertex, width) == 0x18, "SBeamVertex::width offset must be 0x18");
-  SCFA_LAYOUT_ASSERT(offsetof(SBeamVertex, color) == 0x1C, "SBeamVertex::color offset must be 0x1C");
-  SCFA_LAYOUT_ASSERT(offsetof(SBeamVertex, sideSign) == 0x2C, "SBeamVertex::sideSign offset must be 0x2C");
-  SCFA_LAYOUT_ASSERT(offsetof(SBeamVertex, repeatCoord) == 0x30, "SBeamVertex::repeatCoord offset must be 0x30");
-  SCFA_LAYOUT_ASSERT(offsetof(SBeamVertex, uShift) == 0x34, "SBeamVertex::uShift offset must be 0x34");
-  SCFA_LAYOUT_ASSERT(offsetof(SBeamVertex, vShift) == 0x38, "SBeamVertex::vShift offset must be 0x38");
-  SCFA_LAYOUT_ASSERT(sizeof(SBeamVertex) == 0x3C, "SBeamVertex size must be 0x3C");
+  static_assert(offsetof(SBeamVertex, worldPosition) == 0x00, "SBeamVertex::worldPosition offset must be 0x00");
+  static_assert(offsetof(SBeamVertex, axis) == 0x0C, "SBeamVertex::axis offset must be 0x0C");
+  static_assert(offsetof(SBeamVertex, width) == 0x18, "SBeamVertex::width offset must be 0x18");
+  static_assert(offsetof(SBeamVertex, color) == 0x1C, "SBeamVertex::color offset must be 0x1C");
+  static_assert(offsetof(SBeamVertex, sideSign) == 0x2C, "SBeamVertex::sideSign offset must be 0x2C");
+  static_assert(offsetof(SBeamVertex, repeatCoord) == 0x30, "SBeamVertex::repeatCoord offset must be 0x30");
+  static_assert(offsetof(SBeamVertex, uShift) == 0x34, "SBeamVertex::uShift offset must be 0x34");
+  static_assert(offsetof(SBeamVertex, vShift) == 0x38, "SBeamVertex::vShift offset must be 0x38");
+  static_assert(sizeof(SBeamVertex) == 0x3C, "SBeamVertex size must be 0x3C");
 
   using BeamVertexArray = fa::vector<SBeamVertex>;
 
@@ -148,39 +127,15 @@ namespace moho
    */
   struct SParticleBucketKey
   {
-    float sortScalar = 0.0f;           // +0x00
-    bool dragEnabled = false;          // +0x04  SWorldParticle::mDragEnabled
-    std::uint8_t statePadding[0x03]{}; // +0x05
-    TextureSheetHandle texture0;       // +0x08
-    TextureSheetHandle texture1;       // +0x10
-    fa::string tag;                    // +0x18
-    std::int32_t blendMode = 0;        // +0x34
-    std::int32_t zMode = 0;            // +0x38
+    float sortScalar = 0.0f;
+    bool dragEnabled = false; // SWorldParticle::mDragEnabled
+    std::uint8_t statePadding[0x03]{};
+    TextureSheetHandle texture0;
+    TextureSheetHandle texture1;
+    fa::string tag;
+    std::int32_t blendMode = 0;
+    std::int32_t zMode = 0;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SParticleBucketKey, sortScalar) == 0x00,
-    "SParticleBucketKey::sortScalar offset must be 0x00"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SParticleBucketKey, dragEnabled) == 0x04,
-    "SParticleBucketKey::dragEnabled offset must be 0x04"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SParticleBucketKey, texture0) == 0x08,
-    "SParticleBucketKey::texture0 offset must be 0x08"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SParticleBucketKey, texture1) == 0x10,
-    "SParticleBucketKey::texture1 offset must be 0x10"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(SParticleBucketKey, tag) == 0x18, "SParticleBucketKey::tag offset must be 0x18");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SParticleBucketKey, blendMode) == 0x34,
-    "SParticleBucketKey::blendMode offset must be 0x34"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(SParticleBucketKey, zMode) == 0x38, "SParticleBucketKey::zMode offset must be 0x38");
-  SCFA_LAYOUT_ASSERT(sizeof(SParticleBucketKey) == 0x3C, "SParticleBucketKey size must be 0x3C");
 
   /**
    * Map key for world-trail render buckets: the same shape as
@@ -190,25 +145,18 @@ namespace moho
    */
   struct STrailBucketKey
   {
-    float sortScalar = 0.0f;     // +0x00
-    TextureSheetHandle texture0; // +0x04
-    TextureSheetHandle texture1; // +0x0C
-    fa::string tag;              // +0x14
+    float sortScalar = 0.0f;
+    TextureSheetHandle texture0;
+    TextureSheetHandle texture1;
+    fa::string tag;
     /**
      * Blueprint `BlendMode`, copied straight out of `SWorldTrail::mBlendMode`.
      * A `std::int32_t`, not a float: `IsTrailBucketKeyRhsLessThanLhs` loads
      * this lane with `mov`/`cmp`/`setl`, a signed integer compare, where it
      * loads `sortScalar` at +0x00 with `movss`/`ucomiss`.
      */
-    std::int32_t blendMode = 0; // +0x30
+    std::int32_t blendMode = 0;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(STrailBucketKey, sortScalar) == 0x00, "STrailBucketKey::sortScalar offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(STrailBucketKey, texture0) == 0x04, "STrailBucketKey::texture0 offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(offsetof(STrailBucketKey, texture1) == 0x0C, "STrailBucketKey::texture1 offset must be 0x0C");
-  SCFA_LAYOUT_ASSERT(offsetof(STrailBucketKey, tag) == 0x14, "STrailBucketKey::tag offset must be 0x14");
-  SCFA_LAYOUT_ASSERT(offsetof(STrailBucketKey, blendMode) == 0x30, "STrailBucketKey::blendMode offset must be 0x30");
-  SCFA_LAYOUT_ASSERT(sizeof(STrailBucketKey) == 0x34, "STrailBucketKey size must be 0x34");
 
   // The two `ParticleTechniqueSelection*Runtime` structs that used to sit here
   // were not types. They duplicated, field for field, the leading 0x30 / 0x34

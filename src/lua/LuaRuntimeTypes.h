@@ -35,7 +35,7 @@ struct TString
   GCObject* next;
   lu_byte tt;
   lu_byte marked;
-  lu_byte commonHeaderPad[2]; // +0x06 CommonHeader tail padding in this fork.
+  lu_byte commonHeaderPad[2]; // CommonHeader tail padding in this fork.
 
   /**
    * Reserved-word index, one-based, or 0 for an ordinary string.
@@ -91,13 +91,7 @@ struct TString
   ) const
   {}
 };
-SCFA_LAYOUT_ASSERT(offsetof(TString, tt) == 0x04, "TString::tt must be at +0x04");
-SCFA_LAYOUT_ASSERT(offsetof(TString, marked) == 0x05, "TString::marked must be at +0x05");
-SCFA_LAYOUT_ASSERT(offsetof(TString, reserved) == 0x08, "TString::reserved must be at +0x08");
-SCFA_LAYOUT_ASSERT(offsetof(TString, hash) == 0x0C, "TString::hash must be at +0x0C");
-SCFA_LAYOUT_ASSERT(offsetof(TString, len) == 0x10, "TString::len must be at +0x10");
 // `newlstr` allocates `len + 0x15`: a 20-byte header plus the NUL terminator.
-SCFA_LAYOUT_ASSERT(offsetof(TString, str) == 0x14, "TString::str must be at +0x14");
 
 struct Node
 {
@@ -213,38 +207,26 @@ struct Node
 #endif
 };
 
-// `luaH_mainposition` indexes the node array as lea eax, [eax+eax*4]; index * 5
-// lea eax, [ecx+eax*4]; node + index * 20 so a Node is exactly 20 bytes, which
-// also pins TObject at 8 (see LuaPrimitives.h). The same function reads
-// `lsizenode` at [esi+9] and `node` at [esi+14h], both already asserted on
-// Table below.
-SCFA_LAYOUT_ASSERT(offsetof(Node, i_key) == 0x00, "Node::i_key must be at +0x00");
-SCFA_LAYOUT_ASSERT(offsetof(Node, i_val) == 0x08, "Node::i_val must be at +0x08");
-SCFA_LAYOUT_ASSERT(offsetof(Node, next) == 0x10, "Node::next must be at +0x10");
-SCFA_LAYOUT_ASSERT(sizeof(Node) == 0x14, "Node size must be 0x14");
-#if SCFA_ARCH_64BIT
-static_assert(sizeof(Node) == 0x10, "Node size must be 0x10 on 64-bit");
-#endif
 
 struct Table
 {
-  GCObject* next;                 // +0x00
-  lu_byte tt;                     // +0x04
-  lu_byte marked;                 // +0x05
+  GCObject* next;
+  lu_byte tt;
+  lu_byte marked;
   // Added in our engine implementation (lua_GcCleanLists, LuaGcCleanLists.inl): `gcFlags` says
   // whether the table was written since its last traversal, and `gcListLow`/`gcListHigh` where
   // that traversal's child list is.
-  lu_byte gcFlags;                // +0x06
-  lu_byte gcListLow;              // +0x07
-  int8_t flags;                   // +0x08 Cached "missing TM" bitset.
-  lu_byte lsizenode;              // +0x09 log2(node array size).
-  std::uint16_t gcListHigh;       // +0x0A
-  LuaPlus::ObjectPointer<Table> metatable;        // +0x0C
-  LuaPlus::ObjectPointer<LuaPlus::TObject> array; // +0x10 Dense integer-key part.
-  LuaPlus::ObjectPointer<Node> node;              // +0x14 Hash node array.
-  LuaPlus::ObjectPointer<Node> firstfree;         // +0x18 First free hash node.
-  LuaPlus::ObjectPointer<GCObject> gclist;        // +0x1C GC gray list link.
-  int sizearray;                                  // +0x20 Dense array slot count.
+  lu_byte gcFlags;
+  lu_byte gcListLow;
+  int8_t flags;      // Cached "missing TM" bitset.
+  lu_byte lsizenode; // log2(node array size).
+  std::uint16_t gcListHigh;
+  LuaPlus::ObjectPointer<Table> metatable;
+  LuaPlus::ObjectPointer<LuaPlus::TObject> array; // Dense integer-key part.
+  LuaPlus::ObjectPointer<Node> node;              // Hash node array.
+  LuaPlus::ObjectPointer<Node> firstfree;         // First free hash node.
+  LuaPlus::ObjectPointer<GCObject> gclist;        // GC gray list link.
+  int sizearray;                                  // Dense array slot count.
 
   /**
    * Serializes one table metatable pointer lane, dense array payload lanes,
@@ -282,16 +264,6 @@ struct Table
 
   static scfa::RType* sType;
 };
-
-SCFA_LAYOUT_ASSERT(offsetof(Table, flags) == 0x08, "Table::flags must be at +0x08");
-SCFA_LAYOUT_ASSERT(offsetof(Table, lsizenode) == 0x09, "Table::lsizenode must be at +0x09");
-SCFA_LAYOUT_ASSERT(offsetof(Table, metatable) == 0x0C, "Table::metatable must be at +0x0C");
-SCFA_LAYOUT_ASSERT(offsetof(Table, array) == 0x10, "Table::array must be at +0x10");
-SCFA_LAYOUT_ASSERT(offsetof(Table, node) == 0x14, "Table::node must be at +0x14");
-SCFA_LAYOUT_ASSERT(offsetof(Table, firstfree) == 0x18, "Table::firstfree must be at +0x18");
-SCFA_LAYOUT_ASSERT(offsetof(Table, gclist) == 0x1C, "Table::gclist must be at +0x1C");
-SCFA_LAYOUT_ASSERT(offsetof(Table, sizearray) == 0x20, "Table::sizearray must be at +0x20");
-SCFA_LAYOUT_ASSERT(sizeof(Table) == 0x24, "Table size must be 0x24 (luaH_new allocates 0x24)");
 
 /**
  * Added in our engine implementation (lua_GcCleanLists): every store into a table's array or hash slots, and every
@@ -371,9 +343,6 @@ struct Udata
 
   static scfa::RType* sType;
 };
-SCFA_LAYOUT_ASSERT(offsetof(Udata, metatable) == 0x08, "Udata::metatable offset must be 0x08");
-SCFA_LAYOUT_ASSERT(offsetof(Udata, type) == 0x0C, "Udata::type offset must be 0x0C");
-SCFA_LAYOUT_ASSERT(sizeof(Udata) == 0x10, "Udata size must be 0x10");
 
 struct CClosure
 {
@@ -486,16 +455,6 @@ struct Proto
 // `singlevaraux` resolves a local through the same object: mov ecx,[ebx]  / mov
 // edi,[ecx+18h]   fs->f, then f->locvars lea ecx,[ecx+ecx*2] / [edi+ecx*4]    12-byte
 // LocVar stride
-SCFA_LAYOUT_ASSERT(offsetof(Proto, k) == 0x08, "Proto::k offset must be 0x08");
-SCFA_LAYOUT_ASSERT(offsetof(Proto, p) == 0x10, "Proto::p offset must be 0x10");
-SCFA_LAYOUT_ASSERT(offsetof(Proto, locvars) == 0x18, "Proto::locvars offset must be 0x18");
-SCFA_LAYOUT_ASSERT(offsetof(Proto, upvalues) == 0x1C, "Proto::upvalues offset must be 0x1C");
-SCFA_LAYOUT_ASSERT(offsetof(Proto, source) == 0x20, "Proto::source offset must be 0x20");
-SCFA_LAYOUT_ASSERT(offsetof(Proto, sizeupvalues) == 0x24, "Proto::sizeupvalues offset must be 0x24");
-SCFA_LAYOUT_ASSERT(offsetof(Proto, sizek) == 0x28, "Proto::sizek offset must be 0x28");
-SCFA_LAYOUT_ASSERT(offsetof(Proto, sizep) == 0x34, "Proto::sizep offset must be 0x34");
-SCFA_LAYOUT_ASSERT(offsetof(Proto, sizelocvars) == 0x38, "Proto::sizelocvars offset must be 0x38");
-SCFA_LAYOUT_ASSERT(sizeof(LocVar) == 0x0C, "LocVar size must be 0x0C");
 
 // The chunk writer pins the rest of the object, and it is the only place that
 // reads every remaining field in one pass. `DumpFunction` walks them in
@@ -514,15 +473,6 @@ SCFA_LAYOUT_ASSERT(sizeof(LocVar) == 0x0C, "LocVar size must be 0x0C");
 // The two vector lanes are what tell `DumpLines` and `DumpCode` apart, so the
 // +0x30/+0x14 and +0x2C/+0x0C pairs have to stay exactly as they are; the
 // out-of-line `DumpLines` reads the same +0x30/+0x14 pair.
-SCFA_LAYOUT_ASSERT(offsetof(Proto, code) == 0x0C, "Proto::code offset must be 0x0C");
-SCFA_LAYOUT_ASSERT(offsetof(Proto, lineinfo) == 0x14, "Proto::lineinfo offset must be 0x14");
-SCFA_LAYOUT_ASSERT(offsetof(Proto, sizecode) == 0x2C, "Proto::sizecode offset must be 0x2C");
-SCFA_LAYOUT_ASSERT(offsetof(Proto, sizelineinfo) == 0x30, "Proto::sizelineinfo offset must be 0x30");
-SCFA_LAYOUT_ASSERT(offsetof(Proto, lineDefined) == 0x3C, "Proto::lineDefined offset must be 0x3C");
-SCFA_LAYOUT_ASSERT(offsetof(Proto, nups) == 0x44, "Proto::nups offset must be 0x44");
-SCFA_LAYOUT_ASSERT(offsetof(Proto, numparams) == 0x45, "Proto::numparams offset must be 0x45");
-SCFA_LAYOUT_ASSERT(offsetof(Proto, is_vararg) == 0x46, "Proto::is_vararg offset must be 0x46");
-SCFA_LAYOUT_ASSERT(offsetof(Proto, maxstacksize) == 0x47, "Proto::maxstacksize offset must be 0x47");
 
 struct UpVal
 {
@@ -569,9 +519,6 @@ struct UpVal
 
 // luaF_newupval allocates "push 14h" and stores "lea eax,[esi+0Ch]" into
 // [esi+8]: v at +0x08 points at value at +0x0C.
-SCFA_LAYOUT_ASSERT(offsetof(UpVal, v) == 0x08, "UpVal::v must be at +0x08");
-SCFA_LAYOUT_ASSERT(offsetof(UpVal, value) == 0x0C, "UpVal::value must be at +0x0C");
-SCFA_LAYOUT_ASSERT(sizeof(UpVal) == 0x14, "UpVal size must be 0x14 (luaF_newupval allocates 0x14)");
 
 // Shares its header with CClosure: tt/marked are single bytes like every other
 // collectable, and nupvalues/isC sit at +0x08/+0x09. The previous model made
@@ -579,17 +526,17 @@ SCFA_LAYOUT_ASSERT(sizeof(UpVal) == 0x14, "UpVal size must be 0x14 (luaF_newupva
 // every `cl.l.p` read was landing on the wrong field.
 struct LClosure
 {
-  GCObject* next;                 // +0x00
-  lu_byte tt;                     // +0x04
-  lu_byte marked;                 // +0x05
-  lu_byte reservedAfterHeader[2]; // +0x06 CommonHeader tail padding.
-  lu_byte nupvalues;              // +0x08
-  lu_byte isC;                    // +0x09
-  lu_byte reservedAfterCounts[2]; // +0x0A
-  GCObject* gclist;               // +0x0C
-  LuaPlus::TObject g;             // +0x10 Closure environment/global table.
-  Proto* p;                       // +0x18
-  UpVal* upvals[1];               // +0x1C Flexible tail, one pointer each.
+  GCObject* next;
+  lu_byte tt;
+  lu_byte marked;
+  lu_byte reservedAfterHeader[2]; // CommonHeader tail padding.
+  lu_byte nupvalues;
+  lu_byte isC;
+  lu_byte reservedAfterCounts[2];
+  GCObject* gclist;
+  LuaPlus::TObject g; // Closure environment/global table.
+  Proto* p;
+  UpVal* upvals[1]; // Flexible tail, one pointer each.
 
   /**
    * Serializes one closure's proto pointer, global-object lane, and upvalue
@@ -678,37 +625,37 @@ struct GCState
 // and made `_registry`/`_defaultmeta` alias each other's halves.
 struct global_State
 {
-  stringtable strt;                        // +0x00 Interned string table.
-  GCObject* rootgc;                        // +0x0C Main GC root list.
-  GCObject* rootgc1;                       // +0x10 Secondary GC root list lane (debug traversal).
-  GCObject* rootudata;                     // +0x14 Userdata root list.
-  GCObject* tmudata;                       // +0x18 Userdata queued for finalization.
-  Mbuffer buff;                            // +0x1C Scratch concat buffer.
-  lu_mem GCthreshold;                      // +0x24 Next GC trigger threshold.
-  int32_t gcTraversalLockDepth;            // +0x28 GC traversal lock counter used by debug helpers.
-  lu_mem nblocks;                          // +0x2C Bytes currently allocated.
-  LuaPlus::TObject _registry;              // +0x30 Registry table.
-  LuaPlus::TObject _defaultmeta;           // +0x38 Default table/userdata metatable.
-  lua_State* mainthread;                   // +0x40 Main thread.
-  lua_State* lstate;                       // +0x44 Currently active thread.
-  Node dummynode[1];                       // +0x48 Shared empty-table node.
-  TString* tmname[18];                     // +0x5C Interned tag-method names.
-  TString* typenames[12];                  // +0xA4 Interned type-name strings, indexed by tag.
-  LuaPlus::TObject _defaultmetatypes[12];  // +0xD4 Default metatable per type tag.
-  void (*fatalErrorFunc)(void);            // +0x134 Fatal VM error sink.
-  void* memData;                           // +0x138 Allocator user context.
-  ReallocFunction reallocFunc;             // +0x13C Custom realloc callback.
-  FreeFunction freeFunc;                   // +0x140 Custom free callback.
-  int minimumstrings;                      // +0x144 String table floor.
-  moho::Sim* globalUserData;               // +0x148 Engine-owned Lua global userdata.
-  void(__cdecl* userGCFunction)(GCState*); // +0x14C Engine GC callback hook.
-  lu_byte allocationTrackingEnabled;       // +0x150 Debug allocation-tracking gate.
-  lu_byte hookmask;                        // +0x151 Hook event mask (CALL/RET/LINE/COUNT).
-  lu_byte allowhook;                       // +0x152 Hook enable gate.
-  lu_byte reservedAfterAllowHook;          // +0x153 Padding to the hook-count block.
-  int32_t basehookcount;                   // +0x154 Hook countdown reset value.
-  int32_t hookcount;                       // +0x158 Current hook countdown.
-  Hook hook;                               // +0x15C Active debug hook callback.
+  stringtable strt;                        // Interned string table.
+  GCObject* rootgc;                        // Main GC root list.
+  GCObject* rootgc1;                       // Secondary GC root list lane (debug traversal).
+  GCObject* rootudata;                     // Userdata root list.
+  GCObject* tmudata;                       // Userdata queued for finalization.
+  Mbuffer buff;                            // Scratch concat buffer.
+  lu_mem GCthreshold;                      // Next GC trigger threshold.
+  int32_t gcTraversalLockDepth;            // GC traversal lock counter used by debug helpers.
+  lu_mem nblocks;                          // Bytes currently allocated.
+  LuaPlus::TObject _registry;              // Registry table.
+  LuaPlus::TObject _defaultmeta;           // Default table/userdata metatable.
+  lua_State* mainthread;                   // Main thread.
+  lua_State* lstate;                       // Currently active thread.
+  Node dummynode[1];                       // Shared empty-table node.
+  TString* tmname[18];                     // Interned tag-method names.
+  TString* typenames[12];                  // Interned type-name strings, indexed by tag.
+  LuaPlus::TObject _defaultmetatypes[12];  // Default metatable per type tag.
+  void (*fatalErrorFunc)(void);            // Fatal VM error sink.
+  void* memData;                           // Allocator user context.
+  ReallocFunction reallocFunc;             // Custom realloc callback.
+  FreeFunction freeFunc;                   // Custom free callback.
+  int minimumstrings;                      // String table floor.
+  moho::Sim* globalUserData;               // Engine-owned Lua global userdata.
+  void(__cdecl* userGCFunction)(GCState*); // Engine GC callback hook.
+  lu_byte allocationTrackingEnabled;       // Debug allocation-tracking gate.
+  lu_byte hookmask;                        // Hook event mask (CALL/RET/LINE/COUNT).
+  lu_byte allowhook;                       // Hook enable gate.
+  lu_byte reservedAfterAllowHook;          // Padding to the hook-count block.
+  int32_t basehookcount;                   // Hook countdown reset value.
+  int32_t hookcount;                       // Current hook countdown.
+  Hook hook;                               // Active debug hook callback.
 };
 
 struct alignas(
@@ -817,11 +764,6 @@ template <class T>
 }
 
 #if INTPTR_MAX == INT32_MAX
-SCFA_LAYOUT_ASSERT(offsetof(lua_State, l_G) == 0x10, "lua_State::l_G must be at +0x10 (x86)");
-SCFA_LAYOUT_ASSERT(offsetof(lua_State, _gt) == 0x30, "lua_State::_gt must be at +0x30 (x86)");
-SCFA_LAYOUT_ASSERT(offsetof(lua_State, stateUserData) == 0x44, "lua_State::stateUserData must be at +0x44 (x86)");
-SCFA_LAYOUT_ASSERT(sizeof(lua_State) == 0x48, "lua_State must be 0x48 bytes (lua_open allocates 0x48)");
-SCFA_LAYOUT_ASSERT(sizeof(CallInfo) == 0x28, "CallInfo must be 0x28 bytes (x86)");
 
 // LClosure. luaF_newLclosure allocates "lea eax, ds:1Ch[ebx*4]"
 // - 0x1C plus four bytes per upvalue - so the upvalue array starts at 0x1C. It
@@ -829,11 +771,6 @@ SCFA_LAYOUT_ASSERT(sizeof(CallInfo) == 0x28, "CallInfo must be 0x28 bytes (x86)"
 // "mov [esi+10h], ecx" / "mov [esi+14h], edx". p at 0x18 is confirmed twice
 // over: luaD_precall reads "mov edx,[ebp+4]" / "mov edi,[edx+18h]", and
 // luaF_getlocalname reads "mov ebx,[ecx+18h]".
-SCFA_LAYOUT_ASSERT(offsetof(LClosure, nupvalues) == 0x08, "LClosure::nupvalues must be at +0x08 (x86)");
-SCFA_LAYOUT_ASSERT(offsetof(LClosure, gclist) == 0x0C, "LClosure::gclist must be at +0x0C (x86)");
-SCFA_LAYOUT_ASSERT(offsetof(LClosure, g) == 0x10, "LClosure::g must be at +0x10 (x86)");
-SCFA_LAYOUT_ASSERT(offsetof(LClosure, p) == 0x18, "LClosure::p must be at +0x18 (x86)");
-SCFA_LAYOUT_ASSERT(offsetof(LClosure, upvals) == 0x1C, "LClosure::upvals must be at +0x1C (x86)");
 
 // global_State head region. Each offset below is taken from a single named instruction rather
 // than inferred from neighbouring fields. strt.nuse/.size   checkSizes "mov eax,[ecx+8]" / "cmp
@@ -849,63 +786,9 @@ SCFA_LAYOUT_ASSERT(offsetof(LClosure, upvals) == 0x1C, "LClosure::upvals must be
 // tmname[18]        luaT_init esi = 0x5C, step 4, "cmp esi,0A4h; jl" typenames[12]
 // luaB_type "mov ecx,[edx+ecx*4+0A4h]" _defaultmetatypes[12] luaT_gettmbyobj "lea
 // eax,[ecx+eax*8+0D4h]"; markroot loops esi = 0xD8..0x138 step 8 over the value halves
-SCFA_LAYOUT_ASSERT(offsetof(global_State, rootgc) == 0x0C, "global_State::rootgc must be at +0x0C (x86)");
-SCFA_LAYOUT_ASSERT(offsetof(global_State, rootgc1) == 0x10, "global_State::rootgc1 must be at +0x10 (x86)");
-SCFA_LAYOUT_ASSERT(offsetof(global_State, rootudata) == 0x14, "global_State::rootudata must be at +0x14 (x86)");
-SCFA_LAYOUT_ASSERT(offsetof(global_State, tmudata) == 0x18, "global_State::tmudata must be at +0x18 (x86)");
-SCFA_LAYOUT_ASSERT(offsetof(global_State, buff) == 0x1C, "global_State::buff must be at +0x1C (x86)");
-SCFA_LAYOUT_ASSERT(offsetof(global_State, GCthreshold) == 0x24, "global_State::GCthreshold must be at +0x24 (x86)");
-SCFA_LAYOUT_ASSERT(
-  offsetof(global_State, gcTraversalLockDepth) == 0x28,
-  "global_State::gcTraversalLockDepth must be at +0x28 (x86)"
-);
-SCFA_LAYOUT_ASSERT(offsetof(global_State, nblocks) == 0x2C, "global_State::nblocks must be at +0x2C (x86)");
-SCFA_LAYOUT_ASSERT(offsetof(global_State, _registry) == 0x30, "global_State::_registry must be at +0x30 (x86)");
-SCFA_LAYOUT_ASSERT(offsetof(global_State, _defaultmeta) == 0x38, "global_State::_defaultmeta must be at +0x38 (x86)");
-SCFA_LAYOUT_ASSERT(offsetof(global_State, mainthread) == 0x40, "global_State::mainthread must be at +0x40 (x86)");
-SCFA_LAYOUT_ASSERT(offsetof(global_State, lstate) == 0x44, "global_State::lstate must be at +0x44 (x86)");
-SCFA_LAYOUT_ASSERT(offsetof(global_State, dummynode) == 0x48, "global_State::dummynode must be at +0x48 (x86)");
-SCFA_LAYOUT_ASSERT(offsetof(global_State, tmname) == 0x5C, "global_State::tmname must be at +0x5C (x86)");
-SCFA_LAYOUT_ASSERT(offsetof(global_State, typenames) == 0xA4, "global_State::typenames must be at +0xA4 (x86)");
-SCFA_LAYOUT_ASSERT(
-  offsetof(global_State, _defaultmetatypes) == 0xD4,
-  "global_State::_defaultmetatypes must be at +0xD4 (x86)"
-);
-SCFA_LAYOUT_ASSERT(
-  offsetof(global_State, fatalErrorFunc) == 0x134,
-  "global_State::fatalErrorFunc must be at +0x134 (x86)"
-);
-SCFA_LAYOUT_ASSERT(offsetof(global_State, memData) == 0x138, "global_State::memData must be at +0x138 (x86)");
-SCFA_LAYOUT_ASSERT(offsetof(global_State, reallocFunc) == 0x13C, "global_State::reallocFunc must be at +0x13C (x86)");
-SCFA_LAYOUT_ASSERT(offsetof(global_State, freeFunc) == 0x140, "global_State::freeFunc must be at +0x140 (x86)");
-SCFA_LAYOUT_ASSERT(
-  offsetof(global_State, minimumstrings) == 0x144,
-  "global_State::minimumstrings must be at +0x144 (x86)"
-);
-SCFA_LAYOUT_ASSERT(
-  offsetof(global_State, globalUserData) == 0x148,
-  "global_State::globalUserData must be at +0x148 (x86)"
-);
-SCFA_LAYOUT_ASSERT(
-  offsetof(global_State, userGCFunction) == 0x14C,
-  "global_State::userGCFunction must be at +0x14C (x86)"
-);
-SCFA_LAYOUT_ASSERT(
-  offsetof(global_State, allocationTrackingEnabled) == 0x150,
-  "global_State::allocationTrackingEnabled must be at +0x150 (x86)"
-);
-SCFA_LAYOUT_ASSERT(offsetof(global_State, hookmask) == 0x151, "global_State::hookmask must be at +0x151 (x86)");
-SCFA_LAYOUT_ASSERT(offsetof(global_State, allowhook) == 0x152, "global_State::allowhook must be at +0x152 (x86)");
-SCFA_LAYOUT_ASSERT(
-  offsetof(global_State, basehookcount) == 0x154,
-  "global_State::basehookcount must be at +0x154 (x86)"
-);
-SCFA_LAYOUT_ASSERT(offsetof(global_State, hookcount) == 0x158, "global_State::hookcount must be at +0x158 (x86)");
-SCFA_LAYOUT_ASSERT(offsetof(global_State, hook) == 0x15C, "global_State::hook must be at +0x15C (x86)");
 // f_luaopen allocates the object with luaM_realloc(&thread, 0, 0, 0x160u), and
 // its last field write is "mov [ebp+15Ch], ebx" (hook). The struct therefore
 // ends at 0x160. The same function then stores sizeof(lua_State) +
 // sizeof(global_State) into nblocks as the literal 0x1A8, which cross-checks
 // 0x160 against lua_State's 0x48.
-SCFA_LAYOUT_ASSERT(sizeof(global_State) == 0x160, "global_State must be 0x160 bytes (f_luaopen allocates 0x160)");
 #endif

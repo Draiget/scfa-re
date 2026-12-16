@@ -42,31 +42,6 @@ namespace moho
     void MemberSerialize(scfa::WriteArchive* archive) const;
   };
 
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SSTICommandConstantData, cmd) == 0x00,
-    "SSTICommandConstantData::cmd offset must be 0x00"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SSTICommandConstantData, mFormationScriptIndex) == 0x04,
-    "SSTICommandConstantData::mFormationScriptIndex offset must be 0x04"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SSTICommandConstantData, origin) == 0x08,
-    "SSTICommandConstantData::origin offset must be 0x08"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SSTICommandConstantData, unk1) == 0x18,
-    "SSTICommandConstantData::unk1 offset must be 0x18"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SSTICommandConstantData, blueprint) == 0x1C,
-    "SSTICommandConstantData::blueprint offset must be 0x1C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SSTICommandConstantData, unk2) == 0x20,
-    "SSTICommandConstantData::unk2 offset must be 0x20"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(SSTICommandConstantData) == 0x3C, "SSTICommandConstantData size must be 0x3C");
   /**
    * Constructs/preregisters RTTI metadata for `SSTICommandConstantData`.
    */

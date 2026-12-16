@@ -136,8 +136,6 @@ set(_scfa_main_options
   # the DirectX SDK.
   "/clang:-idirafter${SCFA_DXSDK_DIR}/Include")
 
-# Defines SCFA_LAYOUT_ASSERT for the Win32 layout asserts (see the header).
-list(APPEND _scfa_main_options /FIplatform/LayoutAsserts.h)
 # SCFA_PLATFORM_WINDOWS and the other platform macros (see the header).
 list(APPEND _scfa_main_options /FIplatform/PlatformDefines.h)
 if(NOT SCFA_TARGET_ARCH STREQUAL "x64")
@@ -150,10 +148,6 @@ list(APPEND _scfa_main_options ${SCFA_WARNING_OPTIONS})
 
 # C and C++ only (not the x64 MASM file).
 target_compile_options(scfa_engine PUBLIC "$<$<COMPILE_LANGUAGE:C,CXX>:${_scfa_main_options}>")
-if(SCFA_SYNTAX_ONLY)
-  # /Zs doesn't use the -c the build rule passes.
-  target_compile_options(scfa_engine PRIVATE "$<$<COMPILE_LANGUAGE:C,CXX>:/Zs;-Wno-unused-command-line-argument>")
-endif()
 
 # --- Per-file settings ---------------------------------------------------------------
 set(_fx11 "${SCFA_DEPENDENCIES_DIR}/FX11")

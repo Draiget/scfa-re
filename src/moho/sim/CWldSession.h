@@ -74,9 +74,9 @@ namespace moho
   {
     SBuildTemplateInfo() = default;
 
-    moho::math::Vector3f mPos; // +0x00
-    std::int32_t mBuildOrder; // +0x0C
-    fa::string mBlueprintId;  // +0x10
+    moho::math::Vector3f mPos;
+    std::int32_t mBuildOrder;
+    fa::string mBlueprintId;
 
     /**
      * Copy-constructs one build-template entry (position, heading, blueprint
@@ -85,15 +85,6 @@ namespace moho
     SBuildTemplateInfo(const SBuildTemplateInfo& other);
     SBuildTemplateInfo& operator=(const SBuildTemplateInfo&) = default;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(SBuildTemplateInfo) == 0x2C, "SBuildTemplateInfo size must be 0x2C");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SBuildTemplateInfo, mBuildOrder) == 0x0C,
-    "SBuildTemplateInfo::mBuildOrder offset must be 0x0C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SBuildTemplateInfo, mBlueprintId) == 0x10,
-    "SBuildTemplateInfo::mBlueprintId offset must be 0x10"
-  );
   struct GeomCamera3;
 
   struct MouseInfo
@@ -115,25 +106,19 @@ namespace moho
      */
     MouseInfo& operator=(const MouseInfo& other);
 
-    std::uint8_t mHitValid; // +0x00
+    std::uint8_t mHitValid;
     std::uint8_t pad_01[3];
-    moho::math::Vector3f mMouseWorldPos; // +0x04
+    moho::math::Vector3f mMouseWorldPos;
     // Weak reference to the hovered entity: owner slot at +0x10 (points at
     // `UserEntity::mIUnitChainHead`), next-in-owner at +0x14. The copy ctor,
     // `Copy` and dtor are this member's link/relink/unlink.
-    WeakPtr<UserEntity> mUnitHover; // +0x10
-    std::int32_t mIsDragger;        // +0x18
-    moho::math::Vector2f mMouseScreenPos; // +0x1C
+    WeakPtr<UserEntity> mUnitHover;
+    std::int32_t mIsDragger;
+    moho::math::Vector2f mMouseScreenPos;
 
     [[nodiscard]] UserEntity* HoveredEntity() const noexcept;
     void SetHoveredEntity(UserEntity* entity) noexcept;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(MouseInfo) == 0x24, "MouseInfo size must be 0x24");
-  SCFA_LAYOUT_ASSERT(offsetof(MouseInfo, mMouseWorldPos) == 0x04, "MouseInfo::mMouseWorldPos offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(offsetof(MouseInfo, mUnitHover) == 0x10, "MouseInfo::mUnitHover offset must be 0x10");
-  SCFA_LAYOUT_ASSERT(sizeof(WeakPtr<UserEntity>) == 0x08, "MouseInfo::mUnitHover must be the two-word weak link");
-  SCFA_LAYOUT_ASSERT(offsetof(MouseInfo, mIsDragger) == 0x18, "MouseInfo::mIsDragger offset must be 0x18");
 
   enum ECommandMode : std::int32_t
   {
@@ -211,25 +196,13 @@ namespace moho
     std::int32_t mReserved5C;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(CommandModeData) == 0x60, "CommandModeData size must be 0x60");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CommandModeData, mMouseDragStart) == 0x0C,
-    "CommandModeData::mMouseDragStart offset must be 0x0C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CommandModeData, mMouseDragEnd) == 0x30,
-    "CommandModeData::mMouseDragEnd offset must be 0x30"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CommandModeData, mModifiers) == 0x54, "CommandModeData::mModifiers offset must be 0x54");
-
   using SSessionSaveNodeMap = fa::multimap<EntId, fa::string, std::less<std::uint32_t>>;
-  SCFA_LAYOUT_ASSERT(sizeof(SSessionSaveNodeMap) == 0x0C, "SSessionSaveNodeMap size must be 0x0C");
 
   struct SSessionSaveData
   {
     static scfa::RType* sType;
 
-    SSessionSaveNodeMap mNodeMap; // +0x00
+    SSessionSaveNodeMap mNodeMap;
 
     /**
      * Loads the save-node map. Inlined into
@@ -253,9 +226,6 @@ namespace moho
      */
     ~SSessionSaveData();
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(SSessionSaveData) == 0x0C, "SSessionSaveData size must be 0x0C");
-  SCFA_LAYOUT_ASSERT(offsetof(SSessionSaveData, mNodeMap) == 0x00, "SSessionSaveData::mNodeMap offset must be 0x00");
 
   class CWldSession
   {
@@ -643,15 +613,15 @@ namespace moho
     void UpdateOrphansAndVisibility();
 
   public:
-    Broadcaster<SSelectionEvent> mSelectionBroadcaster; // 0x0000
-    Broadcaster<SPauseEvent> mPauseBroadcaster;         // 0x0008
+    Broadcaster<SSelectionEvent> mSelectionBroadcaster;
+    Broadcaster<SPauseEvent> mPauseBroadcaster;
 
-    LuaPlus::LuaState* mState;                     // 0x0010
-    CTaskStage* mCurThread;                        // 0x0014
-    RRuleGameRulesImpl* mRules;                    // 0x0018
-    CWldMap* mWldMap;                              // 0x001C
-    std::shared_ptr<LaunchInfoBase> mLaunchInfo;   // 0x0020
-    fa::string mMapName;                           // 0x0028
+    LuaPlus::LuaState* mState;
+    CTaskStage* mCurThread;
+    RRuleGameRulesImpl* mRules;
+    CWldMap* mWldMap;
+    std::shared_ptr<LaunchInfoBase> mLaunchInfo;
+    fa::string mMapName;
     /**
      * Every live `UserEntity` in the session, by entity id. `AddEntity` /
      * `RemoveEntity` / `OrphanEntity` maintain it and `LookupEntityId` reads
@@ -669,7 +639,7 @@ namespace moho
      * 0x1C-byte nodes of its own to maintain it, and the constructor set the
      * head to null instead of buying one.
      */
-    fa::map<std::uint32_t, UserEntity*> mEntities; // 0x0044
+    fa::map<std::uint32_t, UserEntity*> mEntities;
     /// The session's entity spatial database. The constructor builds it right
     /// after the entity map and the destructor tears it down after the
     /// extra-selection set and before the map -- member order. Every
@@ -677,71 +647,71 @@ namespace moho
     /// `CWldSession + 0x50`). It was 0xA0 raw bytes holding this and the
     /// extra-selection set, with the database placement-constructed in and the
     /// set reached at a hard-coded +0x90 -- both x86 sizes.
-    SpatialDB<UserEntity> mEntitySpatialDb; // 0x0050
+    SpatialDB<UserEntity> mEntitySpatialDb;
     /// The extra-selection set (`GetExtraSelectList` / `ClearExtraSelectList`,
     /// the units picked out of a transport's cargo panel).
-    WeakSet<UserEntity> mExtraSelection; // 0x00E0
-    std::uint32_t mPad00EC;              // 0x00EC (never written)
+    WeakSet<UserEntity> mExtraSelection;
+    std::uint32_t mPad00EC; // never written
     /**
      * The active build templates, a `scfa::fastvector_n<SBuildTemplateInfo, 16>`,
      * `originalVec_` @0x0C, `inlineVec_[16]` @0x10.
      */
-    scfa::fastvector_n<SBuildTemplateInfo, 16> mBuildTemplates; // 0x00F0
-    float mBuildTemplateArg1;                                  // 0x03C0
-    float mBuildTemplateArg2;                                  // 0x03C4
+    scfa::fastvector_n<SBuildTemplateInfo, 16> mBuildTemplates;
+    float mBuildTemplateArg1;
+    float mBuildTemplateArg2;
     /// The real type, not the generated skeleton. Declaring the placeholder
     /// here meant `VisionDB::Pool::Pool` never ran, so the pool's
     /// zone/free-node list sentinels were never allocated and every consumer
     /// that reinterpreted this member as `VisionDB` found a null
     /// `mEntriesHead`. Both types model the same 0x24-byte binary object.
-    VisionDB mVisionDb;               // 0x03C8
-    fa::vector<UserArmy*> userArmies; // 0x03EC
+    VisionDB mVisionDb;
+    fa::vector<UserArmy*> userArmies;
     /// The session-wide command manager. `DoBeat`, the right-click dispatcher
     /// and `UserUnit`'s manager resync all reach its `mCommands` map through
     /// this pointer.
-    CommandManager* mCommandManager; // 0x03FC
-    CFormation* mCurFormation;       // 0x0400
+    CommandManager* mCommandManager;
+    CFormation* mCurFormation;
     /// The session's command graph, observed rather than owned: world views and
     /// command drags hold it while they draw or edit it, and it dies when the
     /// last of them lets go. `GetCommandGraph` locks it and re-points it at a
     /// graph it creates (`weak_count` at +0x08).
-    std::weak_ptr<UICommandGraph> mCommandGraph; // 0x0404
-    std::shared_ptr<void> mUnknownShared40C;     // 0x040C
-    std::shared_ptr<CDebugCanvas> mDebugCanvas;  // 0x0414
+    std::weak_ptr<UICommandGraph> mCommandGraph;
+    std::shared_ptr<void> mUnknownShared40C;
+    std::shared_ptr<CDebugCanvas> mDebugCanvas;
     /// The beat-scoped debug canvas; `DoBeat` re-seats it from the packet.
-    std::shared_ptr<CDebugCanvas> mBeatDebugCanvas; // 0x041C
-    std::shared_ptr<CSimResources> mSimResources;   // 0x0424
+    std::shared_ptr<CDebugCanvas> mBeatDebugCanvas;
+    std::shared_ptr<CSimResources> mSimResources;
     /// Entities the sim has destroyed that are still playing out their death on
     /// the user side. `OrphanEntity` and `DoBeat`'s entity removal both
     /// `WeakSet<UserEntity>::Add` into `this+0x42C`; `DoBeat` drains it through
     /// `OrphanUpdate`. A bare 12-byte `WeakSet<UserEntity>`: the visibility set
     /// starts right after it, and the destructor tears the two down as members,
     /// 0x438 first then 0x42C.
-    WeakSet<UserEntity> mOrphans; // 0x042C
+    WeakSet<UserEntity> mOrphans;
     /// Entities whose visibility must be re-evaluated on the next beat:
     /// `AddToVizUpdate` adds (the same `Add` as above), `RemoveFromVizUpdate`
     /// finds and erases, `DoBeat` calls `UpdateVisibility` on every live entry.
-    WeakSet<UserEntity> mVizUpdates;          // 0x0438
-    LuaPlus::LuaObject mScenarioInfo;         // 0x0444
-    std::int32_t mGameTick;                   // 0x0458
-    std::int32_t mLastBeatWasTick;            // 0x045C
-    float mTimeSinceLastTick;                 // 0x0460
-    std::uint8_t mSessionPauseStateA;         // 0x0464
-    std::uint8_t mRequestingPauseState;       // 0x0465
-    std::uint8_t mRequestingPause;            // 0x0466
-    std::uint8_t pad_0467[1];                 // 0x0467
-    std::int32_t mPauseRequester;             // 0x0468
-    std::uint8_t mReplayIsPaused;             // 0x046C
-    char pad_046D[3];                         // 0x046D
-    fa::vector<SSTICommandSource> cmdSources; // 0x0470
-    int32_t ourCmdSource;                     // 0x0480
-    bool IsReplay;                            // 0x0484
-    bool IsBeingRecorded;                     // 0x0485
-    bool IsMultiplayer;                       // 0x0486
-    bool IsObservingAllowed;                  // 0x0487
-    int32_t FocusArmy;                        // 0x0488
-    uint8_t IsGameOver;                       // 0x048C
-    char pad_048D[3];                         // 0x048D
+    WeakSet<UserEntity> mVizUpdates;
+    LuaPlus::LuaObject mScenarioInfo;
+    std::int32_t mGameTick;
+    std::int32_t mLastBeatWasTick;
+    float mTimeSinceLastTick;
+    std::uint8_t mSessionPauseStateA;
+    std::uint8_t mRequestingPauseState;
+    std::uint8_t mRequestingPause;
+    std::uint8_t pad_0467[1];
+    std::int32_t mPauseRequester;
+    std::uint8_t mReplayIsPaused;
+    char pad_046D[3];
+    fa::vector<SSTICommandSource> cmdSources;
+    int32_t ourCmdSource;
+    bool IsReplay;
+    bool IsBeingRecorded;
+    bool IsMultiplayer;
+    bool IsObservingAllowed;
+    int32_t FocusArmy;
+    uint8_t IsGameOver;
+    char pad_048D[3];
     /// Per-beat copy of `SSyncData::mSyncExtraUnitData`, the client-side mirror
     /// of `Sim::mSyncSerializeGroup2`'s element type (`moho::SExtraUnitData`,
     /// `Unit.h`). `CWldSession::DoBeat` assigns the whole run over via
@@ -755,10 +725,10 @@ namespace moho
     /// vector-assign's per-element copy lane reached straight into a flat
     /// `FastVectorN<int32_t,4>`. `SyncInlineVector`/ `AssignSyncInlineVectors`
     /// had zero other citations anywhere in `src` and are removed.
-    fa::vector<SExtraUnitData> mSyncExtraUnitData; // 0x0490
-    WeakSet<UserEntity> mSelection;                // 0x04A0
+    fa::vector<SExtraUnitData> mSyncExtraUnitData;
+    WeakSet<UserEntity> mSelection;
     /// `mSelection`'s live count as of the last `SetSelection`.
-    std::uint32_t mSelectionSize; // 0x04AC
+    std::uint32_t mSelectionSize;
     /// These five members are one flattened `MouseInfo` - the cursor snapshot
     /// the session keeps. Use `CursorInfo()` below rather than these lanes;
     /// folding them into a real member is a separate pass because 31 call sites
@@ -769,94 +739,20 @@ namespace moho
     /// so `CursorInfo()`'s view is the same object on every ABI, not just on
     /// x86 (a `char[8]` stood in for the weak link and was half its x64 size).
     /// The destructor unlinks the hovered-unit weak link as a member.
-    MouseInfo mCursorInfo; // 0x04B0 (hit flag, world pos, hovered unit, highlighted command, screen pos)
-    bool IsCheatsEnabled;                                 // 0x04D4
-    bool mShowInvalidBuildPlacementPreview;               // 0x04D5
-    char pad_04D6[2];                                     // 0x04D6
-    fa::vector<fa::string> mOverlayFilters;               // 0x04D8
-    bool DisplayEconomyOverlay;                           // 0x04E8
-    bool mTeamColorMode;                                  // 0x04E9
-    char pad_04EA[2];                                     // 0x04EA
-    scfa::MemBuffer<char> mEdgeFog;                       // 0x04EC
-    std::shared_ptr<SSessionSaveData> mPendingSaveData;   // 0x04FC
-    char pad_0504[4];                                     // 0x0504
+    MouseInfo mCursorInfo; // hit flag, world pos, hovered unit, highlighted command, screen pos
+    bool IsCheatsEnabled;
+    bool mShowInvalidBuildPlacementPreview;
+    char pad_04D6[2];
+    fa::vector<fa::string> mOverlayFilters;
+    bool DisplayEconomyOverlay;
+    bool mTeamColorMode;
+    char pad_04EA[2];
+    scfa::MemBuffer<char> mEdgeFog;
+    std::shared_ptr<SSessionSaveData> mPendingSaveData;
+    char pad_0504[4];
   };
 
-  SCFA_LAYOUT_ASSERT(
-    sizeof(CWldSession) >= 0x500 && sizeof(CWldSession) <= 0x540,
-    "CWldSession size must remain in expected x86 range"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWldSession, mSelectionBroadcaster) == 0x00,
-    "CWldSession::mSelectionBroadcaster offset must be 0x00"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWldSession, mPauseBroadcaster) == 0x08,
-    "CWldSession::mPauseBroadcaster offset must be 0x08"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CWldSession, mWldMap) == 0x1C, "CWldSession::mWldMap offset must be 0x1C");
-  SCFA_LAYOUT_ASSERT(offsetof(CWldSession, mLaunchInfo) == 0x20, "CWldSession::mLaunchInfo offset must be 0x20");
-  SCFA_LAYOUT_ASSERT(offsetof(CWldSession, mEntities) == 0x44, "CWldSession::mEntities offset must be 0x44");
-  SCFA_LAYOUT_ASSERT(sizeof(fa::map<std::uint32_t, UserEntity*>) == 0x0C, "entity map size must be 0x0C");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWldSession, mEntitySpatialDb) == 0x50,
-    "CWldSession::mEntitySpatialDb offset must be 0x50"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(SpatialDB<UserEntity>) == 0x90, "SpatialDB<UserEntity> size must be 0x90");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWldSession, mExtraSelection) == 0xE0,
-    "CWldSession::mExtraSelection offset must be 0xE0"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWldSession, mBuildTemplates) == 0xF0,
-    "CWldSession::mBuildTemplates offset must be 0xF0"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(CWldSession::mBuildTemplates) == 0x2D0, "CWldSession::mBuildTemplates size must be 0x2D0");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWldSession, mBuildTemplateArg1) == 0x3C0,
-    "CWldSession::mBuildTemplateArg1 offset must be 0x3C0"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CWldSession, mOrphans) == 0x42C, "CWldSession::mOrphans offset must be 0x42C");
-  SCFA_LAYOUT_ASSERT(offsetof(CWldSession, mVizUpdates) == 0x438, "CWldSession::mVizUpdates offset must be 0x438");
-  SCFA_LAYOUT_ASSERT(offsetof(CWldSession, mScenarioInfo) == 0x444, "CWldSession::mScenarioInfo offset must be 0x444");
-  SCFA_LAYOUT_ASSERT(offsetof(CWldSession, mGameTick) == 0x458, "CWldSession::mGameTick offset must be 0x458");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWldSession, mLastBeatWasTick) == 0x45C,
-    "CWldSession::mLastBeatWasTick offset must be 0x45C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWldSession, mTimeSinceLastTick) == 0x460,
-    "CWldSession::mTimeSinceLastTick offset must be 0x460"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWldSession, mPauseRequester) == 0x468,
-    "CWldSession::mPauseRequester offset must be 0x468"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWldSession, mReplayIsPaused) == 0x46C,
-    "CWldSession::mReplayIsPaused offset must be 0x46C"
-  );
   // The offset asserts above pin the interior; this pins the end.
-  SCFA_LAYOUT_ASSERT(sizeof(CWldSession) == 0x508, "CWldSession size must be 0x508");
-  SCFA_LAYOUT_ASSERT(offsetof(CWldSession, FocusArmy) == 0x488, "CWldSession::FocusArmy offset must be 0x488");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWldSession, mSelectionSize) == 0x4AC,
-    "CWldSession::mSelectionSize offset must be 0x4AC"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CWldSession, mSelection) == 0x4A0, "CWldSession::mSelection offset must be 0x4A0");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWldSession, mShowInvalidBuildPlacementPreview) == 0x4D5,
-    "CWldSession::mShowInvalidBuildPlacementPreview offset must be 0x4D5"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWldSession, mOverlayFilters) == 0x4D8,
-    "CWldSession::mOverlayFilters offset must be 0x4D8"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CWldSession, mEdgeFog) == 0x4EC, "CWldSession::mEdgeFog offset must be 0x4EC");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWldSession, mPendingSaveData) == 0x4FC,
-    "CWldSession::mPendingSaveData offset must be 0x4FC"
-  );
 
   enum class EWldFrameAction : std::int32_t
   {
@@ -871,8 +767,6 @@ namespace moho
     Exit = 8,
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(EWldFrameAction) == 0x4, "EWldFrameAction size must be 0x4");
-
   /**
    * The world-session loader's callback registry holds **session listeners**,
    * not a teardown-only interface.
@@ -885,7 +779,6 @@ namespace moho
    * listener was ever linked into a session's broadcaster lane.
    */
   using IWldTeardownCallback = ISessionListener;
-  SCFA_LAYOUT_ASSERT(sizeof(IWldTeardownCallback) == 0x4, "IWldTeardownCallback size must be 0x4");
 
   using WldTeardownCallbackVector = fa::vector<IWldTeardownCallback*>;
 
@@ -1200,16 +1093,16 @@ namespace moho
    */
   extern bool UI_SelectAnything;
 
-  extern float UI_StrategicProjectileLOD; // 0x00F57B20
+  extern float UI_StrategicProjectileLOD;
   // Gates the mass/hydro resource splats CUIWorldView::Render draws through
   // CWldSession::RenderResources. Ships enabled.
-  extern bool UI_RenResources;             // 0x00F57A8E
-  extern bool UI_RenProjectileIcons;       // 0x00F57A8F
-  extern bool UI_RenProjectileGlow;        // 0x00F57B24
-  extern bool UI_forceWeaponsToYellow;     // 0x00F57B25
-  extern float UI_RenProjectileGlowMin;    // 0x00F57B28
-  extern float UI_RenProjectileGlowMax;    // 0x00F57B2C
-  extern float UI_RenProjectileGlowPeriod; // 0x00F57B30
+  extern bool UI_RenResources;
+  extern bool UI_RenProjectileIcons;
+  extern bool UI_RenProjectileGlow;
+  extern bool UI_forceWeaponsToYellow;
+  extern float UI_RenProjectileGlowMin;
+  extern float UI_RenProjectileGlowMax;
+  extern float UI_RenProjectileGlowPeriod;
   extern float UI_CurGlowTime;
 
   /**
@@ -1226,7 +1119,7 @@ namespace moho
    * centre by `CWldSession::RenderResources`. Bound to the console by
    * `func_UI_ResourceLODCutoff_ConVarDef`; ships at 75.
    */
-  extern float UI_ResourceLODCutoff; // 0x00F57B08
+  extern float UI_ResourceLODCutoff;
 
   /**
    * Strategic-icon and unit-bar console variables, read by the strategic-icon
@@ -1236,31 +1129,31 @@ namespace moho
    * variable; the reading instruction's address is in the matching definition
    * comment in CWldSession.cpp.
    */
-  extern bool ui_RenderUnitBars;                  // 0x00F57B26
-  extern bool ui_RenderIcons;                     // 0x00F57B27
-  extern float ui_lifebarHeight;                  // 0x00F57B6C
-  extern float ui_LifebarWidth;                   // 0x00F57B70
-  extern float ui_LifebarLOD;                     // 0x00F57B74
-  extern float ui_LifebarOffset;                  // 0x00F57B78
-  extern bool ui_NisRenderIcons;                  // 0x00F57B7C
-  extern bool ui_RenderCustomNames;               // 0x00F57B7D
-  extern bool ui_RenderSelectionSetNames;         // 0x00F57B7E
-  extern std::uint32_t ui_CustomNameColor;        // 0x00F57B80
-  extern std::int32_t ui_CustomNameFontSize;      // 0x00F57B84
-  extern std::uint32_t ui_SelectionSetNamesColor; // 0x00F57B88
-  extern float ui_StrategicIconBlinkRate;         // 0x00F57B8C
-  extern float ui_FuelEmptyBlinkRate;             // 0x00F57B90
-  extern float ui_StrategicIconBlinkDuration;     // 0x00F57B94
-  extern std::uint32_t ui_LifeBarGoodColor;       // 0x00F57B98
-  extern std::uint32_t ui_LifeBarMedColor;        // 0x00F57B9C
-  extern std::uint32_t ui_LifeBarBadColor;        // 0x00F57BA0
-  extern float ui_LifeBarGoodCutoff;              // 0x00F57BA4
-  extern float ui_LifeBarBadCutoff;               // 0x00F57BA8
-  extern std::uint32_t ui_FuelBarColor;           // 0x00F57BAC
-  extern std::uint32_t ui_FuelWarningColor;       // 0x00F57BB0
-  extern std::uint32_t ui_ShieldBarColor;         // 0x00F57BB4
-  extern std::uint32_t ui_ProgressBarColor;       // 0x00F57BB8
-  extern fa::string ui_CustomNameFont;            // 0x00F5B300
+  extern bool ui_RenderUnitBars;
+  extern bool ui_RenderIcons;
+  extern float ui_lifebarHeight;
+  extern float ui_LifebarWidth;
+  extern float ui_LifebarLOD;
+  extern float ui_LifebarOffset;
+  extern bool ui_NisRenderIcons;
+  extern bool ui_RenderCustomNames;
+  extern bool ui_RenderSelectionSetNames;
+  extern std::uint32_t ui_CustomNameColor;
+  extern std::int32_t ui_CustomNameFontSize;
+  extern std::uint32_t ui_SelectionSetNamesColor;
+  extern float ui_StrategicIconBlinkRate;
+  extern float ui_FuelEmptyBlinkRate;
+  extern float ui_StrategicIconBlinkDuration;
+  extern std::uint32_t ui_LifeBarGoodColor;
+  extern std::uint32_t ui_LifeBarMedColor;
+  extern std::uint32_t ui_LifeBarBadColor;
+  extern float ui_LifeBarGoodCutoff;
+  extern float ui_LifeBarBadCutoff;
+  extern std::uint32_t ui_FuelBarColor;
+  extern std::uint32_t ui_FuelWarningColor;
+  extern std::uint32_t ui_ShieldBarColor;
+  extern std::uint32_t ui_ProgressBarColor;
+  extern fa::string ui_CustomNameFont;
   extern bool ui_ForceLifbarsOnEnemy;
   extern bool ui_AlwaysRenderStrategicIcons;
 

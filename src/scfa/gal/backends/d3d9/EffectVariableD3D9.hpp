@@ -124,13 +124,8 @@ namespace scfa::gal
     bool GetAnnotationString(fa::string* outValue, const fa::string& annotationName) override;
 
   public:
-    fa::string name_;                  // +0x04
-    std::weak_ptr<EffectD3D9> effect_; // +0x20
-    D3DXHANDLE handle_ = nullptr;      // +0x28
+    fa::string name_;
+    std::weak_ptr<EffectD3D9> effect_;
+    D3DXHANDLE handle_ = nullptr;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(EffectVariableD3D9, name_) == 0x04, "EffectVariableD3D9::name_ offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(offsetof(EffectVariableD3D9, effect_) == 0x20, "EffectVariableD3D9::effect_ offset must be 0x20");
-  SCFA_LAYOUT_ASSERT(offsetof(EffectVariableD3D9, handle_) == 0x28, "EffectVariableD3D9::handle_ offset must be 0x28");
-  SCFA_LAYOUT_ASSERT(sizeof(EffectVariableD3D9) == 0x2C, "EffectVariableD3D9 size must be 0x2C");
 } // namespace scfa::gal

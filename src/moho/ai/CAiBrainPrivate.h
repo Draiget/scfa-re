@@ -116,10 +116,9 @@ namespace
 
   struct SAttackVectorGridRow
   {
-    std::int32_t mNextColumn = 0;      // +0x00 next cell to record
-    fa::vector<int> mOccupancyWords{}; // +0x04 one bit per column
+    std::int32_t mNextColumn = 0;      // next cell to record
+    fa::vector<int> mOccupancyWords{}; // one bit per column
   };
-  SCFA_LAYOUT_ASSERT(sizeof(SAttackVectorGridRow) == 0x14, "SAttackVectorGridRow size must be 0x14");
 
   /**
    * Drops one reservation out of both owners' weak chains, command lane first and unit lane second. Each lane is
@@ -292,17 +291,12 @@ namespace
      */
     void Init() override
     {
-      SCFA_LAYOUT_ASSERT(
-        sizeof(moho::SBuildStructurePositionMap) == 0x0C, "moho::SBuildStructurePositionMap is 0x0C bytes on x86"
-      );
       size_ = sizeof(moho::SBuildStructurePositionMap);
       version_ = 1;
       serLoadFunc_ = &BuildReserveMapTypeInfo::SerLoad;
       serSaveFunc_ = &BuildReserveMapTypeInfo::SerSave;
     }
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(BuildReserveMapTypeInfo) == 0x64, "BuildReserveMapTypeInfo size must be 0x64");
 
   [[nodiscard]] BuildReserveMapTypeInfo& AcquireBuildReserveMapTypeInfo()
   {

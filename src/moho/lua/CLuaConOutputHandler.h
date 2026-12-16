@@ -49,7 +49,7 @@ namespace moho
     [[nodiscard]]
     static scfa::RType* GetPointerType();
 
-    LuaPlus::LuaFunction<void> mCallback; // +0x10
+    LuaPlus::LuaFunction<void> mCallback;
   };
 
   template <>
@@ -157,15 +157,4 @@ namespace moho
    * Removes one registered output receiver and destroys it.
    */
   int cfunc_RemoveConsoleOutputRecieverL(LuaPlus::LuaState* state);
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CLuaConOutputHandler, mCallback) == 0x10,
-    "CLuaConOutputHandler::mCallback offset must be 0x10"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(CLuaConOutputHandler) == 0x24, "CLuaConOutputHandler size must be 0x24");
-  SCFA_LAYOUT_ASSERT(
-    sizeof(CScrLuaMetatableFactory<CLuaConOutputHandler*>) == 0x08,
-    "CScrLuaMetatableFactory<CLuaConOutputHandler*> size must be 0x08"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(CLuaConOutputHandlerTypeInfo) == 0x64, "CLuaConOutputHandlerTypeInfo size must be 0x64");
 } // namespace moho

@@ -88,13 +88,10 @@ namespace moho
     ~CSaveGameRequestImpl();
 
   private:
-    fa::string mSavePath;                   // +0x04
-    fa::string mSessionName;                // +0x20
-    LuaPlus::LuaObject mCompletionCallback; // +0x3C
-    std::shared_ptr<std::FILE> mFile;       // +0x50
-    scfa::WriteArchive* mArchive = nullptr; // +0x58
+    fa::string mSavePath;
+    fa::string mSessionName;
+    LuaPlus::LuaObject mCompletionCallback;
+    std::shared_ptr<std::FILE> mFile;
+    scfa::WriteArchive* mArchive = nullptr;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(std::shared_ptr<std::FILE>) == 0x8, "shared_ptr<FILE> size must be 0x8");
-  SCFA_LAYOUT_ASSERT(sizeof(CSaveGameRequestImpl) == 0x5C, "CSaveGameRequestImpl size must be 0x5C");
 } // namespace moho

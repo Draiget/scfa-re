@@ -48,8 +48,6 @@ namespace scfa
 
     static void SerSave(scfa::WriteArchive* archive, void* objectPtr, int version, scfa::RRef* ownerRef);
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(RFastVectorType<moho::SEfxCurve>) == 0x68, "RFastVectorType<SEfxCurve> size must be 0x68");
 } // namespace scfa
 
 namespace
@@ -148,10 +146,6 @@ namespace scfa
    */
   void RFastVectorType<moho::SEfxCurve>::Init()
   {
-    SCFA_LAYOUT_ASSERT(
-      sizeof(scfa::core::FastVectorInline<moho::SEfxCurve>) == 0x10,
-      "scfa::core::FastVectorInline<moho::SEfxCurve> is 0x10 bytes on x86"
-    );
     size_ = sizeof(scfa::core::FastVectorInline<moho::SEfxCurve>);
     version_ = 1;
     serLoadFunc_ = &RFastVectorType<moho::SEfxCurve>::SerLoad;

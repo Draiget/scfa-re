@@ -38,14 +38,12 @@ namespace moho
 
     struct MoviePlaybackInfoDebug
     {
-      std::int32_t mReserved00 = 0; // +0x00
-      std::int32_t skipDec = 0;     // +0x04
-      std::int32_t skipDisp = 0;    // +0x08
-      std::int32_t mReserved0C = 0; // +0x0C
-      std::int32_t noSupply = 0;    // +0x10
+      std::int32_t mReserved00 = 0;
+      std::int32_t skipDec = 0;
+      std::int32_t skipDisp = 0;
+      std::int32_t mReserved0C = 0;
+      std::int32_t noSupply = 0;
     };
-
-    SCFA_LAYOUT_ASSERT(sizeof(MoviePlaybackInfoDebug) == 0x14, "MoviePlaybackInfoDebug size must be 0x14");
 
     // Legacy compatibility parameters. The independent backend ignores the
     // caller arena; CMovie retains its work-buffer field to preserve layout.
@@ -118,11 +116,11 @@ namespace moho
     mSubtitleText.tidy(true, 0U);
     // free movie-name heap buffer (base +0x44).
     mMovieName.tidy(true, 0U);
-    // release Sofdec work-buffer shared owner (+0x2C).
+    // release Sofdec work-buffer shared owner.
     mWorkbuffer.reset();
-    // release subtitle mem-buffer shared owner (+0x1C).
+    // release subtitle mem-buffer shared owner.
     mSubtitleBuffer.Reset();
-    // release movie texture-sheet shared owner (+0x14). Already null after
+    // release movie texture-sheet shared owner. Already null after
     // Dispose(), so this matches the skipped binary block.
     mTextureSheet.reset();
 

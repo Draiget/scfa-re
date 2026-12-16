@@ -447,10 +447,8 @@ namespace scfa::gal
     virtual void GetAdapterNames(std::vector<std::string>& outNames) const;
 
   protected:
-    OutputContext outputContext_{}; // +0x04 the bound targets (`ClearTarget` / `GetContext`)
+    OutputContext outputContext_{}; // the bound targets (`ClearTarget` / `GetContext`)
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(Device) == 0x24, "Device size must be 0x24");
 
   /**
    * Asks the active backend whether vertex shaders can read a texture of gal format `textureFormat` (the FAF skinning

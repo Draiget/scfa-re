@@ -23,7 +23,7 @@ namespace moho
     {
       std::uint8_t data[0x5C];
     };
-    SCFA_LAYOUT_ASSERT(sizeof(Instanced) == 0x5C, "ParticleBuffer::Instanced size must be 0x5C");
+    static_assert(sizeof(Instanced) == 0x5C, "ParticleBuffer::Instanced size must be 0x5C");
 
     /**
      * Initializes particle-buffer state lanes and null GPU resource handles.
@@ -77,13 +77,13 @@ namespace moho
     void RenderInstances(const std::shared_ptr<scfa::gal::VertexBuffer>& instances, int count, int startIndex);
 
   public:
-    int mMaxParticles;                                               // +0x04
-    bool mInitialized;                                               // +0x08
-    std::uint8_t mPadding09[3];                                      // +0x09
-    std::shared_ptr<scfa::gal::VertexFormat> mVertexFormat;          // +0x0C
-    std::shared_ptr<scfa::gal::VertexBuffer> mQuadVertexBuffer;      // +0x14
-    std::shared_ptr<scfa::gal::VertexBuffer> mInstanceVertexBuffer;  // +0x1C
-    std::shared_ptr<scfa::gal::IndexBuffer> mQuadIndexBuffer;        // +0x24
+    int mMaxParticles;
+    bool mInitialized;
+    std::uint8_t mPadding09[3];
+    std::shared_ptr<scfa::gal::VertexFormat> mVertexFormat;
+    std::shared_ptr<scfa::gal::VertexBuffer> mQuadVertexBuffer;
+    std::shared_ptr<scfa::gal::VertexBuffer> mInstanceVertexBuffer;
+    std::shared_ptr<scfa::gal::IndexBuffer> mQuadIndexBuffer;
 
   private:
     /**
@@ -91,30 +91,4 @@ namespace moho
      */
     [[nodiscard]] bool Initialize();
   };
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(ParticleBuffer, mMaxParticles) == 0x04,
-    "ParticleBuffer::mMaxParticles offset must be 0x04"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(ParticleBuffer, mInitialized) == 0x08,
-    "ParticleBuffer::mInitialized offset must be 0x08"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(ParticleBuffer, mVertexFormat) == 0x0C,
-    "ParticleBuffer::mVertexFormat offset must be 0x0C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(ParticleBuffer, mQuadVertexBuffer) == 0x14,
-    "ParticleBuffer::mQuadVertexBuffer offset must be 0x14"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(ParticleBuffer, mInstanceVertexBuffer) == 0x1C,
-    "ParticleBuffer::mInstanceVertexBuffer offset must be 0x1C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(ParticleBuffer, mQuadIndexBuffer) == 0x24,
-    "ParticleBuffer::mQuadIndexBuffer offset must be 0x24"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(ParticleBuffer) == 0x2C, "ParticleBuffer size must be 0x2C");
 } // namespace moho

@@ -79,11 +79,11 @@ std::uint8_t moho::con_TestVarUByte = 0;
 float moho::con_TestVarFloat = 0.0f;
 
 fa::string moho::con_TestVarStr("string");
-bool moho::snd_ExtraDoWorkCalls = true; // 0x00F58026
+bool moho::snd_ExtraDoWorkCalls = true;
 int moho::recon_debug = -1;             // 0x00F58AC8 is initialised .data: -1, no army selected
 bool moho::sPathDebuggerEnabled = false;
 int moho::rule_Paranoid = 0;
-float moho::rule_BlueprintReloadDelay = 0.5f; // 0x00F58CC0
+float moho::rule_BlueprintReloadDelay = 0.5f;
 
 // Issue-thread pacing convars, read by `CSimDriver::ThreadRun`. `net_Lag` is
 // subtracted from how far ahead of the last executed beat the thread is
@@ -172,8 +172,6 @@ namespace
   {
     return static_cast<float>(std::atof(TokenDataOrEmpty(token)));
   }
-
-  SCFA_LAYOUT_ASSERT(sizeof(moho::math::Vector2f) == 0x8, "moho::math::Vector2f size must be 0x8");
 
   [[nodiscard]]
   fa::string JoinConCommandTokens(

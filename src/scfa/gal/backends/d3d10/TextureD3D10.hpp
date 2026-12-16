@@ -82,33 +82,14 @@ namespace scfa::gal
     );
 
   public:
-    TextureContext context_{};                               // +0x04
-    ID3D10Texture2D* texture_ = nullptr;                     // +0x58
-    ID3D10Texture2D* stagingTexture_ = nullptr;              // +0x5C
-    ID3D10ShaderResourceView* shaderResourceView_ = nullptr; // +0x60
-    bool lockActive_ = false;                                // +0x64
-    std::uint8_t lockPadding_[3]{};                          // +0x65
-    int lockLevel_ = 0;                                      // +0x68
-    TextureLockRect* lockHistory_ = nullptr;                 // +0x6C
-    int contextFormatBackup_ = 0;                            // +0x70
+    TextureContext context_{};
+    ID3D10Texture2D* texture_ = nullptr;
+    ID3D10Texture2D* stagingTexture_ = nullptr;
+    ID3D10ShaderResourceView* shaderResourceView_ = nullptr;
+    bool lockActive_ = false;
+    std::uint8_t lockPadding_[3]{};
+    int lockLevel_ = 0;
+    TextureLockRect* lockHistory_ = nullptr;
+    int contextFormatBackup_ = 0;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(TextureD3D10, context_) == 0x04, "TextureD3D10::context_ offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(offsetof(TextureD3D10, texture_) == 0x58, "TextureD3D10::texture_ offset must be 0x58");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(TextureD3D10, stagingTexture_) == 0x5C,
-    "TextureD3D10::stagingTexture_ offset must be 0x5C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(TextureD3D10, shaderResourceView_) == 0x60,
-    "TextureD3D10::shaderResourceView_ offset must be 0x60"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(TextureD3D10, lockActive_) == 0x64, "TextureD3D10::lockActive_ offset must be 0x64");
-  SCFA_LAYOUT_ASSERT(offsetof(TextureD3D10, lockLevel_) == 0x68, "TextureD3D10::lockLevel_ offset must be 0x68");
-  SCFA_LAYOUT_ASSERT(offsetof(TextureD3D10, lockHistory_) == 0x6C, "TextureD3D10::lockHistory_ offset must be 0x6C");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(TextureD3D10, contextFormatBackup_) == 0x70,
-    "TextureD3D10::contextFormatBackup_ offset must be 0x70"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(TextureD3D10) == 0x74, "TextureD3D10 size must be 0x74");
 } // namespace scfa::gal

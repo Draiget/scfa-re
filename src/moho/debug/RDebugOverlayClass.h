@@ -45,10 +45,10 @@ namespace moho
     // CEconomyEvent's nodes does not apply; MSVC8 left these four bytes anyway.
     // VS2022 puts such a base at +0x64, so the node stays a member behind this
     // word until the compiler's rule is pinned down.
-    std::uint32_t mOverlayClassPad0064;                       // +0x64
-    TDatListItem<RDebugOverlayClass, void> mOverlayClassLink; // +0x68
-    fa::string mOverlayToken;                                 // +0x70
-    fa::string mOverlayDescription;                           // +0x8C
+    std::uint32_t mOverlayClassPad0064;
+    TDatListItem<RDebugOverlayClass, void> mOverlayClassLink;
+    fa::string mOverlayToken;
+    fa::string mOverlayDescription;
   };
 
   /**
@@ -57,22 +57,4 @@ namespace moho
    */
   [[nodiscard]]
   TDatList<RDebugOverlayClass, void>& GetDbgOverlays();
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(RDebugOverlayClass, mOverlayClassPad0064) == 0x64,
-    "RDebugOverlayClass::mOverlayClassPad0064 offset must be 0x64"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(RDebugOverlayClass, mOverlayClassLink) == 0x68,
-    "RDebugOverlayClass::mOverlayClassLink offset must be 0x68"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(RDebugOverlayClass, mOverlayToken) == 0x70,
-    "RDebugOverlayClass::mOverlayToken offset must be 0x70"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(RDebugOverlayClass, mOverlayDescription) == 0x8C,
-    "RDebugOverlayClass::mOverlayDescription offset must be 0x8C"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(RDebugOverlayClass) == 0xA8, "RDebugOverlayClass size must be 0xA8");
 } // namespace moho

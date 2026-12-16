@@ -14,7 +14,6 @@ namespace moho
     DXTFormat_DXT4 = 4,
     DXTFormat_DXT5 = 5,
   };
-  SCFA_LAYOUT_ASSERT(sizeof(DXTFormat) == 0x4, "DXTFormat size must be 0x4");
 
   /**
    * Encodes a 4x4 alpha block into DXT5 alpha payload using caller-provided

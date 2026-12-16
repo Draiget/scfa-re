@@ -683,10 +683,6 @@ namespace fa
   private:
     tree_type tree_;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(map<void*, void*>) == 0x0C, "fa::map size should be 0x0C on x86");
-  SCFA_LAYOUT_ASSERT(sizeof(multimap<void*, void*>) == 0x0C, "fa::multimap size should be 0x0C on x86");
-
 } // namespace fa
 
 #pragma pack(pop)

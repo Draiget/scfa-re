@@ -64,6 +64,4 @@ namespace moho
      */
     virtual void Func9() = 0;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(ID3DVertexSheet) == 0x04, "ID3DVertexSheet size must be 0x04");
 } // namespace moho

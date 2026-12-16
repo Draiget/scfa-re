@@ -67,7 +67,6 @@ namespace
     scfa::MemBuffer<const char> buf{};
     bool done{false};
   };
-  SCFA_LAYOUT_ASSERT(sizeof(LuaFileLoaderDat) == 0x14, "LuaFileLoaderDat size must be 0x14");
 
   struct LuaConcatLoadData final
   {
@@ -76,7 +75,6 @@ namespace
     std::uint32_t nextFileIndex{0};
     bool pendingTrailingNewline{false};
   };
-  SCFA_LAYOUT_ASSERT(sizeof(LuaConcatLoadData) == 0x1C, "LuaConcatLoadData size must be 0x1C");
 
   [[nodiscard]] const char* ReflectedTypeNameOrNull(
     const scfa::RType* const type

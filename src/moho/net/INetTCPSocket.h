@@ -30,7 +30,6 @@ namespace moho
     INetTCPSocket(const INetTCPSocket&) = delete;
     INetTCPSocket& operator=(const INetTCPSocket&) = delete;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(INetTCPSocket) == 0x1C, "INetTCPSocket size must be 0x1C");
 
   /**
    * Opens and connects a TCP stream socket to `address:port`.

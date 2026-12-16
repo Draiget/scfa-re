@@ -42,7 +42,7 @@ namespace
     float v;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(SkyDomeVertex) == 0x14, "SkyDomeVertex size must be 0x14");
+  static_assert(sizeof(SkyDomeVertex) == 0x14, "SkyDomeVertex size must be 0x14");
 
   [[maybe_unused]] constexpr float kHalfPi = 1.5707964f;
   constexpr float kTwoPi = 6.2831855f;
@@ -75,9 +75,6 @@ namespace
     0.090000004f, 0.96638f,      0.25713f,    0.00119f,    0.0060000001f, 0.15000001f,  0.15816f,
     0.98741001f,  0.0026400001f, 0.0011f,     0.30000001f, -0.59482002f,  -0.80386001f,
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(kSkyDomeCirrusRuntimeTable) == 0x50, "SkyDome cirrus runtime table must be 0x50 bytes");
-
 } // namespace
 
 namespace moho
@@ -411,13 +408,13 @@ namespace moho
       textureResource->GetTexture(lane);
     };
 
-    loadTexture(mAtmosphereTexPath, mAtmosphereTex);    // 0x7C  -> 0x1CC
-    loadTexture(mHorizonLookupPath, mHorizonLookupTex); // 0x5C  -> 0x1B0
-    loadTexture(mAtmosphereTexPath2, mAtmosphereTex2);  // 0x98  -> 0x1D4
-    loadTexture(mDecalTexPath3, mDecalTex3);            // 0xF8  -> 0x1FC
-    loadTexture(mDecalTexPath1, mDecalTex1);            // 0xC0  -> 0x1EC
-    loadTexture(mDecalTexPath2, mDecalTex2);            // 0xDC  -> 0x1F4
-    loadTexture(mCirrusTexPath, mCirrusTex);            // 0x124 -> 0x214
+    loadTexture(mAtmosphereTexPath, mAtmosphereTex);
+    loadTexture(mHorizonLookupPath, mHorizonLookupTex);
+    loadTexture(mAtmosphereTexPath2, mAtmosphereTex2);
+    loadTexture(mDecalTexPath3, mDecalTex3);
+    loadTexture(mDecalTexPath1, mDecalTex1);
+    loadTexture(mDecalTexPath2, mDecalTex2);
+    loadTexture(mCirrusTexPath, mCirrusTex);
   }
 
   /**

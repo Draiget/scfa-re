@@ -35,6 +35,4 @@ namespace scfa::gal
       std::int32_t writeVariant
     ) override;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(HardwareVertexFormatterD3D9) == 0x4, "HardwareVertexFormatterD3D9 size must be 0x4");
 } // namespace scfa::gal

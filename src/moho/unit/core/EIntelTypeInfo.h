@@ -27,8 +27,6 @@ namespace moho
     INTEL_SonarStealth = 13,
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(EIntel) == 0x04, "EIntel size must be 0x04");
-
   class EIntelTypeInfo final : public scfa::REnumType
   {
   public:
@@ -46,8 +44,6 @@ namespace moho
   private:
     void AddEnums();
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(EIntelTypeInfo) == 0x78, "EIntelTypeInfo size must be 0x78");
 
   /**
    * Runs `EIntel` typeinfo preregistration.

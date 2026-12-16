@@ -170,16 +170,16 @@ namespace moho
       std::int32_t forceRegenerate
     ) override;
 
-    IWldTerrainRes* mTerrainResource = nullptr;     // +0x0C
-    CTesselator* mTesselator = nullptr;             // +0x10
-    CD3DVertexSheet* mTerrainVertexSheet = nullptr; // +0x14
-    CD3DIndexSheet* mTerrainIndexSheet = nullptr;   // +0x18
-    GeomCamera3* mCamera = nullptr;                 // +0x1C
-    std::uint32_t mSkirtStartIndex = 0u;            // +0x20
-    std::uint32_t mTerrainEndVertex = 0u;           // +0x24
-    std::uint32_t mSkirtEndIndex = 0u;              // +0x28
-    std::int32_t mSkirtEndVertex = 0;               // +0x2C
-    std::int32_t mSkirtBaseVertex = 0;              // +0x30
+    IWldTerrainRes* mTerrainResource = nullptr;
+    CTesselator* mTesselator = nullptr;
+    CD3DVertexSheet* mTerrainVertexSheet = nullptr;
+    CD3DIndexSheet* mTerrainIndexSheet = nullptr;
+    GeomCamera3* mCamera = nullptr;
+    std::uint32_t mSkirtStartIndex = 0u;
+    std::uint32_t mTerrainEndVertex = 0u;
+    std::uint32_t mSkirtEndIndex = 0u;
+    std::int32_t mSkirtEndVertex = 0;
+    std::int32_t mSkirtBaseVertex = 0;
     /**
      * Cached copy of `mCamera->tranform`, refreshed unconditionally every call
      * to the still-unrecovered vtable slot 5 ("Func3", TerrainCommon.h's slot
@@ -194,11 +194,11 @@ namespace moho
      * float) plus six `mUnknownXX` floats - that guess is now superseded by
      * this confirmed single typed field.
      */
-    VTransform mCachedCameraTransform;                                       // +0x34
-    scfa::core::FastVectorN<TerrainDecalDrawCommand, 500> mDecalDrawCommands; // +0x50
-    scfa::core::FastVectorN<CWldSplat::SplatVertex, 1000> mSplatVertices;     // +0x2F40
-    CD3DVertexSheet* mDynamicVertexSheet = nullptr;                          // +0x9CB0
-    CD3DIndexSheet* mDynamicIndexSheet = nullptr;                            // +0x9CB4
+    VTransform mCachedCameraTransform;
+    scfa::core::FastVectorN<TerrainDecalDrawCommand, 500> mDecalDrawCommands;
+    scfa::core::FastVectorN<CWldSplat::SplatVertex, 1000> mSplatVertices;
+    CD3DVertexSheet* mDynamicVertexSheet = nullptr;
+    CD3DIndexSheet* mDynamicIndexSheet = nullptr;
 
   private:
     /**
@@ -225,52 +225,6 @@ namespace moho
      */
     void DrawSplatComposite();
   };
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(LowFidelityTerrain, mTerrainResource) == 0x0C,
-    "LowFidelityTerrain::mTerrainResource offset must be 0x0C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(LowFidelityTerrain, mTesselator) == 0x10,
-    "LowFidelityTerrain::mTesselator offset must be 0x10"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(LowFidelityTerrain, mCachedCameraTransform) == 0x34,
-    "LowFidelityTerrain::mCachedCameraTransform offset must be 0x34"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(LowFidelityTerrain, mSkirtStartIndex) == 0x20,
-    "LowFidelityTerrain::mSkirtStartIndex offset must be 0x20"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(LowFidelityTerrain, mSkirtEndIndex) == 0x28,
-    "LowFidelityTerrain::mSkirtEndIndex offset must be 0x28"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(LowFidelityTerrain, mSkirtEndVertex) == 0x2C,
-    "LowFidelityTerrain::mSkirtEndVertex offset must be 0x2C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(LowFidelityTerrain, mSkirtBaseVertex) == 0x30,
-    "LowFidelityTerrain::mSkirtBaseVertex offset must be 0x30"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(LowFidelityTerrain, mDecalDrawCommands) == 0x50,
-    "LowFidelityTerrain::mDecalDrawCommands offset must be 0x50"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(LowFidelityTerrain, mSplatVertices) == 0x2F40,
-    "LowFidelityTerrain::mSplatVertices offset must be 0x2F40"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(LowFidelityTerrain, mDynamicVertexSheet) == 0x9CB0,
-    "LowFidelityTerrain::mDynamicVertexSheet offset must be 0x9CB0"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(LowFidelityTerrain, mDynamicIndexSheet) == 0x9CB4,
-    "LowFidelityTerrain::mDynamicIndexSheet offset must be 0x9CB4"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(LowFidelityTerrain) == 0x9CB8, "LowFidelityTerrain size must be 0x9CB8");
 
   extern CD3DTextureBatcher* texture_batcher;
 

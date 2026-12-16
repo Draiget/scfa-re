@@ -28,8 +28,6 @@ namespace moho
     static void AddBase_CEffectImpl(scfa::RType* typeInfo);
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(CEfxBeamTypeInfo) == 0x64, "CEfxBeamTypeInfo size must be 0x64");
-
   /**
    * Constructs and preregisters startup RTTI metadata for `moho::CEfxBeam`.
    */

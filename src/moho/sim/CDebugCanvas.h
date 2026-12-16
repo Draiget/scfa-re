@@ -155,7 +155,4 @@ namespace moho
     fa::vector<SDebugScreenText> screenText;
     fa::vector<SDebugDecal> decals;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CDebugCanvas) == 0x40, "CDebugCanvas size must be 0x40");
-
 } // namespace moho

@@ -56,11 +56,6 @@ namespace moho
     static void SerSave(scfa::WriteArchive* archive, void* objectPtr, int version, scfa::RRef* ownerRef);
   };
 
-  SCFA_LAYOUT_ASSERT(
-    sizeof(RCountedPtrType<moho::IFormationInstance>) == 0x68,
-    "RCountedPtrType<IFormationInstance> size must be 0x68"
-  );
-
   /**
    * Ensures the counted-pointer descriptor is constructed.
    */

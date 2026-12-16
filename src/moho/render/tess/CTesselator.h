@@ -33,7 +33,6 @@ namespace moho
       std::uint16_t zPos;
       std::uint16_t zSize;
     };
-    SCFA_LAYOUT_ASSERT(sizeof(Rect16) == 0x08, "CTesselator::Rect16 size must be 0x08");
 
     virtual ~ITesselator();
 
@@ -87,7 +86,6 @@ namespace moho
       std::int32_t childBottomLeftIndex;
       std::int32_t childBottomRightIndex;
     };
-    SCFA_LAYOUT_ASSERT(sizeof(SplitWorkNode) == 0x20, "CTesselator::SplitWorkNode size must be 0x20");
 
     /**
      * Releases heap-backed storage for all FastVectorN lanes and rebinds them
@@ -294,16 +292,16 @@ namespace moho
       std::int32_t zoff
     );
 
-    CHeightField* mField;                                        // +0x04
-    GeomCamera3* mCam;                                           // +0x08
-    std::uint32_t mWorkFlags;                                    // +0x0C
-    CGeomSolid3 mGeomSolid;                                      // +0x10
-    std::uint32_t mActivePlaneMask;                              // +0x80
-    std::uint32_t mCornerSelectionMask;                          // +0x84
-    float mWaterElevation;                                       // +0x88
-    float mMinY;                                                 // +0x8C
-    scfa::core::FastVectorN<Rect16, 65000> mRectCache;           // +0x90
-    scfa::core::FastVectorN<std::uint16_t, 25> mCollisionRectLut; // +0x7EFE0 (0x42 bytes, padded to 0x48)
+    CHeightField* mField;
+    GeomCamera3* mCam;
+    std::uint32_t mWorkFlags;
+    CGeomSolid3 mGeomSolid;
+    std::uint32_t mActivePlaneMask;
+    std::uint32_t mCornerSelectionMask;
+    float mWaterElevation;
+    float mMinY;
+    scfa::core::FastVectorN<Rect16, 65000> mRectCache;
+    scfa::core::FastVectorN<std::uint16_t, 25> mCollisionRectLut;
 
     /**
      * Index into `mCollisionRectLut` at which the terrain skirt's indices
@@ -317,10 +315,10 @@ namespace moho
      * sat inside a `pad_7F024_7F02F` blob, which is why the skirt range was
      * never populated.
      */
-    std::int32_t mSkirtIndexStart = 0;                            // +0x7F028
-    std::int32_t mSkirtVertexStart = 0;                           // +0x7F02C
-    scfa::core::FastVectorN<SplitWorkNode, 10000> mSplitWorkQueue; // +0x7F030
-    scfa::core::FastVectorN<std::int32_t, 32> mRectIndices;        // +0xCD240
+    std::int32_t mSkirtIndexStart = 0;
+    std::int32_t mSkirtVertexStart = 0;
+    scfa::core::FastVectorN<SplitWorkNode, 10000> mSplitWorkQueue;
+    scfa::core::FastVectorN<std::int32_t, 32> mRectIndices;
 
     /**
      * Scratch polygon buffer for the decal/collision clip pipeline
@@ -331,27 +329,7 @@ namespace moho
      * Was previously modelled as `FastVectorN<int32_t, 18>` ("mScratch") - same
      * total byte size (0x48 inline), but the wrong element type.
      */
-    scfa::core::FastVectorN<moho::math::Vector3f, 6> mClipPolygonScratch; // +0xCD2D0
-    std::uint16_t mLookup[0x40000];                               // +0xCD328
+    scfa::core::FastVectorN<moho::math::Vector3f, 6> mClipPolygonScratch;
+    std::uint16_t mLookup[0x40000];
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(CTesselator, mRectCache) == 0x90, "CTesselator::mRectCache offset must be 0x90");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CTesselator, mCollisionRectLut) == 0x7EFE0,
-    "CTesselator::mCollisionRectLut offset must be 0x7EFE0"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CTesselator, mSplitWorkQueue) == 0x7F030,
-    "CTesselator::mSplitWorkQueue offset must be 0x7F030"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CTesselator, mRectIndices) == 0xCD240,
-    "CTesselator::mRectIndices offset must be 0xCD240"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CTesselator, mClipPolygonScratch) == 0xCD2D0,
-    "CTesselator::mClipPolygonScratch offset must be 0xCD2D0"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CTesselator, mLookup) == 0xCD328, "CTesselator::mLookup offset must be 0xCD328");
-  SCFA_LAYOUT_ASSERT(sizeof(CTesselator) == 0x14D328, "CTesselator size must be 0x14D328");
 } // namespace moho

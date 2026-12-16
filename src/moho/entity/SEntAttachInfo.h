@@ -35,11 +35,11 @@ namespace moho
   {
     inline static scfa::RType* sType = nullptr;
 
-    WeakPtr<Entity> mAttachTargetWeak; // +0x00
+    WeakPtr<Entity> mAttachTargetWeak;
 
-    std::int32_t mParentBoneIndex; // +0x08
-    std::int32_t mChildBoneIndex;  // +0x0C
-    VTransform mRelativeTransform; // +0x10
+    std::int32_t mParentBoneIndex;
+    std::int32_t mChildBoneIndex;
+    VTransform mRelativeTransform;
 
     /**
      * Detached: no target, both bones -1, identity relative transform. Inlined
@@ -90,22 +90,4 @@ namespace moho
      */
     void MemberSerialize(scfa::WriteArchive* archive) const;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(SEntAttachInfo) == 0x2C, "SEntAttachInfo size must be 0x2C");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SEntAttachInfo, mAttachTargetWeak) == 0x00,
-    "SEntAttachInfo::mAttachTargetWeak offset must be 0x00"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SEntAttachInfo, mParentBoneIndex) == 0x08,
-    "SEntAttachInfo::mParentBoneIndex offset must be 0x08"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SEntAttachInfo, mChildBoneIndex) == 0x0C,
-    "SEntAttachInfo::mChildBoneIndex offset must be 0x0C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SEntAttachInfo, mRelativeTransform) == 0x10,
-    "SEntAttachInfo::mRelativeTransform offset must be 0x10"
-  );
 } // namespace moho

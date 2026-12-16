@@ -31,7 +31,6 @@ namespace moho
     INetTCPServer(const INetTCPServer&) = delete;
     INetTCPServer& operator=(const INetTCPServer&) = delete;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(INetTCPServer) == 0x4, "INetTCPServer size must be 0x4");
 
   /**
    * Creates a listening TCP server socket bound to `hostAddress:port`.

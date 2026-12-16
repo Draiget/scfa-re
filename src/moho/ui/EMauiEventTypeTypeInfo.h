@@ -38,6 +38,4 @@ namespace moho
      */
     void AddEnums();
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(EMauiEventTypeTypeInfo) == 0x78, "EMauiEventTypeTypeInfo size must be 0x78");
 } // namespace moho

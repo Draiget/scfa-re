@@ -24,6 +24,4 @@ namespace moho
    * Registers `ESiloBuildStage` enum type-info.
    */
   void register_ESiloBuildStageTypeInfo();
-
-  SCFA_LAYOUT_ASSERT(sizeof(ESiloBuildStageTypeInfo) == 0x78, "ESiloBuildStageTypeInfo size must be 0x78");
 } // namespace moho

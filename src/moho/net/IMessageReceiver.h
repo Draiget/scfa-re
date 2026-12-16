@@ -59,15 +59,10 @@ namespace moho
 
   public:
     /// Every linkage pushed onto this dispatcher, oldest first.
-    scfa::DList<SMsgReceiverLinkage, CMessageDispatcher> mLinkages; // +0x00
+    scfa::DList<SMsgReceiverLinkage, CMessageDispatcher> mLinkages;
     /// The receiver currently answering each message type.
-    IMessageReceiver* mReceivers[256]; // +0x08
+    IMessageReceiver* mReceivers[256];
   };
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CMessageDispatcher, mReceivers) == 0x08,
-    "CMessageDispatcher::mReceivers offset must be 0x08"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(CMessageDispatcher) == 0x408, "CMessageDispatcher size must be 0x408");
 
   /**
    * RTTI lists no base under `IMessageReceiver`, so the ring at +0x04 is a
@@ -95,10 +90,8 @@ namespace moho
     void RemoveAllLinkages();
 
   public:
-    scfa::DList<SMsgReceiverLinkage, IMessageReceiver> mLinkages; // +0x04
+    scfa::DList<SMsgReceiverLinkage, IMessageReceiver> mLinkages;
   };
-  SCFA_LAYOUT_ASSERT(offsetof(IMessageReceiver, mLinkages) == 0x04, "IMessageReceiver::mLinkages offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(sizeof(IMessageReceiver) == 0x0C, "IMessageReceiver size should be 0x0C");
 
   /**
    * One `[mLower, mUpper)` message-type range routed to `mReceiver`, linked
@@ -130,15 +123,9 @@ namespace moho
      */
     ~SMsgReceiverLinkage() = default;
 
-    unsigned int mLower;             // +0x14
-    unsigned int mUpper;             // +0x18
-    IMessageReceiver* mReceiver;     // +0x1C
-    CMessageDispatcher* mDispatcher; // +0x20
+    unsigned int mLower;
+    unsigned int mUpper;
+    IMessageReceiver* mReceiver;
+    CMessageDispatcher* mDispatcher;
   };
-  SCFA_LAYOUT_ASSERT(offsetof(SMsgReceiverLinkage, mLower) == 0x14, "SMsgReceiverLinkage::mLower offset must be 0x14");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SMsgReceiverLinkage, mDispatcher) == 0x20,
-    "SMsgReceiverLinkage::mDispatcher offset must be 0x20"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(SMsgReceiverLinkage) == 0x24, "SMsgReceiverLinkage size must be 0x24");
 } // namespace moho

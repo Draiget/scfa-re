@@ -37,6 +37,4 @@ namespace moho
      */
     void Tick(Sim* sim) override;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(RDebugNavPath) == 0x0C, "RDebugNavPath size must be 0x0C");
 } // namespace moho

@@ -51,8 +51,6 @@ namespace moho
     static void AddFields(scfa::RType* typeInfo);
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(SNamedFootprintTypeInfo) == 0x64, "SNamedFootprintTypeInfo size must be 0x64");
-
   /**
    * Constructs the `SNamedFootprintTypeInfo` static, which preregisters it, and
    * returns it.

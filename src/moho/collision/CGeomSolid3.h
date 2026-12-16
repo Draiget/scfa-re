@@ -67,6 +67,4 @@ namespace moho
      */
     [[nodiscard]] bool Intersects(const moho::math::AxisAlignedBox3f& bounds, std::uint32_t* activePlaneMask) const;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CGeomSolid3) == 0x70, "CGeomSolid3 size must be 0x70");
 } // namespace moho

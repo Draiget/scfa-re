@@ -29,9 +29,9 @@ namespace moho
     // sType`/`BVIntSet::sType`.
     static scfa::RType* sType;
 
-    scfa::Rect2i footprintRect; // +0x00
+    scfa::Rect2i footprintRect;
 
-    EDepositType depositType; // +0x10
+    EDepositType depositType;
 
     /**
      * Loads the footprint rectangle and deposit resource type from a reflected
@@ -60,8 +60,8 @@ namespace moho
    */
   struct ResourceDepositDistance
   {
-    ResourceDeposit deposit; // +0x00
-    float centerDistance;    // +0x14
+    ResourceDeposit deposit;
+    float centerDistance;
   };
 
   class ResourceDepositTypeInfo : public scfa::RType
@@ -89,16 +89,4 @@ namespace moho
    * process-exit teardown.
    */
   void register_ResourceDepositTypeInfo();
-
-  SCFA_LAYOUT_ASSERT(sizeof(ResourceDeposit) == 0x14, "ResourceDeposit size must be 0x14");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(ResourceDeposit, depositType) == 0x10,
-    "ResourceDeposit::depositType offset must be 0x10"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(ResourceDepositDistance) == 0x18, "ResourceDepositDistance size must be 0x18");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(ResourceDepositDistance, centerDistance) == 0x14,
-    "ResourceDepositDistance::centerDistance offset must be 0x14"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(ResourceDepositTypeInfo) == 0x64, "ResourceDepositTypeInfo size must be 0x64");
 } // namespace moho

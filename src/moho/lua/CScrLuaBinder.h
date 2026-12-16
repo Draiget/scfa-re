@@ -37,17 +37,9 @@ namespace moho
     void Run(LuaPlus::LuaState* state) override;
 
   public:
-    LuaFunction mFunction;               // +0x14
-    CScrLuaObjectFactory* mOwnerFactory; // +0x18
-    void* mUnknown1C;                    // +0x1C (copied by ctor/operator paths; semantic use unresolved)
-    void* mUnknown20;                    // +0x20 (copied by ctor/operator paths; semantic use unresolved)
+    LuaFunction mFunction;
+    CScrLuaObjectFactory* mOwnerFactory;
+    void* mUnknown1C; // copied by ctor/operator paths; semantic use unresolved
+    void* mUnknown20; // copied by ctor/operator paths; semantic use unresolved
   };
-  SCFA_LAYOUT_ASSERT(offsetof(CScrLuaBinder, mFunction) == 0x14, "CScrLuaBinder::mFunction offset must be 0x14");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CScrLuaBinder, mOwnerFactory) == 0x18,
-    "CScrLuaBinder::mOwnerFactory offset must be 0x18"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CScrLuaBinder, mUnknown1C) == 0x1C, "CScrLuaBinder::mUnknown1C offset must be 0x1C");
-  SCFA_LAYOUT_ASSERT(offsetof(CScrLuaBinder, mUnknown20) == 0x20, "CScrLuaBinder::mUnknown20 offset must be 0x20");
-  SCFA_LAYOUT_ASSERT(sizeof(CScrLuaBinder) == 0x24, "CScrLuaBinder size must be 0x24");
 } // namespace moho

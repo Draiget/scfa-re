@@ -52,10 +52,10 @@ namespace moho
 
     struct Quad
     {
-      moho::math::Vector3f mCorner0; // +0x00
-      moho::math::Vector3f mCorner1; // +0x0C
-      moho::math::Vector3f mCorner2; // +0x18
-      moho::math::Vector3f mCorner3; // +0x24
+      moho::math::Vector3f mCorner0;
+      moho::math::Vector3f mCorner1;
+      moho::math::Vector3f mCorner2;
+      moho::math::Vector3f mCorner3;
     };
 
     /**
@@ -152,140 +152,42 @@ namespace moho
 
   public:
     // +0x04 is the `WeakObject` base's `weakLinkHead_`.
-    IWldTerrainRes* mTerrainRes;             // +0x08
-    SpatialDBEntry<CWldTerrainDecal> mEntry; // +0x0C
-    std::uint32_t mVecIndex;                 // +0x14
-    std::int32_t mIndex;                     // +0x18
-    EWldTerrainDecalType mType;              // +0x1C
+    IWldTerrainRes* mTerrainRes;
+    SpatialDBEntry<CWldTerrainDecal> mEntry;
+    std::uint32_t mVecIndex;
+    std::int32_t mIndex;
+    EWldTerrainDecalType mType;
     /// Graphics-fidelity band this decal belongs to. A full dword, whose
     /// default is likewise 1.
-    std::int32_t mFidelity;    // +0x20
-    fa::string mNames[2];      // +0x24
-    moho::math::Vector3f mScale;       // +0x5C
-    moho::math::Vector3f mPosition;    // +0x68
-    moho::math::Vector3f mOrientation; // +0x74
-    float mCutoffLOD;          // +0x80
-    float mNearCutoff;         // +0x84
-    std::int32_t mRemoveTick;  // +0x88
-    float mCurrentAlpha;       // +0x8C
-    float mFadeDistance;       // +0x90
-    float mUnknown94;          // +0x94
-    std::int32_t mDecalHandle; // +0x98
+    std::int32_t mFidelity;
+    fa::string mNames[2];
+    moho::math::Vector3f mScale;
+    moho::math::Vector3f mPosition;
+    moho::math::Vector3f mOrientation;
+    float mCutoffLOD;
+    float mNearCutoff;
+    std::int32_t mRemoveTick;
+    float mCurrentAlpha;
+    float mFadeDistance;
+    float mUnknown94;
+    std::int32_t mDecalHandle;
     /// Owning army, or -1 for a decal that came off the map rather than out of
     /// the sim. `CDecalManager::AddDecals` copies `SDecalInfo::mArmy` here, and
     /// the constructor seeds -1.
-    std::int32_t mArmy;                         // +0x9C
-    std::uint8_t mUnknownA0;                    // +0xA0
-    std::uint8_t mPadA1_A3[0x03];               // +0xA1
-    CountedPtr<CountedObject> mResourceRefs[2]; // +0xA4
-    VMatrix4 mTexMatrix;                        // +0xAC
-    VMatrix4 mTangentMatrix;                    // +0xEC
-    float mBoundsMinX;                          // +0x12C
-    float mBoundsMinZ;                          // +0x130
-    float mBoundsMaxX;                          // +0x134
-    float mBoundsMaxZ;                          // +0x138
-    std::uint8_t mFlatOptimizationEnabled;      // +0x13C
-    std::uint8_t mFlatnessCacheValid;           // +0x13D
-    std::uint8_t mCachedFlatResult;             // +0x13E
-    std::uint8_t mPad13F;                       // +0x13F
-    Quad mCachedFlatQuad;                       // +0x140
+    std::int32_t mArmy;
+    std::uint8_t mUnknownA0;
+    std::uint8_t mPadA1_A3[0x03];
+    CountedPtr<CountedObject> mResourceRefs[2];
+    VMatrix4 mTexMatrix;
+    VMatrix4 mTangentMatrix;
+    float mBoundsMinX;
+    float mBoundsMinZ;
+    float mBoundsMaxX;
+    float mBoundsMaxZ;
+    std::uint8_t mFlatOptimizationEnabled;
+    std::uint8_t mFlatnessCacheValid;
+    std::uint8_t mCachedFlatResult;
+    std::uint8_t mPad13F;
+    Quad mCachedFlatQuad;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWldTerrainDecal, mTerrainRes) == 0x08,
-    "CWldTerrainDecal::mTerrainRes offset must be 0x08"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CWldTerrainDecal, mEntry) == 0x0C, "CWldTerrainDecal::mEntry offset must be 0x0C");
-  SCFA_LAYOUT_ASSERT(offsetof(CWldTerrainDecal, mVecIndex) == 0x14, "CWldTerrainDecal::mVecIndex offset must be 0x14");
-  SCFA_LAYOUT_ASSERT(offsetof(CWldTerrainDecal, mIndex) == 0x18, "CWldTerrainDecal::mIndex offset must be 0x18");
-  SCFA_LAYOUT_ASSERT(offsetof(CWldTerrainDecal, mType) == 0x1C, "CWldTerrainDecal::mType offset must be 0x1C");
-  SCFA_LAYOUT_ASSERT(offsetof(CWldTerrainDecal, mFidelity) == 0x20, "CWldTerrainDecal::mFidelity offset must be 0x20");
-  SCFA_LAYOUT_ASSERT(offsetof(CWldTerrainDecal, mNames) == 0x24, "CWldTerrainDecal::mNames offset must be 0x24");
-  SCFA_LAYOUT_ASSERT(offsetof(CWldTerrainDecal, mScale) == 0x5C, "CWldTerrainDecal::mScale offset must be 0x5C");
-  SCFA_LAYOUT_ASSERT(offsetof(CWldTerrainDecal, mPosition) == 0x68, "CWldTerrainDecal::mPosition offset must be 0x68");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWldTerrainDecal, mOrientation) == 0x74,
-    "CWldTerrainDecal::mOrientation offset must be 0x74"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWldTerrainDecal, mCutoffLOD) == 0x80,
-    "CWldTerrainDecal::mCutoffLOD offset must be 0x80"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWldTerrainDecal, mNearCutoff) == 0x84,
-    "CWldTerrainDecal::mNearCutoff offset must be 0x84"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWldTerrainDecal, mRemoveTick) == 0x88,
-    "CWldTerrainDecal::mRemoveTick offset must be 0x88"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWldTerrainDecal, mCurrentAlpha) == 0x8C,
-    "CWldTerrainDecal::mCurrentAlpha offset must be 0x8C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWldTerrainDecal, mFadeDistance) == 0x90,
-    "CWldTerrainDecal::mFadeDistance offset must be 0x90"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWldTerrainDecal, mUnknown94) == 0x94,
-    "CWldTerrainDecal::mUnknown94 offset must be 0x94"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWldTerrainDecal, mDecalHandle) == 0x98,
-    "CWldTerrainDecal::mDecalHandle offset must be 0x98"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CWldTerrainDecal, mArmy) == 0x9C, "CWldTerrainDecal::mArmy offset must be 0x9C");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWldTerrainDecal, mUnknownA0) == 0xA0,
-    "CWldTerrainDecal::mUnknownA0 offset must be 0xA0"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWldTerrainDecal, mResourceRefs) == 0xA4,
-    "CWldTerrainDecal::mResourceRefs offset must be 0xA4"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWldTerrainDecal, mTexMatrix) == 0xAC,
-    "CWldTerrainDecal::mTexMatrix offset must be 0xAC"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWldTerrainDecal, mTangentMatrix) == 0xEC,
-    "CWldTerrainDecal::mTangentMatrix offset must be 0xEC"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWldTerrainDecal, mBoundsMinX) == 0x12C,
-    "CWldTerrainDecal::mBoundsMinX offset must be 0x12C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWldTerrainDecal, mBoundsMinZ) == 0x130,
-    "CWldTerrainDecal::mBoundsMinZ offset must be 0x130"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWldTerrainDecal, mBoundsMaxX) == 0x134,
-    "CWldTerrainDecal::mBoundsMaxX offset must be 0x134"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWldTerrainDecal, mBoundsMaxZ) == 0x138,
-    "CWldTerrainDecal::mBoundsMaxZ offset must be 0x138"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWldTerrainDecal, mFlatOptimizationEnabled) == 0x13C,
-    "CWldTerrainDecal::mFlatOptimizationEnabled offset must be 0x13C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWldTerrainDecal, mFlatnessCacheValid) == 0x13D,
-    "CWldTerrainDecal::mFlatnessCacheValid offset must be 0x13D"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWldTerrainDecal, mCachedFlatResult) == 0x13E,
-    "CWldTerrainDecal::mCachedFlatResult offset must be 0x13E"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWldTerrainDecal, mCachedFlatQuad) == 0x140,
-    "CWldTerrainDecal::mCachedFlatQuad offset must be 0x140"
-  );
-
-  SCFA_LAYOUT_ASSERT(sizeof(CWldTerrainDecal::Quad) == 0x30, "CWldTerrainDecal::Quad size must be 0x30");
-  SCFA_LAYOUT_ASSERT(sizeof(CountedPtr<CountedObject>) == 0x04, "CountedPtr<CountedObject> size must be 0x04");
-  SCFA_LAYOUT_ASSERT(sizeof(CWldTerrainDecal) == 0x170, "CWldTerrainDecal size must be 0x170");
 } // namespace moho

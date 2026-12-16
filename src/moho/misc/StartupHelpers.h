@@ -136,8 +136,6 @@ namespace moho
     std::int32_t framesPerSecond = 0;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(ResolutionTriple) == 0xC, "ResolutionTriple size must be 0xC");
-
   /**
    * Legacy startup adapter-mode entry with virtual ownership lane.
    */
@@ -170,10 +168,6 @@ namespace moho
     std::int32_t height;
     std::int32_t framesPerSecond;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(Resolution) == 0x10, "Resolution size must be 0x10");
-  SCFA_LAYOUT_ASSERT(offsetof(Resolution, width) == 0x04, "Resolution::width offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(offsetof(Resolution, height) == 0x08, "Resolution::height offset must be 0x08");
-  SCFA_LAYOUT_ASSERT(offsetof(Resolution, framesPerSecond) == 0x0C, "Resolution::framesPerSecond offset must be 0x0C");
 
   /**
    * Parses `width,height,fps` CSV text into three integer lanes.
@@ -228,8 +222,6 @@ namespace moho
   };
 
   inline IUserPrefs::~IUserPrefs() = default;
-
-  SCFA_LAYOUT_ASSERT(sizeof(IUserPrefs) == 0x4, "IUserPrefs size must be 0x4");
 
   [[nodiscard]] IUserPrefs* USER_GetPreferences();
 
@@ -349,12 +341,10 @@ namespace moho
      */
     void ReleaseDirectSound();
 
-    IDirectSound* mDirectSound;         // +0x00
-    IDirectSoundBuffer* mPrimaryBuffer; // +0x04
-    float mVolume;                      // +0x08 hundredths of a dB, DSBVOLUME_MIN..0
+    IDirectSound* mDirectSound;
+    IDirectSoundBuffer* mPrimaryBuffer;
+    float mVolume; // hundredths of a dB, DSBVOLUME_MIN..0
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CMovieManager) == 0xC, "CMovieManager size must be 0xC");
 
   /**
    * Creates the movie manager, destroying any previous one.
@@ -410,7 +400,6 @@ namespace moho
     fa::string mPreferencePrefix;
     std::uint32_t mGameIdParts[4]{};
   };
-  SCFA_LAYOUT_ASSERT(sizeof(SAppIdentity) == 0x64, "SAppIdentity size must be 0x64");
 
   /**
    * Writes fixed app/company/pref strings and 4-word savegame id tuple.

@@ -41,9 +41,9 @@ namespace moho
     template <typename NodeT>
     struct TreeMap
     {
-      void* mAllocatorProxy; // +0x00
-      NodeT* mHead;          // +0x04
-      std::uint32_t mSize;   // +0x08
+      void* mAllocatorProxy;
+      NodeT* mHead;
+      std::uint32_t mSize;
     };
 
     class Technique
@@ -59,15 +59,6 @@ namespace moho
         // +0x44, so its value is `pair<const fa::string, fa::string>`.
         using IntAnnotationTree = fa::map<fa::string, std::int32_t>;
         using StringAnnotationTree = fa::map<fa::string, fa::string>;
-
-        SCFA_LAYOUT_ASSERT(
-          sizeof(IntAnnotationTree) == 0x0C,
-          "CD3DEffect::Technique::Implementation::IntAnnotationTree size must be 0x0C"
-        );
-        SCFA_LAYOUT_ASSERT(
-          sizeof(StringAnnotationTree) == 0x0C,
-          "CD3DEffect::Technique::Implementation::StringAnnotationTree size must be 0x0C"
-        );
 
         /**
          * Initializes one technique implementation lane with empty annotation trees.
@@ -105,9 +96,9 @@ namespace moho
 #pragma clang diagnostic pop
 
       public:
-        fa::string mName;                        // +0x04
-        IntAnnotationTree mIntegerAnnotations;   // +0x20
-        StringAnnotationTree mStringAnnotations; // +0x2C
+        fa::string mName;
+        IntAnnotationTree mIntegerAnnotations;
+        StringAnnotationTree mStringAnnotations;
       };
 
       // Every offset below is a direct store in the constructor: mov [esi], bl
@@ -116,19 +107,6 @@ namespace moho
       // mov [esi+24h], eax / mov [esi+28h], ebx        integer tree head, size
       // mov [esi+30h], eax / mov [esi+34h], ebx        string tree head, size
       // The 0x38 stride is corroborated by the lane arithmetic.
-      SCFA_LAYOUT_ASSERT(
-        offsetof(Implementation, mName) == 0x04,
-        "CD3DEffect::Technique::Implementation::mName offset must be 0x04"
-      );
-      SCFA_LAYOUT_ASSERT(
-        offsetof(Implementation, mIntegerAnnotations) == 0x20,
-        "CD3DEffect::Technique::Implementation::mIntegerAnnotations offset must be 0x20"
-      );
-      SCFA_LAYOUT_ASSERT(
-        offsetof(Implementation, mStringAnnotations) == 0x2C,
-        "CD3DEffect::Technique::Implementation::mStringAnnotations offset must be 0x2C"
-      );
-      SCFA_LAYOUT_ASSERT(sizeof(Implementation) == 0x38, "CD3DEffect::Technique::Implementation size must be 0x38");
 
       /**
        * Initializes one technique with name text and three implementation lanes.
@@ -146,8 +124,8 @@ namespace moho
       void FinalizeMissingImplementations();
 
     public:
-      fa::string mName;                                                                        // +0x04
-      Implementation mImplementations[3]; // +0x20, one per fidelity
+      fa::string mName;
+      Implementation mImplementations[3]; // one per fidelity
     };
 
     /**
@@ -170,9 +148,6 @@ namespace moho
     };
 
     using TechniqueSet = fa::set<Technique, TechniqueNameLess>;
-
-    SCFA_LAYOUT_ASSERT(sizeof(TechniqueSet) == 0x0C, "CD3DEffect::TechniqueSet size must be 0x0C");
-    SCFA_LAYOUT_ASSERT(sizeof(Technique) == 0xC8, "CD3DEffect::Technique size must be 0xC8");
 
     /**
      * Initializes one effect object with empty technique tree, metadata strings,
@@ -256,47 +231,10 @@ namespace moho
     void SetTexture(const char* variableName, std::shared_ptr<ID3DTextureSheet> texture);
 
   public:
-    TechniqueSet mTechniques;                                       // +0x04
-    fa::string mName;                                               // +0x10
-    fa::string mFile;                                               // +0x2C
-    std::shared_ptr<scfa::gal::Effect> mEffect;                     // +0x48
-    std::shared_ptr<scfa::gal::EffectTechnique> mCurrentTechnique;  // +0x50
+    TechniqueSet mTechniques;
+    fa::string mName;
+    fa::string mFile;
+    std::shared_ptr<scfa::gal::Effect> mEffect;
+    std::shared_ptr<scfa::gal::EffectTechnique> mCurrentTechnique;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CD3DEffect::Technique::Implementation, mName) == 0x04,
-    "CD3DEffect::Technique::Implementation::mName offset must be 0x04"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CD3DEffect::Technique::Implementation, mIntegerAnnotations) == 0x20,
-    "CD3DEffect::Technique::Implementation::mIntegerAnnotations offset must be 0x20"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CD3DEffect::Technique::Implementation, mStringAnnotations) == 0x2C,
-    "CD3DEffect::Technique::Implementation::mStringAnnotations offset must be 0x2C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    sizeof(CD3DEffect::Technique::Implementation) == 0x38,
-    "CD3DEffect::Technique::Implementation size must be 0x38"
-  );
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CD3DEffect::Technique, mName) == 0x04,
-    "CD3DEffect::Technique::mName offset must be 0x04"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CD3DEffect::Technique, mImplementations) == 0x20,
-    "CD3DEffect::Technique::mImplementations offset must be 0x20"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(CD3DEffect::Technique) == 0xC8, "CD3DEffect::Technique size must be 0xC8");
-
-  SCFA_LAYOUT_ASSERT(offsetof(CD3DEffect, mTechniques) == 0x04, "CD3DEffect::mTechniques offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(offsetof(CD3DEffect, mName) == 0x10, "CD3DEffect::mName offset must be 0x10");
-  SCFA_LAYOUT_ASSERT(offsetof(CD3DEffect, mFile) == 0x2C, "CD3DEffect::mFile offset must be 0x2C");
-  SCFA_LAYOUT_ASSERT(offsetof(CD3DEffect, mEffect) == 0x48, "CD3DEffect::mEffect offset must be 0x48");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CD3DEffect, mCurrentTechnique) == 0x50,
-    "CD3DEffect::mCurrentTechnique offset must be 0x50"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(CD3DEffect) == 0x58, "CD3DEffect size must be 0x58");
 } // namespace moho

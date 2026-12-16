@@ -61,8 +61,6 @@ namespace moho
     static void Destruct(void* objectStorage);
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(CAniPoseTypeInfo) == 0x64, "CAniPoseTypeInfo size must be 0x64");
-
   /**
    * Ensures startup construction of `CAniPoseTypeInfo`.
    */

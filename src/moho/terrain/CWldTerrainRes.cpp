@@ -86,8 +86,8 @@ namespace
    */
   struct SWorldMapFileHeader
   {
-    std::uint32_t mMagic;   // +0x00
-    std::uint32_t mVersion; // +0x04
+    std::uint32_t mMagic;
+    std::uint32_t mVersion;
   };
 
   [[nodiscard]] std::int32_t ClampWaterMapSampleCoordinate(

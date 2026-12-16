@@ -29,6 +29,4 @@ namespace moho
      */
     static void AddBase_CScriptObject(scfa::RType* typeInfo);
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CPathDebuggerTypeInfo) == 0x64, "CPathDebuggerTypeInfo size must be 0x64");
 } // namespace moho

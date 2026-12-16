@@ -21,8 +21,6 @@ namespace moho
     void Init() override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(CAiPathSplineTypeInfo) == 0x64, "CAiPathSplineTypeInfo size must be 0x64");
-
   /**
    * Constructs/preregisters startup RTTI descriptor for `CAiPathSpline` and
    * installs process-exit cleanup.

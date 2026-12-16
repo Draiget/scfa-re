@@ -25,12 +25,6 @@ namespace moho
    */
   using CountedPtr_CParticleTexture = CountedPtr<CParticleTexture>;
 
-  SCFA_LAYOUT_ASSERT(sizeof(CountedPtr_CParticleTexture) == 0x04, "CountedPtr_CParticleTexture size must be 0x04");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CountedPtr_CParticleTexture, tex) == 0x00,
-    "CountedPtr_CParticleTexture::tex offset must be 0x00"
-  );
-
   template <>
   class RCountedPtrType<moho::CParticleTexture> final : public scfa::RType, public scfa::RIndexed
   {
@@ -49,11 +43,6 @@ namespace moho
     static void SerLoad(scfa::ReadArchive* archive, void* objectPtr, int version, scfa::RRef* ownerRef);
     static void SerSave(scfa::WriteArchive* archive, void* objectPtr, int version, scfa::RRef* ownerRef);
   };
-
-  SCFA_LAYOUT_ASSERT(
-    sizeof(RCountedPtrType<moho::CParticleTexture>) == 0x68,
-    "RCountedPtrType<CParticleTexture> size must be 0x68"
-  );
 
   /**
    * Returns the raw particle-texture pointer lane from one counted-pointer

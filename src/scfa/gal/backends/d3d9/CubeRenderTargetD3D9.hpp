@@ -62,22 +62,8 @@ namespace scfa::gal
     IDirect3DCubeTexture9* GetTexture() const;
 
   public:
-    CubeRenderTargetContext context_{};            // +0x04
-    IDirect3DCubeTexture9* cubeTexture_ = nullptr; // +0x10
-    IDirect3DSurface9* faceSurfaces_[6]{};         // +0x14, level 0 of each face
+    CubeRenderTargetContext context_{};
+    IDirect3DCubeTexture9* cubeTexture_ = nullptr;
+    IDirect3DSurface9* faceSurfaces_[6]{}; // level 0 of each face
   };
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CubeRenderTargetD3D9, context_) == 0x04,
-    "CubeRenderTargetD3D9::context_ offset must be 0x04"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CubeRenderTargetD3D9, cubeTexture_) == 0x10,
-    "CubeRenderTargetD3D9::cubeTexture_ offset must be 0x10"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CubeRenderTargetD3D9, faceSurfaces_) == 0x14,
-    "CubeRenderTargetD3D9::faceSurfaces_ offset must be 0x14"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(CubeRenderTargetD3D9) == 0x2C, "CubeRenderTargetD3D9 size must be 0x2C");
 } // namespace scfa::gal

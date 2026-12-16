@@ -59,7 +59,6 @@ const char* CUIMapPreviewTypeInfo::GetName() const
  */
 void CUIMapPreviewTypeInfo::Init()
 {
-  SCFA_LAYOUT_ASSERT(sizeof(moho::CUIMapPreview) == 0x124, "moho::CUIMapPreview is 0x124 bytes on x86");
   size_ = sizeof(moho::CUIMapPreview);
   AddCMauiControlBase(*this);
   scfa::RType::Init();

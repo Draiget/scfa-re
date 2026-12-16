@@ -24,8 +24,6 @@ namespace moho
     void Init() override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(IAiBuilderTypeInfo) == 0x64, "IAiBuilderTypeInfo size must be 0x64");
-
   /**
    * Constructs startup-owned `IAiBuilderTypeInfo` storage and installs
    * process-exit cleanup.

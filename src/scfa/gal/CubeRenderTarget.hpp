@@ -28,6 +28,4 @@ namespace scfa::gal
      */
     virtual CubeRenderTargetContext* GetContext() = 0;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CubeRenderTarget) == 0x04, "CubeRenderTarget size must be 0x04");
 } // namespace scfa::gal

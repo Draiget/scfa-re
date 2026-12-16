@@ -17,8 +17,6 @@ namespace moho
     SCROLLTYPE_MotionDerived = 3,
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(EScrollType) == 0x4, "EScrollType size must be 0x4");
-
   class EScrollTypeTypeInfo final : public scfa::REnumType
   {
   public:
@@ -36,8 +34,6 @@ namespace moho
   private:
     void AddEnums();
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(EScrollTypeTypeInfo) == 0x78, "EScrollTypeTypeInfo size must be 0x78");
 
   /**
    * Constructs the static `EScrollTypeTypeInfo` descriptor in place and returns

@@ -34,8 +34,6 @@ namespace moho
     void AddEnums();
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(EBeamParamTypeInfo) == 0x78, "EBeamParamTypeInfo size must be 0x78");
-
   /**
    * Constructs the static `EBeamParamTypeInfo` descriptor in place and returns
    * it; construction preregisters `EBeamParam` with the reflection registry.

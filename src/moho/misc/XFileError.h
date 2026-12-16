@@ -32,9 +32,7 @@ namespace moho
 
 #if defined(_MSC_VER) && _ITERATOR_DEBUG_LEVEL == 0
 #if SCFA_PLATFORM_WINDOWS && SCFA_ARCH_64BIT
-  SCFA_LAYOUT_ASSERT(sizeof(XFileError) == 0x140, "XFileError size must be 0x140");
 #else
-  SCFA_LAYOUT_ASSERT(sizeof(XFileError) == 0xA8, "XFileError size must be 0xA8");
 #endif
 #endif
 } // namespace moho

@@ -31,7 +31,7 @@ set "WHICH=%~1"
 if "%WHICH%"=="" set "WHICH=all"
 
 set "INC=/I "%SDK%" /I "%HERE%src""
-set "COMMON=/nologo /c /std:c++latest /permissive- /Zc:inline /fp:precise /EHsc /W3 /sdl /GS /wd4073 /wd4244 /wd4273 /wd4834 /wd4996 /FI platform\LayoutAsserts.h /D SCFA_RETAIL_LAYOUT=0 /D WIN32 /D _CONSOLE /D WIN32_LEAN_AND_MEAN /D NOMINMAX /D _CRT_SECURE_NO_WARNINGS %INC%"
+set "COMMON=/nologo /c /std:c++latest /permissive- /Zc:inline /fp:precise /EHsc /W3 /sdl /GS /wd4073 /wd4244 /wd4273 /wd4834 /wd4996 /FI platform\PlatformDefines.h /D WIN32/D _CONSOLE /D WIN32_LEAN_AND_MEAN /D NOMINMAX /D _CRT_SECURE_NO_WARNINGS %INC%"
 
 rem Recovered engine sources under test - compiled from src, not copied.
 set "SDK_SRCS="%SDK%\moho\math\QuaternionMath.cpp" "%SDK%\moho\math\Vector3f.cpp" "%SDK%\moho\math\Vector2f.cpp" "%SDK%\legacy\math\X87Math.cpp" "%SDK%\legacy\math\Libm.cpp" "%SDK%\moho\math\GridPos.cpp" "%SDK%\moho\math\Segment3.cpp" "%SDK%\moho\math\AxisAlignedBounds.cpp" "%SDK%\moho\math\Vector4f.cpp" "%SDK%\moho\math\GeomQueries.cpp" "%SDK%\moho\collision\CColPrimitiveBase.cpp" "%SDK%\gpg\core\containers\BitArray2D.cpp""

@@ -174,8 +174,6 @@ namespace moho
     virtual void DumpPreloadedTextures(scfa::Stream* stream) = 0;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(ID3DDeviceResources) == 0x04, "ID3DDeviceResources size must be 0x04");
-
   /**
    * Added in our engine implementation (dedicated-server plan WPL.4): the device
    * resources' texture lookup with the fallback texture allowed,

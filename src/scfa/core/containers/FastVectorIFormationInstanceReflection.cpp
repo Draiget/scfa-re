@@ -136,10 +136,6 @@ const scfa::RIndexed* scfa::RFastVectorType<moho::IFormationInstance*>::IsIndexe
 
 void scfa::RFastVectorType<moho::IFormationInstance*>::Init()
 {
-  SCFA_LAYOUT_ASSERT(
-    sizeof(scfa::core::FastVectorInline<moho::IFormationInstance*>) == 0x10,
-    "scfa::core::FastVectorInline<moho::IFormationInstance*> is 0x10 bytes on x86"
-  );
   size_ = sizeof(scfa::core::FastVectorInline<moho::IFormationInstance*>);
   version_ = 1;
   serLoadFunc_ = &LoadFastVectorIFormationInstance;

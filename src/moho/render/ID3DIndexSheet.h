@@ -73,6 +73,4 @@ namespace moho
      */
     virtual void SetBufferIndices() = 0;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(ID3DIndexSheet) == 0x04, "ID3DIndexSheet size must be 0x04");
 } // namespace moho

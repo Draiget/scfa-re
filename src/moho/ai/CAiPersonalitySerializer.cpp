@@ -37,7 +37,6 @@ namespace
       Finish();
     }
   };
-  SCFA_LAYOUT_ASSERT(sizeof(SValuePairTypeInfo) == 0x64, "SValuePairTypeInfo size must be 0x64");
 
   /**
    * Tears down one `SValuePair` reflection type-info object and releases
@@ -80,15 +79,6 @@ namespace
     scfa::RType::load_func_t mDeserialize;
     scfa::RType::save_func_t mSerialize;
   };
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SValuePairSerializer, mDeserialize) == 0x0C,
-    "SValuePairSerializer::mDeserialize offset must be 0x0C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SValuePairSerializer, mSerialize) == 0x10,
-    "SValuePairSerializer::mSerialize offset must be 0x10"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(SValuePairSerializer) == 0x14, "SValuePairSerializer size must be 0x14");
 
   [[nodiscard]] SValuePairTypeInfo* AcquireSValuePairTypeInfo()
   {

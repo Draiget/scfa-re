@@ -95,6 +95,4 @@ namespace moho
    * or emits one default key when the source list is empty.
    */
   void BuildEmitterCurveFromBlueprint(SEfxCurve& destination, const REmitterBlueprintCurve& source);
-
-  SCFA_LAYOUT_ASSERT(sizeof(SEfxCurve) == 0x38, "SEfxCurve size must be 0x38");
 } // namespace moho

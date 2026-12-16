@@ -40,11 +40,11 @@ namespace moho
 
     void MemberSerialize(scfa::WriteArchive* archive) const;
 
-    CArmyStatItem* mItem;                                // +0x00
-    ETriggerOperator mOp;                                // +0x04
-    BVSet<const RBlueprint*, EntityCategoryHelper> mCat; // +0x08
-    float mVal;                                          // +0x30
-    std::uint8_t mPad34[0x04];                           // +0x34
+    CArmyStatItem* mItem;
+    ETriggerOperator mOp;
+    BVSet<const RBlueprint*, EntityCategoryHelper> mCat;
+    float mVal;
+    std::uint8_t mPad34[0x04];
   };
 
   struct STrigger
@@ -66,24 +66,10 @@ namespace moho
 
     void MemberSerialize(scfa::WriteArchive* archive) const;
 
-    fa::string mName;                             // +0x00
-    std::uint32_t mUnk1C;                         // +0x1C
-    scfa::fastvector_n<SCondition, 2> mConditions; // +0x20 (0x10 header + two inline conditions)
+    fa::string mName;
+    std::uint32_t mUnk1C;
+    scfa::fastvector_n<SCondition, 2> mConditions; // two inline conditions
   };
-  SCFA_LAYOUT_ASSERT(
-    sizeof(scfa::fastvector_n<SCondition, 2>) == 0x80,
-    "fastvector_n<SCondition, 2> size must be 0x80"
-  );
-
-  SCFA_LAYOUT_ASSERT(sizeof(SCondition) == 0x38, "SCondition size must be 0x38");
-  SCFA_LAYOUT_ASSERT(offsetof(SCondition, mItem) == 0x00, "SCondition::mItem offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(SCondition, mOp) == 0x04, "SCondition::mOp offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(offsetof(SCondition, mCat) == 0x08, "SCondition::mCat offset must be 0x08");
-  SCFA_LAYOUT_ASSERT(offsetof(SCondition, mVal) == 0x30, "SCondition::mVal offset must be 0x30");
-
-  SCFA_LAYOUT_ASSERT(sizeof(STrigger) == 0xA0, "STrigger size must be 0xA0");
-  SCFA_LAYOUT_ASSERT(offsetof(STrigger, mName) == 0x00, "STrigger::mName offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(STrigger, mConditions) == 0x20, "STrigger::mConditions offset must be 0x20");
 
   void register_ETriggerOperatorTypeInfo();
 

@@ -29,8 +29,6 @@ namespace moho
     void Init() override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(SContinueInfoTypeInfo) == 0x64, "SContinueInfoTypeInfo size must be 0x64");
-
   /**
    * Constructs startup-owned `SContinueInfoTypeInfo` storage and installs
    * process-exit cleanup.

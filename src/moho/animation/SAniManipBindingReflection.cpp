@@ -26,7 +26,6 @@ namespace moho
     void Init() override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(SAniManipBindingTypeInfo) == 0x64, "SAniManipBindingTypeInfo size must be 0x64");
   /**
    * Constructs/preregisters startup RTTI metadata for `SAniManipBinding`.
    */
@@ -76,11 +75,6 @@ namespace scfa
      */
     void SetCount(void* obj, int count) const override;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    sizeof(RFastVectorType<moho::SAniManipBinding>) == 0x68,
-    "RFastVectorType<SAniManipBinding> size must be 0x68"
-  );
 } // namespace scfa
 
 namespace
@@ -107,7 +101,6 @@ namespace
     moho::SAniManipBinding* capacityEnd = nullptr;
     moho::SAniManipBinding* inlineStorage = nullptr;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(SAniManipBindingInline) == 0x10, "SAniManipBindingInline size must be 0x10");
 
   /**
    * Loads a `fastvector<SAniManipBinding>` runtime view and deserializes each element.
@@ -226,10 +219,6 @@ namespace scfa
 
   void RFastVectorType<moho::SAniManipBinding>::Init()
   {
-    SCFA_LAYOUT_ASSERT(
-      sizeof(scfa::core::FastVectorInline<moho::SAniManipBinding>) == 0x10,
-      "scfa::core::FastVectorInline<moho::SAniManipBinding> is 0x10 bytes on x86"
-    );
     size_ = sizeof(scfa::core::FastVectorInline<moho::SAniManipBinding>);
     version_ = 1;
     serLoadFunc_ = &LoadFastVectorSAniManipBinding;

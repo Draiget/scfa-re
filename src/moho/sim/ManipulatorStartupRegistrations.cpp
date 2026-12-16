@@ -178,8 +178,8 @@ namespace
    */
   struct VectorBoolBitCursor
   {
-    std::uint32_t* wordPtr;  // +0x00
-    std::uint32_t bitOffset; // +0x04 (0..31)
+    std::uint32_t* wordPtr;
+    std::uint32_t bitOffset; // 0..31
   };
 
   /**

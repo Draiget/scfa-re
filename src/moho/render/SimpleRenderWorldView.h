@@ -69,17 +69,7 @@ namespace moho
     [[nodiscard]] bool CanShake() override;
 
   public:
-    bool mCanShake;           // +0x04
-    GeomCamera3* mCameraView; // +0x08
+    bool mCanShake;
+    GeomCamera3* mCameraView;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SimpleRenderWorldView, mCanShake) == 0x04,
-    "SimpleRenderWorldView::mCanShake offset must be 0x04"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SimpleRenderWorldView, mCameraView) == 0x08,
-    "SimpleRenderWorldView::mCameraView offset must be 0x08"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(SimpleRenderWorldView) == 0x0C, "SimpleRenderWorldView size must be 0x0C");
 } // namespace moho

@@ -29,7 +29,7 @@ void Unit::Kill(
   SIM_SharedWrite(
     mUnitVarDat.mUnitStates, mUnitVarDat.mUnitStates | (1ull << static_cast<std::uint32_t>(UNITSTATE_NoCost))
   );
-#if SCFA_ARCH_64BIT && !SCFA_RETAIL_LAYOUT
+#if SCFA_ARCH_64BIT
   SIM_NoteUnitCostState(this); // Added in our engine implementation (sim_SubsetUnitCap)
 #endif
 

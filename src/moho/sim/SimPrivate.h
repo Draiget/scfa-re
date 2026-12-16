@@ -270,8 +270,6 @@ namespace
     return func_FindArmyWithName(begin, end, armyName);
   }
 
-  SCFA_LAYOUT_ASSERT(sizeof(CommandManager) == 0xCC0, "CommandManager size must be 0xCC0");
-
   /**
    * The `sim->mEntityDB->mAllUnits.find(id)` + end-check that every EntId consumer in the sim (IssueCommand,
    * DestroyEntity, WarpEntity, AdvanceBeat, ProcessInfoPair, ...) open-codes around that one map lookup.
@@ -292,12 +290,6 @@ namespace
 
     return it->second;
   }
-
-  SCFA_LAYOUT_ASSERT(sizeof(EntitySetTemplate<Unit>) == 0x28, "EntitySetTemplate<Unit> size must be 0x28");
-  SCFA_LAYOUT_ASSERT(
-    sizeof(TDatList<EntitySetBase, void>) == 0x08,
-    "EntitySetTemplate<Unit> link-node size must be 0x08"
-  );
 
   /**
    * The guarded shape of `CCommandDB::RemoveCmd` (CCommandDb.cpp) that this file's issue paths need. The retire body
@@ -941,20 +933,6 @@ namespace
 
 namespace
 {
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitCommandQueue, mCommandVec) == 0x0C,
-    "CUnitCommandQueue::mCommandVec offset must be 0x0C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitCommand, mVarDat) + offsetof(SSTICommandVariableData, mCmdType) == 0x98,
-    "CUnitCommand's command type must sit at +0x98 (0x00764C80)"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitCommand, mTarget) == 0x11C,
-    "CUnitCommand::mTarget offset must be 0x11C (0x00764CCE)"
-  );
-
   [[maybe_unused]] void AdvanceCoords(
     Entity* entity
   )
@@ -975,7 +953,6 @@ namespace
     int count = 0;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(DumpUnitsCountEntry) == 8, "DumpUnitsCountEntry size must be 8");
   static_assert(
     std::is_trivially_copyable_v<DumpUnitsCountEntry>,
     "DumpUnitsCountEntry must be trivially copyable for the msvc8 _Insert_n memmove lane"

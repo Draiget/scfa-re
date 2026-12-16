@@ -144,77 +144,28 @@ namespace moho
     ComputeDirectionToReferenceBone(moho::math::Vector3f* outDirection, const moho::math::Vector3f& targetPoint) const;
 
   public:
-    WeakPtr<Unit> mGoalUnit; // +0x80
+    WeakPtr<Unit> mGoalUnit;
     /**
      * The pair the `CBuilderArmManipulatorGetHeadingPitch` / `SetHeadingPitch`
      * Lua binders read and write. MSVC emitted an out-of-line accessor for each
      * -- a pad to `+0x88` plus two floats, laid over this class and over
      * `CBoneEntityManipulator` at the same time.
      */
-    float mHeading; // +0x88
-    float mPitch;                   // +0x8C
-    std::int32_t mReferenceBoneIdx; // +0x90
-    bool mTrackingScriptActive;     // +0x94
+    float mHeading;
+    float mPitch;
+    std::int32_t mReferenceBoneIdx;
+    bool mTrackingScriptActive;
     std::uint8_t mPad95_97[0x03]{};
-    float mHeadingCenter;  // +0x98
-    float mHeadingHalfArc; // +0x9C
-    float mHeadingMaxSlew; // +0xA0
-    float mPitchCenter;    // +0xA4
-    float mPitchHalfArc;   // +0xA8
-    float mPitchMaxSlew;   // +0xAC
-    bool mOnTarget;        // +0xB0
+    float mHeadingCenter;
+    float mHeadingHalfArc;
+    float mHeadingMaxSlew;
+    float mPitchCenter;
+    float mPitchHalfArc;
+    float mPitchMaxSlew;
+    bool mOnTarget;
     std::uint8_t mPadB1_B7[0x07]{};
   };
 
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CBuilderArmManipulator, mGoalUnit) == 0x80,
-    "CBuilderArmManipulator::mGoalUnit offset must be 0x80"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CBuilderArmManipulator, mHeading) == 0x88,
-    "CBuilderArmManipulator::mHeading offset must be 0x88"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CBuilderArmManipulator, mPitch) == 0x8C,
-    "CBuilderArmManipulator::mPitch offset must be 0x8C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CBuilderArmManipulator, mReferenceBoneIdx) == 0x90,
-    "CBuilderArmManipulator::mReferenceBoneIdx offset must be 0x90"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CBuilderArmManipulator, mTrackingScriptActive) == 0x94,
-    "CBuilderArmManipulator::mTrackingScriptActive offset must be 0x94"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CBuilderArmManipulator, mHeadingCenter) == 0x98,
-    "CBuilderArmManipulator::mHeadingCenter offset must be 0x98"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CBuilderArmManipulator, mHeadingHalfArc) == 0x9C,
-    "CBuilderArmManipulator::mHeadingHalfArc offset must be 0x9C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CBuilderArmManipulator, mHeadingMaxSlew) == 0xA0,
-    "CBuilderArmManipulator::mHeadingMaxSlew offset must be 0xA0"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CBuilderArmManipulator, mPitchCenter) == 0xA4,
-    "CBuilderArmManipulator::mPitchCenter offset must be 0xA4"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CBuilderArmManipulator, mPitchHalfArc) == 0xA8,
-    "CBuilderArmManipulator::mPitchHalfArc offset must be 0xA8"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CBuilderArmManipulator, mPitchMaxSlew) == 0xAC,
-    "CBuilderArmManipulator::mPitchMaxSlew offset must be 0xAC"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CBuilderArmManipulator, mOnTarget) == 0xB0,
-    "CBuilderArmManipulator::mOnTarget offset must be 0xB0"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(CBuilderArmManipulator) == 0xB8, "CBuilderArmManipulator size must be 0xB8");
   /**
    * Metatable factory for `CBuilderArmManipulator`. Declared beside the type so every
    * translation unit naming `CScrLuaMetatableFactory<CBuilderArmManipulator>` uses this
@@ -233,10 +184,4 @@ namespace moho
     CScrLuaMetatableFactory();
     static CScrLuaMetatableFactory sInstance;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    sizeof(CScrLuaMetatableFactory<CBuilderArmManipulator>) == 0x08,
-    "CScrLuaMetatableFactory<CBuilderArmManipulator> size must be 0x8"
-  );
-
 } // namespace moho

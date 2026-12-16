@@ -583,7 +583,7 @@ namespace moho
       return;
     }
 
-    // `mIsDead` (+0x99), then DestroyQueued.
+    // `mIsDead`, then DestroyQueued.
     if (targetUnit->IsDead() || targetUnit->DestroyQueued()) {
       return;
     }

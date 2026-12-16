@@ -29,10 +29,9 @@ namespace moho
 
   struct SAiPersonalityRange
   {
-    float mMinValue; // +0x00
-    float mMaxValue; // +0x04
+    float mMinValue;
+    float mMaxValue;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(SAiPersonalityRange) == 0x08, "SAiPersonalityRange size must be 0x08");
 
   class CAiPersonality : public CScriptObject, public InstanceCounter<CAiPersonality>
   {
@@ -82,86 +81,42 @@ namespace moho
   public:
     static scfa::RType* sType;
 
-    Sim* mSim;                                    // +0x34
-    fa::string mPersonalityName;                  // +0x38
-    fa::string mChatPersonality;                  // +0x54
-    SAiPersonalityRange mArmySize;                // +0x70
-    SAiPersonalityRange mPlatoonSize;             // +0x78
-    SAiPersonalityRange mAttackFrequency;         // +0x80
-    SAiPersonalityRange mRepeatAttackFrequency;   // +0x88
-    SAiPersonalityRange mCounterForces;           // +0x90
-    SAiPersonalityRange mIntelGathering;          // +0x98
-    SAiPersonalityRange mCoordinatedAttacks;      // +0xA0
-    SAiPersonalityRange mExpansionDriven;         // +0xA8
-    SAiPersonalityRange mTechAdvancement;         // +0xB0
-    SAiPersonalityRange mUpgradesDriven;          // +0xB8
-    SAiPersonalityRange mDefenseDriven;           // +0xC0
-    SAiPersonalityRange mEconomyDriven;           // +0xC8
-    SAiPersonalityRange mFactoryTycoon;           // +0xD0
-    SAiPersonalityRange mIntelBuildingTycoon;     // +0xD8
-    SAiPersonalityRange mSuperWeaponTendency;     // +0xE0
-    fa::vector<fa::string> mFavouriteStructures;  // +0xE8
-    SAiPersonalityRange mAirUnitsEmphasis;        // +0xF8
-    SAiPersonalityRange mTankUnitsEmphasis;       // +0x100
-    SAiPersonalityRange mBotUnitsEmphasis;        // +0x108
-    SAiPersonalityRange mSeaUnitsEmphasis;        // +0x110
-    SAiPersonalityRange mSpecialtyForcesEmphasis; // +0x118
-    SAiPersonalityRange mSupportUnitsEmphasis;    // +0x120
-    SAiPersonalityRange mDirectDamageEmphasis;    // +0x128
-    SAiPersonalityRange mIndirectDamageEmphasis;  // +0x130
-    fa::vector<fa::string> mFavouriteUnits;       // +0x138
-    SAiPersonalityRange mSurvivalEmphasis;        // +0x148
-    SAiPersonalityRange mTeamSupport;             // +0x150
-    SAiPersonalityRange mFormationUse;            // +0x158
-    SAiPersonalityRange mTargetSpread;            // +0x160
-    SAiPersonalityRange mQuittingTendency;        // +0x168
-    SAiPersonalityRange mChatFrequency;           // +0x170
-    float mDifficulty;                            // +0x178
+    Sim* mSim;
+    fa::string mPersonalityName;
+    fa::string mChatPersonality;
+    SAiPersonalityRange mArmySize;
+    SAiPersonalityRange mPlatoonSize;
+    SAiPersonalityRange mAttackFrequency;
+    SAiPersonalityRange mRepeatAttackFrequency;
+    SAiPersonalityRange mCounterForces;
+    SAiPersonalityRange mIntelGathering;
+    SAiPersonalityRange mCoordinatedAttacks;
+    SAiPersonalityRange mExpansionDriven;
+    SAiPersonalityRange mTechAdvancement;
+    SAiPersonalityRange mUpgradesDriven;
+    SAiPersonalityRange mDefenseDriven;
+    SAiPersonalityRange mEconomyDriven;
+    SAiPersonalityRange mFactoryTycoon;
+    SAiPersonalityRange mIntelBuildingTycoon;
+    SAiPersonalityRange mSuperWeaponTendency;
+    fa::vector<fa::string> mFavouriteStructures;
+    SAiPersonalityRange mAirUnitsEmphasis;
+    SAiPersonalityRange mTankUnitsEmphasis;
+    SAiPersonalityRange mBotUnitsEmphasis;
+    SAiPersonalityRange mSeaUnitsEmphasis;
+    SAiPersonalityRange mSpecialtyForcesEmphasis;
+    SAiPersonalityRange mSupportUnitsEmphasis;
+    SAiPersonalityRange mDirectDamageEmphasis;
+    SAiPersonalityRange mIndirectDamageEmphasis;
+    fa::vector<fa::string> mFavouriteUnits;
+    SAiPersonalityRange mSurvivalEmphasis;
+    SAiPersonalityRange mTeamSupport;
+    SAiPersonalityRange mFormationUse;
+    SAiPersonalityRange mTargetSpread;
+    SAiPersonalityRange mQuittingTendency;
+    SAiPersonalityRange mChatFrequency;
+    float mDifficulty;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CAiPersonality) == 0x17C, "CAiPersonality size must be 0x17C");
-  SCFA_LAYOUT_ASSERT(offsetof(CAiPersonality, mSim) == 0x34, "CAiPersonality::mSim offset must be 0x34");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiPersonality, mPersonalityName) == 0x38,
-    "CAiPersonality::mPersonalityName offset must be 0x38"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiPersonality, mChatPersonality) == 0x54,
-    "CAiPersonality::mChatPersonality offset must be 0x54"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CAiPersonality, mArmySize) == 0x70, "CAiPersonality::mArmySize offset must be 0x70");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiPersonality, mSuperWeaponTendency) == 0xE0,
-    "CAiPersonality::mSuperWeaponTendency offset must be 0xE0"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiPersonality, mFavouriteStructures) == 0xE8,
-    "CAiPersonality::mFavouriteStructures offset must be 0xE8"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiPersonality, mAirUnitsEmphasis) == 0xF8,
-    "CAiPersonality::mAirUnitsEmphasis offset must be 0xF8"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiPersonality, mIndirectDamageEmphasis) == 0x130,
-    "CAiPersonality::mIndirectDamageEmphasis offset must be 0x130"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiPersonality, mFavouriteUnits) == 0x138,
-    "CAiPersonality::mFavouriteUnits offset must be 0x138"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiPersonality, mSurvivalEmphasis) == 0x148,
-    "CAiPersonality::mSurvivalEmphasis offset must be 0x148"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiPersonality, mChatFrequency) == 0x170,
-    "CAiPersonality::mChatFrequency offset must be 0x170"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiPersonality, mDifficulty) == 0x178,
-    "CAiPersonality::mDifficulty offset must be 0x178"
-  );
 
   template <>
   class CScrLuaMetatableFactory<CAiPersonality> final : public CScrLuaObjectFactory
@@ -176,11 +131,6 @@ namespace moho
   private:
     static CScrLuaMetatableFactory sInstance;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    sizeof(CScrLuaMetatableFactory<CAiPersonality>) == 0x08,
-    "CScrLuaMetatableFactory<CAiPersonality> size must be 0x08"
-  );
 
   /**
    * Allocates and stores the startup Lua metatable-factory index for

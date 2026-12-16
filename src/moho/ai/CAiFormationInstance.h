@@ -84,52 +84,32 @@ namespace moho
     void MemberSerialize(scfa::WriteArchive* archive) const;
 
     /// The unit this slot belongs to.
-    WeakPtr<IUnit> mUnit; // +0x00
+    WeakPtr<IUnit> mUnit;
     /// Assignment rank handed out by `RunScript`; `SOffsetInfo::GetLeader`
     /// picks the live unit with the highest one.
-    std::int32_t mLeaderPriority; // +0x08
+    std::int32_t mLeaderPriority;
     /// Slot offset from the formation centre (`RunScript` phase 7), already
     /// scaled and rotated by `ComputeRunScriptOffset`.
-    SCoordsVec2 mOffset; // +0x0C
+    SCoordsVec2 mOffset;
     /// Smoothed world-space position the unit is steering for (`Update`); zero
     /// until the first update, which is why `GetTargetPosition` falls back to
     /// the unit's own position.
-    moho::math::Vector3f mTargetPos; // +0x14
+    moho::math::Vector3f mTargetPos;
     /// Smoothed heading correction (radians) applied to the slot offset when
     /// the leader is off its own slot; +inf until first computed.
-    float mHeadingAngle; // +0x20
+    float mHeadingAngle;
     /// Distance from the unit to `mTargetPos` this tick; `CalcFormationSpeed`
     /// compares it against `SOffsetInfo::mAvgDistToTarget` to speed
     /// stragglers up and slow the leaders down.
-    float mDistToTarget; // +0x24
+    float mDistToTarget;
     /// Distance from this unit's slot position to the leader's;
     /// `GetDistFromLeader` hands it to `Unit::UpdateInfoCache` as the unit's
     /// formation ordering metric.
-    float mDistFromLeader; // +0x28
+    float mDistFromLeader;
     /// The formation script's weight for the slot (`SFormationScriptSlot::
     /// mWeight`); `GetPriority` turns it into the unit's integer priority.
-    float mWeight; // +0x2C
+    float mWeight;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(SUnitOffsetInfo) == 0x30, "SUnitOffsetInfo size must be 0x30");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SUnitOffsetInfo, mLeaderPriority) == 0x08,
-    "SUnitOffsetInfo::mLeaderPriority offset must be 0x08"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(SUnitOffsetInfo, mOffset) == 0x0C, "SUnitOffsetInfo::mOffset offset must be 0x0C");
-  SCFA_LAYOUT_ASSERT(offsetof(SUnitOffsetInfo, mTargetPos) == 0x14, "SUnitOffsetInfo::mTargetPos offset must be 0x14");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SUnitOffsetInfo, mHeadingAngle) == 0x20,
-    "SUnitOffsetInfo::mHeadingAngle offset must be 0x20"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SUnitOffsetInfo, mDistToTarget) == 0x24,
-    "SUnitOffsetInfo::mDistToTarget offset must be 0x24"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SUnitOffsetInfo, mDistFromLeader) == 0x28,
-    "SUnitOffsetInfo::mDistFromLeader offset must be 0x28"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(SUnitOffsetInfo, mWeight) == 0x2C, "SUnitOffsetInfo::mWeight offset must be 0x2C");
 
   /**
    * One formation group: every unit of one layer that a single
@@ -175,51 +155,34 @@ namespace moho
     [[nodiscard]] Unit* GetLeader();
 
     /// The placed units of this group, keyed by entity id.
-    fa::map<EntId, SUnitOffsetInfo> mUnitOffsets; // +0x00
+    fa::map<EntId, SUnitOffsetInfo> mUnitOffsets;
     /// Zeroed by the constructor and copied by the special members.
-    moho::math::Vector3f mPos; // +0x0C
+    moho::math::Vector3f mPos;
     /// Mean of the script's slot offsets (`RunScript` phase 5).
-    SCoordsVec2 mSlotCenter; // +0x18
+    SCoordsVec2 mSlotCenter;
     /// Mean unit position when the script ran; the centre of the overlap box.
-    SCoordsVec2 mCenter; // +0x20
+    SCoordsVec2 mCenter;
     /// Added to every slot offset while `mUseDynamicOffset` is set
     /// (`GetFormationPosition`, `GetOffsetPosition`).
-    SCoordsVec2 mDynamicOffset; // +0x28
+    SCoordsVec2 mDynamicOffset;
     /// Half-size of the overlap box: `max(2, slot span)` from `RunScript`,
     /// raised to at least 10 when overlapping groups are merged.
-    SCoordsVec2 mExtent;    // +0x30
-    bool mUseDynamicOffset; // +0x38
+    SCoordsVec2 mExtent;
+    bool mUseDynamicOffset;
     /// Set by `CAiFormationInstance::Update` once every unit is close enough
     /// to its slot; `IsInFormation` reports it to the units.
-    bool mInFormation; // +0x39
+    bool mInFormation;
     /// Formation speed: the slowest unit's max speed times 0.85, reduced
     /// further when overlapping groups are merged. `CalcFormationSpeed`
     /// returns it.
-    float mSpeed; // +0x3C
+    float mSpeed;
     /// Midpoint of the smallest and largest `SUnitOffsetInfo::mDistToTarget`
     /// this tick; the reference `CalcFormationSpeed` scales each unit's speed
     /// against.
-    float mAvgDistToTarget; // +0x40
+    float mAvgDistToTarget;
     /// Cached leader, resolved lazily by `GetLeader`.
-    WeakPtr<IUnit> mLeader; // +0x44
+    WeakPtr<IUnit> mLeader;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(SOffsetInfo) == 0x4C, "SOffsetInfo size must be 0x4C");
-  SCFA_LAYOUT_ASSERT(offsetof(SOffsetInfo, mPos) == 0x0C, "SOffsetInfo::mPos offset must be 0x0C");
-  SCFA_LAYOUT_ASSERT(offsetof(SOffsetInfo, mSlotCenter) == 0x18, "SOffsetInfo::mSlotCenter offset must be 0x18");
-  SCFA_LAYOUT_ASSERT(offsetof(SOffsetInfo, mCenter) == 0x20, "SOffsetInfo::mCenter offset must be 0x20");
-  SCFA_LAYOUT_ASSERT(offsetof(SOffsetInfo, mDynamicOffset) == 0x28, "SOffsetInfo::mDynamicOffset offset must be 0x28");
-  SCFA_LAYOUT_ASSERT(offsetof(SOffsetInfo, mExtent) == 0x30, "SOffsetInfo::mExtent offset must be 0x30");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SOffsetInfo, mUseDynamicOffset) == 0x38,
-    "SOffsetInfo::mUseDynamicOffset offset must be 0x38"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(SOffsetInfo, mInFormation) == 0x39, "SOffsetInfo::mInFormation offset must be 0x39");
-  SCFA_LAYOUT_ASSERT(offsetof(SOffsetInfo, mSpeed) == 0x3C, "SOffsetInfo::mSpeed offset must be 0x3C");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SOffsetInfo, mAvgDistToTarget) == 0x40,
-    "SOffsetInfo::mAvgDistToTarget offset must be 0x40"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(SOffsetInfo, mLeader) == 0x44, "SOffsetInfo::mLeader offset must be 0x44");
 
   /**
    * Static reflection serializer callback for `SOffsetInfo`.
@@ -257,9 +220,9 @@ namespace moho
     /// not affect the 0x10 layout below.
     inline static scfa::RType* sType = nullptr;
 
-    SCoordsVec2 mPos; // +0x00
-    std::int32_t mSize; // +0x08
-    std::int32_t mLayer; // +0x0C
+    SCoordsVec2 mPos;
+    std::int32_t mSize;
+    std::int32_t mLayer;
 
     SAssignedLocInfo() = default;
 
@@ -278,24 +241,6 @@ namespace moho
      */
     static void MemberSerialize(const SAssignedLocInfo* slot, scfa::WriteArchive* archive);
   };
-  SCFA_LAYOUT_ASSERT(sizeof(SAssignedLocInfo) == 0x10, "SAssignedLocInfo size must be 0x10");
-  SCFA_LAYOUT_ASSERT(offsetof(SAssignedLocInfo, mSize) == 0x08, "SAssignedLocInfo::mSize offset must be 0x08");
-  SCFA_LAYOUT_ASSERT(offsetof(SAssignedLocInfo, mLayer) == 0x0C, "SAssignedLocInfo::mLayer offset must be 0x0C");
-
-  SCFA_LAYOUT_ASSERT(
-    sizeof(scfa::fastvector_n<WeakPtr<IUnit>, 4>) == 0x30,
-    "fastvector_n<WeakPtr<IUnit>,4> size must be 0x30"
-  );
-  SCFA_LAYOUT_ASSERT(
-    sizeof(scfa::fastvector_n<SOffsetInfo, 2>) == 0xA8,
-    "fastvector_n<SOffsetInfo,2> size must be 0xA8"
-  );
-  SCFA_LAYOUT_ASSERT(
-    sizeof(scfa::fastvector_n<SAssignedLocInfo, 16>) == 0x110,
-    "fastvector_n<SAssignedLocInfo,16> size must be 0x110"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(fa::map<EntId, SUnitOffsetInfo>) == 0x0C, "map<EntId,SUnitOffsetInfo> size must be 0x0C");
-  SCFA_LAYOUT_ASSERT(sizeof(fa::map<EntId, SCoordsVec2>) == 0x0C, "map<EntId,SCoordsVec2> size must be 0x0C");
 
   /** `RIndexed`-owning `SerLoad` callback body for `scfa::fastvector<SOffsetInfo>` reflection. */
   void LoadFastVectorSOffsetInfo(scfa::ReadArchive* archive, void* objectPtr, int version, scfa::RRef* ownerRef);
@@ -395,50 +340,50 @@ namespace moho
      */
     void MemberSerialize(scfa::WriteArchive* archive) const;
 
-    SCFA_PACKED_PLACE(EUnitCommandType mCommandType);                    // +0x18
-    SCFA_PACKED_PLACE(std::uint32_t mUnknown_0x01C);                     // +0x1C
-    SCFA_PACKED_PLACE(scfa::fastvector_n<WeakPtr<IUnit>, 4> mUnits);     // +0x20
-    SCFA_PACKED_PLACE(scfa::fastvector_n<SOffsetInfo, 2> mOffsetInfo[2]); // +0x50
-    SCFA_PACKED_PLACE(fa::map<EntId, SCoordsVec2> mFormationPosCache);   // +0x2B0
-    SCFA_PACKED_PLACE(fa::map<EntId, SCoordsVec2> mOffsetPosCache);      // +0x2BC
-    SCFA_PACKED_PLACE(moho::math::Vector3f mForwardVector);              // +0x2C8
-    SCFA_PACKED_PLACE(moho::math::Quaternionf mOrientation);             // +0x2D4
-    SCFA_PACKED_PLACE(std::uint8_t mPlanUpdate);                         // +0x31C
-    SCFA_PACKED_PLACE(std::uint8_t mPad_0x31D[3]);                       // +0x31D
-    SCFA_PACKED_PLACE(std::int32_t mMaxSize);                            // +0x320
-    LuaPlus::LuaState* mState;     // +0x10
-    RRuleGameRules* mGamerules;    // +0x14
-    SCFA_RETAIL_PLACE(EUnitCommandType mCommandType); // +0x18
-    SCFA_RETAIL_PLACE(std::uint32_t mUnknown_0x01C); // +0x1C
+    SCFA_PACKED_PLACE(EUnitCommandType mCommandType);
+    SCFA_PACKED_PLACE(std::uint32_t mUnknown_0x01C);
+    SCFA_PACKED_PLACE(scfa::fastvector_n<WeakPtr<IUnit>, 4> mUnits);
+    SCFA_PACKED_PLACE(scfa::fastvector_n<SOffsetInfo, 2> mOffsetInfo[2]);
+    SCFA_PACKED_PLACE(fa::map<EntId, SCoordsVec2> mFormationPosCache);
+    SCFA_PACKED_PLACE(fa::map<EntId, SCoordsVec2> mOffsetPosCache);
+    SCFA_PACKED_PLACE(moho::math::Vector3f mForwardVector);
+    SCFA_PACKED_PLACE(moho::math::Quaternionf mOrientation);
+    SCFA_PACKED_PLACE(std::uint8_t mPlanUpdate);
+    SCFA_PACKED_PLACE(std::uint8_t mPad_0x31D[3]);
+    SCFA_PACKED_PLACE(std::int32_t mMaxSize);
+    LuaPlus::LuaState* mState;
+    RRuleGameRules* mGamerules;
+    SCFA_RETAIL_PLACE(EUnitCommandType mCommandType);
+    SCFA_RETAIL_PLACE(std::uint32_t mUnknown_0x01C);
     /// Every unit in the formation.
-    SCFA_RETAIL_PLACE(scfa::fastvector_n<WeakPtr<IUnit>, 4> mUnits); // +0x20
+    SCFA_RETAIL_PLACE(scfa::fastvector_n<WeakPtr<IUnit>, 4> mUnits);
     /// The formation groups, one vector per layer (`GetLayer`: 0 ground, 1 air).
-    SCFA_RETAIL_PLACE(scfa::fastvector_n<SOffsetInfo, 2> mOffsetInfo[2]); // +0x50
+    SCFA_RETAIL_PLACE(scfa::fastvector_n<SOffsetInfo, 2> mOffsetInfo[2]);
     /// Slots `FindSlotFor` has handed out for the current plan.
-    scfa::fastvector_n<SAssignedLocInfo, 16> mSlots; // +0x1A0
+    scfa::fastvector_n<SAssignedLocInfo, 16> mSlots;
     /// `GetFormationPosition` results by entity id, valid until the centre
     /// moves or the plan is rebuilt.
-    SCFA_RETAIL_PLACE(fa::map<EntId, SCoordsVec2> mFormationPosCache); // +0x2B0
+    SCFA_RETAIL_PLACE(fa::map<EntId, SCoordsVec2> mFormationPosCache);
     /// `GetOffsetPosition` results by entity id, same lifetime as
     /// `mFormationPosCache`.
-    SCFA_RETAIL_PLACE(fa::map<EntId, SCoordsVec2> mOffsetPosCache); // +0x2BC
-    SCFA_RETAIL_PLACE(moho::math::Vector3f mForwardVector);         // +0x2C8
-    SCFA_RETAIL_PLACE(moho::math::Quaternionf mOrientation);        // +0x2D4
+    SCFA_RETAIL_PLACE(fa::map<EntId, SCoordsVec2> mOffsetPosCache);
+    SCFA_RETAIL_PLACE(moho::math::Vector3f mForwardVector);
+    SCFA_RETAIL_PLACE(moho::math::Quaternionf mOrientation);
     /// Rotation from the units' mean heading to the formation heading
     /// (`UpdateFormation`); `RunScript` pre-rotates each unit's relative
     /// position by it before matching slots.
-    moho::math::Quaternionf mOrientationChange; // +0x2E4
-    fa::string mScriptName;        // +0x2F4
+    moho::math::Quaternionf mOrientationChange;
+    fa::string mScriptName;
     /// The formation centre (`GetCoords`/`SetCoords`).
-    SCoordsVec2 mCoords; // +0x310
+    SCoordsVec2 mCoords;
     /// Multiplies every script offset (`ComputeRunScriptOffset`); `SetScale`.
-    float mScale; // +0x318
+    float mScale;
     /// Set whenever the plan must be rebuilt before it is next read.
-    SCFA_RETAIL_PLACE(std::uint8_t mPlanUpdate);   // +0x31C
-    SCFA_RETAIL_PLACE(std::uint8_t mPad_0x31D[3]); // +0x31D
+    SCFA_RETAIL_PLACE(std::uint8_t mPlanUpdate);
+    SCFA_RETAIL_PLACE(std::uint8_t mPad_0x31D[3]);
     /// Largest footprint dimension among the formation's mobile units.
-    SCFA_RETAIL_PLACE(std::int32_t mMaxSize); // +0x320
-    std::uint32_t mUnknown_0x324; // +0x324
+    SCFA_RETAIL_PLACE(std::int32_t mMaxSize);
+    std::uint32_t mUnknown_0x324;
 
 #if SCFA_ARCH_64BIT
     /**
@@ -651,8 +596,6 @@ namespace moho
     void ClearSlotCaches();
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(CFormationInstance) == 0x328, "CFormationInstance size must be 0x328");
-
   class CAiFormationInstance : public CFormationInstance
   {
   public:
@@ -752,84 +695,14 @@ namespace moho
     {}
 
   public:
-    Sim* mSim;                    // +0x328
-    std::uint32_t mUnknown_0x32C; // +0x32C
+    Sim* mSim;
+    std::uint32_t mUnknown_0x32C;
   };
 
   // The reference count at +0x04 and the listener ring at +0x08 are
   // `IFormationInstance`'s two base subobjects now, so `offsetof` cannot name
   // them here; `sizeof(IFormationInstance) == 0x10` guards them instead, and
   // this first own-member assert re-checks the far edge.
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiFormationInstance, mState) == 0x10,
-    "CAiFormationInstance::mState offset must be 0x10"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiFormationInstance, mGamerules) == 0x14,
-    "CAiFormationInstance::mGamerules offset must be 0x14"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiFormationInstance, mCommandType) == 0x18,
-    "CAiFormationInstance::mCommandType offset must be 0x18"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiFormationInstance, mUnits) == 0x20,
-    "CAiFormationInstance::mUnits offset must be 0x20"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiFormationInstance, mOffsetInfo) == 0x50,
-    "CAiFormationInstance::mOffsetInfo offset must be 0x50"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiFormationInstance, mSlots) == 0x1A0,
-    "CAiFormationInstance::mSlots offset must be 0x1A0"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiFormationInstance, mFormationPosCache) == 0x2B0,
-    "CAiFormationInstance::mFormationPosCache offset must be 0x2B0"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiFormationInstance, mOffsetPosCache) == 0x2BC,
-    "CAiFormationInstance::mOffsetPosCache offset must be 0x2BC"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiFormationInstance, mForwardVector) == 0x2C8,
-    "CAiFormationInstance::mForwardVector offset must be 0x2C8"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiFormationInstance, mOrientation) == 0x2D4,
-    "CAiFormationInstance::mOrientation offset must be 0x2D4"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiFormationInstance, mOrientationChange) == 0x2E4,
-    "CAiFormationInstance::mOrientationChange offset must be 0x2E4"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiFormationInstance, mScriptName) == 0x2F4,
-    "CAiFormationInstance::mScriptName offset must be 0x2F4"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiFormationInstance, mCoords) == 0x310,
-    "CAiFormationInstance::mCoords offset must be 0x310"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiFormationInstance, mScale) == 0x318,
-    "CAiFormationInstance::mScale offset must be 0x318"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiFormationInstance, mPlanUpdate) == 0x31C,
-    "CAiFormationInstance::mPlanUpdate offset must be 0x31C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiFormationInstance, mMaxSize) == 0x320,
-    "CAiFormationInstance::mMaxSize offset must be 0x320"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiFormationInstance, mUnknown_0x324) == 0x324,
-    "CAiFormationInstance::mUnknown_0x324 offset must be 0x324"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CAiFormationInstance, mSim) == 0x328, "CAiFormationInstance::mSim offset must be 0x328");
-  SCFA_LAYOUT_ASSERT(sizeof(CAiFormationInstance) == 0x330, "CAiFormationInstance size must be 0x330");
 
   /**
    * Constructs/preregisters RTTI metadata for `SUnitOffsetInfo`.

@@ -260,8 +260,8 @@ namespace
     }
 
   private:
-    std::shared_ptr<std::ostream> mStreamRef; // +0x20
-    std::ostream* mStream;                    // +0x28
+    std::shared_ptr<std::ostream> mStreamRef;
+    std::ostream* mStream;
   };
 
   // `CreateTextWriteArchive` allocates 0x2C and writes [esi+20h], [esi+24h],
@@ -497,8 +497,8 @@ namespace
     // owner's `px`/`pn.pi_` pair at +0x20/+0x24 and then a plain duplicate of
     // the same handle at +0x28. Carrying it is what makes this class 0x2C, not
     // 0x28.
-    std::shared_ptr<std::FILE> mFile; // +0x20
-    std::FILE* mCachedFile = nullptr; // +0x28
+    std::shared_ptr<std::FILE> mFile;
+    std::FILE* mCachedFile = nullptr;
   };
 
   /**

@@ -42,7 +42,6 @@ namespace moho
     float alpha;              // +0x10 -> DecalAlpha shader-var value
     CWldTerrainDecal* decal;  // +0x14 -> owning decal (textures + matrices)
   };
-  SCFA_LAYOUT_ASSERT(sizeof(TerrainDecalDrawCommand) == 0x18, "TerrainDecalDrawCommand size must be 0x18");
 
   /**
    * Base class for terrain rendering. Holds the shared decal mask texture
@@ -199,11 +198,9 @@ namespace moho
      */
     virtual void DrawDirtyTerrain(CD3DPrimBatcher* batcher) = 0;
 
-    std::shared_ptr<RD3DTextureResource> mDecalMask{}; // +0x04
+    std::shared_ptr<RD3DTextureResource> mDecalMask{};
   };
 
-  SCFA_LAYOUT_ASSERT(offsetof(TerrainCommon, mDecalMask) == 0x04, "TerrainCommon::mDecalMask offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(sizeof(TerrainCommon) == 0x0C, "TerrainCommon size must be 0x0C");
   /**
    * Added in our engine implementation: whether the heights moved since `terrain` last asked
    * (HeightFieldRevision), the first ask answering yes.

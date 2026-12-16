@@ -62,8 +62,8 @@ namespace moho
         return mObject < other.mObject;
       }
 
-      T* mObject;      // +0x00 (node +0x0C)
-      WeakPtr<T> mRef; // +0x04 (node +0x10)
+      T* mObject;      // node +0x0C
+      WeakPtr<T> mRef; // node +0x10
     };
 
     using set_type = fa::set<Entry>;
@@ -130,8 +130,8 @@ namespace moho
       }
 
     private:
-      const WeakSet* mSet = nullptr; // +0x00
-      tree_iterator mIt{};           // +0x04
+      const WeakSet* mSet = nullptr;
+      tree_iterator mIt{};
     };
 
     WeakSet() = default;
@@ -263,6 +263,6 @@ namespace moho
 
     // Pruning dead entries is the only write a const walk makes; it is
     // invisible through the interface, so the tree is `mutable`.
-    mutable set_type mSet; // +0x00
+    mutable set_type mSet;
   };
 } // namespace moho

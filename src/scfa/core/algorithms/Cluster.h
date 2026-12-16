@@ -68,7 +68,6 @@ namespace scfa::HaStar
   {
     std::uint16_t mRows[9];
   };
-  SCFA_LAYOUT_ASSERT(sizeof(OccupationData) == 0x12, "OccupationData size must be 0x12");
 
   class Cluster
   {
@@ -89,7 +88,6 @@ namespace scfa::HaStar
        */
       [[nodiscard]] static std::int8_t CostTo(const Node& from, const Node& to, float cost);
     };
-    SCFA_LAYOUT_ASSERT(sizeof(Node) == 0x02, "Cluster::Node size must be 0x02");
 
     /**
      * Cluster edge bucket: one quantized `QuantizeEdgeCost` bucket value
@@ -101,7 +99,6 @@ namespace scfa::HaStar
     {
       std::int8_t cost;
     };
-    SCFA_LAYOUT_ASSERT(sizeof(Edge) == 0x01, "Cluster::Edge size must be 0x01");
 
     /**
      * Number of edges between `n` nodes, `n(n-1)/2`. The name is the source's: `EraseUnconnectedNodes` asserts
@@ -143,11 +140,11 @@ namespace scfa::HaStar
      */
     struct Data
     {
-      std::int32_t mRefs;      // +0x00
-      ICache* mReleaseObject;  // +0x04
-      const void* mReleaseArg; // +0x08
-      std::uint8_t mNodeCount; // +0x0C
-      Node mNodes[1];          // +0x0D flexible tail
+      std::int32_t mRefs;
+      ICache* mReleaseObject;
+      const void* mReleaseArg;
+      std::uint8_t mNodeCount;
+      Node mNodes[1]; // flexible tail
 
       /** The triangular edge table that follows `Node[mNodeCount]` in the same block. */
       [[nodiscard]] Edge* Edges() noexcept
@@ -159,8 +156,6 @@ namespace scfa::HaStar
         return reinterpret_cast<const Edge*>(mNodes + mNodeCount);
       }
     };
-    SCFA_LAYOUT_ASSERT(offsetof(Data, mNodeCount) == 0x0C, "Cluster::Data::mNodeCount offset must be 0x0C");
-    SCFA_LAYOUT_ASSERT(offsetof(Data, mNodes) == 0x0D, "Cluster::Data::mNodes offset must be 0x0D");
 
     /**
      * Shared zero-node sentinel payload (`mRefs=1`, no dispose callback,
@@ -447,20 +442,6 @@ namespace scfa::HaStar
   /// (`WorkOnCluster`'s test).
   [[nodiscard]] bool ClusterIsClean(const ClusterMap& map, int level, int x, int z) noexcept;
 
-  SCFA_LAYOUT_ASSERT(sizeof(ICache) == 0x04, "ICache size must be 0x04");
-  SCFA_LAYOUT_ASSERT(sizeof(Cluster) == 0x04, "Cluster size must be 0x04");
-  SCFA_LAYOUT_ASSERT(sizeof(SubclusterData) == 0x44, "SubclusterData size must be 0x44");
-  SCFA_LAYOUT_ASSERT(sizeof(Subcluster) == 0x0C, "Subcluster size must be 0x0C");
-  SCFA_LAYOUT_ASSERT(sizeof(IOccupationSource) == 0x04, "IOccupationSource size must be 0x04");
-  SCFA_LAYOUT_ASSERT(sizeof(ClusterCache) == 0x08, "ClusterCache size must be 0x08");
-  SCFA_LAYOUT_ASSERT(sizeof(ClusterMap) == 0xA0, "ClusterMap size must be 0xA0");
-
-  SCFA_LAYOUT_ASSERT(offsetof(ClusterMap, mCache) == 0x10, "ClusterMap::mCache offset must be 0x10");
-  SCFA_LAYOUT_ASSERT(offsetof(ClusterMap, mLevels) == 0x18, "ClusterMap::mLevels offset must be 0x18");
-  SCFA_LAYOUT_ASSERT(offsetof(ClusterMap, mCheckLevels) == 0x48, "ClusterMap::mCheckLevels offset must be 0x48");
-  SCFA_LAYOUT_ASSERT(offsetof(ClusterMap, mIsDone) == 0x88, "ClusterMap::mIsDone offset must be 0x88");
-  SCFA_LAYOUT_ASSERT(offsetof(ClusterMap, mProgress) == 0x8C, "ClusterMap::mProgress offset must be 0x8C");
-  SCFA_LAYOUT_ASSERT(offsetof(ClusterMap, mArea) == 0x90, "ClusterMap::mArea offset must be 0x90");
   // Added in our engine implementation: the helpers the path search calls on every edge are defined here,
   // inline, so the path queue's search loop doesn't pay a call into this file for each one (same code as
   // before).

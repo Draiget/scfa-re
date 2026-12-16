@@ -1076,7 +1076,7 @@ CUnitCommand::~CUnitCommand()
  */
 void CUnitCommand::DestroyInternal()
 {
-  // +0x158: the ferry beacon this command spawned. The overlay this replaced
+  // the ferry beacon this command spawned. The overlay this replaced
   // read the lane as a `WeakPtr<Entity>`, which handed `Destroy` the `Unit`
   // address itself, eight bytes short of the `Entity` subobject.
   if (Unit* const beacon = mUnit.GetObjectPtr(); beacon != nullptr) {
@@ -1097,7 +1097,7 @@ void CUnitCommand::DestroyInternal()
 
   mArgs = LuaPlus::LuaObject{};
 
-  // +0x148..+0x154: coordinating-order vector storage (8-byte owner-link elements).
+  // coordinating-order vector storage (8-byte owner-link elements).
   mCoordinatingOrders = fa::vector<WeakPtr<CUnitCommand>>{};
 
   // +0x120 is `mTarget`'s entity weak link (`mTarget` at +0x11C, its
@@ -1105,20 +1105,20 @@ void CUnitCommand::DestroyInternal()
   // `WeakPtr<CUnitCommand>`.
   mTarget.targetEntity.UnlinkFromOwnerChain();
 
-  // +0x118 intrusive-refcounted formation object.
+  // intrusive-refcounted formation object.
   if (mFormationInstance != nullptr) {
     CountedObject* formationObject = mFormationInstance;
     ReleaseIntrusiveRefcountedObject(formationObject);
     mFormationInstance = nullptr;
   }
 
-  // +0x0F8 command unit-set vector payload.
+  // command unit-set vector payload.
   mUnitSet.mVec = scfa::core::FastVectorN<Entity*, 4>{};
 
-  // +0x0068 legacy fa::string payload in constant command data.
+  // legacy fa::string payload in constant command data.
   mConstDat.unk2 = fa::string{};
 
-  // `mUnitSet`'s list node (+0xF0) and the `Broadcaster` base (+0x34) are
+  // `mUnitSet`'s list node and the `Broadcaster` base are
   // ordinary ring nodes, destroyed by their own `~TDatListItem` after this
   // body. They used to be "unlinked" here as weak-owner slots, which walked the
   // command's listener ring as if it were a weak chain and then nulled both

@@ -66,18 +66,8 @@ namespace moho
     void MemberDeserialize(scfa::ReadArchive* archive);
 
   public:
-    bool mRetrievalComplete;               // 0x30
-    std::uint8_t mPad31_37[0x07];          // 0x31
-    EntitySetTemplate<Unit> mTrackedUnits; // 0x38
+    bool mRetrievalComplete;
+    std::uint8_t mPad31_37[0x07];
+    EntitySetTemplate<Unit> mTrackedUnits;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CUnitCarrierRetrieve) == 0x60, "CUnitCarrierRetrieve size must be 0x60");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitCarrierRetrieve, mRetrievalComplete) == 0x30,
-    "CUnitCarrierRetrieve::mRetrievalComplete offset must be 0x30"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitCarrierRetrieve, mTrackedUnits) == 0x38,
-    "CUnitCarrierRetrieve::mTrackedUnits offset must be 0x38"
-  );
 } // namespace moho

@@ -52,17 +52,7 @@ namespace scfa::gal
     void SetSurface(const DepthStencilTargetContext* context, IDirect3DSurface9* depthStencilSurface);
 
   public:
-    DepthStencilTargetContext context_{};              // +0x04
-    IDirect3DSurface9* depthStencilSurface_ = nullptr; // +0x18
+    DepthStencilTargetContext context_{};
+    IDirect3DSurface9* depthStencilSurface_ = nullptr;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(DepthStencilTargetD3D9, context_) == 0x04,
-    "DepthStencilTargetD3D9::context_ offset must be 0x04"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(DepthStencilTargetD3D9, depthStencilSurface_) == 0x18,
-    "DepthStencilTargetD3D9::depthStencilSurface_ offset must be 0x18"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(DepthStencilTargetD3D9) == 0x1C, "DepthStencilTargetD3D9 size must be 0x1C");
 } // namespace scfa::gal

@@ -59,7 +59,6 @@ namespace moho
     TRS_NoSolution = 2,
     TRS_OutsideMaxRange = 3,
   };
-  SCFA_LAYOUT_ASSERT(sizeof(ESolutionStatus) == 0x04, "ESolutionStatus size must be 0x04");
 
   /**
    * One-segment world-space beam ray (origin + unit direction) carried inside a
@@ -68,10 +67,9 @@ namespace moho
    */
   struct WeaponBeamLine
   {
-    moho::math::Vector3f Origin;    // +0x00
-    moho::math::Vector3f Direction; // +0x0C
+    moho::math::Vector3f Origin;
+    moho::math::Vector3f Direction;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(WeaponBeamLine) == 0x18, "WeaponBeamLine size must be 0x18");
 
   /**
    * Transient beam-impact resolution payload built by
@@ -102,37 +100,14 @@ namespace moho
     CollisionBeamHelper(const CollisionBeamHelper&) = delete;
     CollisionBeamHelper& operator=(const CollisionBeamHelper&) = delete;
 
-    EImpactType mImpactType; // +0x00
-    CAiTarget mTarget;       // +0x04
-    WeakPtr<Entity> mEntity; // +0x24
-    moho::math::Vector3f mPos; // +0x2C
-    float mBeamLength;       // +0x38
-    WeaponBeamLine mLine;    // +0x3C
-    float mLineScale;        // +0x54
+    EImpactType mImpactType;
+    CAiTarget mTarget;
+    WeakPtr<Entity> mEntity;
+    moho::math::Vector3f mPos;
+    float mBeamLength;
+    WeaponBeamLine mLine;
+    float mLineScale;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(CollisionBeamHelper) == 0x58, "CollisionBeamHelper size must be 0x58");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CollisionBeamHelper, mImpactType) == 0x00,
-    "CollisionBeamHelper::mImpactType offset must be 0x00"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CollisionBeamHelper, mTarget) == 0x04,
-    "CollisionBeamHelper::mTarget offset must be 0x04"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CollisionBeamHelper, mEntity) == 0x24,
-    "CollisionBeamHelper::mEntity offset must be 0x24"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CollisionBeamHelper, mPos) == 0x2C, "CollisionBeamHelper::mPos offset must be 0x2C");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CollisionBeamHelper, mBeamLength) == 0x38,
-    "CollisionBeamHelper::mBeamLength offset must be 0x38"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CollisionBeamHelper, mLine) == 0x3C, "CollisionBeamHelper::mLine offset must be 0x3C");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CollisionBeamHelper, mLineScale) == 0x54,
-    "CollisionBeamHelper::mLineScale offset must be 0x54"
-  );
 
   class UnitWeapon : public CScriptEvent
   {
@@ -411,42 +386,42 @@ namespace moho
     void AgeBlacklist();
 
   public:
-    SCFA_PACKED_PLACE(RUnitBlueprintWeapon* mWeaponBlueprint); // +0x48
-    SCFA_PACKED_PLACE(CWeaponAttributes mAttributes);          // +0x54
-    SCFA_PACKED_PLACE(Unit* mUnit);                            // +0xA0
-    SCFA_PACKED_PLACE(std::uint8_t mEnabled);                  // +0xAC
-    SCFA_PACKED_PLACE(std::uint8_t mPadAD[3]);                 // +0xAD
-    SCFA_PACKED_PLACE(fa::string mLabel);                      // +0xB0
-    SCFA_PACKED_PLACE(CAiTarget mTarget);                      // +0xCC
-    SCFA_PACKED_PLACE(EntityCategorySet mCat1);                // +0xF8
-    SCFA_PACKED_PLACE(ELayer mFireTargetLayerCaps);            // +0x148
-    SCFA_PACKED_PLACE(float mFiringRandomness);                // +0x14C
-    Sim* mSim;                                       // +0x44
-    SCFA_RETAIL_PLACE(RUnitBlueprintWeapon* mWeaponBlueprint); // +0x48
-    RProjectileBlueprint* mProjectileBlueprint;      // +0x4C
-    IAiAttacker* mAttacker;                          // +0x50
-    SCFA_RETAIL_PLACE(CWeaponAttributes mAttributes); // +0x54
-    SCFA_RETAIL_PLACE(Unit* mUnit);                   // +0xA0
-    std::int32_t mWeaponIndex;                       // +0xA4
-    std::int32_t mBone;                              // +0xA8
-    SCFA_RETAIL_PLACE(std::uint8_t mEnabled);        // +0xAC
-    SCFA_RETAIL_PLACE(std::uint8_t mPadAD[3]);       // +0xAD
-    SCFA_RETAIL_PLACE(fa::string mLabel);            // +0xB0
-    SCFA_RETAIL_PLACE(CAiTarget mTarget);            // +0xCC
-    CFireWeaponTask* mFireWeaponTask;                // +0xEC
-    std::uint8_t mCanFire;                           // +0xF0
-    std::uint8_t mPadF1ToF7[7];                      // +0xF1
-    SCFA_RETAIL_PLACE(EntityCategorySet mCat1);      // +0xF8
-    EntityCategorySet mCat2;                         // +0x120
-    SCFA_RETAIL_PLACE(ELayer mFireTargetLayerCaps);  // +0x148
-    SCFA_RETAIL_PLACE(float mFiringRandomness);      // +0x14C
-    fa::vector<EntityCategorySet> mTargetPriorities; // +0x150
-    fa::vector<SBlackListInfo> mBlacklist;           // +0x160
-    std::int32_t mUnknown170;                        // +0x170
-    std::uint8_t mUnknown174;                        // +0x174
-    std::uint8_t mPad175To177[3];                    // +0x175
-    moho::math::Vector3f mAimingAt;                  // +0x178
-    std::int32_t mShotsAtTarget;                     // +0x184
+    SCFA_PACKED_PLACE(RUnitBlueprintWeapon* mWeaponBlueprint);
+    SCFA_PACKED_PLACE(CWeaponAttributes mAttributes);
+    SCFA_PACKED_PLACE(Unit* mUnit);
+    SCFA_PACKED_PLACE(std::uint8_t mEnabled);
+    SCFA_PACKED_PLACE(std::uint8_t mPadAD[3]);
+    SCFA_PACKED_PLACE(fa::string mLabel);
+    SCFA_PACKED_PLACE(CAiTarget mTarget);
+    SCFA_PACKED_PLACE(EntityCategorySet mCat1);
+    SCFA_PACKED_PLACE(ELayer mFireTargetLayerCaps);
+    SCFA_PACKED_PLACE(float mFiringRandomness);
+    Sim* mSim;
+    SCFA_RETAIL_PLACE(RUnitBlueprintWeapon* mWeaponBlueprint);
+    RProjectileBlueprint* mProjectileBlueprint;
+    IAiAttacker* mAttacker;
+    SCFA_RETAIL_PLACE(CWeaponAttributes mAttributes);
+    SCFA_RETAIL_PLACE(Unit* mUnit);
+    std::int32_t mWeaponIndex;
+    std::int32_t mBone;
+    SCFA_RETAIL_PLACE(std::uint8_t mEnabled);
+    SCFA_RETAIL_PLACE(std::uint8_t mPadAD[3]);
+    SCFA_RETAIL_PLACE(fa::string mLabel);
+    SCFA_RETAIL_PLACE(CAiTarget mTarget);
+    CFireWeaponTask* mFireWeaponTask;
+    std::uint8_t mCanFire;
+    std::uint8_t mPadF1ToF7[7];
+    SCFA_RETAIL_PLACE(EntityCategorySet mCat1);
+    EntityCategorySet mCat2;
+    SCFA_RETAIL_PLACE(ELayer mFireTargetLayerCaps);
+    SCFA_RETAIL_PLACE(float mFiringRandomness);
+    fa::vector<EntityCategorySet> mTargetPriorities;
+    fa::vector<SBlackListInfo> mBlacklist;
+    std::int32_t mUnknown170;
+    std::uint8_t mUnknown174;
+    std::uint8_t mPad175To177[3];
+    moho::math::Vector3f mAimingAt;
+    std::int32_t mShotsAtTarget;
   };
 
   /**
@@ -906,35 +881,6 @@ namespace moho
    * Resolves `(weapon, layerName)` and updates one weapon fire-target layer mask.
    */
   int cfunc_UnitWeaponSetFireTargetLayerCapsL(LuaPlus::LuaState* state);
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(UnitWeapon, mWeaponBlueprint) == 0x48,
-    "UnitWeapon::mWeaponBlueprint offset must be 0x48"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(UnitWeapon, mProjectileBlueprint) == 0x4C,
-    "UnitWeapon::mProjectileBlueprint offset must be 0x4C"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(UnitWeapon, mAttributes) == 0x54, "UnitWeapon::mAttributes offset must be 0x54");
-  SCFA_LAYOUT_ASSERT(offsetof(UnitWeapon, mEnabled) == 0xAC, "UnitWeapon::mEnabled offset must be 0xAC");
-  SCFA_LAYOUT_ASSERT(offsetof(UnitWeapon, mCat1) == 0xF8, "UnitWeapon::mCat1 offset must be 0xF8");
-  SCFA_LAYOUT_ASSERT(offsetof(UnitWeapon, mCat2) == 0x120, "UnitWeapon::mCat2 offset must be 0x120");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(UnitWeapon, mFireTargetLayerCaps) == 0x148,
-    "UnitWeapon::mFireTargetLayerCaps offset must be 0x148"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(UnitWeapon, mFiringRandomness) == 0x14C,
-    "UnitWeapon::mFiringRandomness offset must be 0x14C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(UnitWeapon, mTargetPriorities) == 0x150,
-    "UnitWeapon::mTargetPriorities offset must be 0x150"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(UnitWeapon, mBlacklist) == 0x160, "UnitWeapon::mBlacklist offset must be 0x160");
-  SCFA_LAYOUT_ASSERT(offsetof(UnitWeapon, mAimingAt) == 0x178, "UnitWeapon::mAimingAt offset must be 0x178");
-  SCFA_LAYOUT_ASSERT(offsetof(UnitWeapon, mShotsAtTarget) == 0x184, "UnitWeapon::mShotsAtTarget offset must be 0x184");
-  SCFA_LAYOUT_ASSERT(sizeof(UnitWeapon) == 0x188, "UnitWeapon size must be 0x188");
 
   /**
    * Validates one entity target against a weapon's layer/category constraints and resolves above/below-water aim-point

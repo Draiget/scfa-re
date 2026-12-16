@@ -109,17 +109,11 @@ namespace
 
   struct CSndParamsTemp
   {
-    fa::string mCue1;      // +0x00
-    fa::string mBank;      // +0x1C
-    fa::string mLodCutoff; // +0x38
-    fa::string mCue2;      // +0x54
+    fa::string mCue1;
+    fa::string mBank;
+    fa::string mLodCutoff;
+    fa::string mCue2;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(CSndParamsTemp, mCue1) == 0x00, "CSndParamsTemp::mCue1 offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(CSndParamsTemp, mBank) == 0x1C, "CSndParamsTemp::mBank offset must be 0x1C");
-  SCFA_LAYOUT_ASSERT(offsetof(CSndParamsTemp, mLodCutoff) == 0x38, "CSndParamsTemp::mLodCutoff offset must be 0x38");
-  SCFA_LAYOUT_ASSERT(offsetof(CSndParamsTemp, mCue2) == 0x54, "CSndParamsTemp::mCue2 offset must be 0x54");
-  SCFA_LAYOUT_ASSERT(sizeof(CSndParamsTemp) == 0x70, "CSndParamsTemp size must be 0x70");
 
   /**
    * Registers one `CSndParams` instance into the process-global parameter
@@ -246,35 +240,27 @@ namespace
 
   struct TwoWordState
   {
-    std::uint32_t mFirst;  // +0x00
-    std::uint32_t mSecond; // +0x04
+    std::uint32_t mFirst;
+    std::uint32_t mSecond;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(TwoWordState) == 0x8, "TwoWordState size must be 0x8");
 
   struct IntrusiveLinkNode
   {
-    IntrusiveLinkNode* mNext; // +0x00
-    IntrusiveLinkNode* mPrev; // +0x04
+    IntrusiveLinkNode* mNext;
+    IntrusiveLinkNode* mPrev;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(IntrusiveLinkNode) == 0x8, "IntrusiveLinkNode size must be 0x8");
 
   struct PairHeadTail
   {
-    std::uint32_t mHeadValue; // +0x00
-    std::uint32_t mTailValue; // +0x04
+    std::uint32_t mHeadValue;
+    std::uint32_t mTailValue;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(PairHeadTail) == 0x8, "PairHeadTail size must be 0x8");
 
   struct HeaderPointerOwner
   {
-    std::uint32_t mReserved00;  // +0x00
-    std::uint32_t* mHeaderSlot; // +0x04
+    std::uint32_t mReserved00;
+    std::uint32_t* mHeaderSlot;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(HeaderPointerOwner) == 0x8, "HeaderPointerOwner size must be 0x8");
 
   /**
    * Looks up one `CSndParams` by hashed `SParamKey` and creates/registers a new
@@ -433,10 +419,6 @@ namespace
       : CScrLuaObjectFactory(CScrLuaObjectFactory::AllocateFactoryObjectIndex())
     {}
   };
-  SCFA_LAYOUT_ASSERT(
-    sizeof(CSndParamsPointerMetatableFactory) == 0x8,
-    "CSndParamsPointerMetatableFactory size must be 0x8"
-  );
 
   /**
    * Upcasts one reflected reference to a `CSndParams*` slot and throws

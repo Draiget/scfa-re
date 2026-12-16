@@ -38,8 +38,6 @@ namespace
     void SetCount(void* obj, int count) const override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(VectorTypeInfo) == 0x68, "VectorTypeInfo size must be 0x68");
-
   /**
    * Builds one `scfa::RRef` lane for an `RMeshBlueprintLOD*` and writes it
    * into caller-provided storage.

@@ -644,7 +644,6 @@ namespace LuaPlus
     LuaState* m_state;  // Owning root LuaState wrapper.
     TObject m_object;   // Cached tagged Lua value payload.
   };
-  SCFA_LAYOUT_ASSERT(sizeof(LuaObject) == 0x14, "LuaObject must be 0x14");
 
   class LuaStackObject
   {
@@ -711,7 +710,6 @@ namespace LuaPlus
     LuaState* m_state;    // Wrapper state that owns the stack view.
     int32_t m_stackIndex; // Lua stack index captured by this view.
   };
-  SCFA_LAYOUT_ASSERT(sizeof(LuaStackObject) == 0x08, "LuaStackObject must be 0x08");
 
   class LuaState
   {
@@ -870,7 +868,7 @@ namespace LuaPlus
 
   public:
     lua_State* m_state; // Underlying C lua_State*.
-    // One slot (+0x04), two meanings: a thread state's is the `CLuaTask` running it, a root
+    // One slot, two meanings: a thread state's is the `CLuaTask` running it, a root
     // state's is the task stage `ForkThread` puts new threads on (Sim::Setup, the session).
     union
     {
@@ -884,7 +882,6 @@ namespace LuaPlus
     LuaObject::MiniLuaObject m_headObject; // Sentinel head for live LuaObject intrusive list.
     LuaObject::MiniLuaObject m_tailObject; // Sentinel tail for live LuaObject intrusive list.
   };
-  SCFA_LAYOUT_ASSERT(sizeof(LuaState) == 0x34, "LuaState must be 0x34");
 
   /**
    * Pushes one C-string to the Lua stack and returns a stack-object view for
@@ -1106,10 +1103,9 @@ namespace LuaPlus
     LuaAutoBlock& operator=(const LuaAutoBlock&) = delete;
 
   private:
-    lua_State* m_state; // +0x00
-    int m_stackTop;     // +0x04
+    lua_State* m_state;
+    int m_stackTop;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(LuaAutoBlock) == 0x08, "LuaAutoBlock size must be 0x08");
 
   template <class Ret = void>
   class LuaFunction : public LuaObject

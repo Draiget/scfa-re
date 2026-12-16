@@ -338,8 +338,6 @@ if(SCFA_PLATFORM_ANDROID)
 endif()
 
 set(_scfa_sim_options
-  # The tree's x86 layout asserts, off as on Windows x64 (see the header).
-  "SHELL:-include platform/LayoutAsserts.h"
   # SCFA_PLATFORM_LINUX and the other platform macros (see the header).
   "SHELL:-include platform/PlatformDefines.h"
   # The Windows names the shared code uses (plan WPL.5).

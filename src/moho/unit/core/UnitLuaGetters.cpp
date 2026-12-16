@@ -835,7 +835,7 @@ int moho::cfunc_GetIsSubmergedL(
     for (int unitIndex = 1; unitIndex <= unitsObject.GetCount(); ++unitIndex) {
       const LuaPlus::LuaObject unitObject = unitsObject[unitIndex];
       UserUnit* const userUnit = SCR_FromLua_UserUnit(unitObject, state);
-      // No null or death test; reads `mVariableData.mLayerMask` (+0xF0)
+      // No null or death test; reads `mVariableData.mLayerMask`
       // directly and maps Sub -> -1, anything else -> 1.
       const std::int32_t unitState = userUnit->mVariableData.mLayerMask != LAYER_Sub ? 1 : -1;
 
@@ -1576,7 +1576,7 @@ int moho::cfunc_GetScriptBitL(
         continue;
       }
 
-      // `mUnitVarDat.mScriptbits` (+0x3A8) sign-extended (`cdq`) and tested
+      // `mUnitVarDat.mScriptbits` sign-extended (`cdq`) and tested
       // against `__allshl(1, cl)`, which reads only the low byte of the count
       // and yields 0 once it reaches 64.
       const std::uint8_t bitShift = static_cast<std::uint8_t>(bitIndex);

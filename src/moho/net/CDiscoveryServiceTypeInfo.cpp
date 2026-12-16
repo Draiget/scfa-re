@@ -57,7 +57,6 @@ const char* CDiscoveryServiceTypeInfo::GetName() const
 
 void CDiscoveryServiceTypeInfo::Init()
 {
-  SCFA_LAYOUT_ASSERT(sizeof(moho::CDiscoveryService) == 0x90, "moho::CDiscoveryService is 0x90 bytes on x86");
   size_ = sizeof(moho::CDiscoveryService);
   AddCScriptObjectBaseToCDiscoveryServiceType(this);
   scfa::RType::Init();

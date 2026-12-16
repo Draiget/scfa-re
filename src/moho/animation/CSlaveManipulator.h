@@ -86,21 +86,10 @@ namespace moho
 
     static scfa::RType* sType;
 
-    std::int32_t mSourceBoneIndex = -1;  // +0x80
-    moho::math::Quaternionf mCurrentRotation{}; // +0x84
-    float mMaxRate = -1.0f;              // +0x94
+    std::int32_t mSourceBoneIndex = -1;
+    moho::math::Quaternionf mCurrentRotation{};
+    float mMaxRate = -1.0f;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CSlaveManipulator, mSourceBoneIndex) == 0x80,
-    "CSlaveManipulator::mSourceBoneIndex offset must be 0x80"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CSlaveManipulator, mCurrentRotation) == 0x84,
-    "CSlaveManipulator::mCurrentRotation offset must be 0x84"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CSlaveManipulator, mMaxRate) == 0x94, "CSlaveManipulator::mMaxRate offset must be 0x94");
-  SCFA_LAYOUT_ASSERT(sizeof(CSlaveManipulator) == 0x98, "CSlaveManipulator size must be 0x98");
 
   /**
    * This template instantiation fixes both defects.
@@ -165,8 +154,6 @@ namespace moho
     static CSlaveManipulatorTypeInfo* ConfigureDtorCallbacks(CSlaveManipulatorTypeInfo* typeInfo);
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(CSlaveManipulatorTypeInfo) == 0x64, "CSlaveManipulatorTypeInfo size must be 0x64");
-
   using CSlaveManipulatorSetMaxRate_LuaFuncDef = ::moho::CScrLuaBinder;
 
   template <>
@@ -185,11 +172,6 @@ namespace moho
     CScrLuaMetatableFactory();
     static CScrLuaMetatableFactory sInstance;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    sizeof(CScrLuaMetatableFactory<CSlaveManipulator>) == 0x8,
-    "CScrLuaMetatableFactory<CSlaveManipulator> size must be 0x8"
-  );
 
   /**
    * Unwraps raw Lua callback context and forwards to

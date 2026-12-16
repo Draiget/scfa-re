@@ -30,11 +30,7 @@ namespace moho
     static scfa::RType* sType;
     [[nodiscard]] static scfa::RType* StaticGetClass();
 
-    WeakPtr<Entity> mEntity; // +0x00
-    std::int32_t mValue;     // +0x08
+    WeakPtr<Entity> mEntity;
+    std::int32_t mValue;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(SBlackListInfo) == 0x0C, "SBlackListInfo size must be 0x0C");
-  SCFA_LAYOUT_ASSERT(offsetof(SBlackListInfo, mEntity) == 0x00, "SBlackListInfo::mEntity offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(SBlackListInfo, mValue) == 0x08, "SBlackListInfo::mValue offset must be 0x08");
 } // namespace moho

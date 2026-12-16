@@ -100,9 +100,6 @@ namespace moho
     ~CPrfTimeLogItem();
   };
 
-#if SCFA_ARCH_X86
-  SCFA_LAYOUT_ASSERT(sizeof(CPrfTimeLogItem) == 0x18, "CPrfTimeLogItem size must be 0x18");
-#endif
 } // namespace moho
 
 /**
@@ -699,28 +696,15 @@ namespace moho
     void ResetQueuedFootprint();
 
   public:
-    CArmyImpl* mOwnerContext;     // +0x0C
-    Sim* mSim;                    // +0x10
-    COGrid* mOGrid;               // +0x14
-    PathQueue* mPathQueue;        // +0x18: the owning army's path queue (`CArmyImpl::PathFinder`)
-    SOCellPos mStartCell;         // +0x1C
-    SOCellPos mGoalCell;          // +0x20
-    const SFootprint* mFootprint; // +0x24
-    bool mStartCellIsTraversable; // +0x28 (asm: OCCUPY_FootprintFits tested against mStartCell, not mGoalCell)
+    CArmyImpl* mOwnerContext;
+    Sim* mSim;
+    COGrid* mOGrid;
+    PathQueue* mPathQueue; // the owning army's path queue (`CArmyImpl::PathFinder`)
+    SOCellPos mStartCell;
+    SOCellPos mGoalCell;
+    const SFootprint* mFootprint;
+    bool mStartCellIsTraversable; // asm: OCCUPY_FootprintFits tested against mStartCell, not mGoalCell
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(PathPreviewFinder, mOwnerContext) == 0x0C, "PathPreviewFinder::mOwnerContext offset");
-  SCFA_LAYOUT_ASSERT(offsetof(PathPreviewFinder, mSim) == 0x10, "PathPreviewFinder::mSim offset");
-  SCFA_LAYOUT_ASSERT(offsetof(PathPreviewFinder, mOGrid) == 0x14, "PathPreviewFinder::mOGrid offset");
-  SCFA_LAYOUT_ASSERT(offsetof(PathPreviewFinder, mPathQueue) == 0x18, "PathPreviewFinder::mPathQueue offset");
-  SCFA_LAYOUT_ASSERT(offsetof(PathPreviewFinder, mStartCell) == 0x1C, "PathPreviewFinder::mStartCell offset");
-  SCFA_LAYOUT_ASSERT(offsetof(PathPreviewFinder, mGoalCell) == 0x20, "PathPreviewFinder::mGoalCell offset");
-  SCFA_LAYOUT_ASSERT(offsetof(PathPreviewFinder, mFootprint) == 0x24, "PathPreviewFinder::mFootprint offset");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(PathPreviewFinder, mStartCellIsTraversable) == 0x28,
-    "PathPreviewFinder::mStartCellIsTraversable offset"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(PathPreviewFinder) == 0x2C, "PathPreviewFinder size must be 0x2C");
 
   PathPreviewFinder::PathPreviewFinder(
     CArmyImpl* const owningArmy
@@ -897,7 +881,7 @@ namespace
     Unit* bestUnit = nullptr;
     float bestSizeZ = 0.0f;
     for (Entity* const entry : unitSet->mVec) {
-      // The set stores the units' `Entity` bases (+0x08), no `IsUnit()`.
+      // The set stores the units' `Entity` bases, no `IsUnit()`.
       Unit* const unit = static_cast<Unit*>(entry);
       if (!unit) {
         continue;

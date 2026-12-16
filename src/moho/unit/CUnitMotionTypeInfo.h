@@ -38,6 +38,4 @@ namespace moho
    * cleanup.
    */
   void register_CUnitMotionTypeInfo();
-
-  SCFA_LAYOUT_ASSERT(sizeof(CUnitMotionTypeInfo) == 0x64, "CUnitMotionTypeInfo size must be 0x64");
 } // namespace moho

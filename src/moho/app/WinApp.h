@@ -22,17 +22,11 @@ namespace moho
 
   struct SPlatSymbolInfo
   {
-    // +0x00
     std::uintptr_t addr;
-    // +0x04
     fa::string symbol;
-    // +0x20
     std::uintptr_t symDis;
-    // +0x24
     fa::string filename;
-    // +0x40
     std::uint32_t lineNum;
-    // +0x44
     std::uint32_t lineDis;
 
     /**
@@ -43,21 +37,7 @@ namespace moho
   };
 
 #if SCFA_PLATFORM_WINDOWS && SCFA_ARCH_64BIT
-  SCFA_LAYOUT_ASSERT(offsetof(SPlatSymbolInfo, addr) == 0x00, "SPlatSymbolInfo::addr offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(SPlatSymbolInfo, symbol) == 0x08, "SPlatSymbolInfo::symbol offset must be 0x08");
-  SCFA_LAYOUT_ASSERT(offsetof(SPlatSymbolInfo, symDis) == 0x28, "SPlatSymbolInfo::symDis offset must be 0x28");
-  SCFA_LAYOUT_ASSERT(offsetof(SPlatSymbolInfo, filename) == 0x30, "SPlatSymbolInfo::filename offset must be 0x30");
-  SCFA_LAYOUT_ASSERT(offsetof(SPlatSymbolInfo, lineNum) == 0x50, "SPlatSymbolInfo::lineNum offset must be 0x50");
-  SCFA_LAYOUT_ASSERT(offsetof(SPlatSymbolInfo, lineDis) == 0x54, "SPlatSymbolInfo::lineDis offset must be 0x54");
-  SCFA_LAYOUT_ASSERT(sizeof(SPlatSymbolInfo) == 0x58, "SPlatSymbolInfo size must be 0x58");
 #else
-  SCFA_LAYOUT_ASSERT(offsetof(SPlatSymbolInfo, addr) == 0x00, "SPlatSymbolInfo::addr offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(SPlatSymbolInfo, symbol) == 0x04, "SPlatSymbolInfo::symbol offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(offsetof(SPlatSymbolInfo, symDis) == 0x20, "SPlatSymbolInfo::symDis offset must be 0x20");
-  SCFA_LAYOUT_ASSERT(offsetof(SPlatSymbolInfo, filename) == 0x24, "SPlatSymbolInfo::filename offset must be 0x24");
-  SCFA_LAYOUT_ASSERT(offsetof(SPlatSymbolInfo, lineNum) == 0x40, "SPlatSymbolInfo::lineNum offset must be 0x40");
-  SCFA_LAYOUT_ASSERT(offsetof(SPlatSymbolInfo, lineDis) == 0x44, "SPlatSymbolInfo::lineDis offset must be 0x44");
-  SCFA_LAYOUT_ASSERT(sizeof(SPlatSymbolInfo) == 0x48, "SPlatSymbolInfo size must be 0x48");
 #endif
 
   /**

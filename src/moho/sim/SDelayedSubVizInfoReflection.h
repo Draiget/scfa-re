@@ -33,15 +33,6 @@ namespace scfa
     void SetCount(void* obj, int count) const override;
   };
 
-  SCFA_LAYOUT_ASSERT(
-    sizeof(RVectorType<moho::SDelayedSubVizInfo>) == 0x68,
-    "RVectorType<SDelayedSubVizInfo> size must be 0x68"
-  );
-  SCFA_LAYOUT_ASSERT(
-    sizeof(fa::vector<moho::SDelayedSubVizInfo>) == 0x10,
-    "fa::vector<SDelayedSubVizInfo> size must be 0x10"
-  );
-
   /**
    * Creates a typed `RRef` lane for one `SDelayedSubVizInfo` object pointer.
    */

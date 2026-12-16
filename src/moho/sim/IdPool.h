@@ -18,9 +18,9 @@ namespace moho
 {
   struct SimSubRes2
   {
-    BVIntSet mData[100];   // +0x0000..+0x0C7F
-    int32_t mStart;        // +0x0C80
-    int32_t mEnd;          // +0x0C84
+    BVIntSet mData[100];
+    int32_t mStart;
+    int32_t mEnd;
 
     /**
      * Copies one BVIntSet snapshot into the tail slot and advances `mEnd` modulo 100.
@@ -48,10 +48,6 @@ namespace moho
     SimSubRes2() = default;
     SimSubRes2(const SimSubRes2&) = default;
   };
-  SCFA_LAYOUT_ASSERT(offsetof(SimSubRes2, mData) == 0x0000, "SimSubRes2::mData offset must be 0x0000");
-  SCFA_LAYOUT_ASSERT(offsetof(SimSubRes2, mStart) == 0x0C80, "SimSubRes2::mStart offset must be 0x0C80");
-  SCFA_LAYOUT_ASSERT(offsetof(SimSubRes2, mEnd) == 0x0C84, "SimSubRes2::mEnd offset must be 0x0C84");
-  SCFA_LAYOUT_ASSERT(sizeof(SimSubRes2) == 0xC88, "SimSubRes2 size must be 0xC88");
 
   /**
    * Evidence, converging from four independent sites:
@@ -92,7 +88,7 @@ namespace moho
      */
     void Update();
 
-    int32_t mNextLowId; // +0x00
+    int32_t mNextLowId;
     int32_t mReserved04;
     /**
      * Both zero-caller and unreachable, and both equally consistent with
@@ -101,8 +97,8 @@ namespace moho
      * decidable from them. Formerly transcribed as free functions over a
      * reach-in view in moho/containers/BVIntSet.cpp.
      */
-    BVIntSet mReleasedLows; // +0x08
-    SimSubRes2 mSubRes2;    // +0x28
+    BVIntSet mReleasedLows;
+    SimSubRes2 mSubRes2;
 
     /**
      * Reads the next low-id cursor and released-id set from archive.
@@ -114,10 +110,4 @@ namespace moho
      */
     void MemberSerialize(scfa::WriteArchive* archive) const;
   };
-  SCFA_LAYOUT_ASSERT(offsetof(IdPool, mNextLowId) == 0x00, "IdPool::mNextLowId offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(IdPool, mReserved04) == 0x04, "IdPool::mReserved04 offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(offsetof(IdPool, mReleasedLows) == 0x08, "IdPool::mReleasedLows offset must be 0x08");
-  SCFA_LAYOUT_ASSERT(offsetof(IdPool, mSubRes2) == 0x28, "IdPool::mSubRes2 offset must be 0x28");
-  SCFA_LAYOUT_ASSERT(sizeof(IdPool) == 0xCB0, "IdPool size must be 0xCB0");
-  static_assert(alignof(IdPool) == 8, "IdPool alignment must be 8");
 } // namespace moho

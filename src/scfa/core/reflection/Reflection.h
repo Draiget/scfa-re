@@ -307,7 +307,6 @@ namespace scfa
 
     static DList<SerHelperBase>* sNewHelpers;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(SerHelperBase) == 0xC, "SerHelperBase size must be 0xC");
 
   /**
    * C-string comparator for map keys.
@@ -377,7 +376,6 @@ namespace scfa
      */
     virtual ~RObject() noexcept;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(RObject) == 0x04, "RObject must be 0x04");
 
   // template<class T>
   class RRef
@@ -714,7 +712,6 @@ namespace scfa
      */
     static RRef* CurrentUIState(RRef* out);
   };
-  SCFA_LAYOUT_ASSERT(sizeof(RRef) == 0x08, "RRef must be 0x08");
 
   /**
    * Global registries (original: func_GetRTypeMap / func_GetRTypeVec).
@@ -1493,7 +1490,6 @@ namespace scfa
     RField(const char* name, RType* type, int offset);
     RField(const char* name, RType* type, int offset, int v, const char* desc);
   };
-  SCFA_LAYOUT_ASSERT(sizeof(RField) == 0x14, "RField must be 0x14");
 
   class RType : public RObject
   {
@@ -1706,7 +1702,6 @@ namespace scfa
       this->AddBase(RField{type->GetName(), type, scfa::BaseSubobjectOffset<T, B>()});
     }
   };
-  SCFA_LAYOUT_ASSERT(sizeof(RType) == 0x64, "RType must be 0x64 bytes on x86");
 
   class Rect2iTypeInfo final : public RType
   {
@@ -1730,7 +1725,6 @@ namespace scfa
      */
     void Init() override;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(Rect2iTypeInfo) == 0x64, "Rect2iTypeInfo size must be 0x64");
 
   class Rect2fTypeInfo final : public RType
   {
@@ -1754,7 +1748,6 @@ namespace scfa
      */
     void Init() override;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(Rect2fTypeInfo) == 0x64, "Rect2fTypeInfo size must be 0x64");
 
   namespace detail
   {
@@ -1870,8 +1863,8 @@ namespace scfa
     }
 
   public:
-    RType::load_func_t mLoadCallback; // +0x0C
-    RType::save_func_t mSaveCallback; // +0x10
+    RType::load_func_t mLoadCallback;
+    RType::save_func_t mSaveCallback;
   };
 
   /**
@@ -1926,8 +1919,8 @@ namespace scfa
       SCFA_NONVIRTUAL_DESTROY(delete static_cast<T*>(object));
     }
 
-    RType::construct_func_t mConstructFunc; // +0x0C
-    RType::delete_func_t mDeleteFunc;       // +0x10
+    RType::construct_func_t mConstructFunc;
+    RType::delete_func_t mDeleteFunc;
   };
 
   /**
@@ -1971,7 +1964,7 @@ namespace scfa
       static_cast<T*>(object)->MemberSaveConstructArgs(*archive, version, *ownerRef, *result);
     }
 
-    RType::save_construct_args_func_t mSaveConstructArgsFunc; // +0x0C
+    RType::save_construct_args_func_t mSaveConstructArgsFunc;
   };
 
   /**
@@ -2051,8 +2044,8 @@ namespace scfa
     }
 
   public:
-    RType::load_func_t mLoadCallback; // +0x0C
-    RType::save_func_t mSaveCallback; // +0x10
+    RType::load_func_t mLoadCallback;
+    RType::save_func_t mSaveCallback;
 
   private:
     static inline RType* sCachedType = nullptr;
@@ -2124,7 +2117,6 @@ namespace scfa
     const char* mPrefix;
     fa::vector<ROptionValue> mEnumNames;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(REnumType) == 0x78, "REnumType must be 0x78 bytes on x86");
 
   class RIndexed
   {
@@ -2171,7 +2163,6 @@ namespace scfa
     [[nodiscard]]
     virtual RType* GetPointeeType() const = 0;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(RPointerTypeBase) == 0x68, "RPointerTypeBase size must be 0x68");
 
   template <>
   class RPointerType<moho::CTaskThread> final : public RPointerTypeBase
@@ -2199,7 +2190,6 @@ namespace scfa
     [[nodiscard]]
     RType* GetPointeeType() const override;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(RPointerType<moho::CTaskThread>) == 0x68, "RPointerType<CTaskThread> size must be 0x68");
 
   template <>
   class RPointerType<moho::CAcquireTargetTask> final : public RPointerTypeBase
@@ -2231,10 +2221,6 @@ namespace scfa
     [[nodiscard]]
     RType* GetPointeeType() const override;
   };
-  SCFA_LAYOUT_ASSERT(
-    sizeof(RPointerType<moho::CAcquireTargetTask>) == 0x68,
-    "RPointerType<CAcquireTargetTask> size must be 0x68"
-  );
 
   template <>
   class RPointerType<moho::SimArmy> final : public RPointerTypeBase
@@ -2272,7 +2258,6 @@ namespace scfa
     [[nodiscard]]
     RType* GetPointeeType() const override;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(RPointerType<moho::SimArmy>) == 0x68, "RPointerType<SimArmy> size must be 0x68");
 
   template <>
   class RPointerType<moho::Shield> final : public RPointerTypeBase
@@ -2310,7 +2295,6 @@ namespace scfa
     [[nodiscard]]
     RType* GetPointeeType() const override;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(RPointerType<moho::Shield>) == 0x68, "RPointerType<Shield> size must be 0x68");
 
   template <>
   class RPointerType<moho::CDecalHandle> final : public RPointerTypeBase
@@ -2348,7 +2332,6 @@ namespace scfa
     [[nodiscard]]
     RType* GetPointeeType() const override;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(RPointerType<moho::CDecalHandle>) == 0x68, "RPointerType<CDecalHandle> size must be 0x68");
 
   template <>
   class RPointerType<moho::RBlueprint> final : public RPointerTypeBase
@@ -2394,7 +2377,6 @@ namespace scfa
     [[nodiscard]]
     RType* GetPointeeType() const override;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(RPointerType<moho::RBlueprint>) == 0x68, "RPointerType<RBlueprint> size must be 0x68");
 
   template <>
   class RPointerType<moho::UnitWeapon> final : public RPointerTypeBase
@@ -2440,7 +2422,6 @@ namespace scfa
     [[nodiscard]]
     RType* GetPointeeType() const override;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(RPointerType<moho::UnitWeapon>) == 0x68, "RPointerType<UnitWeapon> size must be 0x68");
 
   template <>
   class RPointerType<moho::IAniManipulator> final : public RPointerTypeBase
@@ -2472,10 +2453,6 @@ namespace scfa
     [[nodiscard]]
     RType* GetPointeeType() const override;
   };
-  SCFA_LAYOUT_ASSERT(
-    sizeof(RPointerType<moho::IAniManipulator>) == 0x68,
-    "RPointerType<IAniManipulator> size must be 0x68"
-  );
 
   template <>
   class RPointerType<moho::IEffect> final : public RPointerTypeBase
@@ -2513,7 +2490,6 @@ namespace scfa
     [[nodiscard]]
     RType* GetPointeeType() const override;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(RPointerType<moho::IEffect>) == 0x68, "RPointerType<IEffect> size must be 0x68");
 
   template <>
   class RPointerType<moho::CUnitCommand> final : public RPointerTypeBase
@@ -2545,7 +2521,6 @@ namespace scfa
     [[nodiscard]]
     RType* GetPointeeType() const override;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(RPointerType<moho::CUnitCommand>) == 0x68, "RPointerType<CUnitCommand> size must be 0x68");
 
   template <>
   class RPointerType<moho::Entity> final : public RPointerTypeBase
@@ -2577,7 +2552,6 @@ namespace scfa
     [[nodiscard]]
     RType* GetPointeeType() const override;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(RPointerType<moho::Entity>) == 0x68, "RPointerType<Entity> size must be 0x68");
 
   template <>
   class RPointerType<moho::CEconomyEvent> final : public RPointerTypeBase
@@ -2609,10 +2583,6 @@ namespace scfa
     [[nodiscard]]
     RType* GetPointeeType() const override;
   };
-  SCFA_LAYOUT_ASSERT(
-    sizeof(RPointerType<moho::CEconomyEvent>) == 0x68,
-    "RPointerType<CEconomyEvent> size must be 0x68"
-  );
 
   template <>
   class RPointerType<moho::CLuaConOutputHandler> final : public RPointerTypeBase
@@ -2640,10 +2610,6 @@ namespace scfa
     [[nodiscard]]
     RType* GetPointeeType() const override;
   };
-  SCFA_LAYOUT_ASSERT(
-    sizeof(RPointerType<moho::CLuaConOutputHandler>) == 0x68,
-    "RPointerType<CLuaConOutputHandler> size must be 0x68"
-  );
 
   template <>
   class RPointerType<moho::CScriptObject> final : public RPointerTypeBase
@@ -2681,10 +2647,6 @@ namespace scfa
     [[nodiscard]]
     RType* GetPointeeType() const override;
   };
-  SCFA_LAYOUT_ASSERT(
-    sizeof(RPointerType<moho::CScriptObject>) == 0x68,
-    "RPointerType<CScriptObject> size must be 0x68"
-  );
 
   template <>
   class RPointerType<moho::CSndParams> final : public RPointerTypeBase
@@ -2718,7 +2680,6 @@ namespace scfa
     [[nodiscard]]
     RType* GetPointeeType() const override;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(RPointerType<moho::CSndParams>) == 0x68, "RPointerType<CSndParams> size must be 0x68");
 
   template <>
   class RPointerType<moho::IFormationInstance> final : public RPointerTypeBase
@@ -2750,10 +2711,6 @@ namespace scfa
     [[nodiscard]]
     RType* GetPointeeType() const override;
   };
-  SCFA_LAYOUT_ASSERT(
-    sizeof(RPointerType<moho::IFormationInstance>) == 0x68,
-    "RPointerType<IFormationInstance> size must be 0x68"
-  );
 
   template <>
   class RPointerType<moho::RUnitBlueprint> final : public RPointerTypeBase
@@ -2799,10 +2756,6 @@ namespace scfa
     [[nodiscard]]
     RType* GetPointeeType() const override;
   };
-  SCFA_LAYOUT_ASSERT(
-    sizeof(RPointerType<moho::RUnitBlueprint>) == 0x68,
-    "RPointerType<RUnitBlueprint> size must be 0x68"
-  );
 
   template <>
   class RPointerType<moho::ReconBlip> final : public RPointerTypeBase
@@ -2834,7 +2787,6 @@ namespace scfa
     [[nodiscard]]
     RType* GetPointeeType() const override;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(RPointerType<moho::ReconBlip>) == 0x68, "RPointerType<ReconBlip> size must be 0x68");
 
   template <>
   class RPointerType<moho::CArmyStatItem> final : public RPointerTypeBase
@@ -2866,10 +2818,6 @@ namespace scfa
     [[nodiscard]]
     RType* GetPointeeType() const override;
   };
-  SCFA_LAYOUT_ASSERT(
-    sizeof(RPointerType<moho::CArmyStatItem>) == 0x68,
-    "RPointerType<CArmyStatItem> size must be 0x68"
-  );
 
   template <class T>
   class RVectorType;
@@ -2905,7 +2853,6 @@ namespace scfa
     [[nodiscard]]
     virtual RType* GetPointeeType() const = 0;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(RVectorTypeBase) == 0x68, "RVectorTypeBase size must be 0x68");
 
   template <>
   class RVectorType<moho::SimArmy*> final : public RVectorTypeBase
@@ -2961,7 +2908,6 @@ namespace scfa
     [[nodiscard]]
     RType* GetPointeeType() const override;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(RVectorType<moho::SimArmy*>) == 0x68, "RVectorType<SimArmy*> size must be 0x68");
 
   /**
    * Writes one RType lifecycle callback lane set (`newRef`, `ctorRef`,

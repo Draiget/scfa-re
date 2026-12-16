@@ -34,11 +34,6 @@ namespace moho
     void Run(LuaPlus::LuaState* state) override;
 
   public:
-    CScrLuaObjectFactory* mClassFactory; // +0x14
+    CScrLuaObjectFactory* mClassFactory;
   };
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CScrLuaClassBinder, mClassFactory) == 0x14,
-    "CScrLuaClassBinder::mClassFactory offset must be 0x14"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(CScrLuaClassBinder) == 0x18, "CScrLuaClassBinder size must be 0x18");
 } // namespace moho

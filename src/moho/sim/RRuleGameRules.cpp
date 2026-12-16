@@ -124,12 +124,10 @@ namespace moho
      */
     LuaReloadRequestNode(float reloadAt, const fa::string& path);
 
-    float reloadAtSeconds;    // +0x08
-    fa::string sourcePath;    // +0x0C
-    std::uint32_t reserved28; // +0x28
+    float reloadAtSeconds;
+    fa::string sourcePath;
+    std::uint32_t reserved28;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(LuaReloadRequestNode) == 0x2C, "LuaReloadRequestNode size must be 0x2C");
 
   LuaReloadRequestNode::LuaReloadRequestNode(
     const float reloadAt,

@@ -79,9 +79,9 @@ namespace
    */
   struct ShorelineMeshRecord
   {
-    std::uint8_t bytes[0x18]; // +0x00 opaque 24-byte shoreline mesh record
+    std::uint8_t bytes[0x18]; // opaque 24-byte shoreline mesh record
   };
-  SCFA_LAYOUT_ASSERT(sizeof(ShorelineMeshRecord) == 0x18, "ShorelineMeshRecord size must be 0x18");
+  static_assert(sizeof(ShorelineMeshRecord) == 0x18, "ShorelineMeshRecord size must be 0x18");
 
   // Room for three triangles of the last cell past the cap check stays inside
   // the sheet.

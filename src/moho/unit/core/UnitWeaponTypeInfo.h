@@ -36,8 +36,6 @@ namespace moho
     static void AddBase_CScriptEvent(scfa::RType* typeInfo);
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(UnitWeaponTypeInfo) == 0x64, "UnitWeaponTypeInfo size must be 0x64");
-
   /**
    * Constructs the static `UnitWeaponTypeInfo` descriptor. Runs in the phase-1 initializer walk so consumers that call
    * `scfa::LookupRType(typeid(UnitWeapon))` cannot outrun it.

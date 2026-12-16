@@ -53,14 +53,10 @@ namespace moho
      */
     void MemberDeserialize(scfa::ReadArchive* archive);
 
-    std::uint32_t index; // +0x00
-    moho::math::Vector3f localPos; // +0x04
-    float distSq;        // +0x10
+    std::uint32_t index;
+    moho::math::Vector3f localPos;
+    float distSq;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(SAttachPoint) == 0x14, "SAttachPoint size must be 0x14");
-  SCFA_LAYOUT_ASSERT(offsetof(SAttachPoint, index) == 0x00, "SAttachPoint::index offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(SAttachPoint, localPos) == 0x04, "SAttachPoint::localPos offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(offsetof(SAttachPoint, distSq) == 0x10, "SAttachPoint::distSq offset must be 0x10");
 
   struct STransportPickUpInfo
   {
@@ -94,30 +90,15 @@ namespace moho
      */
     void MemberSerialize(scfa::WriteArchive* archive) const;
 
-    SCFA_PACKED_PLACE(EntitySetTemplate<Unit> mUnits); // +0x28
-    SCoordsVec2 mFallbackPos;       // +0x00
-    moho::math::Quaternionf mOri;   // +0x08
-    moho::math::Vector3f mPos;      // +0x18
-    std::uint32_t mReserved24;      // +0x24
-    SCFA_RETAIL_PLACE(EntitySetTemplate<Unit> mUnits); // +0x28
-    std::uint8_t mHasSpace;         // +0x50
-    std::uint8_t mUnknown51[0x07];  // +0x51
+    SCFA_PACKED_PLACE(EntitySetTemplate<Unit> mUnits);
+    SCoordsVec2 mFallbackPos;
+    moho::math::Quaternionf mOri;
+    moho::math::Vector3f mPos;
+    std::uint32_t mReserved24;
+    SCFA_RETAIL_PLACE(EntitySetTemplate<Unit> mUnits);
+    std::uint8_t mHasSpace;
+    std::uint8_t mUnknown51[0x07];
   };
-  SCFA_LAYOUT_ASSERT(sizeof(STransportPickUpInfo) == 0x58, "STransportPickUpInfo size must be 0x58");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(STransportPickUpInfo, mFallbackPos) == 0x00,
-    "STransportPickUpInfo::mFallbackPos offset must be 0x00"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(STransportPickUpInfo, mOri) == 0x08, "STransportPickUpInfo::mOri offset must be 0x08");
-  SCFA_LAYOUT_ASSERT(offsetof(STransportPickUpInfo, mPos) == 0x18, "STransportPickUpInfo::mPos offset must be 0x18");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(STransportPickUpInfo, mUnits) == 0x28,
-    "STransportPickUpInfo::mUnits offset must be 0x28"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(STransportPickUpInfo, mHasSpace) == 0x50,
-    "STransportPickUpInfo::mHasSpace offset must be 0x50"
-  );
 
   class CAiTransportImpl : public IAiTransport
   {
@@ -289,93 +270,34 @@ namespace moho
   public:
     static scfa::RType* sType;
 
-    SCFA_PACKED_PLACE(Unit* mUnit);                          // +0x0C
-    SCFA_PACKED_PLACE(EntitySetTemplate<Unit> mUnitSet30);   // +0x30
-    SCFA_PACKED_PLACE(EntitySetTemplate<Unit> mStoredUnits); // +0x58
-    SCFA_PACKED_PLACE(EntitySetTemplate<Unit> mUnitSet80);   // +0x80
-    SCFA_PACKED_PLACE(STransportPickUpInfo mPickupInfo);     // +0xB8
-    SCFA_RETAIL_PLACE(Unit* mUnit);                          // +0x0C
-    WeakPtr<Unit> mTeleportBeacon;                       // +0x10
-    std::uint8_t mStagingPlatform;                       // +0x18
-    std::uint8_t mTeleportation;                         // +0x19
-    std::uint8_t mUnknown1A[0x02];                       // +0x1A
-    std::int32_t mAttachpoints;                          // +0x1C
-    std::int32_t mNextGeneric;                           // +0x20
-    std::int32_t mLaunchAttachIndex;                     // +0x24
-    std::int32_t mGenericOverflow;                       // +0x28
-    std::uint8_t mUnknown2C[0x04];                       // +0x2C
-    SCFA_RETAIL_PLACE(EntitySetTemplate<Unit> mUnitSet30);   // +0x30
-    SCFA_RETAIL_PLACE(EntitySetTemplate<Unit> mStoredUnits); // +0x58
-    SCFA_RETAIL_PLACE(EntitySetTemplate<Unit> mUnitSet80);   // +0x80
-    fa::vector<SAiReservedTransportBone> mReservedBones; // +0xA8
-    SCFA_RETAIL_PLACE(STransportPickUpInfo mPickupInfo); // +0xB8
-    IFormationInstance* mWaitingFormation;               // +0x110
-    moho::math::Vector3f mPickupFacing;                  // +0x114
-    fa::vector<SAttachPoint> mGenericAttachPoints;       // +0x120
-    fa::vector<SAttachPoint> mClass1AttachPoints;        // +0x130
-    fa::vector<SAttachPoint> mClass2AttachPoints;        // +0x140
-    fa::vector<SAttachPoint> mClass3AttachPoints;        // +0x150
-    fa::vector<SAttachPoint> mClass4AttachPoints;        // +0x160
-    fa::vector<SAttachPoint> mClassSAttachPoints;        // +0x170
-    fa::vector<SAttachPoint> mLaunchAttachPoints;        // +0x180
+    SCFA_PACKED_PLACE(Unit* mUnit);
+    SCFA_PACKED_PLACE(EntitySetTemplate<Unit> mUnitSet30);
+    SCFA_PACKED_PLACE(EntitySetTemplate<Unit> mStoredUnits);
+    SCFA_PACKED_PLACE(EntitySetTemplate<Unit> mUnitSet80);
+    SCFA_PACKED_PLACE(STransportPickUpInfo mPickupInfo);
+    SCFA_RETAIL_PLACE(Unit* mUnit);
+    WeakPtr<Unit> mTeleportBeacon;
+    std::uint8_t mStagingPlatform;
+    std::uint8_t mTeleportation;
+    std::uint8_t mUnknown1A[0x02];
+    std::int32_t mAttachpoints;
+    std::int32_t mNextGeneric;
+    std::int32_t mLaunchAttachIndex;
+    std::int32_t mGenericOverflow;
+    std::uint8_t mUnknown2C[0x04];
+    SCFA_RETAIL_PLACE(EntitySetTemplate<Unit> mUnitSet30);
+    SCFA_RETAIL_PLACE(EntitySetTemplate<Unit> mStoredUnits);
+    SCFA_RETAIL_PLACE(EntitySetTemplate<Unit> mUnitSet80);
+    fa::vector<SAiReservedTransportBone> mReservedBones;
+    SCFA_RETAIL_PLACE(STransportPickUpInfo mPickupInfo);
+    IFormationInstance* mWaitingFormation;
+    moho::math::Vector3f mPickupFacing;
+    fa::vector<SAttachPoint> mGenericAttachPoints;
+    fa::vector<SAttachPoint> mClass1AttachPoints;
+    fa::vector<SAttachPoint> mClass2AttachPoints;
+    fa::vector<SAttachPoint> mClass3AttachPoints;
+    fa::vector<SAttachPoint> mClass4AttachPoints;
+    fa::vector<SAttachPoint> mClassSAttachPoints;
+    fa::vector<SAttachPoint> mLaunchAttachPoints;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CAiTransportImpl) == 0x190, "CAiTransportImpl size must be 0x190");
-  SCFA_LAYOUT_ASSERT(offsetof(CAiTransportImpl, mUnit) == 0x0C, "CAiTransportImpl::mUnit offset must be 0x0C");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiTransportImpl, mTeleportBeacon) == 0x10,
-    "CAiTransportImpl::mTeleportBeacon offset must be 0x10"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiTransportImpl, mStagingPlatform) == 0x18,
-    "CAiTransportImpl::mStagingPlatform offset must be 0x18"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiTransportImpl, mTeleportation) == 0x19,
-    "CAiTransportImpl::mTeleportation offset must be 0x19"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiTransportImpl, mAttachpoints) == 0x1C,
-    "CAiTransportImpl::mAttachpoints offset must be 0x1C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiTransportImpl, mNextGeneric) == 0x20,
-    "CAiTransportImpl::mNextGeneric offset must be 0x20"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiTransportImpl, mLaunchAttachIndex) == 0x24,
-    "CAiTransportImpl::mLaunchAttachIndex offset must be 0x24"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiTransportImpl, mGenericOverflow) == 0x28,
-    "CAiTransportImpl::mGenericOverflow offset must be 0x28"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiTransportImpl, mStoredUnits) == 0x58,
-    "CAiTransportImpl::mStoredUnits offset must be 0x58"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiTransportImpl, mReservedBones) == 0xA8,
-    "CAiTransportImpl::mReservedBones offset must be 0xA8"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiTransportImpl, mPickupInfo) == 0xB8,
-    "CAiTransportImpl::mPickupInfo offset must be 0xB8"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiTransportImpl, mWaitingFormation) == 0x110,
-    "CAiTransportImpl::mWaitingFormation offset must be 0x110"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiTransportImpl, mPickupFacing) == 0x114,
-    "CAiTransportImpl::mPickupFacing offset must be 0x114"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiTransportImpl, mGenericAttachPoints) == 0x120,
-    "CAiTransportImpl::mGenericAttachPoints offset must be 0x120"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiTransportImpl, mLaunchAttachPoints) == 0x180,
-    "CAiTransportImpl::mLaunchAttachPoints offset must be 0x180"
-  );
 } // namespace moho

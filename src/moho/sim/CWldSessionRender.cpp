@@ -27,17 +27,17 @@ namespace moho
 {
 
   // Projectile strategic-icon CVars. None of these existed in the tree.
-  float UI_StrategicProjectileLOD = 128.0f; // 0x00F57B20
-  bool UI_RenProjectileIcons = true;        // 0x00F57A8F
-  bool UI_RenProjectileGlow = true;         // 0x00F57B24
-  bool UI_forceWeaponsToYellow = true;      // 0x00F57B25
-  float UI_RenProjectileGlowMin = 0.01f;    // 0x00F57B28
-  float UI_RenProjectileGlowMax = 0.15f;    // 0x00F57B2C
-  float UI_RenProjectileGlowPeriod = 2.0f;  // 0x00F57B30
+  float UI_StrategicProjectileLOD = 128.0f;
+  bool UI_RenProjectileIcons = true;
+  bool UI_RenProjectileGlow = true;
+  bool UI_forceWeaponsToYellow = true;
+  float UI_RenProjectileGlowMin = 0.01f;
+  float UI_RenProjectileGlowMax = 0.15f;
+  float UI_RenProjectileGlowPeriod = 2.0f;
   float UI_CurGlowTime = 0.0f;
 
   // Read once per deposit by `CWldSession::RenderResources`.
-  float UI_ResourceLODCutoff = 75.0f; // 0x00F57B08
+  float UI_ResourceLODCutoff = 75.0f;
 
   // Strategic-icon and unit-bar console variables. None of these existed in the
   // tree; every address below is the absolute operand of the instruction that
@@ -46,30 +46,30 @@ namespace moho
   // off - `ui_RenderIcons` false is the gate that drops every collected
   // strategic icon, and a 0.0f `ui_LifebarLOD` can never exceed the current
   // zoom, so no unit bar was ever collected either.
-  bool ui_RenderUnitBars = true;                         // 0x00F57B26
-  bool ui_RenderIcons = true;                            // 0x00F57B27
-  float ui_lifebarHeight = 0.125f;                       // 0x00F57B6C
-  float ui_LifebarWidth = 1.5f;                          // 0x00F57B70
-  float ui_LifebarLOD = 200.0f;                          // 0x00F57B74
-  float ui_LifebarOffset = 0.1f;                         // 0x00F57B78
-  bool ui_NisRenderIcons = true;                         // 0x00F57B7C
-  bool ui_RenderCustomNames = true;                      // 0x00F57B7D
-  bool ui_RenderSelectionSetNames = true;                // 0x00F57B7E
-  std::uint32_t ui_CustomNameColor = 0xFF00AA00u;        // 0x00F57B80
-  std::int32_t ui_CustomNameFontSize = 12;               // 0x00F57B84
-  std::uint32_t ui_SelectionSetNamesColor = 0xFF00AA00u; // 0x00F57B88
-  float ui_StrategicIconBlinkRate = 0.6f;                // 0x00F57B8C
-  float ui_FuelEmptyBlinkRate = 0.1f;                    // 0x00F57B90
-  float ui_StrategicIconBlinkDuration = 0.5f;            // 0x00F57B94
-  std::uint32_t ui_LifeBarGoodColor = 0xFF00FF00u;       // 0x00F57B98
-  std::uint32_t ui_LifeBarMedColor = 0xFFFFFF00u;        // 0x00F57B9C
-  std::uint32_t ui_LifeBarBadColor = 0xFFFF0000u;        // 0x00F57BA0
-  float ui_LifeBarGoodCutoff = 0.75f;                    // 0x00F57BA4
-  float ui_LifeBarBadCutoff = 0.25f;                     // 0x00F57BA8
-  std::uint32_t ui_FuelBarColor = 0xFFF4EC4Du;           // 0x00F57BAC
-  std::uint32_t ui_FuelWarningColor = 0xFFFF0000u;       // 0x00F57BB0
-  std::uint32_t ui_ShieldBarColor = 0xFF00C3F7u;         // 0x00F57BB4
-  std::uint32_t ui_ProgressBarColor = 0xFFFF9900u;       // 0x00F57BB8
+  bool ui_RenderUnitBars = true;
+  bool ui_RenderIcons = true;
+  float ui_lifebarHeight = 0.125f;
+  float ui_LifebarWidth = 1.5f;
+  float ui_LifebarLOD = 200.0f;
+  float ui_LifebarOffset = 0.1f;
+  bool ui_NisRenderIcons = true;
+  bool ui_RenderCustomNames = true;
+  bool ui_RenderSelectionSetNames = true;
+  std::uint32_t ui_CustomNameColor = 0xFF00AA00u;
+  std::int32_t ui_CustomNameFontSize = 12;
+  std::uint32_t ui_SelectionSetNamesColor = 0xFF00AA00u;
+  float ui_StrategicIconBlinkRate = 0.6f;
+  float ui_FuelEmptyBlinkRate = 0.1f;
+  float ui_StrategicIconBlinkDuration = 0.5f;
+  std::uint32_t ui_LifeBarGoodColor = 0xFF00FF00u;
+  std::uint32_t ui_LifeBarMedColor = 0xFFFFFF00u;
+  std::uint32_t ui_LifeBarBadColor = 0xFFFF0000u;
+  float ui_LifeBarGoodCutoff = 0.75f;
+  float ui_LifeBarBadCutoff = 0.25f;
+  std::uint32_t ui_FuelBarColor = 0xFFF4EC4Du;
+  std::uint32_t ui_FuelWarningColor = 0xFFFF0000u;
+  std::uint32_t ui_ShieldBarColor = 0xFF00C3F7u;
+  std::uint32_t ui_ProgressBarColor = 0xFFFF9900u;
   fa::string ui_CustomNameFont("Arial");
   bool ui_ForceLifbarsOnEnemy = false;
   bool ui_AlwaysRenderStrategicIcons = false;
@@ -142,46 +142,27 @@ namespace moho
      */
     struct UnitIconData
     {
-      UserEntity* mUnit = nullptr;                         // +0x00
-      const REntityBlueprint* mBlueprint = nullptr;        // +0x04
-      float mWorldX = 0.0f;                                // +0x08
-      float mWorldY = 0.0f;                                // +0x0C
-      float mWorldZ = 0.0f;                                // +0x10
-      std::shared_ptr<CD3DBatchTexture> mIconTexture;      // +0x14
-      std::shared_ptr<CD3DBatchTexture> mPausedTexture;    // +0x1C
-      std::shared_ptr<CD3DBatchTexture> mStunnedTexture;   // +0x24
+      UserEntity* mUnit = nullptr;
+      const REntityBlueprint* mBlueprint = nullptr;
+      float mWorldX = 0.0f;
+      float mWorldY = 0.0f;
+      float mWorldZ = 0.0f;
+      std::shared_ptr<CD3DBatchTexture> mIconTexture;
+      std::shared_ptr<CD3DBatchTexture> mPausedTexture;
+      std::shared_ptr<CD3DBatchTexture> mStunnedTexture;
       /// Own or allied unit: the only ones whose icon blinks while fresh.
-      bool mIsFriendly = false; // +0x2C
+      bool mIsFriendly = false;
       /// Draw the pause/toggle-off overlay over the icon.
-      bool mShowPausedOverlay = false; // +0x2D
+      bool mShowPausedOverlay = false;
       /// Draw the stunned overlay over the icon.
-      bool mShowStunnedOverlay = false; // +0x2E
+      bool mShowStunnedOverlay = false;
       /// The unit's mesh is already on screen, so only the overlays are drawn.
-      bool mSuppressBaseIcon = false; // +0x2F
+      bool mSuppressBaseIcon = false;
       /// Formation-preview ghost rather than a live unit.
-      bool mIsFormationGhost = false; // +0x30
+      bool mIsFormationGhost = false;
       // +0x31..+0x33 is alignment padding, not a member: neither the copy
       // constructor nor `operator=` copies it.
     };
-
-    SCFA_LAYOUT_ASSERT(sizeof(UnitIconData) == 0x34, "UnitIconData size must be 0x34");
-    SCFA_LAYOUT_ASSERT(offsetof(UnitIconData, mBlueprint) == 0x04, "UnitIconData::mBlueprint offset must be 0x04");
-    SCFA_LAYOUT_ASSERT(offsetof(UnitIconData, mWorldX) == 0x08, "UnitIconData::mWorldX offset must be 0x08");
-    SCFA_LAYOUT_ASSERT(offsetof(UnitIconData, mWorldZ) == 0x10, "UnitIconData::mWorldZ offset must be 0x10");
-    SCFA_LAYOUT_ASSERT(offsetof(UnitIconData, mIconTexture) == 0x14, "UnitIconData::mIconTexture offset must be 0x14");
-    SCFA_LAYOUT_ASSERT(
-      offsetof(UnitIconData, mPausedTexture) == 0x1C,
-      "UnitIconData::mPausedTexture offset must be 0x1C"
-    );
-    SCFA_LAYOUT_ASSERT(
-      offsetof(UnitIconData, mStunnedTexture) == 0x24,
-      "UnitIconData::mStunnedTexture offset must be 0x24"
-    );
-    SCFA_LAYOUT_ASSERT(offsetof(UnitIconData, mIsFriendly) == 0x2C, "UnitIconData::mIsFriendly offset must be 0x2C");
-    SCFA_LAYOUT_ASSERT(
-      offsetof(UnitIconData, mIsFormationGhost) == 0x30,
-      "UnitIconData::mIsFormationGhost offset must be 0x30"
-    );
 
     /**
      * The strategic-icon pass's per-frame scratch object - `struct_IconAux` in
@@ -224,29 +205,29 @@ namespace moho
      */
     struct StrategicIconAux
     {
-      float mViewportX = 0.0f;              // +0x00
-      float mViewportY = 0.0f;              // +0x04
-      float mViewportWidth = 0.0f;          // +0x08
-      float mViewportHeight = 0.0f;         // +0x0C
-      CWldSession* mSession = nullptr;      // +0x10
-      CD3DPrimBatcher* mBatcher = nullptr;  // +0x14
-      const GeomCamera3* mCamera = nullptr; // +0x18
+      float mViewportX = 0.0f;
+      float mViewportY = 0.0f;
+      float mViewportWidth = 0.0f;
+      float mViewportHeight = 0.0f;
+      CWldSession* mSession = nullptr;
+      CD3DPrimBatcher* mBatcher = nullptr;
+      const GeomCamera3* mCamera = nullptr;
       /// Sub-tick interpolant for this frame; see the `+0x1C` note above.
-      float mTickFraction = 0.0f;                                    // +0x1C
-      std::shared_ptr<CD3DBatchTexture> mWhiteTexture;               // +0x20
-      fa::vector<std::shared_ptr<CD3DBatchTexture>> mGenericIcons;   // +0x28
-      std::shared_ptr<CD3DBatchTexture> mPauseRestTexture;           // +0x38
-      std::shared_ptr<CD3DBatchTexture> mStunnedRestTexture;         // +0x40
-      fa::vector<UnitIconData> mGroundIcons;                         // +0x48
-      fa::vector<UnitIconData> mAirIcons;                            // +0x58
-      fa::vector<UnitIconData> mHighPriorityIcons;                   // +0x68
-      fa::vector<UnitIconData> mSelectedIcons;                       // +0x78
-      fa::vector<UnitIconData> mLifebarIcons;                        // +0x88
-      std::uint32_t mSelfColor = 0u;                                 // +0x98
-      std::uint32_t mNeutralColor = 0u;                              // +0x9C
-      std::uint32_t mAllyColor = 0u;                                 // +0xA0
-      std::uint32_t mEnemyColor = 0u;                                // +0xA4
-      std::uint32_t mUnidentifiedColor = 0u;                         // +0xA8
+      float mTickFraction = 0.0f;
+      std::shared_ptr<CD3DBatchTexture> mWhiteTexture;
+      fa::vector<std::shared_ptr<CD3DBatchTexture>> mGenericIcons;
+      std::shared_ptr<CD3DBatchTexture> mPauseRestTexture;
+      std::shared_ptr<CD3DBatchTexture> mStunnedRestTexture;
+      fa::vector<UnitIconData> mGroundIcons;
+      fa::vector<UnitIconData> mAirIcons;
+      fa::vector<UnitIconData> mHighPriorityIcons;
+      fa::vector<UnitIconData> mSelectedIcons;
+      fa::vector<UnitIconData> mLifebarIcons;
+      std::uint32_t mSelfColor = 0u;
+      std::uint32_t mNeutralColor = 0u;
+      std::uint32_t mAllyColor = 0u;
+      std::uint32_t mEnemyColor = 0u;
+      std::uint32_t mUnidentifiedColor = 0u;
 
       /**
        * Builds the white solid-colour texture, reserves the five icon runs to their binary-observed capacities
@@ -266,63 +247,6 @@ namespace moho
        */
       void LoadPauseAndStunnedRestTextures(CWldSession* session);
     };
-
-    SCFA_LAYOUT_ASSERT(sizeof(StrategicIconAux) == 0xAC, "StrategicIconAux size must be 0xAC");
-    SCFA_LAYOUT_ASSERT(
-      offsetof(StrategicIconAux, mViewportWidth) == 0x08,
-      "StrategicIconAux::mViewportWidth offset must be 0x08"
-    );
-    SCFA_LAYOUT_ASSERT(offsetof(StrategicIconAux, mSession) == 0x10, "StrategicIconAux::mSession offset must be 0x10");
-    SCFA_LAYOUT_ASSERT(offsetof(StrategicIconAux, mBatcher) == 0x14, "StrategicIconAux::mBatcher offset must be 0x14");
-    SCFA_LAYOUT_ASSERT(offsetof(StrategicIconAux, mCamera) == 0x18, "StrategicIconAux::mCamera offset must be 0x18");
-    SCFA_LAYOUT_ASSERT(
-      offsetof(StrategicIconAux, mTickFraction) == 0x1C,
-      "StrategicIconAux::mTickFraction offset must be 0x1C"
-    );
-    SCFA_LAYOUT_ASSERT(
-      offsetof(StrategicIconAux, mWhiteTexture) == 0x20,
-      "StrategicIconAux::mWhiteTexture offset must be 0x20"
-    );
-    SCFA_LAYOUT_ASSERT(
-      offsetof(StrategicIconAux, mGenericIcons) == 0x28,
-      "StrategicIconAux::mGenericIcons offset must be 0x28"
-    );
-    SCFA_LAYOUT_ASSERT(
-      offsetof(StrategicIconAux, mPauseRestTexture) == 0x38,
-      "StrategicIconAux::mPauseRestTexture offset must be 0x38"
-    );
-    SCFA_LAYOUT_ASSERT(
-      offsetof(StrategicIconAux, mStunnedRestTexture) == 0x40,
-      "StrategicIconAux::mStunnedRestTexture offset must be 0x40"
-    );
-    SCFA_LAYOUT_ASSERT(
-      offsetof(StrategicIconAux, mGroundIcons) == 0x48,
-      "StrategicIconAux::mGroundIcons offset must be 0x48"
-    );
-    SCFA_LAYOUT_ASSERT(
-      offsetof(StrategicIconAux, mAirIcons) == 0x58,
-      "StrategicIconAux::mAirIcons offset must be 0x58"
-    );
-    SCFA_LAYOUT_ASSERT(
-      offsetof(StrategicIconAux, mHighPriorityIcons) == 0x68,
-      "StrategicIconAux::mHighPriorityIcons offset must be 0x68"
-    );
-    SCFA_LAYOUT_ASSERT(
-      offsetof(StrategicIconAux, mSelectedIcons) == 0x78,
-      "StrategicIconAux::mSelectedIcons offset must be 0x78"
-    );
-    SCFA_LAYOUT_ASSERT(
-      offsetof(StrategicIconAux, mLifebarIcons) == 0x88,
-      "StrategicIconAux::mLifebarIcons offset must be 0x88"
-    );
-    SCFA_LAYOUT_ASSERT(
-      offsetof(StrategicIconAux, mSelfColor) == 0x98,
-      "StrategicIconAux::mSelfColor offset must be 0x98"
-    );
-    SCFA_LAYOUT_ASSERT(
-      offsetof(StrategicIconAux, mUnidentifiedColor) == 0xA8,
-      "StrategicIconAux::mUnidentifiedColor offset must be 0xA8"
-    );
 
     /// Added in our engine implementation: the run of `StrategicIconAux` a
     /// classified unit is stored in.
@@ -3588,15 +3512,15 @@ namespace moho
     // `/lua/ui/game/econoverlayparams.lua` lanes, in the order the import reads
     // them. Each is left at its previous value when the key is absent, so the
     // initial values are the ones the shipped .data holds.
-    std::uint32_t gEconOverlayPositiveColor = 0xFF00D800u;          // 0x00F57C00
-    std::uint32_t gEconOverlayNegativeColor = 0xFFD80000u;          // 0x00F57BFC
+    std::uint32_t gEconOverlayPositiveColor = 0xFF00D800u;
+    std::uint32_t gEconOverlayNegativeColor = 0xFFD80000u;
     std::shared_ptr<CD3DBatchTexture> gEconOverlayLeftTexture{};
     std::shared_ptr<CD3DBatchTexture> gEconOverlayRightTexture{};
     std::shared_ptr<CD3DBatchTexture> gEconOverlayMidTexture{};
-    fa::string gEconOverlayFontName{};                              // 0x00F5B210
-    std::int32_t gEconOverlayFontSize = 12;                         // 0x00F57C04
+    fa::string gEconOverlayFontName{};
+    std::int32_t gEconOverlayFontSize = 12;
     float gEconOverlayEnergyTopOffset = 0.0f;
-    float gEconOverlayMassTopOffset = 14.0f;                        // 0x00F57C08
+    float gEconOverlayMassTopOffset = 14.0f;
 
     bool gEconOverlayParamsImported = false;
     CD3DFont* gEconOverlayFont = nullptr;

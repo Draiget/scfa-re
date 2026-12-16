@@ -15,8 +15,6 @@ namespace moho
     MSA_Horz = 1,
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(EMauiScrollAxis) == 0x4, "EMauiScrollAxis size must be 0x4");
-
   class EMauiScrollAxisTypeInfo final : public scfa::REnumType
   {
   public:
@@ -34,6 +32,4 @@ namespace moho
   private:
     void AddEnums();
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(EMauiScrollAxisTypeInfo) == 0x78, "EMauiScrollAxisTypeInfo size must be 0x78");
 } // namespace moho

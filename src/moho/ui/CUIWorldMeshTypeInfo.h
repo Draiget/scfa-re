@@ -20,7 +20,5 @@ namespace moho
     void Init() override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(CUIWorldMeshTypeInfo) == 0x64, "CUIWorldMeshTypeInfo size must be 0x64");
-
   void register_CUIWorldMeshTypeInfoStartup();
 } // namespace moho

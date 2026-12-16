@@ -460,7 +460,7 @@ void Unit::UpdateBlipsInRange()
     const std::uint32_t candidateArmyIndex =
       (candidateArmy != nullptr) ? static_cast<std::uint32_t>(candidateArmy->mConstDat.mArmyIndex) : 0xFFFFFFFFu;
     // IArmy::IsAlly is shadowed on CArmyImpl by the same-named cached byte
-    // field (+0x128); its body is the allies bit-set membership test,
+    // field; its body is the allies bit-set membership test,
     // replicated here via the shared `Set::Contains` helper.
     if (army->mVarDat.mAllies.Contains(candidateArmyIndex)) {
       continue;

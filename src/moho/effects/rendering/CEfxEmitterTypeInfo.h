@@ -41,8 +41,6 @@ namespace moho
     static void AddBase_CEffectImpl(scfa::RType* typeInfo);
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(CEfxEmitterTypeInfo) == 0x64, "CEfxEmitterTypeInfo size must be 0x64");
-
   /**
    * Constructs and preregisters startup RTTI metadata for `moho::CEfxEmitter`.
    */

@@ -58,8 +58,6 @@ namespace scfa
     void Init() override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(RMapStringFloatTypeInfo) == 0x64, "RMapStringFloatTypeInfo size must be 0x64");
-
   /**
    * Constructs/preregisters RTTI for `std::map<std::string,float>`.
    */

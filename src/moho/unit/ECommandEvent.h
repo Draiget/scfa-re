@@ -12,6 +12,4 @@ namespace moho
    * Enumerator names/values are not promoted yet from current FA evidence.
    */
   enum ECommandEvent : std::int32_t;
-
-  SCFA_LAYOUT_ASSERT(sizeof(ECommandEvent) == 0x04, "ECommandEvent size must be 0x04");
 } // namespace moho

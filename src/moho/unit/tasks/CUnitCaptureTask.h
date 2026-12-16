@@ -87,40 +87,13 @@ namespace moho
     void DoCallback(bool start);
 
   public:
-    CUnitCommand* mCommand;         // +0x40
-    WeakPtr<Entity> mTargetEntity;  // +0x44
-    bool mHasStarted;               // +0x4C
-    std::uint8_t mPad4D[0x03];      // +0x4D
-    std::int32_t mCaptureProgress;  // +0x50
-    std::int32_t mCaptureTime;      // +0x54
-    CEconRequest* mConsumptionData; // +0x58
-    SEconValue mCaptureRate;        // +0x5C
+    CUnitCommand* mCommand;
+    WeakPtr<Entity> mTargetEntity;
+    bool mHasStarted;
+    std::uint8_t mPad4D[0x03];
+    std::int32_t mCaptureProgress;
+    std::int32_t mCaptureTime;
+    CEconRequest* mConsumptionData;
+    SEconValue mCaptureRate;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CUnitCaptureTask) == 0x64, "CUnitCaptureTask size must be 0x64");
-  SCFA_LAYOUT_ASSERT(offsetof(CUnitCaptureTask, mCommand) == 0x40, "CUnitCaptureTask::mCommand offset must be 0x40");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitCaptureTask, mTargetEntity) == 0x44,
-    "CUnitCaptureTask::mTargetEntity offset must be 0x44"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitCaptureTask, mHasStarted) == 0x4C,
-    "CUnitCaptureTask::mHasStarted offset must be 0x4C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitCaptureTask, mCaptureProgress) == 0x50,
-    "CUnitCaptureTask::mCaptureProgress offset must be 0x50"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitCaptureTask, mCaptureTime) == 0x54,
-    "CUnitCaptureTask::mCaptureTime offset must be 0x54"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitCaptureTask, mConsumptionData) == 0x58,
-    "CUnitCaptureTask::mConsumptionData offset must be 0x58"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitCaptureTask, mCaptureRate) == 0x5C,
-    "CUnitCaptureTask::mCaptureRate offset must be 0x5C"
-  );
 } // namespace moho

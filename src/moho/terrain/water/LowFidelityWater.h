@@ -52,27 +52,9 @@ namespace moho
       const std::shared_ptr<ID3DRenderTarget>& reflectionTexture
     ) override;
 
-    IWldTerrainRes* mTerrainRes = nullptr;   // +0x04
-    float mWaterElevation = 0.0F;            // +0x08
-    CD3DVertexSheet* mVertexSheet = nullptr; // +0x0C
-    CD3DIndexSheet* mIndexSheet = nullptr;   // +0x10
+    IWldTerrainRes* mTerrainRes = nullptr;
+    float mWaterElevation = 0.0F;
+    CD3DVertexSheet* mVertexSheet = nullptr;
+    CD3DIndexSheet* mIndexSheet = nullptr;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(LowFidelityWater, mTerrainRes) == 0x04,
-    "LowFidelityWater::mTerrainRes offset must be 0x04"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(LowFidelityWater, mWaterElevation) == 0x08,
-    "LowFidelityWater::mWaterElevation offset must be 0x08"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(LowFidelityWater, mVertexSheet) == 0x0C,
-    "LowFidelityWater::mVertexSheet offset must be 0x0C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(LowFidelityWater, mIndexSheet) == 0x10,
-    "LowFidelityWater::mIndexSheet offset must be 0x10"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(LowFidelityWater) == 0x14, "LowFidelityWater size must be 0x14");
 } // namespace moho

@@ -12,17 +12,6 @@
 #include "moho/command/SSTITarget.h"
 #include "moho/sim/SOCellPos.h"
 
-#ifndef SCFA_ENFORCE_STRICT_LAYOUT_ASSERTS
-#define SCFA_ENFORCE_STRICT_LAYOUT_ASSERTS 0
-#endif
-
-#ifndef SCFA_RUNTIME_LAYOUT_ASSERT
-#if SCFA_ENFORCE_STRICT_LAYOUT_ASSERTS
-#define SCFA_RUNTIME_LAYOUT_ASSERT(...) static_assert(__VA_ARGS__)
-#else
-#define SCFA_RUNTIME_LAYOUT_ASSERT(...)
-#endif
-#endif
 namespace moho
 {
   enum class EUnitCommandType : std::int32_t;
@@ -53,17 +42,17 @@ namespace moho
   {
     static scfa::RType* sType;
 
-    SCFA_PACKED_PLACE(EUnitCommandType mCmdType); // +0x18
-    SCFA_PACKED_PLACE(SSTITarget mTarget1);       // +0x1C
-    scfa::fastvector_n<EntId, 2> mEntIds;         // +0x00
-    SCFA_RETAIL_PLACE(EUnitCommandType mCmdType); // +0x18
-    SCFA_RETAIL_PLACE(SSTITarget mTarget1);       // +0x1C
-    SSTITarget mTarget2;                    // +0x30
-    std::int32_t v14;                       // +0x44 (ctor leaves this lane unwritten)
-    scfa::fastvector_n<SOCellPos, 2> mCells; // +0x48
-    std::int32_t mMaxCount;                 // +0x60
-    std::int32_t mCount;                    // +0x64
-    std::uint32_t v23;                      // +0x68
+    SCFA_PACKED_PLACE(EUnitCommandType mCmdType);
+    SCFA_PACKED_PLACE(SSTITarget mTarget1);
+    scfa::fastvector_n<EntId, 2> mEntIds;
+    SCFA_RETAIL_PLACE(EUnitCommandType mCmdType);
+    SCFA_RETAIL_PLACE(SSTITarget mTarget1);
+    SSTITarget mTarget2;
+    std::int32_t v14; // ctor leaves this lane unwritten
+    scfa::fastvector_n<SOCellPos, 2> mCells;
+    std::int32_t mMaxCount;
+    std::int32_t mCount;
+    std::uint32_t v23;
 
     /**
      * Initializes command-variable payload lanes to default/empty command state
@@ -106,65 +95,7 @@ namespace moho
    */
   [[nodiscard]] bool IsSpeedThroughBusyCommandType(EUnitCommandType commandType) noexcept;
 
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SSTICommandVariableData, mEntIds) == 0x00,
-    "SSTICommandVariableData::mEntIds offset must be 0x00"
-  );
-  SCFA_LAYOUT_ASSERT(
-    sizeof(scfa::fastvector_n<EntId, 2>) == 0x18,
-    "SSTICommandVariableData::mEntIds size must be 0x18"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SSTICommandVariableData, mCmdType) == 0x18,
-    "SSTICommandVariableData::mCmdType offset must be 0x18"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SSTICommandVariableData, mTarget1) == 0x1C,
-    "SSTICommandVariableData::mTarget1 offset must be 0x1C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SSTICommandVariableData, mTarget2) == 0x30,
-    "SSTICommandVariableData::mTarget2 offset must be 0x30"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SSTICommandVariableData, v14) == 0x44,
-    "SSTICommandVariableData::v14 offset must be 0x44"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SSTICommandVariableData, mCells) == 0x48,
-    "SSTICommandVariableData::mCells offset must be 0x48"
-  );
-  SCFA_LAYOUT_ASSERT(
-    sizeof(scfa::fastvector_n<SOCellPos, 2>) == 0x18,
-    "SSTICommandVariableData::mCells size must be 0x18"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SSTICommandVariableData, mMaxCount) == 0x60,
-    "SSTICommandVariableData::mMaxCount offset must be 0x60"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SSTICommandVariableData, mCount) == 0x64,
-    "SSTICommandVariableData::mCount offset must be 0x64"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SSTICommandVariableData, v23) == 0x68,
-    "SSTICommandVariableData::v23 offset must be 0x68"
-  );
   // 8-aligned through its two `fastvector_n`s.
-  SCFA_LAYOUT_ASSERT(sizeof(SSTICommandVariableData) == 0x70, "SSTICommandVariableData size must be 0x70");
-  SCFA_RUNTIME_LAYOUT_ASSERT(
-    offsetof(SSTICommandVariableDataSerializer, mSerLoadFunc) == 0x0C,
-    "SSTICommandVariableDataSerializer::mSerLoadFunc offset must be 0x0C"
-  );
-  SCFA_RUNTIME_LAYOUT_ASSERT(
-    offsetof(SSTICommandVariableDataSerializer, mSerSaveFunc) == 0x10,
-    "SSTICommandVariableDataSerializer::mSerSaveFunc offset must be 0x10"
-  );
-  SCFA_RUNTIME_LAYOUT_ASSERT(
-    sizeof(SSTICommandVariableDataSerializer) == 0x14,
-    "SSTICommandVariableDataSerializer size must be 0x14"
-  );
-  SCFA_RUNTIME_LAYOUT_ASSERT(sizeof(SSTICommandVariableData) == 0x70, "SSTICommandVariableData size must be 0x70");
 
   /**
    * Constructs/preregisters RTTI metadata for `SSTICommandVariableData`.

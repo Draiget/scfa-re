@@ -29,19 +29,12 @@
  */
 struct ZIO
 {
-  std::size_t remainingBytes; // +0x00  ZIO::n      bytes left in this block
-  const char* cursor;         // +0x04  ZIO::p      read position within it
-  lua_Chunkreader reader;     // +0x08  ZIO::reader block source
-  void* readerData;           // +0x0C  ZIO::data   reader's own context
-  const char* chunkName;      // +0x10  ZIO::name   for error messages
+  std::size_t remainingBytes; // ZIO::n      bytes left in this block
+  const char* cursor;         // ZIO::p      read position within it
+  lua_Chunkreader reader;     // ZIO::reader block source
+  void* readerData;           // ZIO::data   reader's own context
+  const char* chunkName;      // ZIO::name   for error messages
 };
-
-SCFA_LAYOUT_ASSERT(offsetof(ZIO, remainingBytes) == 0x00, "ZIO::remainingBytes offset must be 0x00");
-SCFA_LAYOUT_ASSERT(offsetof(ZIO, cursor) == 0x04, "ZIO::cursor offset must be 0x04");
-SCFA_LAYOUT_ASSERT(offsetof(ZIO, reader) == 0x08, "ZIO::reader offset must be 0x08");
-SCFA_LAYOUT_ASSERT(offsetof(ZIO, readerData) == 0x0C, "ZIO::readerData offset must be 0x0C");
-SCFA_LAYOUT_ASSERT(offsetof(ZIO, chunkName) == 0x10, "ZIO::chunkName offset must be 0x10");
-SCFA_LAYOUT_ASSERT(sizeof(ZIO) == 0x14, "ZIO size must be 0x14");
 
 /// End-of-stream sentinel the reader lane returns (upstream's `EOZ`).
 constexpr int kLuaEndOfStream = -1;
@@ -52,19 +45,12 @@ constexpr int kLuaEndOfStream = -1;
  */
 struct LoadState
 {
-  lua_State* state;       // +0x00  LoadState::L
-  ZIO* stream;            // +0x04  LoadState::Z
-  Mbuffer* scratchBuffer; // +0x08  LoadState::b
-  int swapBytes;          // +0x0C  LoadState::swap
-  const char* chunkName;  // +0x10  LoadState::name
+  lua_State* state;       // LoadState::L
+  ZIO* stream;            // LoadState::Z
+  Mbuffer* scratchBuffer; // LoadState::b
+  int swapBytes;          // LoadState::swap
+  const char* chunkName;  // LoadState::name
 };
-
-SCFA_LAYOUT_ASSERT(offsetof(LoadState, state) == 0x00, "LoadState::state offset must be 0x00");
-SCFA_LAYOUT_ASSERT(offsetof(LoadState, stream) == 0x04, "LoadState::stream offset must be 0x04");
-SCFA_LAYOUT_ASSERT(offsetof(LoadState, scratchBuffer) == 0x08, "LoadState::scratchBuffer offset must be 0x08");
-SCFA_LAYOUT_ASSERT(offsetof(LoadState, swapBytes) == 0x0C, "LoadState::swapBytes offset must be 0x0C");
-SCFA_LAYOUT_ASSERT(offsetof(LoadState, chunkName) == 0x10, "LoadState::chunkName offset must be 0x10");
-SCFA_LAYOUT_ASSERT(sizeof(LoadState) == 0x14, "LoadState size must be 0x14");
 
 namespace LuaPlus
 {

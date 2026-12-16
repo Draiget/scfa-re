@@ -27,8 +27,6 @@ namespace moho
     void Init() override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(SReconKeyTypeInfo) == 0x64, "SReconKeyTypeInfo size must be 0x64");
-
   /**
    * Preregisters `SReconKey` RTTI.
    */

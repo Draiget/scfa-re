@@ -44,8 +44,8 @@ namespace moho
     CConCommand(const CConCommand&) = delete;
     CConCommand& operator=(const CConCommand&) = delete;
 
-    const char* mName;        // 0x04
-    const char* mDescription; // 0x08
+    const char* mName;
+    const char* mDescription;
 
   protected:
     /**
@@ -60,10 +60,6 @@ namespace moho
      */
     ~CConCommand();
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CConCommand) == 0x0C, "CConCommand size must be 0x0C");
-  SCFA_LAYOUT_ASSERT(offsetof(CConCommand, mName) == 0x04, "CConCommand::mName offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(offsetof(CConCommand, mDescription) == 0x08, "CConCommand::mDescription offset must be 0x08");
 
   // Address-backed startup convar payloads.
   extern bool con_TestVarBool;
@@ -633,7 +629,7 @@ namespace moho
 
     void Handle(const fa::vector<fa::string>& args) override;
 
-    T* mValue; // 0x0C
+    T* mValue;
   };
 
   /**
@@ -683,12 +679,4 @@ namespace moho
    */
   template <>
   void TConVar<fa::string>::Handle(const fa::vector<fa::string>& args);
-
-  SCFA_LAYOUT_ASSERT(sizeof(TConVar<bool>) == 0x10, "TConVar<bool> size must be 0x10");
-  SCFA_LAYOUT_ASSERT(sizeof(TConVar<int>) == 0x10, "TConVar<int> size must be 0x10");
-  SCFA_LAYOUT_ASSERT(sizeof(TConVar<std::uint8_t>) == 0x10, "TConVar<uint8_t> size must be 0x10");
-  SCFA_LAYOUT_ASSERT(sizeof(TConVar<float>) == 0x10, "TConVar<float> size must be 0x10");
-  SCFA_LAYOUT_ASSERT(sizeof(TConVar<std::uint32_t>) == 0x10, "TConVar<uint32_t> size must be 0x10");
-  SCFA_LAYOUT_ASSERT(sizeof(TConVar<fa::string>) == 0x10, "TConVar<string> size must be 0x10");
-  SCFA_LAYOUT_ASSERT(offsetof(TConVar<int>, mValue) == 0x0C, "TConVar<T>::mValue offset must be 0x0C");
 } // namespace moho

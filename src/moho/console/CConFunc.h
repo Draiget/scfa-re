@@ -31,9 +31,6 @@ namespace moho
      */
     void Handle(const fa::vector<fa::string>& args) override;
 
-    Callback mFunc; // 0x0C
+    Callback mFunc;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CConFunc) == 0x10, "CConFunc size must be 0x10");
-  SCFA_LAYOUT_ASSERT(offsetof(CConFunc, mFunc) == 0x0C, "CConFunc::mFunc offset must be 0x0C");
 } // namespace moho

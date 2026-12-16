@@ -38,6 +38,4 @@ namespace moho
    * Forces `HSoundTypeInfo` startup construction and installs `atexit` cleanup.
    */
   void register_HSoundTypeInfo();
-
-  SCFA_LAYOUT_ASSERT(sizeof(HSoundTypeInfo) == 0x64, "HSoundTypeInfo size must be 0x64");
 } // namespace moho

@@ -33,8 +33,6 @@ namespace moho
     void Init() override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(SThreatTypeInfo) == 0x64, "SThreatTypeInfo size must be 0x64");
-
   /**
    * Constructs the static `SThreatTypeInfo` descriptor in place and returns it;
    * construction preregisters `SThreat` with the reflection registry.

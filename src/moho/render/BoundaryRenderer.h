@@ -33,16 +33,9 @@ namespace moho
     void Init();
 
   public:
-    BoxRenderer mBoundaryRendererBody; // +0x04
-    CRenFrame mFrame;                  // +0x20
+    BoxRenderer mBoundaryRendererBody;
+    CRenFrame mFrame;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(BoundaryRenderer, mBoundaryRendererBody) == 0x04,
-    "BoundaryRenderer::mBoundaryRendererBody offset must be 0x04"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(BoundaryRenderer, mFrame) == 0x20, "BoundaryRenderer::mFrame offset must be 0x20");
-  SCFA_LAYOUT_ASSERT(sizeof(BoundaryRenderer) == 0x68, "BoundaryRenderer size must be 0x68");
 
   /**
    * Draws the playable-area boundary wall for one head. Skips entirely when the playable rect already matches the

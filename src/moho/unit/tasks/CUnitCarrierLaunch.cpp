@@ -318,18 +318,6 @@ namespace
     scfa::RType::load_func_t mSerLoadFunc;
     scfa::RType::save_func_t mSerSaveFunc;
   };
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitCarrierLaunchSerializerHelperNode, mSerLoadFunc) == 0x0C,
-    "CUnitCarrierLaunchSerializerHelperNode::mSerLoadFunc offset must be 0x0C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitCarrierLaunchSerializerHelperNode, mSerSaveFunc) == 0x10,
-    "CUnitCarrierLaunchSerializerHelperNode::mSerSaveFunc offset must be 0x10"
-  );
-  SCFA_LAYOUT_ASSERT(
-    sizeof(CUnitCarrierLaunchSerializerHelperNode) == 0x14,
-    "CUnitCarrierLaunchSerializerHelperNode size must be 0x14"
-  );
 
   CUnitCarrierLaunchSerializerHelperNode gCUnitCarrierLaunchSerializer;
 

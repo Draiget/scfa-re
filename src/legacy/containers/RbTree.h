@@ -12,7 +12,6 @@
 #include <type_traits>
 #include <utility>
 
-#include "legacy/containers/Layout.h"
 #include "legacy/containers/SlabAllocator.h"
 
 // rb_tree has two empty bases (comparator and allocator). The MSVC ABI gives every empty base after the
@@ -75,12 +74,12 @@ namespace fa
     template <class V>
     struct rb_node
     {
-      rb_node* left;      // +0x00
-      rb_node* parent;    // +0x04
-      rb_node* right;     // +0x08
-      V value;            // +0x0C
-      std::uint8_t color; // +0x0C + sizeof(V)
-      std::uint8_t isNil; // +0x0D + sizeof(V)
+      rb_node* left;
+      rb_node* parent;
+      rb_node* right;
+      V value;
+      std::uint8_t color;
+      std::uint8_t isNil;
     };
 
     /** True for the header sentinel (and hence for every "null" child link). */
@@ -2306,12 +2305,9 @@ namespace fa
        * The whole erase/clear family for this tree hangs off the run's
        * compiler-generated destructor group.
        */
-      // ---- 12-byte payload (x86); field order is ABI ---------------------
-#if SCFA_RETAIL_LAYOUT
-      void* proxy_ = nullptr; // +0x00
-#endif
-      node_type* head_; // +0x04
-      size_type size_;  // +0x08
+      // ---- Members ----
+      node_type* head_;
+      size_type size_;
     };
 
   } // namespace detail

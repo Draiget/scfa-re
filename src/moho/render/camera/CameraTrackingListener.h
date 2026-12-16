@@ -15,18 +15,9 @@ namespace moho
    */
   struct SCameraTracking
   {
-    fa::string mCameraName{};         // +0x00, 28 bytes
-    std::uint8_t mTransitionFlag = 0; // +0x1C, 1 byte (padded to 4 on the stack)
+    fa::string mCameraName{};         // 28 bytes
+    std::uint8_t mTransitionFlag = 0; // 1 byte (padded to 4 on the stack)
   };
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SCameraTracking, mCameraName) == 0x00,
-    "SCameraTracking::mCameraName offset must be 0x00"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SCameraTracking, mTransitionFlag) == 0x1C,
-    "SCameraTracking::mTransitionFlag offset must be 0x1C"
-  );
 
   /**
    * moho::CameraTrackingListener
@@ -58,6 +49,4 @@ namespace moho
      */
     void OnEvent(SCameraTracking event) override;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CameraTrackingListener) == 0x0C, "CameraTrackingListener size must be 0x0C");
 } // namespace moho

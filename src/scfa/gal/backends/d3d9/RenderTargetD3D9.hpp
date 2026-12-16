@@ -78,18 +78,13 @@ namespace scfa::gal
     void SetRenderTexture(const RenderTargetContext* context, IDirect3DTexture9* renderTexture);
 
   public:
-    RenderTargetContext context_{}; // +0x04
+    RenderTargetContext context_{};
     // `SetRenderTexture` stores the caller's texture at +0x18 and writes
     // `GetSurfaceLevel(texture, 0)` into +0x14; the surface lane is then the
     // object `GetDesc` (slot 12) and `GetDC` (slot 15) are dispatched on. Keep
     // the two apart - handing D3DX the surface where a texture belongs faults
     // inside the d3d9 draw, not at bind time.
-    IDirect3DSurface9* surface_ = nullptr; // +0x14
-    IDirect3DTexture9* texture_ = nullptr; // +0x18
+    IDirect3DSurface9* surface_ = nullptr;
+    IDirect3DTexture9* texture_ = nullptr;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(RenderTargetD3D9, context_) == 0x04, "RenderTargetD3D9::context_ offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(offsetof(RenderTargetD3D9, surface_) == 0x14, "RenderTargetD3D9::surface_ offset must be 0x14");
-  SCFA_LAYOUT_ASSERT(offsetof(RenderTargetD3D9, texture_) == 0x18, "RenderTargetD3D9::texture_ offset must be 0x18");
-  SCFA_LAYOUT_ASSERT(sizeof(RenderTargetD3D9) == 0x1C, "RenderTargetD3D9 size must be 0x1C");
 } // namespace scfa::gal

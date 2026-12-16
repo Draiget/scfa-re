@@ -75,6 +75,4 @@ namespace moho
    * Constructs the global type-info owner.
    */
   void register_CUnitAttackTargetTaskTypeInfo();
-
-  SCFA_LAYOUT_ASSERT(sizeof(CUnitAttackTargetTaskTypeInfo) == 0x64, "CUnitAttackTargetTaskTypeInfo size must be 0x64");
 } // namespace moho

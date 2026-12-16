@@ -28,8 +28,6 @@ namespace moho
     void Init() override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(NavPathTypeInfo) == 0x64, "NavPathTypeInfo size must be 0x64");
-
   /**
    * Constructs the startup `NavPathTypeInfo` object, which preregisters it.
    */

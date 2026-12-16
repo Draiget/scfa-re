@@ -16,11 +16,9 @@ namespace moho
    */
   struct SSelectionEvent
   {
-    const WeakSet<UserEntity>* mPreviousSelection; // +0x00
-    const WeakSet<UserEntity>* mCurrentSelection;  // +0x04
-    const WeakSet<UserEntity>* mAddedEntities;     // +0x08
-    const WeakSet<UserEntity>* mRemovedEntities;   // +0x0C
+    const WeakSet<UserEntity>* mPreviousSelection;
+    const WeakSet<UserEntity>* mCurrentSelection;
+    const WeakSet<UserEntity>* mAddedEntities;
+    const WeakSet<UserEntity>* mRemovedEntities;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(SSelectionEvent) == 0x10, "SSelectionEvent size must be 0x10");
 } // namespace moho

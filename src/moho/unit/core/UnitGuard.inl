@@ -612,7 +612,7 @@ Unit::Unit(
     if (armyStats != nullptr) {
       IncrementArmyBlueprintFloatStat(armyStats, "Units_BeingBuilt", &blueprint, 1.0f);
     }
-    // Creator read from `params.mLinkSourceUnit` (+0x2C), fired through
+    // Creator read from `params.mLinkSourceUnit`, fired through
     // `RunScript_ObjStr`.
     RunScriptObjectString("OnStartBeingBuilt", makeCreatorObject(params.mLinkSourceUnit), layerName);
   } else {
@@ -632,7 +632,7 @@ Unit::Unit(
       }
     }
 
-    // Creator read from the `CreatorRef` weak link (+0x4B8), fired through
+    // Creator read from the `CreatorRef` weak link, fired through
     // `RunScript_ObjStr`.
     RunScriptObjectString("OnStopBeingBuilt", makeCreatorObject(CreatorRef.GetObjectPtr()), layerName);
 

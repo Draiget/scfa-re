@@ -66,6 +66,4 @@ namespace scfa::gal
      */
     virtual void OnLost() = 0;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(Effect) == 0x4, "scfa::gal::Effect size must be 0x4");
 } // namespace scfa::gal

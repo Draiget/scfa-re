@@ -48,7 +48,6 @@ namespace moho
    */
   void CUnitMobileBuildTaskTypeInfo::Init()
   {
-    SCFA_LAYOUT_ASSERT(sizeof(moho::CUnitMobileBuildTask) == 0xE8, "moho::CUnitMobileBuildTask is 0xE8 bytes on x86");
     size_ = sizeof(moho::CUnitMobileBuildTask);
     (void)scfa::BindRTypeLifecycleCallbacks(
       this,

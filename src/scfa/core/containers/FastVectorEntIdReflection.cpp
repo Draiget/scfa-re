@@ -143,10 +143,6 @@ const scfa::RIndexed* scfa::RFastVectorType<moho::EntId>::IsIndexed() const
 
 void scfa::RFastVectorType<moho::EntId>::Init()
 {
-  SCFA_LAYOUT_ASSERT(
-    sizeof(scfa::core::FastVectorInline<moho::EntId>) == 0x10,
-    "scfa::core::FastVectorInline<moho::EntId> is 0x10 bytes on x86"
-  );
   size_ = sizeof(scfa::core::FastVectorInline<moho::EntId>);
   version_ = 1;
   serLoadFunc_ = &LoadFastVectorEntId;

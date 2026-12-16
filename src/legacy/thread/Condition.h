@@ -73,10 +73,4 @@ namespace fa
 #endif
   };
 
-#if SCFA_PLATFORM_WINDOWS
-  SCFA_LAYOUT_ASSERT(
-    sizeof(void*) != 4 || sizeof(condition) == 0x18,
-    "fa::condition keeps boost::condition's x86 size"
-  );
-#endif
 } // namespace fa

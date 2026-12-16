@@ -46,9 +46,6 @@ namespace moho
     static void AddBase_Entity(scfa::RType* typeInfo);
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(SPropPriorityInfoTypeInfo) == 0x64, "SPropPriorityInfoTypeInfo size must be 0x64");
-  SCFA_LAYOUT_ASSERT(sizeof(PropTypeInfo) == 0x64, "PropTypeInfo size must be 0x64");
-
   /**
    * Constructs the `SPropPriorityInfoTypeInfo` static instance.
    */

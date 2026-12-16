@@ -43,6 +43,4 @@ namespace scfa::gal
      */
     virtual HDC GetDC() = 0;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(RenderTarget) == 0x04, "RenderTarget size must be 0x04");
 } // namespace scfa::gal

@@ -93,37 +93,11 @@ namespace moho
     bool CreateTexture();
 
   public:
-    TDatListItem<CD3DDynamicTextureSheet, void> mLink; // +0x04
-    CD3DDevice* mDevice;                               // +0x0C
-    TextureHandle mTexture;                            // +0x10
-    scfa::gal::TextureContext mContext;                // +0x18
-    bool mArchiveTextureMode;                          // +0x6C
-    std::uint8_t mPad6D[0x03];                         // +0x6D
+    TDatListItem<CD3DDynamicTextureSheet, void> mLink;
+    CD3DDevice* mDevice;
+    TextureHandle mTexture;
+    scfa::gal::TextureContext mContext;
+    bool mArchiveTextureMode;
+    std::uint8_t mPad6D[0x03];
   };
-
-  SCFA_LAYOUT_ASSERT(
-    sizeof(CD3DDynamicTextureSheet::TextureHandle) == 0x08,
-    "CD3DDynamicTextureSheet::TextureHandle size must be 0x08"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CD3DDynamicTextureSheet, mLink) == 0x04,
-    "CD3DDynamicTextureSheet::mLink offset must be 0x04"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CD3DDynamicTextureSheet, mDevice) == 0x0C,
-    "CD3DDynamicTextureSheet::mDevice offset must be 0x0C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CD3DDynamicTextureSheet, mTexture) == 0x10,
-    "CD3DDynamicTextureSheet::mTexture offset must be 0x10"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CD3DDynamicTextureSheet, mContext) == 0x18,
-    "CD3DDynamicTextureSheet::mContext offset must be 0x18"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CD3DDynamicTextureSheet, mArchiveTextureMode) == 0x6C,
-    "CD3DDynamicTextureSheet::mArchiveTextureMode offset must be 0x6C"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(CD3DDynamicTextureSheet) == 0x70, "CD3DDynamicTextureSheet size must be 0x70");
 } // namespace moho

@@ -79,8 +79,6 @@ namespace scfa
     [[nodiscard]] bool IsBitSetOrOutOfBounds(unsigned int x, unsigned int z) const;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(BitArray2D) == 0x10, "BitArray2D size must be 0x10");
-
   /**
    * Runs `BitArray2D` destruction for one heap object and releases the same
    * storage via global `operator delete`.

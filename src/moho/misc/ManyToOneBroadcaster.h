@@ -80,7 +80,7 @@ namespace moho
   public:
     inline static scfa::RType* sType = nullptr;
 
-    /// +0x00 `ownerLinkSlot`, +0x04 `nextInOwner`. Null slot = unbound.
+    /// `ownerLinkSlot`, +0x04 `nextInOwner`. Null slot = unbound.
     WeakPtr<ManyToOneListener<TEvent>> mListener;
 
     /**
@@ -103,15 +103,4 @@ namespace moho
       return mListener.GetObjectPtr();
     }
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(ManyToOneBroadcaster<int>) == 0x08, "ManyToOneBroadcaster<TEvent> size must be 0x08");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(ManyToOneBroadcaster<int>, mListener) == 0x00,
-    "ManyToOneBroadcaster<TEvent>::mListener offset must be 0x00"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(ManyToOneListener<int>) == 0x08, "ManyToOneListener<TEvent> size must be 0x08");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(ManyToOneListener<int>, weakLinkHead_) == 0x04,
-    "ManyToOneListener<TEvent>::weakLinkHead_ offset must be 0x04"
-  );
 } // namespace moho

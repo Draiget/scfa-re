@@ -226,8 +226,8 @@ namespace moho
 
   public:
     // ...
-    // +0x410  intrusive list node (connector-owned connection list link)
-    // +0x42C  ENetConnectionState
+    // intrusive list node (connector-owned connection list link)
+    // ENetConnectionState
     //          0=Pending, 1=Connecting, 2=Answering, 3=Establishing, 4=TimedOut, 5=Errored
 
     CNetUDPConnector* mConnector{nullptr};
@@ -288,6 +288,4 @@ namespace moho
     scfa::MD5Context mTotalBytesReceivedMD5;
     scfa::MD5Context mTotalBytesDispatchedMD5;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(CNetUDPConnection) == 0xFE8, "CNetUDPConnection size must be 0xFE8");
-
 } // namespace moho

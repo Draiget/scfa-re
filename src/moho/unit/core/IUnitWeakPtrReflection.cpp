@@ -112,10 +112,9 @@ namespace
   {
     using InvokeFn = int(__thiscall*)(void* boundObject);
 
-    InvokeFn invoke;   // +0x00
-    void* boundObject; // +0x04
+    InvokeFn invoke;
+    void* boundObject;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(BoundThiscallInvoker) == 0x08, "BoundThiscallInvoker size must be 0x08");
 
   /**
    * Loads tracked pointer payload and assigns the weak pointer from the upcast IUnit object.
@@ -263,7 +262,6 @@ const scfa::RIndexed* moho::RWeakPtrType<moho::IUnit>::IsPointer() const
 
 void moho::RWeakPtrType<moho::IUnit>::Init()
 {
-  SCFA_LAYOUT_ASSERT(sizeof(moho::WeakPtr<moho::IUnit>) == 0x08, "moho::WeakPtr<moho::IUnit> is 0x08 bytes on x86");
   size_ = sizeof(moho::WeakPtr<moho::IUnit>);
   version_ = 1;
   serLoadFunc_ = &LoadWeakPtrIUnit;
@@ -328,10 +326,6 @@ const scfa::RIndexed* scfa::RFastVectorType<moho::WeakPtr<moho::IUnit>>::IsIndex
 
 void scfa::RFastVectorType<moho::WeakPtr<moho::IUnit>>::Init()
 {
-  SCFA_LAYOUT_ASSERT(
-    sizeof(scfa::core::FastVectorInline<moho::WeakPtr<moho::IUnit>>) == 0x10,
-    "scfa::core::FastVectorInline<moho::WeakPtr<moho::IUnit>> is 0x10 bytes on x86"
-  );
   size_ = sizeof(scfa::core::FastVectorInline<moho::WeakPtr<moho::IUnit>>);
   version_ = 1;
   serLoadFunc_ = &LoadFastVectorWeakPtrIUnit;

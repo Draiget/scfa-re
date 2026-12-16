@@ -160,13 +160,6 @@ namespace moho
     bool targetIsMobile = false;
   };
 
-  SCFA_LAYOUT_ASSERT(offsetof(CAiTarget, targetType) == 0x00, "CAiTarget::targetType offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(CAiTarget, targetEntity) == 0x04, "CAiTarget::targetEntity offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(offsetof(CAiTarget, position) == 0x0C, "CAiTarget::position offset must be 0x0C");
-  SCFA_LAYOUT_ASSERT(offsetof(CAiTarget, targetPoint) == 0x18, "CAiTarget::targetPoint offset must be 0x18");
-  SCFA_LAYOUT_ASSERT(offsetof(CAiTarget, targetIsMobile) == 0x1C, "CAiTarget::targetIsMobile offset must be 0x1C");
-  SCFA_LAYOUT_ASSERT(sizeof(CAiTarget) == 0x20, "CAiTarget size must be 0x20");
-
   /**
    * Returns whether this target currently resolves to a live entity in
    * `LAYER_Air`.

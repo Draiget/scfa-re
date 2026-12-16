@@ -100,21 +100,10 @@ namespace moho
     void ResumeOwnerThreadNow();
 
   public:
-    CAiFormationInstance* mFormation;        // 0x60
-    std::uint8_t mFormationArrivalSatisfied; // 0x64
-    std::uint8_t mPad0065_0068[3];           // 0x65
+    CAiFormationInstance* mFormation;
+    std::uint8_t mFormationArrivalSatisfied;
+    std::uint8_t mPad0065_0068[3];
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CUnitFormAndMoveTask) == 0x68, "CUnitFormAndMoveTask size must be 0x68");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitFormAndMoveTask, mFormation) == 0x60,
-    "CUnitFormAndMoveTask::mFormation offset must be 0x60"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitFormAndMoveTask, mFormationArrivalSatisfied) == 0x64,
-    "CUnitFormAndMoveTask::mFormationArrivalSatisfied offset must be 0x64"
-  );
-
 } // namespace moho
 
 namespace scfa

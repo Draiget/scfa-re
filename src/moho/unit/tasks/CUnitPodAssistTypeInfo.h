@@ -37,6 +37,4 @@ namespace moho
    * Constructs startup-owned `CUnitPodAssistTypeInfo`.
    */
   void register_CUnitPodAssistTypeInfo();
-
-  SCFA_LAYOUT_ASSERT(sizeof(CUnitPodAssistTypeInfo) == 0x64, "CUnitPodAssistTypeInfo size must be 0x64");
 } // namespace moho

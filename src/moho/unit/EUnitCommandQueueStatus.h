@@ -23,6 +23,4 @@ namespace moho
     UCQS_NeedsRefresh = 3,
     UCQS_Reordered = 4,
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(EUnitCommandQueueStatus) == 0x04, "EUnitCommandQueueStatus size must be 0x04");
 } // namespace moho

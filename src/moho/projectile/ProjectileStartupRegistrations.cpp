@@ -303,10 +303,6 @@ namespace
      */
     void Init() override
     {
-      SCFA_LAYOUT_ASSERT(
-        sizeof(moho::ManyToOneBroadcaster_EProjectileImpactEvent) == 0x08,
-        "moho::ManyToOneBroadcaster_EProjectileImpactEvent is 0x08 bytes on x86"
-      );
       size_ = sizeof(moho::ManyToOneBroadcaster_EProjectileImpactEvent);
       version_ = 1;
       serLoadFunc_ = &scfa::LoadAndBroadcastManyToOneListenerEProjectileImpactEvent;
@@ -349,10 +345,6 @@ namespace
      */
     void Init() override
     {
-      SCFA_LAYOUT_ASSERT(
-        sizeof(moho::ManyToOneListener_EProjectileImpactEvent) == 0x08,
-        "moho::ManyToOneListener_EProjectileImpactEvent is 0x08 bytes on x86"
-      );
       size_ = sizeof(moho::ManyToOneListener_EProjectileImpactEvent);
     }
   };

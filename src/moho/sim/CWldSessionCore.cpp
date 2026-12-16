@@ -128,7 +128,7 @@ namespace moho
     mCurThread = nullptr;
     mRules = static_cast<RRuleGameRulesImpl*>(rulesOwner.release());
     mWldMap = wldMap.release();
-    // The session's own launch-info owner (+0x20) starts empty; the constructor
+    // The session's own launch-info owner starts empty; the constructor
     // reads the launch info from `sessionInfo`. Only a single-player, non-replay
     // load gives the session one afterwards (`WLD_DoLoading`), and
     // `RestartSession`, `SessionCanRestart` and saving test it. Copying it here
@@ -698,7 +698,7 @@ namespace moho
   {
     // `Empty()`, which prunes, so a set holding only dead entries counts as
     // empty. Then the whole-tree erase and the end of command mode. The word
-    // after the set (+0xEC) is not touched; this used to store the count there.
+    // after the set is not touched; this used to store the count there.
     if (mExtraSelection.Empty()) {
       return;
     }
@@ -2068,7 +2068,7 @@ namespace moho
     const EntId entityId
   )
   {
-    // `find`, compare against `end()` (+0x48), return the mapped value.
+    // `find`, compare against `end()`, return the mapped value.
     const auto it = mEntities.find(static_cast<std::uint32_t>(entityId));
     return it != mEntities.end() ? it->second : nullptr;
   }

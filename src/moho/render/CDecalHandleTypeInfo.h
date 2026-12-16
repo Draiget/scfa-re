@@ -33,7 +33,6 @@ namespace moho
     static void AddBase_CScriptObject(scfa::RType* typeInfo);
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(CDecalHandleTypeInfo) == 0x64, "CDecalHandleTypeInfo size must be 0x64");
   /**
    * Constructs and pre-registers the CDecalHandle type descriptor.
    */

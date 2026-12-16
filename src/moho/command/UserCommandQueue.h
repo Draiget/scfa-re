@@ -47,24 +47,11 @@ namespace moho
       , mIndex(index)
     {}
 
-    CmdId mCommandId;                // +0x00 the command this edit belongs to
-    EUserQueueEdit mEdit;            // +0x04
-    UserCommandIssueHelper* mHelper; // +0x08 the command added or removed; null for Reset
-    CmdId mIndex;                    // +0x0C Add: the issue data's `mIndex`; a 0xFF source byte appends mHelper
+    CmdId mCommandId; // the command this edit belongs to
+    EUserQueueEdit mEdit;
+    UserCommandIssueHelper* mHelper; // the command added or removed; null for Reset
+    CmdId mIndex;                    // Add: the issue data's `mIndex`; a 0xFF source byte appends mHelper
   };
-  SCFA_LAYOUT_ASSERT(sizeof(UserManagerHelperEntry) == 0x10, "UserManagerHelperEntry size must be 0x10");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(UserManagerHelperEntry, mEdit) == 0x04,
-    "UserManagerHelperEntry::mEdit offset must be 0x04"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(UserManagerHelperEntry, mHelper) == 0x08,
-    "UserManagerHelperEntry::mHelper offset must be 0x08"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(UserManagerHelperEntry, mIndex) == 0x0C,
-    "UserManagerHelperEntry::mIndex offset must be 0x0C"
-  );
 
   /**
    * The per-unit command queue hanging off `UserUnit::mManager` and
@@ -89,30 +76,13 @@ namespace moho
      */
     explicit UserCommandQueue(UserUnit* owner);
 
-    UserUnit* ownerUnit;                                                 // +0x00
-    std::uint32_t mUnknown04;                                            // +0x04
-    scfa::fastvector_n<WeakPtr<UserCommandIssueHelper>, 2> primaryLinks; // +0x08
-    fa::deque<UserManagerHelperEntry> issueQueue;                        // +0x28
-    std::uint32_t mUnknown3C;                                            // +0x3C
-    scfa::fastvector_n<WeakPtr<UserCommandIssueHelper>, 2> resolvedLinks; // +0x40
-    std::uint8_t resolvedLinksDirty;                                     // +0x60
+    UserUnit* ownerUnit;
+    std::uint32_t mUnknown04;
+    scfa::fastvector_n<WeakPtr<UserCommandIssueHelper>, 2> primaryLinks;
+    fa::deque<UserManagerHelperEntry> issueQueue;
+    std::uint32_t mUnknown3C;
+    scfa::fastvector_n<WeakPtr<UserCommandIssueHelper>, 2> resolvedLinks;
+    std::uint8_t resolvedLinksDirty;
     std::uint8_t pad_0061_0068[0x07];
   };
-  SCFA_LAYOUT_ASSERT(
-    offsetof(UserCommandQueue, primaryLinks) == 0x08,
-    "UserCommandQueue::primaryLinks offset must be 0x08"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(UserCommandQueue, issueQueue) == 0x28,
-    "UserCommandQueue::issueQueue offset must be 0x28"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(UserCommandQueue, resolvedLinks) == 0x40,
-    "UserCommandQueue::resolvedLinks offset must be 0x40"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(UserCommandQueue, resolvedLinksDirty) == 0x60,
-    "UserCommandQueue::resolvedLinksDirty offset must be 0x60"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(UserCommandQueue) == 0x68, "UserCommandQueue size must be 0x68");
 } // namespace moho

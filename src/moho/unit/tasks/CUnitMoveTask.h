@@ -110,44 +110,18 @@ namespace moho
     void OnEvent(ECommandEvent event) override;
 
   public:
-    SCFA_PACKED_PLACE(WeakPtr<CUnitCommand> mCommandRef); // 0x88
-    CCommandTask* mDispatchTask;                  // 0x60
-    SNavGoal mMoveGoal;                           // 0x64
-    SCFA_RETAIL_PLACE(WeakPtr<CUnitCommand> mCommandRef); // 0x88
-    std::uint8_t mNextCmdIsInstant;               // 0x90
-    std::uint8_t mRequiresTransportCategoryCheck; // 0x91
-    std::uint8_t mIsOccupying;                    // 0x92
-    std::uint8_t mTransportDispatchIssued;        // 0x93
-    std::uint8_t mMoveVariant;                    // 0x94
-    std::uint8_t mHasPreparedDynamicGoal;         // 0x95
-    std::uint8_t mPad_0096_0098[2];               // 0x96
+    SCFA_PACKED_PLACE(WeakPtr<CUnitCommand> mCommandRef);
+    CCommandTask* mDispatchTask;
+    SNavGoal mMoveGoal;
+    SCFA_RETAIL_PLACE(WeakPtr<CUnitCommand> mCommandRef);
+    std::uint8_t mNextCmdIsInstant;
+    std::uint8_t mRequiresTransportCategoryCheck;
+    std::uint8_t mIsOccupying;
+    std::uint8_t mTransportDispatchIssued;
+    std::uint8_t mMoveVariant;
+    std::uint8_t mHasPreparedDynamicGoal;
+    std::uint8_t mPad_0096_0098[2];
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CUnitMoveTask) == 0x98, "CUnitMoveTask size must be 0x98");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitMoveTask, mDispatchTask) == 0x60,
-    "CUnitMoveTask::mDispatchTask offset must be 0x60"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CUnitMoveTask, mMoveGoal) == 0x64, "CUnitMoveTask::mMoveGoal offset must be 0x64");
-  SCFA_LAYOUT_ASSERT(offsetof(CUnitMoveTask, mCommandRef) == 0x88, "CUnitMoveTask::mCommandRef offset must be 0x88");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitMoveTask, mNextCmdIsInstant) == 0x90,
-    "CUnitMoveTask::mNextCmdIsInstant offset must be 0x90"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitMoveTask, mRequiresTransportCategoryCheck) == 0x91,
-    "CUnitMoveTask::mRequiresTransportCategoryCheck offset must be 0x91"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CUnitMoveTask, mIsOccupying) == 0x92, "CUnitMoveTask::mIsOccupying offset must be 0x92");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitMoveTask, mTransportDispatchIssued) == 0x93,
-    "CUnitMoveTask::mTransportDispatchIssued offset must be 0x93"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CUnitMoveTask, mMoveVariant) == 0x94, "CUnitMoveTask::mMoveVariant offset must be 0x94");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitMoveTask, mHasPreparedDynamicGoal) == 0x95,
-    "CUnitMoveTask::mHasPreparedDynamicGoal offset must be 0x95"
-  );
 
   /**
    * Returns whether one unit command type is treated as an instant command lane

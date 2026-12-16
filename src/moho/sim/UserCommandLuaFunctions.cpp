@@ -90,7 +90,7 @@ namespace
   // Per-tick economy value → per-second UI rate.
   constexpr float kRolloverEconomyPerSecondToUiRate = 10.0f;
   // The rollover builders read the UI unit's own members: `mParams.mEntityId`
-  // (+0x44), `mVariableData.mHealth/mMaxHealth` (+0x68/+0x6C), `mArmy`
+  // (+0x44), `mVariableData.mHealth/mMaxHealth`, `mArmy`
   // (+0x120), the replicated `mUnitVarDat` block at +0x198 (fuel +0x1A4, shield
   // +0x1A8, work +0x1BC, silo counters +0x1C0..+0x1D4, custom name +0x1DC,
   // produced / spent / maintenance pairs +0x1F8..+0x20C, focus / guarded /
@@ -240,9 +240,9 @@ namespace
   }
   struct DockCandidate
   {
-    UserUnit* platform;        // +0x00
-    float distSq;              // +0x04 (squared XZ distance to selection centroid)
-    std::int32_t freeCapacity; // +0x08 (available docking slots)
+    UserUnit* platform;
+    float distSq;              // squared XZ distance to selection centroid
+    std::int32_t freeCapacity; // available docking slots
   };
   constexpr std::uint32_t kDockRejectLayerSeabed = 2u; // LAYER_Seabed
   // Current-layer values that disqualify a platform from being a dock target:

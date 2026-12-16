@@ -30,7 +30,7 @@ namespace moho
   {
     static scfa::RType* sType;
 
-    RRuleGameRules* mRules{nullptr}; // +0x00
+    RRuleGameRules* mRules{nullptr};
 
     void MemberDeserialize(scfa::ReadArchive* archive);
 
@@ -38,10 +38,8 @@ namespace moho
 
     [[nodiscard]] static scfa::RType* StaticGetClass();
   };
-  SCFA_LAYOUT_ASSERT(sizeof(EntityCategoryHelper) == 0x04, "EntityCategoryHelper size must be 0x04");
 
   using EntityCategorySet = BVSet<const RBlueprint*, EntityCategoryHelper>;
-  SCFA_LAYOUT_ASSERT(sizeof(EntityCategorySet) == 0x28, "EntityCategorySet size must be 0x28");
 
   /**
    * Legacy iterator payload for category-word traversal; stores universe handle,
@@ -49,11 +47,10 @@ namespace moho
    */
   struct EntityCategoryIterator
   {
-    RRuleGameRules* mRules; // +0x00
-    BVIntSet* mSet;         // +0x04
-    std::int32_t mCurBit;   // +0x08
+    RRuleGameRules* mRules;
+    BVIntSet* mSet;
+    std::int32_t mCurBit;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(EntityCategoryIterator) == 0x0C, "EntityCategoryIterator size must be 0x0C");
 
   class EntityCategory
   {
@@ -106,17 +103,12 @@ namespace moho
 
     void Init() override;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(EntityCategoryHelperTypeInfo) == 0x64, "EntityCategoryHelperTypeInfo size must be 0x64");
 
   /**
    * See the reconstruction report.
    */
   struct EntityCategoryHelperSerializer : scfa::SerSaveLoadHelper<EntityCategoryHelper>
   {};
-  SCFA_LAYOUT_ASSERT(
-    sizeof(EntityCategoryHelperSerializer) == 0x14,
-    "EntityCategoryHelperSerializer size must be 0x14"
-  );
 
   /**
    * Materializes and startup-registers `EntityCategoryHelperTypeInfo`.

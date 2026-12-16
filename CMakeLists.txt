@@ -15,24 +15,11 @@ cmake_minimum_required(VERSION 3.25)
 # Options given under their names before 2026-12-08 (FAF_<name>) count for SCFA_<name>.
 include("${CMAKE_CURRENT_LIST_DIR}/cmake/ScfaLegacyNames.cmake")
 
-# ON keeps the binary's exact container sizes, to check the layout asserts against
-# them (src/legacy/containers/Layout.h). Preset clang-x86-retail-layout.
-option(SCFA_RETAIL_LAYOUT "Keep the 2007 binary's exact legacy container layout" OFF)
 # Temporary: branches written before the gpg -> scfa namespace rename still compile. Remove once they have moved over.
 add_compile_definitions(
   gpg=scfa GPG_ASSERT=SCFA_ASSERT GPG_PREREGISTER_INIT=SCFA_PREREGISTER_INIT GPG_NONVIRTUAL_DESTROY=SCFA_NONVIRTUAL_DESTROY
   GPG_UNREACHABLE=SCFA_ASSERT_UNREACHABLE
 )
-
-if(SCFA_RETAIL_LAYOUT)
-  add_compile_definitions(SCFA_RETAIL_LAYOUT=1)
-else()
-  add_compile_definitions(SCFA_RETAIL_LAYOUT=0)
-endif()
-
-# ON stops scfa_engine's C and C++ files after the compiler's front end: errors and static_asserts
-# still fail the build, but no object is written, so nothing can link. For the Layout check workflow.
-option(SCFA_SYNTAX_ONLY "Check scfa_engine's sources without generating code" OFF)
 
 # Experimental flow-field pathing (docs/PEER_FEATURES.md, `FlowFieldPathing`): one shared search per move goal instead
 # of one per unit. Compiled in by default and off at run time (`path_FlowField`); a game with it on plays only with

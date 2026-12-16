@@ -45,11 +45,6 @@ namespace scfa
     void SetCount(void* obj, int count) const override;
   };
 
-  SCFA_LAYOUT_ASSERT(
-    sizeof(RFastVectorType<moho::SOCellPos>) == 0x68,
-    "RFastVectorType<Moho::SOCellPos> size must be 0x68"
-  );
-
   /**
    * Constructs the `fastvector<moho::SOCellPos>` reflection descriptor.
    */

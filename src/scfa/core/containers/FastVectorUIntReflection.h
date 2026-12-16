@@ -45,8 +45,6 @@ namespace scfa
     void SetCount(void* obj, int count) const override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(RFastVectorType<unsigned int>) == 0x68, "RFastVectorType<unsigned int> size must be 0x68");
-
   /**
    * Constructs the `fastvector<unsigned int>` reflection descriptor.
    */

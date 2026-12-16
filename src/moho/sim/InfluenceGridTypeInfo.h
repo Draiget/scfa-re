@@ -33,8 +33,6 @@ namespace moho
     void Init() override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(InfluenceGridTypeInfo) == 0x64, "InfluenceGridTypeInfo size must be 0x64");
-
   /**
    * Constructs the static `InfluenceGridTypeInfo` descriptor in place and returns it; construction preregisters
    * `InfluenceGrid` with the reflection registry.

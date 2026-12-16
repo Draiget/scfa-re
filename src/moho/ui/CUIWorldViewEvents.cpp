@@ -1901,7 +1901,7 @@ moho::CUIWorldView::CUIWorldView(
     mCamera->CanShake(false);
   }
 
-  // The root frame's `mTargetHead` (+0x130) picks the viewport head.
+  // The root frame's `mTargetHead` picks the viewport head.
   moho::ren_Viewport->AddWorldView(this, static_cast<moho::CMauiFrame*>(mRootFrame)->mTargetHead, mWorldViewDepth);
 
   mNeedsFrameUpdate = true;
@@ -2489,7 +2489,7 @@ void moho::CUIWorldView::SetHidden(
   if (hidden) {
     ren_Viewport->RemoveWorldView(renderView);
   } else {
-    // The root frame's `mTargetHead` (+0x130) picks the viewport head.
+    // The root frame's `mTargetHead` picks the viewport head.
     ren_Viewport->AddWorldView(renderView, static_cast<CMauiFrame*>(mRootFrame)->mTargetHead, mWorldViewDepth);
   }
 }
@@ -2515,7 +2515,7 @@ void moho::CUIWorldView::DoRender(
       mCachedViewWidth = width;
       mCachedViewHeight = height;
 
-      // `mCamera` (+0x120) is the world view's own camera. This is the one
+      // `mCamera` is the world view's own camera. This is the one
       // and only place that pushes the
       // Lua-driven on-screen rect (worldview.lua resizes mLeftLV/Top/
       // Right/Bottom as part of its own layout pass) down to the camera;

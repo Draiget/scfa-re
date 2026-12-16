@@ -111,7 +111,7 @@ namespace
     moho::TDatListItem<void, void>* const node
   ) noexcept
   {
-    // `CEconRequest::mNode` (+0x00) is the link `mConsumptionData` threads.
+    // `CEconRequest::mNode` is the link `mConsumptionData` threads.
     return moho::TDatListItem<void, void>::owner_from_member_node<moho::CEconRequest, &moho::CEconRequest::mNode>(node);
   }
 } // namespace

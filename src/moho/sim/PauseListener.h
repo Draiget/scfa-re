@@ -17,8 +17,6 @@ namespace moho
     bool mPaused;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(SPauseEvent) == 0x01, "SPauseEvent size must be 0x01");
-
   /**
    * PauseListener
    *

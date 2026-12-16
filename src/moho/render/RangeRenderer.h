@@ -26,19 +26,17 @@ namespace moho
 
   struct RangeRingColor
   {
-    float r; // +0x00
-    float g; // +0x04
-    float b; // +0x08
-    float a; // +0x0C
+    float r;
+    float g;
+    float b;
+    float a;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(RangeRingColor) == 0x10, "RangeRingColor size must be 0x10");
 
   struct RangeRingRadiusParams
   {
-    float radius;          // +0x00
-    float thicknessScalar; // +0x04
+    float radius;
+    float thicknessScalar;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(RangeRingRadiusParams) == 0x08, "RangeRingRadiusParams size must be 0x08");
 
   /**
    * Profile payload consumed by the three ring-render passes
@@ -52,30 +50,15 @@ namespace moho
    */
   struct SRangeRenderProfile
   {
-    fa::string mExtractorName;              // +0x00
-    std::uint32_t mReserved1C = 0u;         // +0x1C
-    EntityCategorySet mCategoryFilter;      // +0x20
-    RangeRingColor mBuildRingColor;         // +0x48
-    RangeRingColor mSelectedRingColor;      // +0x58
-    RangeRingColor mHighlightedRingColor;   // +0x68
-    RangeRingRadiusParams mInnerRingParams; // +0x78
-    RangeRingRadiusParams mOuterRingParams; // +0x80
+    fa::string mExtractorName;
+    std::uint32_t mReserved1C = 0u;
+    EntityCategorySet mCategoryFilter;
+    RangeRingColor mBuildRingColor;
+    RangeRingColor mSelectedRingColor;
+    RangeRingColor mHighlightedRingColor;
+    RangeRingRadiusParams mInnerRingParams;
+    RangeRingRadiusParams mOuterRingParams;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(SRangeRenderProfile, mExtractorName) == 0x00, "SRangeRenderProfile::mExtractorName");
-  SCFA_LAYOUT_ASSERT(offsetof(SRangeRenderProfile, mCategoryFilter) == 0x20, "SRangeRenderProfile::mCategoryFilter");
-  SCFA_LAYOUT_ASSERT(offsetof(SRangeRenderProfile, mBuildRingColor) == 0x48, "SRangeRenderProfile::mBuildRingColor");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SRangeRenderProfile, mSelectedRingColor) == 0x58,
-    "SRangeRenderProfile::mSelectedRingColor"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SRangeRenderProfile, mHighlightedRingColor) == 0x68,
-    "SRangeRenderProfile::mHighlightedRingColor"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(SRangeRenderProfile, mInnerRingParams) == 0x78, "SRangeRenderProfile::mInnerRingParams");
-  SCFA_LAYOUT_ASSERT(offsetof(SRangeRenderProfile, mOuterRingParams) == 0x80, "SRangeRenderProfile::mOuterRingParams");
-  SCFA_LAYOUT_ASSERT(sizeof(SRangeRenderProfile) == 0x88, "SRangeRenderProfile size must be 0x88");
 
   /**
    * The registry of range profiles, keyed on the extractor name the profile
@@ -89,11 +72,6 @@ namespace moho
    * `SRangeRenderProfile` is 8-aligned, because `EntityCategorySet` is.
    */
   using SRangeRenderProfileMap = fa::map<fa::string, SRangeRenderProfile>;
-  SCFA_LAYOUT_ASSERT(sizeof(SRangeRenderProfileMap) == 0x0C, "SRangeRenderProfileMap size must be 0x0C");
-  SCFA_LAYOUT_ASSERT(
-    sizeof(SRangeRenderProfileMap::value_type) == 0xA8,
-    "SRangeRenderProfileMap::value_type size must be 0xA8"
-  );
 
   class RangeRenderer
   {
@@ -137,28 +115,15 @@ namespace moho
 
   private:
   public:
-    SRangeRenderProfileMap mRangeProfiles;                          // +0x04
-    fa::vector<SRangeRenderProfile> mVisibleProfiles;               // +0x10
-    std::uint32_t mIndexCount;                                      // +0x20
-    std::uint32_t mVertexCount;                                     // +0x24
-    RenderGeometryBuffers mGeometry;                                // +0x28
-    std::uint32_t mDynamicRingVertexCount;                          // +0x40
-    std::shared_ptr<scfa::gal::VertexBuffer> mDynamicVertexBuffer;  // +0x44
-    CRenFrame mFrame;                                               // +0x4C
+    SRangeRenderProfileMap mRangeProfiles;
+    fa::vector<SRangeRenderProfile> mVisibleProfiles;
+    std::uint32_t mIndexCount;
+    std::uint32_t mVertexCount;
+    RenderGeometryBuffers mGeometry;
+    std::uint32_t mDynamicRingVertexCount;
+    std::shared_ptr<scfa::gal::VertexBuffer> mDynamicVertexBuffer;
+    CRenFrame mFrame;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(RangeRenderer, mRangeProfiles) == 0x04, "RangeRenderer::mRangeProfiles");
-  SCFA_LAYOUT_ASSERT(offsetof(RangeRenderer, mVisibleProfiles) == 0x10, "RangeRenderer::mVisibleProfiles");
-  SCFA_LAYOUT_ASSERT(offsetof(RangeRenderer, mIndexCount) == 0x20, "RangeRenderer::mIndexCount");
-  SCFA_LAYOUT_ASSERT(offsetof(RangeRenderer, mVertexCount) == 0x24, "RangeRenderer::mVertexCount");
-  SCFA_LAYOUT_ASSERT(offsetof(RangeRenderer, mGeometry) == 0x28, "RangeRenderer::mGeometry");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(RangeRenderer, mDynamicRingVertexCount) == 0x40,
-    "RangeRenderer::mDynamicRingVertexCount"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(RangeRenderer, mDynamicVertexBuffer) == 0x44, "RangeRenderer::mDynamicVertexBuffer");
-  SCFA_LAYOUT_ASSERT(offsetof(RangeRenderer, mFrame) == 0x4C, "RangeRenderer::mFrame");
-  SCFA_LAYOUT_ASSERT(sizeof(RangeRenderer) == 0x94, "RangeRenderer size must be 0x94");
 
   /**
    * Finds-or-inserts one range-profile map entry by extractor name, copies one category-filter payload, and stores

@@ -129,61 +129,23 @@ namespace moho
     explicit CollisionBeamEntity(Sim* ownerSim);
 
   public:
-    SCFA_PACKED_PLACE(WeakPtr<UnitWeapon> mLauncher);           // +0x28C
-    SCFA_PACKED_PLACE(std::uint8_t mEnabled);                   // +0x294
-    SCFA_PACKED_PLACE(std::uint8_t mCollisionListenerBound);    // +0x295
-    SCFA_PACKED_PLACE(std::uint8_t mPad296_297[0x02]);          // +0x296
-    SCFA_PACKED_PLACE(std::int32_t mCollisionCheckTickCounter); // +0x298
-    ManyToOneBroadcaster_ECollisionBeamEvent mListener; // +0x270
-    float mSerializedBeamState;                         // +0x278
-    std::int32_t mCollisionCheckInterval;               // +0x27C
-    float mLastBeamLength;                              // +0x280
-    WeakPtr<IEffect> mEffect;                           // +0x284
-    SCFA_RETAIL_PLACE(WeakPtr<UnitWeapon> mLauncher);   // +0x28C
-    SCFA_RETAIL_PLACE(std::uint8_t mEnabled);           // +0x294
-    SCFA_RETAIL_PLACE(std::uint8_t mCollisionListenerBound);    // +0x295
-    SCFA_RETAIL_PLACE(std::uint8_t mPad296_297[0x02]);          // +0x296
-    SCFA_RETAIL_PLACE(std::int32_t mCollisionCheckTickCounter); // +0x298
-    std::uint8_t mPad29C_29F[0x04];                     // +0x29C
+    SCFA_PACKED_PLACE(WeakPtr<UnitWeapon> mLauncher);
+    SCFA_PACKED_PLACE(std::uint8_t mEnabled);
+    SCFA_PACKED_PLACE(std::uint8_t mCollisionListenerBound);
+    SCFA_PACKED_PLACE(std::uint8_t mPad296_297[0x02]);
+    SCFA_PACKED_PLACE(std::int32_t mCollisionCheckTickCounter);
+    ManyToOneBroadcaster_ECollisionBeamEvent mListener;
+    float mSerializedBeamState;
+    std::int32_t mCollisionCheckInterval;
+    float mLastBeamLength;
+    WeakPtr<IEffect> mEffect;
+    SCFA_RETAIL_PLACE(WeakPtr<UnitWeapon> mLauncher);
+    SCFA_RETAIL_PLACE(std::uint8_t mEnabled);
+    SCFA_RETAIL_PLACE(std::uint8_t mCollisionListenerBound);
+    SCFA_RETAIL_PLACE(std::uint8_t mPad296_297[0x02]);
+    SCFA_RETAIL_PLACE(std::int32_t mCollisionCheckTickCounter);
+    std::uint8_t mPad29C_29F[0x04];
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CollisionBeamEntity) == 0x2A0, "CollisionBeamEntity size must be 0x2A0");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CollisionBeamEntity, mListener) == 0x270,
-    "CollisionBeamEntity::mListener offset must be 0x270"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CollisionBeamEntity, mSerializedBeamState) == 0x278,
-    "CollisionBeamEntity::mSerializedBeamState offset must be 0x278"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CollisionBeamEntity, mCollisionCheckInterval) == 0x27C,
-    "CollisionBeamEntity::mCollisionCheckInterval offset must be 0x27C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CollisionBeamEntity, mLastBeamLength) == 0x280,
-    "CollisionBeamEntity::mLastBeamLength offset must be 0x280"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CollisionBeamEntity, mEffect) == 0x284,
-    "CollisionBeamEntity::mEffect offset must be 0x284"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CollisionBeamEntity, mLauncher) == 0x28C,
-    "CollisionBeamEntity::mLauncher offset must be 0x28C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CollisionBeamEntity, mEnabled) == 0x294,
-    "CollisionBeamEntity::mEnabled offset must be 0x294"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CollisionBeamEntity, mCollisionListenerBound) == 0x295,
-    "CollisionBeamEntity::mCollisionListenerBound offset must be 0x295"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CollisionBeamEntity, mCollisionCheckTickCounter) == 0x298,
-    "CollisionBeamEntity::mCollisionCheckTickCounter offset must be 0x298"
-  );
 
   class CollisionBeamEntityTypeInfo final : public scfa::RType
   {
@@ -212,8 +174,6 @@ namespace moho
    */
   void register_CollisionBeamEntityTypeInfo();
 
-  SCFA_LAYOUT_ASSERT(sizeof(CollisionBeamEntityTypeInfo) == 0x64, "CollisionBeamEntityTypeInfo size must be 0x64");
-
   /**
    * Metatable factory for `CollisionBeamEntity`. Declared beside the type so
    * every translation unit naming `CScrLuaMetatableFactory<CollisionBeamEntity>`
@@ -232,9 +192,4 @@ namespace moho
     CScrLuaMetatableFactory();
     static CScrLuaMetatableFactory sInstance;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    sizeof(CScrLuaMetatableFactory<CollisionBeamEntity>) == 0x08,
-    "CScrLuaMetatableFactory<CollisionBeamEntity> size must be 0x8"
-  );
 } // namespace moho

@@ -20,7 +20,5 @@ namespace moho
     void Init() override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(CMauiControlTypeInfo) == 0x64, "CMauiControlTypeInfo size must be 0x64");
-
   void register_CMauiControlTypeInfoStartup();
 } // namespace moho

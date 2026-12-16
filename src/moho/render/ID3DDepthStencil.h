@@ -30,6 +30,4 @@ namespace moho
      */
     virtual SurfaceHandle& GetSurface(SurfaceHandle& outSurface) = 0;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(ID3DDepthStencil) == 0x04, "ID3DDepthStencil size must be 0x04");
 } // namespace moho

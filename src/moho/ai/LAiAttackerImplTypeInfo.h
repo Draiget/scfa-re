@@ -43,8 +43,6 @@ namespace moho
     static void Destruct(void* objectStorage);
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(LAiAttackerImplTypeInfo) == 0x64, "LAiAttackerImplTypeInfo size must be 0x64");
-
   /**
    * Constructs the `LAiAttackerImpl` type-info helper and installs process-exit
    * cleanup.

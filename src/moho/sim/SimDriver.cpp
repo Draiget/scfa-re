@@ -489,10 +489,9 @@ namespace
     ScopedStatTimer& operator=(const ScopedStatTimer&) = delete;
 
   private:
-    StatItem* mStat;         // +0x00
-    scfa::time::Timer mTimer; // +0x08
+    StatItem* mStat;
+    scfa::time::Timer mTimer;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(ScopedStatTimer) == 0x10, "ScopedStatTimer size must be 0x10");
 
   bool IsZeroDigest(
     const scfa::MD5Digest& digest

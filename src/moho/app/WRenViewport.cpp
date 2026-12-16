@@ -726,7 +726,7 @@ void moho::REN_DebugStuff(
   device->SelectFxFile("primbatcher");
   device->SelectTechnique("TAlphaBlendLinearSampleNoDepth");
 
-  // Clear the batcher's composite-rebuild flag (+0x11D) so the screen-space HUD
+  // Clear the batcher's composite-rebuild flag so the screen-space HUD
   // pass reuses the freshly set projection/view.
   primBatcher->mRebuildComposite = 0;
 

@@ -39,8 +39,6 @@ namespace moho
     void AddEnums();
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(EUIStateTypeInfo) == 0x78, "EUIStateTypeInfo size must be 0x78");
-
   /**
    * Constructs the EUIState enum type info, which is what runs
    * PreRegisterRType for the enum.

@@ -29,6 +29,4 @@ namespace moho
    * cleanup.
    */
   void register_STransportPickUpInfoTypeInfo();
-
-  SCFA_LAYOUT_ASSERT(sizeof(STransportPickUpInfoTypeInfo) == 0x64, "STransportPickUpInfoTypeInfo size must be 0x64");
 } // namespace moho

@@ -205,10 +205,6 @@ fa::string scfa::RWeakPointerType<moho::INetNATTraversalProvider>::GetLexical(
 
 void scfa::RWeakPointerType<moho::INetNATTraversalProvider>::Init()
 {
-  SCFA_LAYOUT_ASSERT(
-    sizeof(std::weak_ptr<moho::INetNATTraversalProvider>) == 0x08,
-    "boost::weak_ptr<moho::INetNATTraversalProvider> is 0x08 bytes on x86"
-  );
   size_ = sizeof(std::weak_ptr<moho::INetNATTraversalProvider>);
   newRefFunc_ = &NewWeakProviderRef;
   cpyRefFunc_ = &CopyWeakProviderRef;

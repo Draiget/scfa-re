@@ -28,6 +28,4 @@ namespace moho
    * Installs the startup-owned `CColPrimitiveBaseTypeInfo` instance.
    */
   void register_CColPrimitiveBaseTypeInfo();
-
-  SCFA_LAYOUT_ASSERT(sizeof(CColPrimitiveBaseTypeInfo) == 0x64, "CColPrimitiveBaseTypeInfo size must be 0x64");
 } // namespace moho

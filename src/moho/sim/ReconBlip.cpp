@@ -1068,7 +1068,7 @@ void ReconBlip::RebuildKnownByArmies() noexcept
 void ReconBlip::DestroyIfUnused()
 {
   Unit* const sourceUnit = GetSourceUnit();
-  // IUnit slot +0x28, i.e. `IsDead()`, not the `DestroyQueued()` (+0x2C) that
+  // IUnit slot +0x28, i.e. `IsDead()`, not the `DestroyQueued()` that
   // `Refresh` asks.
   if (sourceUnit && !sourceUnit->IsDead() && !IsFake()) {
     return;

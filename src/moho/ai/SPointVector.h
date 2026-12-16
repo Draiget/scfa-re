@@ -35,13 +35,9 @@ namespace moho
      */
     void MemberSerialize(scfa::WriteArchive* archive) const;
 
-    moho::math::Vector3<float> point;  // +0x00
-    moho::math::Vector3<float> vector; // +0x0C
+    moho::math::Vector3<float> point;
+    moho::math::Vector3<float> vector;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(SPointVector, point) == 0x00, "SPointVector::point offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(SPointVector, vector) == 0x0C, "SPointVector::vector offset must be 0x0C");
-  SCFA_LAYOUT_ASSERT(sizeof(SPointVector) == 0x18, "SPointVector size must be 0x18");
 
   /**
    * Owns reflected metadata for `SPointVector`.
@@ -69,8 +65,6 @@ namespace moho
      */
     void Init() override;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(SPointVectorTypeInfo) == 0x64, "SPointVectorTypeInfo size must be 0x64");
 
   /**
    * Constructs the startup-owned `SPointVectorTypeInfo` descriptor and installs
@@ -154,6 +148,4 @@ namespace scfa
      */
     void SetCount(void* obj, int count) const override;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(RVectorType<moho::SPointVector>) == 0x68, "RVectorType<SPointVector> size must be 0x68");
 } // namespace scfa

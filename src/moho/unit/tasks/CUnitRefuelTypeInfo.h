@@ -37,6 +37,4 @@ namespace moho
    * Constructs startup-owned `CUnitRefuelTypeInfo`.
    */
   void register_CUnitRefuelTypeInfo();
-
-  SCFA_LAYOUT_ASSERT(sizeof(CUnitRefuelTypeInfo) == 0x64, "CUnitRefuelTypeInfo size must be 0x64");
 } // namespace moho

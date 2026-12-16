@@ -802,7 +802,7 @@ namespace moho
       return false;
     }
 
-    // `mSession->mRules` (+0x0C, +0x18), then its vtable slot 22
+    // `mSession->mRules`, then its vtable slot 22
     // (`RRuleGameRules::GetEntityCategory`).
     const RRuleGameRules* const rules = mSession->mRules;
     if (!rules) {

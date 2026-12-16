@@ -52,11 +52,6 @@ namespace scfa
     static void SerSave(WriteArchive* archive, void* objectPtr, int version, RRef* ownerRef);
   };
 
-  SCFA_LAYOUT_ASSERT(
-    sizeof(RVectorType<moho::EntitySetTemplate<moho::Unit>>) == 0x68,
-    "RVectorType<EntitySetTemplate<Unit>> size must be 0x68"
-  );
-
   /**
    * Builds one reflected, dynamically-typed reference for `EntitySetTemplate<Unit>`, adjusting for multiple inheritance
    * via `IsDerivedFrom` when the dynamic type differs from the base.

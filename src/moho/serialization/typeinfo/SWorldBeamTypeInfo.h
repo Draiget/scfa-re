@@ -22,8 +22,6 @@ namespace moho
     void Init() override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(SWorldBeam_BlendModeTypeInfo) == 0x78, "SWorldBeam_BlendModeTypeInfo size must be 0x78");
-
   /**
    * Constructs and preregisters the cached `SWorldBeam::BlendMode` reflection descriptor.
    */
@@ -43,8 +41,6 @@ namespace moho
 
     void Init() override;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(SWorldBeamTypeInfo) == 0x64, "SWorldBeamTypeInfo size must be 0x64");
 
   /**
    * Constructs and preregisters the cached `SWorldBeam` reflection descriptor.

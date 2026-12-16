@@ -61,7 +61,6 @@ namespace
       AddEnum(StripPrefix("TRIGGER_LessThanOrEqual"), moho::TRIGGER_LessThanOrEqual);
     }
   };
-  SCFA_LAYOUT_ASSERT(sizeof(ETriggerOperatorTypeInfo) == 0x78, "ETriggerOperatorTypeInfo size must be 0x78");
 
   class SConditionTypeInfo final : public scfa::RType
   {
@@ -86,7 +85,6 @@ namespace
       Finish();
     }
   };
-  SCFA_LAYOUT_ASSERT(sizeof(SConditionTypeInfo) == 0x64, "SConditionTypeInfo size must be 0x64");
 
   [[nodiscard]] scfa::RRef MakeSTriggerRef(
     moho::STrigger* const trigger
@@ -172,13 +170,6 @@ namespace
       Finish();
     }
   };
-  SCFA_LAYOUT_ASSERT(sizeof(STriggerTypeInfo) == 0x64, "STriggerTypeInfo size must be 0x64");
-
-#if defined(MOHO_ABI_MSVC8_COMPAT)
-#endif
-
-#if defined(MOHO_ABI_MSVC8_COMPAT)
-#endif
 
   class RFastVectorSConditionTypeInfo final : public scfa::RType, public scfa::RIndexed
   {
@@ -264,10 +255,6 @@ namespace
 
     void Init() override
     {
-      SCFA_LAYOUT_ASSERT(
-        sizeof(scfa::core::FastVectorInline<moho::SCondition>) == 0x10,
-        "scfa::core::FastVectorInline<moho::SCondition> is 0x10 bytes on x86"
-      );
       size_ = sizeof(scfa::core::FastVectorInline<moho::SCondition>);
       version_ = 1;
       serLoadFunc_ = &RFastVectorSConditionTypeInfo::Deserialize;
@@ -325,12 +312,9 @@ namespace
       vec.Resize(static_cast<unsigned int>(count), fill);
     }
   };
-  SCFA_LAYOUT_ASSERT(sizeof(RFastVectorSConditionTypeInfo) == 0x68, "RFastVectorSConditionTypeInfo size must be 0x68");
 
   using UnitBlueprintWeightMap = moho::ArmyBlueprintStatTree;
-  SCFA_LAYOUT_ASSERT(sizeof(UnitBlueprintWeightMap) == 0x0C, "UnitBlueprintWeightMap size must be 0x0C");
   using StringToArmyStatItemMap = decltype(moho::CArmyStats::mNameIndex);
-  SCFA_LAYOUT_ASSERT(sizeof(StringToArmyStatItemMap) == 0x0C, "StringToArmyStatItemMap size must be 0x0C");
 
   /**
    * Clears destination storage, then reads `count` serialized

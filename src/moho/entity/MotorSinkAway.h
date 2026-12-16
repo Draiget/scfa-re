@@ -72,11 +72,8 @@ namespace moho
     void MemberSerialize(scfa::WriteArchive* archive) const;
 
   public:
-    float mSinkDeltaY; // +0x38
+    float mSinkDeltaY;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(MotorSinkAway, mSinkDeltaY) == 0x38, "MotorSinkAway::mSinkDeltaY offset must be 0x38");
-  SCFA_LAYOUT_ASSERT(sizeof(MotorSinkAway) == 0x3C, "MotorSinkAway size must be 0x3C");
 
   template <>
   class CScrLuaMetatableFactory<MotorSinkAway> final : public CScrLuaObjectFactory
@@ -91,11 +88,6 @@ namespace moho
   private:
     static CScrLuaMetatableFactory sInstance;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    sizeof(CScrLuaMetatableFactory<MotorSinkAway>) == 0x08,
-    "CScrLuaMetatableFactory<MotorSinkAway> size must be 0x8"
-  );
 
   class MotorSinkAwayTypeInfo final : public scfa::RType
   {
@@ -113,8 +105,6 @@ namespace moho
 
     static void AddBase_Motor(scfa::RType* typeInfo);
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(MotorSinkAwayTypeInfo) == 0x64, "MotorSinkAwayTypeInfo size must be 0x64");
 
   struct MotorSinkAwaySerializer : scfa::SerSaveLoadHelper<MotorSinkAway>
   {};

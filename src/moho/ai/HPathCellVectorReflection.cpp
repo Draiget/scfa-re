@@ -142,7 +142,6 @@ const scfa::RIndexed* scfa::RVectorType<moho::HPathCell>::IsIndexed() const
  */
 void scfa::RVectorType<moho::HPathCell>::Init()
 {
-  SCFA_LAYOUT_ASSERT(sizeof(fa::vector<moho::HPathCell>) == 0x10, "fa::vector<moho::HPathCell> is 0x10 bytes on x86");
   size_ = sizeof(fa::vector<moho::HPathCell>);
   version_ = 1;
   serLoadFunc_ = &LoadHPathCellVector;

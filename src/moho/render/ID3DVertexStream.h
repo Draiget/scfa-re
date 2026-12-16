@@ -39,6 +39,4 @@ namespace moho
      */
     virtual void Unlock() = 0;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(ID3DVertexStream) == 0x04, "ID3DVertexStream size must be 0x04");
 } // namespace moho

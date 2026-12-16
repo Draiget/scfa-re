@@ -52,8 +52,6 @@ namespace moho
     static void Destruct(void* objectStorage);
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(CAiFormationInstanceTypeInfo) == 0x64, "CAiFormationInstanceTypeInfo size must be 0x64");
-
   /**
    * Constructs startup-owned `CAiFormationInstanceTypeInfo` storage and installs
    * process-exit cleanup.

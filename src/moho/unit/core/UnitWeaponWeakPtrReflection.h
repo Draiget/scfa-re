@@ -44,8 +44,6 @@ namespace moho
     size_t GetCount(void* obj) const override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(RWeakPtrType<UnitWeapon>) == 0x68, "RWeakPtrType<UnitWeapon> size must be 0x68");
-
   /**
    * Constructs/preregisters RTTI for `WeakPtr<UnitWeapon>`.
    */

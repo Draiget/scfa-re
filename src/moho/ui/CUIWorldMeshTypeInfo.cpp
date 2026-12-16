@@ -45,7 +45,6 @@ const char* CUIWorldMeshTypeInfo::GetName() const
 
 void CUIWorldMeshTypeInfo::Init()
 {
-  SCFA_LAYOUT_ASSERT(sizeof(moho::CUIWorldMesh) == 0x38, "moho::CUIWorldMesh is 0x38 bytes on x86");
   size_ = sizeof(moho::CUIWorldMesh);
   debug_reflection::AddBaseCScriptObject(this);
   scfa::RType::Init();

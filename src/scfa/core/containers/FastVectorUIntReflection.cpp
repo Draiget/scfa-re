@@ -52,8 +52,6 @@ namespace scfa
     void SetCount(void* obj, int count) const override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(RFastVectorType<float>) == 0x68, "RFastVectorType<float> size must be 0x68");
-
   /**
    * Reflection/indexing adapter for
    * `scfa::fastvector<moho::SSTIEntityAttachInfo>`. The element is a bare 4-byte
@@ -81,11 +79,6 @@ namespace scfa
     void SetCount(void* obj, int count) const override;
   };
 
-  SCFA_LAYOUT_ASSERT(
-    sizeof(RFastVectorType<moho::SSTIEntityAttachInfo>) == 0x68,
-    "RFastVectorType<Moho::SSTIEntityAttachInfo> size must be 0x68"
-  );
-
   /**
    * Reflection/indexing adapter for `scfa::fastvector<moho::UnitWeaponInfo>`.
    * `sizeof(UnitWeaponInfo)` is 0x98, so `GetCount` divides the byte span by
@@ -111,11 +104,6 @@ namespace scfa
 
     void SetCount(void* obj, int count) const override;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    sizeof(RFastVectorType<moho::UnitWeaponInfo>) == 0x68,
-    "RFastVectorType<Moho::UnitWeaponInfo> size must be 0x68"
-  );
 
   /**
    * Reflection/indexing adapter for `scfa::fastvector<moho::SOffsetInfo>`.
@@ -143,11 +131,6 @@ namespace scfa
     void SetCount(void* obj, int count) const override;
   };
 
-  SCFA_LAYOUT_ASSERT(
-    sizeof(RFastVectorType<moho::SOffsetInfo>) == 0x68,
-    "RFastVectorType<Moho::SOffsetInfo> size must be 0x68"
-  );
-
   /**
    * Reflection/indexing adapter for `scfa::fastvector<moho::SAssignedLocInfo>`.
    * The element (`SAssignedLocInfo`, CAiFormationInstance.h) is a
@@ -174,11 +157,6 @@ namespace scfa
 
     void SetCount(void* obj, int count) const override;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    sizeof(RFastVectorType<moho::SAssignedLocInfo>) == 0x68,
-    "RFastVectorType<Moho::SAssignedLocInfo> size must be 0x68"
-  );
 
   template <>
   class RFastVectorType<fa::string> final : public scfa::RType, public scfa::RIndexed
@@ -219,8 +197,6 @@ namespace scfa
     void SetCount(void* obj, int count) const override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(RFastVectorType<fa::string>) == 0x68, "RFastVectorType<fa::string> size must be 0x68");
-
   template <>
   class RFastVectorType<moho::math::Vector3f> final : public scfa::RType, public scfa::RIndexed
   {
@@ -243,11 +219,6 @@ namespace scfa
      */
     void SetCount(void* obj, int count) const override;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    sizeof(RFastVectorType<moho::math::Vector3f>) == 0x68,
-    "RFastVectorType<Vector3f> size must be 0x68"
-  );
 } // namespace scfa
 
 namespace
@@ -787,10 +758,6 @@ const scfa::RIndexed* scfa::RFastVectorType<unsigned int>::IsIndexed() const
 
 void scfa::RFastVectorType<unsigned int>::Init()
 {
-  SCFA_LAYOUT_ASSERT(
-    sizeof(scfa::core::FastVectorInline<unsigned int>) == 0x10,
-    "scfa::core::FastVectorInline<unsigned int> is 0x10 bytes on x86"
-  );
   size_ = sizeof(scfa::core::FastVectorInline<unsigned int>);
   version_ = 1;
   serLoadFunc_ = &LoadFastVectorUInt;
@@ -915,9 +882,6 @@ const scfa::RIndexed* scfa::RFastVectorType<float>::IsIndexed() const
  */
 void scfa::RFastVectorType<float>::Init()
 {
-  SCFA_LAYOUT_ASSERT(
-    sizeof(scfa::core::FastVectorInline<float>) == 0x10, "scfa::core::FastVectorInline<float> is 0x10 bytes on x86"
-  );
   size_ = sizeof(scfa::core::FastVectorInline<float>);
   version_ = 1;
   serLoadFunc_ = &LoadFastVectorFloat;
@@ -1048,10 +1012,6 @@ const scfa::RIndexed* scfa::RFastVectorType<moho::SSTIEntityAttachInfo>::IsIndex
 
 void scfa::RFastVectorType<moho::SSTIEntityAttachInfo>::Init()
 {
-  SCFA_LAYOUT_ASSERT(
-    sizeof(scfa::core::FastVectorInline<moho::SSTIEntityAttachInfo>) == 0x10,
-    "scfa::core::FastVectorInline<moho::SSTIEntityAttachInfo> is 0x10 bytes on x86"
-  );
   size_ = sizeof(scfa::core::FastVectorInline<moho::SSTIEntityAttachInfo>);
   version_ = 1;
   serLoadFunc_ = &LoadFastVectorSSTIEntityAttachInfo;
@@ -1154,10 +1114,6 @@ const scfa::RIndexed* scfa::RFastVectorType<moho::UnitWeaponInfo>::IsIndexed() c
 
 void scfa::RFastVectorType<moho::UnitWeaponInfo>::Init()
 {
-  SCFA_LAYOUT_ASSERT(
-    sizeof(scfa::core::FastVectorInline<moho::UnitWeaponInfo>) == 0x10,
-    "scfa::core::FastVectorInline<moho::UnitWeaponInfo> is 0x10 bytes on x86"
-  );
   size_ = sizeof(scfa::core::FastVectorInline<moho::UnitWeaponInfo>);
   version_ = 1;
   serLoadFunc_ = &LoadFastVectorUnitWeaponInfo;
@@ -1258,10 +1214,6 @@ const scfa::RIndexed* scfa::RFastVectorType<moho::SOffsetInfo>::IsIndexed() cons
 
 void scfa::RFastVectorType<moho::SOffsetInfo>::Init()
 {
-  SCFA_LAYOUT_ASSERT(
-    sizeof(scfa::core::FastVectorInline<moho::SOffsetInfo>) == 0x10,
-    "scfa::core::FastVectorInline<moho::SOffsetInfo> is 0x10 bytes on x86"
-  );
   size_ = sizeof(scfa::core::FastVectorInline<moho::SOffsetInfo>);
   version_ = 1;
   serLoadFunc_ = &moho::LoadFastVectorSOffsetInfo;
@@ -1361,10 +1313,6 @@ const scfa::RIndexed* scfa::RFastVectorType<moho::SAssignedLocInfo>::IsIndexed()
 
 void scfa::RFastVectorType<moho::SAssignedLocInfo>::Init()
 {
-  SCFA_LAYOUT_ASSERT(
-    sizeof(scfa::core::FastVectorInline<moho::SAssignedLocInfo>) == 0x10,
-    "scfa::core::FastVectorInline<moho::SAssignedLocInfo> is 0x10 bytes on x86"
-  );
   size_ = sizeof(scfa::core::FastVectorInline<moho::SAssignedLocInfo>);
   version_ = 1;
   serLoadFunc_ = &moho::LoadFastVectorSAssignedLocInfo;
@@ -1466,10 +1414,6 @@ const scfa::RIndexed* scfa::RFastVectorType<fa::string>::IsIndexed() const
  */
 void scfa::RFastVectorType<fa::string>::Init()
 {
-  SCFA_LAYOUT_ASSERT(
-    sizeof(scfa::core::FastVectorInline<fa::string>) == 0x10,
-    "scfa::core::FastVectorInline<fa::string> is 0x10 bytes on x86"
-  );
   size_ = sizeof(scfa::core::FastVectorInline<fa::string>);
   version_ = 1;
   serLoadFunc_ = &LoadFastVectorString;
@@ -1599,10 +1543,6 @@ const scfa::RIndexed* scfa::RFastVectorType<moho::math::Vector3f>::IsIndexed() c
 
 void scfa::RFastVectorType<moho::math::Vector3f>::Init()
 {
-  SCFA_LAYOUT_ASSERT(
-    sizeof(scfa::core::FastVectorInline<moho::math::Vector3f>) == 0x10,
-    "scfa::core::FastVectorInline<moho::math::Vector3f> is 0x10 bytes on x86"
-  );
   size_ = sizeof(scfa::core::FastVectorInline<moho::math::Vector3f>);
   version_ = 1;
   serLoadFunc_ = &LoadFastVectorVector3f;

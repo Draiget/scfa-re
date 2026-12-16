@@ -22,8 +22,6 @@ namespace moho
     void AddEnums();
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(ECompareTypeTypeInfo) == 0x78, "ECompareTypeTypeInfo size must be 0x78");
-
   /**
    * Constructs startup-owned `ECompareTypeTypeInfo` storage and preregisters RTTI.
    */

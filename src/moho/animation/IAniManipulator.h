@@ -36,27 +36,16 @@ namespace moho
      */
     void MemberDeserialize(scfa::ReadArchive* archive, int version, const scfa::RRef& ownerRef);
 
-    std::int32_t mBoneIndex; // +0x00
-    std::int32_t mFlags;     // +0x04
+    std::int32_t mBoneIndex;
+    std::int32_t mFlags;
 
     static scfa::RType* sType;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SAniManipBinding, mBoneIndex) == 0x00,
-    "SAniManipBinding::mBoneIndex offset must be 0x00"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(SAniManipBinding, mFlags) == 0x04, "SAniManipBinding::mFlags offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(sizeof(SAniManipBinding) == 0x08, "SAniManipBinding size must be 0x08");
 
   // `IAniManipulator::mWatchBones` keeps two bindings inline before spilling to
   // the heap: {begin, end, capacityEnd, originalVec} at +0x00..+0x0F, the two
   // inline bindings at +0x10. `offsetof` cannot name the container's members,
   // so the size assert carries the layout.
-  SCFA_LAYOUT_ASSERT(
-    sizeof(scfa::fastvector_n<SAniManipBinding, 2>) == 0x20,
-    "watch-bone vector (2 inline bindings) size must be 0x20"
-  );
 
   class IAniManipulator : public CScriptEvent
   {
@@ -138,8 +127,8 @@ namespace moho
      * The view and its accessors are gone (2026-09-22); the addresses stay
      * here, on the fields they read.
      */
-    SCFA_PACKED_PLACE(TDatListItem<IAniManipulator, void> mActorOrderLink); // +0x44
-    SCFA_PACKED_PLACE(bool mEnabled);                                       // +0x4C
+    SCFA_PACKED_PLACE(TDatListItem<IAniManipulator, void> mActorOrderLink);
+    SCFA_PACKED_PLACE(bool mEnabled);
 #if SCFA_ARCH_64BIT
     // Added in our engine implementation (sim_PoseSteadySkip, 64-bit), in the padding before mOwnerActor: this
     // manipulator's place among the enabled ones in its actor's last full pose update
@@ -150,16 +139,16 @@ namespace moho
     std::uint8_t mEnabledPad[1]{};
     std::uint32_t mPoseRunStamp = 0u;
 #endif
-    SCFA_PACKED_PLACE(CAniActor* mOwnerActor);                              // +0x50
-    SCFA_PACKED_PLACE(scfa::fastvector_n<SAniManipBinding, 2> mWatchBones); // +0x60
-    SCFA_RETAIL_PLACE(TDatListItem<IAniManipulator, void> mActorOrderLink); // +0x44
-    SCFA_RETAIL_PLACE(bool mEnabled);                 // +0x4C
-    SCFA_RETAIL_PLACE(std::uint8_t mEnabledPad[3]{}); // +0x4D
-    SCFA_RETAIL_PLACE(CAniActor* mOwnerActor); // +0x50
-    Sim* mOwnerSim; // +0x54
-    std::int32_t mPrecedence; // +0x58
-    std::uint32_t mUnknown5C; // +0x5C
-    SCFA_RETAIL_PLACE(scfa::fastvector_n<SAniManipBinding, 2> mWatchBones); // +0x60
+    SCFA_PACKED_PLACE(CAniActor* mOwnerActor);
+    SCFA_PACKED_PLACE(scfa::fastvector_n<SAniManipBinding, 2> mWatchBones);
+    SCFA_RETAIL_PLACE(TDatListItem<IAniManipulator, void> mActorOrderLink);
+    SCFA_RETAIL_PLACE(bool mEnabled);
+    SCFA_RETAIL_PLACE(std::uint8_t mEnabledPad[3]{});
+    SCFA_RETAIL_PLACE(CAniActor* mOwnerActor);
+    Sim* mOwnerSim;
+    std::int32_t mPrecedence;
+    std::uint32_t mUnknown5C;
+    SCFA_RETAIL_PLACE(scfa::fastvector_n<SAniManipBinding, 2> mWatchBones);
   };
 
   class CFootPlantManipulator : public IAniManipulator
@@ -219,20 +208,20 @@ namespace moho
      */
     void MemberSerialize(scfa::WriteArchive* archive) const;
 
-    SCFA_PACKED_PLACE(WeakPtr<Unit> mGoalUnit);       // +0x80
-    SCFA_PACKED_PLACE(std::int32_t mHipBoneIndex);    // +0x90
-    SCFA_PACKED_PLACE(bool mStraightLegs);            // +0x94
-    SCFA_PACKED_PLACE(std::uint8_t mPad95_97[0x3]{}); // +0x95
-    SCFA_PACKED_PLACE(float mMaxFootFall);            // +0x98
-    SCFA_PACKED_PLACE(float mHalfLegSpan);            // +0x9C
-    SCFA_RETAIL_PLACE(WeakPtr<Unit> mGoalUnit);       // +0x80
-    std::int32_t mFootBoneIndex;   // +0x88
-    std::int32_t mKneeBoneIndex;   // +0x8C
-    SCFA_RETAIL_PLACE(std::int32_t mHipBoneIndex);    // +0x90
-    SCFA_RETAIL_PLACE(bool mStraightLegs);            // +0x94
-    SCFA_RETAIL_PLACE(std::uint8_t mPad95_97[0x3]{}); // +0x95
-    SCFA_RETAIL_PLACE(float mMaxFootFall);            // +0x98
-    SCFA_RETAIL_PLACE(float mHalfLegSpan);            // +0x9C
+    SCFA_PACKED_PLACE(WeakPtr<Unit> mGoalUnit);
+    SCFA_PACKED_PLACE(std::int32_t mHipBoneIndex);
+    SCFA_PACKED_PLACE(bool mStraightLegs);
+    SCFA_PACKED_PLACE(std::uint8_t mPad95_97[0x3]{});
+    SCFA_PACKED_PLACE(float mMaxFootFall);
+    SCFA_PACKED_PLACE(float mHalfLegSpan);
+    SCFA_RETAIL_PLACE(WeakPtr<Unit> mGoalUnit);
+    std::int32_t mFootBoneIndex;
+    std::int32_t mKneeBoneIndex;
+    SCFA_RETAIL_PLACE(std::int32_t mHipBoneIndex);
+    SCFA_RETAIL_PLACE(bool mStraightLegs);
+    SCFA_RETAIL_PLACE(std::uint8_t mPad95_97[0x3]{});
+    SCFA_RETAIL_PLACE(float mMaxFootFall);
+    SCFA_RETAIL_PLACE(float mHalfLegSpan);
 #if SCFA_ARCH_64BIT
     /// Added in our engine implementation (sim_PoseSteadySkip), never saved: the foot bone's position the last
     /// update solved from (its composite before this manipulator's writes) and the ground height it sampled
@@ -243,23 +232,6 @@ namespace moho
     bool mSteadyValid = false;
 #endif
   };
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CFootPlantManipulator, mGoalUnit) == 0x80,
-    "CFootPlantManipulator::mGoalUnit offset must be 0x80"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CFootPlantManipulator, mFootBoneIndex) == 0x88,
-    "CFootPlantManipulator::mFootBoneIndex offset must be 0x88"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CFootPlantManipulator, mStraightLegs) == 0x94,
-    "CFootPlantManipulator::mStraightLegs offset must be 0x94"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CFootPlantManipulator, mMaxFootFall) == 0x98,
-    "CFootPlantManipulator::mMaxFootFall offset must be 0x98"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(CFootPlantManipulator) == 0xA0, "CFootPlantManipulator size must be 0xA0");
 
   /**
    * This template instantiation fixes both defects; sibling
@@ -315,10 +287,10 @@ namespace moho
      */
     void MemberSerialize(scfa::WriteArchive* archive) const;
 
-    WeakPtr<Unit> mGoalUnit;          // +0x80
-    WeakPtr<Entity> mTargetEntity;    // +0x88
-    std::int32_t mReferenceBoneIndex; // +0x90
-    moho::math::Vector3f mPivot; // +0x94
+    WeakPtr<Unit> mGoalUnit;
+    WeakPtr<Entity> mTargetEntity;
+    std::int32_t mReferenceBoneIndex;
+    moho::math::Vector3f mPivot;
 
   private:
     /**
@@ -327,23 +299,6 @@ namespace moho
      */
     void InitPivotFromBoneBounds();
   };
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CBoneEntityManipulator, mGoalUnit) == 0x80,
-    "CBoneEntityManipulator::mGoalUnit offset must be 0x80"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CBoneEntityManipulator, mTargetEntity) == 0x88,
-    "CBoneEntityManipulator::mTargetEntity offset must be 0x88"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CBoneEntityManipulator, mReferenceBoneIndex) == 0x90,
-    "CBoneEntityManipulator::mReferenceBoneIndex offset must be 0x90"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CBoneEntityManipulator, mPivot) == 0x94,
-    "CBoneEntityManipulator::mPivot offset must be 0x94"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(CBoneEntityManipulator) == 0xA0, "CBoneEntityManipulator size must be 0xA0");
 
   /**
    * This template instance fixes both: no more runtime-view duplicate layout,
@@ -375,8 +330,6 @@ namespace moho
     void Init() override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(CFootPlantManipulatorTypeInfo) == 0x64, "CFootPlantManipulatorTypeInfo size must be 0x64");
-
   /**
    * Constructs the startup-owned `CFootPlantManipulatorTypeInfo` singleton
    * and installs process-exit cleanup.
@@ -404,11 +357,6 @@ namespace moho
 
     void Init() override;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    sizeof(CBoneEntityManipulatorTypeInfo) == 0x64,
-    "CBoneEntityManipulatorTypeInfo size must be 0x64"
-  );
 
   /**
    * Constructs the startup-owned `CBoneEntityManipulatorTypeInfo` singleton
@@ -508,34 +456,12 @@ namespace moho
     void Init() override;
   };
 
-  SCFA_LAYOUT_ASSERT(
-    offsetof(IAniManipulator, mActorOrderLink) == 0x44,
-    "IAniManipulator::mActorOrderLink offset must be 0x44"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(IAniManipulator, mEnabled) == 0x4C, "IAniManipulator::mEnabled offset must be 0x4C");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(IAniManipulator, mOwnerActor) == 0x50,
-    "IAniManipulator::mOwnerActor offset must be 0x50"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(IAniManipulator, mOwnerSim) == 0x54, "IAniManipulator::mOwnerSim offset must be 0x54");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(IAniManipulator, mPrecedence) == 0x58,
-    "IAniManipulator::mPrecedence offset must be 0x58"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(IAniManipulator, mUnknown5C) == 0x5C, "IAniManipulator::mUnknown5C offset must be 0x5C");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(IAniManipulator, mWatchBones) == 0x60,
-    "IAniManipulator::mWatchBones offset must be 0x60"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(IAniManipulator) == 0x80, "IAniManipulator size must be 0x80");
 #if SCFA_ARCH_64BIT
   static_assert(
     offsetof(IAniManipulator, mOwnerActor) == offsetof(IAniManipulator, mEnabled) + 8u,
     "sim_PoseSteadySkip's fields stay in the padding behind mEnabled"
   );
 #endif
-  SCFA_LAYOUT_ASSERT(sizeof(IAniManipulatorSerializer) == 0x14, "IAniManipulatorSerializer size must be 0x14");
-  SCFA_LAYOUT_ASSERT(sizeof(IAniManipulatorTypeInfo) == 0x64, "IAniManipulatorTypeInfo size must be 0x64");
 
   /**
    * Constructs/preregisters startup RTTI storage for IAniManipulator.
@@ -571,11 +497,6 @@ namespace moho
     static CScrLuaMetatableFactory sInstance;
   };
 
-  SCFA_LAYOUT_ASSERT(
-    sizeof(CScrLuaMetatableFactory<CBoneEntityManipulator>) == 0x08,
-    "CScrLuaMetatableFactory<CBoneEntityManipulator> size must be 0x8"
-  );
-
   /**
    * Metatable factory for `CFootPlantManipulator`. Declared beside the type so every
    * translation unit naming `CScrLuaMetatableFactory<CFootPlantManipulator>` uses this
@@ -594,10 +515,4 @@ namespace moho
     CScrLuaMetatableFactory();
     static CScrLuaMetatableFactory sInstance;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    sizeof(CScrLuaMetatableFactory<CFootPlantManipulator>) == 0x08,
-    "CScrLuaMetatableFactory<CFootPlantManipulator> size must be 0x8"
-  );
-
 } // namespace moho

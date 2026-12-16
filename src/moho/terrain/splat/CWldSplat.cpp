@@ -260,7 +260,7 @@ namespace moho
     IWldTerrainRes* const terrainRes
   )
   {
-    void* const storage = ::operator new(sizeof(CDecalManager)); // 0x114 on x86
+    void* const storage = ::operator new(sizeof(CDecalManager));
     if (storage == nullptr) {
       return nullptr;
     }

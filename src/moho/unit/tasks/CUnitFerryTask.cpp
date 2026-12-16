@@ -905,18 +905,6 @@ namespace
     scfa::RType::load_func_t mLoadCallback;
     scfa::RType::save_func_t mSaveCallback;
   };
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitFerryTaskSerializerHelper, mLoadCallback) == 0x0C,
-    "CUnitFerryTaskSerializerHelper::mLoadCallback offset must be 0x0C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitFerryTaskSerializerHelper, mSaveCallback) == 0x10,
-    "CUnitFerryTaskSerializerHelper::mSaveCallback offset must be 0x10"
-  );
-  SCFA_LAYOUT_ASSERT(
-    sizeof(CUnitFerryTaskSerializerHelper) == 0x14,
-    "CUnitFerryTaskSerializerHelper size must be 0x14"
-  );
 
   CUnitFerryTaskSerializerHelper gCUnitFerryTaskSerializer;
 

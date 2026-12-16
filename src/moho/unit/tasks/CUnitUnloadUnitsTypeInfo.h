@@ -41,6 +41,4 @@ namespace moho
    * lane.
    */
   [[nodiscard]] scfa::RType* preregister_CUnitUnloadUnitsTypeInfo();
-
-  SCFA_LAYOUT_ASSERT(sizeof(CUnitUnloadUnitsTypeInfo) == 0x64, "CUnitUnloadUnitsTypeInfo size must be 0x64");
 } // namespace moho

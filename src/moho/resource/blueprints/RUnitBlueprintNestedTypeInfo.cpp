@@ -239,8 +239,6 @@ namespace
     storage.reserve(requiredCount);
   }
 
-  SCFA_LAYOUT_ASSERT(sizeof(VectorFloatReflectionType) == 0x68, "VectorFloatReflectionType size must be 0x68");
-
   [[nodiscard]] GeneralTypeInfo& AcquireRUnitBlueprintGeneralTypeInfo()
   {
     static GeneralTypeInfo sInstance;

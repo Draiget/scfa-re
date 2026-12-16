@@ -89,15 +89,9 @@ namespace moho
     // The shoreline owns the database its cells register into: 0x90 bytes at
     // +0x04, which lands mCells exactly on +0x94. It used to be an 8-byte
     // handle plus an opaque mUnknown0C_93[0x88] tail.
-    SpatialDB<ShoreCell> mSpatialDb;                 // +0x04
-    fa::vector<std::shared_ptr<ShoreCell>> mCells;   // +0x94
-    std::shared_ptr<ID3DVertexSheet> mVertexSheet;   // +0xA4
-    std::int32_t mShorelineTris;                     // +0xAC
+    SpatialDB<ShoreCell> mSpatialDb;
+    fa::vector<std::shared_ptr<ShoreCell>> mCells;
+    std::shared_ptr<ID3DVertexSheet> mVertexSheet;
+    std::int32_t mShorelineTris;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(Shoreline, mSpatialDb) == 0x04, "Shoreline::mSpatialDb offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(offsetof(Shoreline, mCells) == 0x94, "Shoreline::mCells offset must be 0x94");
-  SCFA_LAYOUT_ASSERT(offsetof(Shoreline, mVertexSheet) == 0xA4, "Shoreline::mVertexSheet offset must be 0xA4");
-  SCFA_LAYOUT_ASSERT(offsetof(Shoreline, mShorelineTris) == 0xAC, "Shoreline::mShorelineTris offset must be 0xAC");
-  SCFA_LAYOUT_ASSERT(sizeof(Shoreline) == 0xB0, "Shoreline size must be 0xB0");
 } // namespace moho

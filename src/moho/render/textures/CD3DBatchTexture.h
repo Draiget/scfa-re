@@ -100,10 +100,10 @@ namespace moho
     void AddExitListener();
 
   public:
-    std::uint32_t mWidth;                    // +0x0C
-    std::uint32_t mHeight;                   // +0x10
-    std::uint32_t mBorder;                   // +0x14
-    DynamicTextureSheetHandle mTextureSheet; // +0x18
+    std::uint32_t mWidth;
+    std::uint32_t mHeight;
+    std::uint32_t mBorder;
+    DynamicTextureSheetHandle mTextureSheet;
   };
 
   /**
@@ -124,13 +124,4 @@ namespace moho
    */
   using BatchTextureFromFileHook = std::shared_ptr<CD3DBatchTexture> (*)(scfa::StrArg filename, std::uint32_t border);
   extern BatchTextureFromFileHook sBatchTextureFromFile;
-
-  SCFA_LAYOUT_ASSERT(offsetof(CD3DBatchTexture, mWidth) == 0x0C, "CD3DBatchTexture::mWidth offset must be 0x0C");
-  SCFA_LAYOUT_ASSERT(offsetof(CD3DBatchTexture, mHeight) == 0x10, "CD3DBatchTexture::mHeight offset must be 0x10");
-  SCFA_LAYOUT_ASSERT(offsetof(CD3DBatchTexture, mBorder) == 0x14, "CD3DBatchTexture::mBorder offset must be 0x14");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CD3DBatchTexture, mTextureSheet) == 0x18,
-    "CD3DBatchTexture::mTextureSheet offset must be 0x18"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(CD3DBatchTexture) == 0x20, "CD3DBatchTexture size must be 0x20");
 } // namespace moho

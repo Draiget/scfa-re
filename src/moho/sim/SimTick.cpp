@@ -1706,7 +1706,7 @@ void Sim::AdvanceBeat(
     lua_setgcthreshold(mLuaState->m_state, 0);
   }
 
-  // +0x08FC latch: set here in AdvanceBeat, cleared in Sim::Sync.
+  // latch: set here in AdvanceBeat, cleared in Sim::Sync.
   mDidProcess = true;
 }
 

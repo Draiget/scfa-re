@@ -1303,7 +1303,7 @@ namespace moho
         technique->BeginPass(static_cast<int>(passIndex));
 
         try {
-          // The first vertex is the view's base vertex (+0x04), not its start.
+          // The first vertex is the view's base vertex, not its start.
           scfa::gal::DrawContext drawContext(
             static_cast<scfa::gal::DrawContext::TOPOLOGY>(*primitiveType),
             static_cast<std::uint32_t>((vertexSheetView->endVertex - vertexSheetView->startVertex) + 1),

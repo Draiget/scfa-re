@@ -172,11 +172,11 @@ namespace fa
       using size_type = std::size_t;
 
     private:
-      Traits mTraits;        // +0x00
-      list_type mList;       // +0x04
-      vector<iterator> mVec; // +0x10
-      size_type mMask;       // +0x20
-      size_type mMaxidx;     // +0x24
+      Traits mTraits;
+      list_type mList;
+      vector<iterator> mVec;
+      size_type mMask;
+      size_type mMaxidx;
 
     public:
       /**
@@ -521,6 +521,4 @@ namespace fa
   template <class Key, class Traits = hash_compare<Key>>
   class hash_set : public detail::hash_table<Key, Key, Traits, detail::hash_set_key>
   {};
-
-  SCFA_LAYOUT_ASSERT(sizeof(hash_set<unsigned int>) == 0x28, "fa::hash_set size must be 0x28");
 } // namespace fa

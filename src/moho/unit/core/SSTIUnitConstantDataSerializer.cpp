@@ -37,7 +37,6 @@ namespace
       Finish();
     }
   };
-  SCFA_LAYOUT_ASSERT(sizeof(SSTIUnitConstantDataTypeInfo) == 0x64, "SSTIUnitConstantDataTypeInfo size must be 0x64");
 
   [[nodiscard]] scfa::RRef NullOwnerRef() noexcept
   {

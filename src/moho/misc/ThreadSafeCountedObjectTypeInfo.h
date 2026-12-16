@@ -28,11 +28,6 @@ namespace moho
     void Init() override;
   };
 
-  SCFA_LAYOUT_ASSERT(
-    sizeof(ThreadSafeCountedObjectTypeInfo) == 0x64,
-    "ThreadSafeCountedObjectTypeInfo size must be 0x64"
-  );
-
   /**
    * Constructs the startup `ThreadSafeCountedObjectTypeInfo` object.
    */

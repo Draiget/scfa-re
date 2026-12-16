@@ -100,39 +100,15 @@ namespace moho
 
     static scfa::RType* sType;
 
-    moho::math::Vector3f mCurrentPosition{}; // +0x80
-    moho::math::Vector3f mGoal{};            // +0x8C
-    float mSpeed = 0.0f;              // +0x98
-    float mCurrentSpeed = 0.0f;       // +0x9C
-    float mAcceleration = 0.0f;       // +0xA0
-    float mDeceleration = 0.0f;       // +0xA4
-    std::uint8_t mWorldUnits = 0;     // +0xA8
-    std::uint8_t mPadA9[0x07]{};      // +0xA9
+    moho::math::Vector3f mCurrentPosition{};
+    moho::math::Vector3f mGoal{};
+    float mSpeed = 0.0f;
+    float mCurrentSpeed = 0.0f;
+    float mAcceleration = 0.0f;
+    float mDeceleration = 0.0f;
+    std::uint8_t mWorldUnits = 0;
+    std::uint8_t mPadA9[0x07]{};
   };
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CSlideManipulator, mCurrentPosition) == 0x80,
-    "CSlideManipulator::mCurrentPosition offset must be 0x80"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CSlideManipulator, mGoal) == 0x8C, "CSlideManipulator::mGoal offset must be 0x8C");
-  SCFA_LAYOUT_ASSERT(offsetof(CSlideManipulator, mSpeed) == 0x98, "CSlideManipulator::mSpeed offset must be 0x98");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CSlideManipulator, mCurrentSpeed) == 0x9C,
-    "CSlideManipulator::mCurrentSpeed offset must be 0x9C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CSlideManipulator, mAcceleration) == 0xA0,
-    "CSlideManipulator::mAcceleration offset must be 0xA0"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CSlideManipulator, mDeceleration) == 0xA4,
-    "CSlideManipulator::mDeceleration offset must be 0xA4"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CSlideManipulator, mWorldUnits) == 0xA8,
-    "CSlideManipulator::mWorldUnits offset must be 0xA8"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(CSlideManipulator) == 0xB0, "CSlideManipulator size must be 0xB0");
 
   struct CSlideManipulatorSerializer : scfa::SerSaveLoadHelper<CSlideManipulator>
   {};
@@ -194,8 +170,6 @@ namespace moho
     static CSlideManipulatorTypeInfo* ConfigureDtorCallbacks(CSlideManipulatorTypeInfo* typeInfo);
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(CSlideManipulatorTypeInfo) == 0x64, "CSlideManipulatorTypeInfo size must be 0x64");
-
   using CSlideManipulatorSetWorldUnits_LuaFuncDef = ::moho::CScrLuaBinder;
 
   using CSlideManipulatorSetSpeed_LuaFuncDef = ::moho::CScrLuaBinder;
@@ -224,11 +198,6 @@ namespace moho
     CScrLuaMetatableFactory();
     static CScrLuaMetatableFactory sInstance;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    sizeof(CScrLuaMetatableFactory<CSlideManipulator>) == 0x8,
-    "CScrLuaMetatableFactory<CSlideManipulator> size must be 0x8"
-  );
 
   /**
    * Unwraps raw Lua callback context and forwards to `cfunc_CreateSliderL`.

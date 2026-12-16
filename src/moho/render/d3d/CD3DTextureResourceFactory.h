@@ -45,8 +45,6 @@ namespace moho
    */
   void register_PrefetchType_d3d_textures();
 
-  SCFA_LAYOUT_ASSERT(sizeof(CD3DTextureResourceFactory) == 0x0C, "CD3DTextureResourceFactory size must be 0x0C");
-
   /**
    * The process-lifetime D3D texture factory; constructing it attaches it to
    * the resource manager.

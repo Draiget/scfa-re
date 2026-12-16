@@ -49,6 +49,4 @@ namespace moho
    * Constructs the global type-info owner and schedules process-exit cleanup.
    */
   void register_CAcquireTargetTaskTypeInfo();
-
-  SCFA_LAYOUT_ASSERT(sizeof(CAcquireTargetTaskTypeInfo) == 0x64, "CAcquireTargetTaskTypeInfo size must be 0x64");
 } // namespace moho

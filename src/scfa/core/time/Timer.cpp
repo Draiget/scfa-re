@@ -3,9 +3,9 @@
 #include "Timer.h"
 using namespace scfa;
 
-LARGE_INTEGER sPerformanceFrequency; // 0x00F8ED58
-float sTimerCycleToSeconds;          // 0x00F8ED60
-volatile LONGLONG cycle;             // 0x00F8ED68
+LARGE_INTEGER sPerformanceFrequency;
+float sTimerCycleToSeconds;
+volatile LONGLONG cycle;
 
 /**
  * Caches QueryPerformanceFrequency and precomputes cycle-to-seconds scale.

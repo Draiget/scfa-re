@@ -106,8 +106,7 @@ namespace moho
     virtual std::int32_t GetPathcapBoth() = 0;
   };
 
-  // vfptr (+0x00), four bytes of alignment padding, then the 8-byte-aligned
-  // IArmy payload (+0x08..+0x1E8). Together with alignof(IArmy) == 8 this pins
+  // vfptr, four bytes of alignment padding, then the 8-byte-aligned
+  // IArmy payload. Together with alignof(IArmy) == 8 this pins
   // the base at +0x08, which is what every IArmy accessor call site assumes.
-  SCFA_LAYOUT_ASSERT(sizeof(SimArmy) == 0x1E8, "SimArmy size must be 0x1E8");
 } // namespace moho

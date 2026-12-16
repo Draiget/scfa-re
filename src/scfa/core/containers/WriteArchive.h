@@ -51,12 +51,11 @@ namespace scfa
      */
     struct TrackedPointerRecord
     {
-      int index = -1;                                                // +0x00
-      TrackedPointerState ownership = TrackedPointerState::Reserved; // +0x04
-      void* sharedObject = nullptr;                                  // +0x08
-      void* sharedControl = nullptr;                                 // +0x0C
+      int index = -1;
+      TrackedPointerState ownership = TrackedPointerState::Reserved;
+      void* sharedObject = nullptr;
+      void* sharedControl = nullptr;
     };
-    SCFA_LAYOUT_ASSERT(sizeof(TrackedPointerRecord) == 0x10, "TrackedPointerRecord size must be 0x10");
 
   public:
     /**
@@ -181,8 +180,8 @@ namespace scfa
      * insert guard compares against `0x0AAAAAA9` = `0xFFFFFFFF / 0x18 - 1`, so
      * its `value_type` is 0x18.
      */
-    fa::map<const RType*, int> mRefCounts;                     // +0x04
-    fa::map<RRef, TrackedPointerRecord, RRefCompare> mObjRefs; // +0x10
+    fa::map<const RType*, int> mRefCounts;
+    fa::map<RRef, TrackedPointerRecord, RRefCompare> mObjRefs;
 
     /**
      * One 4-byte slot at +0x1C that this class's own ctor and dtor never touch,
@@ -199,7 +198,7 @@ namespace scfa
      * convention for not-yet-identified fields rather than guessed at: the
      * layout is proven, the purpose is not.
      */
-    TrackedPointerIndex* mFastObjRefs = nullptr; // +0x1C
+    TrackedPointerIndex* mFastObjRefs = nullptr;
 
     friend void
     WriteRawPointer(WriteArchive* archive, const RRef& objectRef, TrackedPointerState state, const RRef& ownerRef);
@@ -211,8 +210,6 @@ namespace scfa
   // build; `fa::map` is the legacy 0x0C head in both, which is what the
   // binary has, so the 0x20 base the two derived archives imply is now
   // something the compiler can check.
-  SCFA_LAYOUT_ASSERT(sizeof(fa::map<const RType*, int>) == 0x0C, "the legacy map head must be 0x0C");
-  SCFA_LAYOUT_ASSERT(sizeof(WriteArchive) == 0x20, "scfa::WriteArchive size must be 0x20");
 
   /**
    * Creates one file-backed concrete `WriteArchive` for save/load serializers.

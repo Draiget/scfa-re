@@ -34,7 +34,4 @@ namespace moho
      */
     void AddEnums();
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(ESquadClassTypeInfo) == 0x78, "ESquadClassTypeInfo size must be 0x78");
-
 } // namespace moho

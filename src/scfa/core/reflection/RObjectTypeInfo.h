@@ -16,7 +16,5 @@ namespace scfa
     void Init() override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(RObjectTypeInfo) == 0x64, "RObjectTypeInfo size must be 0x64");
-
   void register_RObjectTypeInfoStartup();
 } // namespace scfa

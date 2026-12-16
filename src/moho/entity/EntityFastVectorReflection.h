@@ -45,8 +45,6 @@ namespace moho
 
     size_t GetCount(void* obj) const override;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(RWeakPtrType<Entity>) == 0x68, "RWeakPtrType<Entity> size must be 0x68");
 } // namespace moho
 
 namespace scfa
@@ -78,8 +76,6 @@ namespace scfa
     void SetCount(void* obj, int count) const override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(RVectorType<moho::Entity*>) == 0x68, "RVectorType<Entity*> size must be 0x68");
-
   /**
    * Reflection/indexing adapter for `scfa::fastvector<moho::Entity*>`.
    */
@@ -103,8 +99,6 @@ namespace scfa
 
     void SetCount(void* obj, int count) const override;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(RFastVectorType<moho::Entity*>) == 0x68, "RFastVectorType<Entity*> size must be 0x68");
 } // namespace scfa
 
 namespace moho

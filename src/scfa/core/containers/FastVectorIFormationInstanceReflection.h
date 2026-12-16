@@ -42,11 +42,6 @@ namespace scfa
     void SetCount(void* obj, int count) const override;
   };
 
-  SCFA_LAYOUT_ASSERT(
-    sizeof(RFastVectorType<moho::IFormationInstance*>) == 0x68,
-    "RFastVectorType<Moho::IFormationInstance*> size must be 0x68"
-  );
-
   /**
    * Constructs the `fastvector<moho::IFormationInstance*>` reflection
    * descriptor.

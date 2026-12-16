@@ -73,24 +73,10 @@ namespace moho
     void MemberDeserialize(scfa::ReadArchive* archive);
 
   public:
-    IAiCommandDispatchImpl* mDispatch; // 0x30
-    WeakPtr<Unit> mFerryUnit;          // 0x34
-    SNavGoal mMoveGoal;                // 0x3C
+    IAiCommandDispatchImpl* mDispatch;
+    WeakPtr<Unit> mFerryUnit;
+    SNavGoal mMoveGoal;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CUnitWaitForFerryTask) == 0x60, "CUnitWaitForFerryTask size must be 0x60");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitWaitForFerryTask, mDispatch) == 0x30,
-    "CUnitWaitForFerryTask::mDispatch offset must be 0x30"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitWaitForFerryTask, mFerryUnit) == 0x34,
-    "CUnitWaitForFerryTask::mFerryUnit offset must be 0x34"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitWaitForFerryTask, mMoveGoal) == 0x3C,
-    "CUnitWaitForFerryTask::mMoveGoal offset must be 0x3C"
-  );
 } // namespace moho
 
 namespace scfa

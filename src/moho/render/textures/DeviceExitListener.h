@@ -15,12 +15,10 @@ namespace moho
 
   struct SD3DDeviceEvent
   {
-    std::uint32_t mEventType;    // +0x00
-    bool mShouldReleaseTextures; // +0x04
-    std::uint8_t mPad05[0x03];   // +0x05
+    std::uint32_t mEventType;
+    bool mShouldReleaseTextures;
+    std::uint8_t mPad05[0x03];
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(SD3DDeviceEvent) == 0x08, "SD3DDeviceEvent size must be 0x08");
 
   // `final`: nothing derives from it, and sDeviceExitListener (std::unique_ptr) deletes it without a virtual
   // destructor.
@@ -46,10 +44,8 @@ namespace moho
     void OnEvent(const SD3DDeviceEvent& event) override;
 
   public:
-    scfa::DList<CD3DBatchTexture> mTrackedTextures; // +0x0C
+    scfa::DList<CD3DBatchTexture> mTrackedTextures;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(DeviceExitListener) == 0x14, "DeviceExitListener size must be 0x14");
 
   /**
    * The process-wide listener, created by the first batch texture that gets a

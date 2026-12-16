@@ -184,8 +184,8 @@ namespace
 
   struct FactoryQueueItemMismatch
   {
-    const FactoryQueueItem* left;  // +0x00
-    const FactoryQueueItem* right; // +0x04
+    const FactoryQueueItem* left;
+    const FactoryQueueItem* right;
   };
 
   /**

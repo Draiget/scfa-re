@@ -20,8 +20,6 @@ namespace moho
     static void AddBase_IEffect(scfa::RType* typeInfo);
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(CEffectImplTypeInfo) == 0x64, "CEffectImplTypeInfo size must be 0x64");
-
   /**
    * Constructs/preregisters startup RTTI metadata for `moho::CEffectImpl`.
    */

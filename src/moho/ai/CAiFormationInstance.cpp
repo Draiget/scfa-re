@@ -225,18 +225,6 @@ namespace
     scfa::RType::load_func_t mSerLoadFunc;
     scfa::RType::save_func_t mSerSaveFunc;
   };
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SUnitOffsetInfoSerializerHelperNode, mSerLoadFunc) == 0x0C,
-    "SUnitOffsetInfoSerializerHelperNode::mSerLoadFunc offset must be 0x0C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SUnitOffsetInfoSerializerHelperNode, mSerSaveFunc) == 0x10,
-    "SUnitOffsetInfoSerializerHelperNode::mSerSaveFunc offset must be 0x10"
-  );
-  SCFA_LAYOUT_ASSERT(
-    sizeof(SUnitOffsetInfoSerializerHelperNode) == 0x14,
-    "SUnitOffsetInfoSerializerHelperNode size must be 0x14"
-  );
 
   struct SOffsetInfoSerializerHelperNode : public scfa::SerHelperBase
   {
@@ -269,18 +257,6 @@ namespace
     scfa::RType::load_func_t mSerLoadFunc;
     scfa::RType::save_func_t mSerSaveFunc;
   };
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SOffsetInfoSerializerHelperNode, mSerLoadFunc) == 0x0C,
-    "SOffsetInfoSerializerHelperNode::mSerLoadFunc offset must be 0x0C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SOffsetInfoSerializerHelperNode, mSerSaveFunc) == 0x10,
-    "SOffsetInfoSerializerHelperNode::mSerSaveFunc offset must be 0x10"
-  );
-  SCFA_LAYOUT_ASSERT(
-    sizeof(SOffsetInfoSerializerHelperNode) == 0x14,
-    "SOffsetInfoSerializerHelperNode size must be 0x14"
-  );
 
   struct IFormationInstanceSerializerHelperNode : public scfa::SerHelperBase
   {
@@ -313,18 +289,6 @@ namespace
     scfa::RType::load_func_t mSerLoadFunc;
     scfa::RType::save_func_t mSerSaveFunc;
   };
-  SCFA_LAYOUT_ASSERT(
-    offsetof(IFormationInstanceSerializerHelperNode, mSerLoadFunc) == 0x0C,
-    "IFormationInstanceSerializerHelperNode::mSerLoadFunc offset must be 0x0C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(IFormationInstanceSerializerHelperNode, mSerSaveFunc) == 0x10,
-    "IFormationInstanceSerializerHelperNode::mSerSaveFunc offset must be 0x10"
-  );
-  SCFA_LAYOUT_ASSERT(
-    sizeof(IFormationInstanceSerializerHelperNode) == 0x14,
-    "IFormationInstanceSerializerHelperNode size must be 0x14"
-  );
 
   struct SAssignedLocInfoSerializerHelperNode : public scfa::SerHelperBase
   {
@@ -357,18 +321,6 @@ namespace
     scfa::RType::load_func_t mSerLoadFunc;
     scfa::RType::save_func_t mSerSaveFunc;
   };
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SAssignedLocInfoSerializerHelperNode, mSerLoadFunc) == 0x0C,
-    "SAssignedLocInfoSerializerHelperNode::mSerLoadFunc offset must be 0x0C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SAssignedLocInfoSerializerHelperNode, mSerSaveFunc) == 0x10,
-    "SAssignedLocInfoSerializerHelperNode::mSerSaveFunc offset must be 0x10"
-  );
-  SCFA_LAYOUT_ASSERT(
-    sizeof(SAssignedLocInfoSerializerHelperNode) == 0x14,
-    "SAssignedLocInfoSerializerHelperNode size must be 0x14"
-  );
 
   SUnitOffsetInfoSerializerHelperNode gSUnitOffsetInfoSerializer;
   SOffsetInfoSerializerHelperNode gSOffsetInfoSerializer;
@@ -1182,12 +1134,11 @@ namespace
    */
   struct SFormationRunScriptUnitDesc
   {
-    moho::IUnit* unit;          // +0x00
-    moho::math::Vector3f relative;        // +0x04
-    moho::math::Vector3f relativeRotated; // +0x10
-    float weight;                         // +0x1C
+    moho::IUnit* unit;
+    moho::math::Vector3f relative;
+    moho::math::Vector3f relativeRotated;
+    float weight;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(SFormationRunScriptUnitDesc) == 0x20, "SFormationRunScriptUnitDesc size must be 0x20");
 
   /**
    * One formation-slot candidate scored for greedy unit assignment. "Cand72" in
@@ -1201,13 +1152,12 @@ namespace
 
     SFormationRunScriptCandidate& operator=(const SFormationRunScriptCandidate&) = default;
 
-    moho::math::Vector3f position;    // +0x00
-    moho::math::Vector3f anchorDelta; // +0x0C
-    float distanceSq;                 // +0x18 (sort key)
-    float weight;                     // +0x1C
-    moho::EntityCategorySet category; // +0x20 (0x28 bytes)
+    moho::math::Vector3f position;
+    moho::math::Vector3f anchorDelta;
+    float distanceSq; // sort key
+    float weight;
+    moho::EntityCategorySet category;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(SFormationRunScriptCandidate) == 0x48, "SFormationRunScriptCandidate size must be 0x48");
 
   /**
    * Comparator for the `fa::sort(candidates.begin(), candidates.end(), ...)` call in `RunScript` phase 6 below:

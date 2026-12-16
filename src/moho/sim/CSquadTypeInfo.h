@@ -30,8 +30,6 @@ namespace moho
     void Init() override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(CSquadTypeInfo) == 0x64, "CSquadTypeInfo size must be 0x64");
-
   /**
    * Registers the `CSquad` type-info object and installs process-exit cleanup.
    */

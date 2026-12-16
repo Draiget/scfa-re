@@ -15,8 +15,6 @@
 #include <stdexcept>
 #include <vector>
 
-#include "legacy/containers/Layout.h"
-
 // The MSVC ABI ignores the standard `[[no_unique_address]]`, and other ABIs
 // don't know the `msvc::` spelling; each target reports only its own.
 #if __has_cpp_attribute(msvc::no_unique_address)
@@ -78,8 +76,6 @@ namespace fa
         return *this;
       }
     };
-
-    SCFA_LAYOUT_ASSERT(sizeof(vector_bool_word_cursor) == 0x08, "vector_bool_word_cursor size must be 0x08");
 
     /**
      * Returns cursor inequality by comparing both word and bit positions.
@@ -310,8 +306,6 @@ namespace fa
       std::uint32_t* end;
       std::uint32_t* capacityEnd;
     };
-
-    SCFA_LAYOUT_ASSERT(sizeof(vector_bool_storage) == 0x10, "vector_bool_storage size must be 0x10");
 
     /**
      * Initializes begin/end/capacity dwords for one requested word count.
@@ -964,10 +958,10 @@ namespace fa
    * they have `_SECURE_SCL=1` defined in Release, so we can see that debug iterator that
    * aren't used by anything really and just sitting alone there.
    *
-   * `HasDebugProxy` defaults to `SCFA_RETAIL_LAYOUT` (legacy/containers/Layout.h): the
+   * `HasDebugProxy` defaults to false: the
    * game's builds have no proxy word in any vector.
    */
-  template <class T, bool HasDebugProxy = (SCFA_RETAIL_LAYOUT != 0)>
+  template <class T, bool HasDebugProxy = false>
   class vector
   {
   public:
@@ -985,10 +979,10 @@ namespace fa
 
   private:
     MSVC8_NO_UNIQUE_ADDRESS std::conditional_t<HasDebugProxy, void*, detail::NoDebugProxy>
-      myProxy_{}; // +0x0 when present (opaque _Container_proxy*)
-    T* first_;    // +0x4 (+0x0 when HasDebugProxy=false)
-    T* last_;     // +0x8 (+0x4 when HasDebugProxy=false)
-    T* end_;      // +0xC (+0x8 when HasDebugProxy=false)
+      myProxy_{}; // when present (opaque _Container_proxy*)
+    T* first_;    // +0x0 when HasDebugProxy=false
+    T* last_;     // +0x4 when HasDebugProxy=false
+    T* end_;      // +0x8 when HasDebugProxy=false
 
   public:
     /**
@@ -2106,7 +2100,6 @@ namespace fa
       return true;
     }
   };
-  SCFA_LAYOUT_ASSERT(sizeof(vector<int>) == 16, "fa::set must be 16 bytes on x86");
   static_assert(
     sizeof(vector<int, false>) == 3 * sizeof(void*),
     "vector<T,false> (no VC8 debug-iterator proxy) must drop to a bare 3-pointer layout"
@@ -2132,11 +2125,11 @@ namespace fa
   template <class T, std::size_t N>
   struct inline_vector
   {
-    T* first_;        // 0x00
-    T* last_;         // 0x04
-    T* end_;          // 0x08
-    T* _InlineMirror; // 0x0C (usually == &_Inline[0])
-    T _Inline[N];     // 0x10 .. 0x10 + N*sizeof(T)
+    T* first_;
+    T* last_;
+    T* end_;
+    T* _InlineMirror; // usually == &_Inline[0]
+    T _Inline[N];
 
     // --- std-like API (read-only friendly) ---
     T* begin() const noexcept
@@ -2236,11 +2229,8 @@ namespace fa
     using _Node_alloc_type = typename std::allocator_traits<Alloc>::template rebind_alloc<_Node>;
     using _Nodeptr = _Node_base*;
 
-#if SCFA_RETAIL_LAYOUT
-    void* _Myproxy = nullptr; // +0x0
-#endif
-    _Nodeptr _Myhead;  // +0x4
-    size_type _Mysize; // +0x8
+    _Nodeptr _Myhead;
+    size_type _Mysize;
 
   public:
     class iterator
@@ -2841,7 +2831,6 @@ namespace fa
       _Mysize = 0;
     }
   };
-  SCFA_LAYOUT_ASSERT(sizeof(list<int>) == 0xC, "list<int> == 0xC");
 
   template <class T>
   struct linked_list
@@ -2849,5 +2838,4 @@ namespace fa
     void* head;
     void* tail;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(linked_list<int>) == 8, "linked_list<int> == 8");
 } // namespace fa

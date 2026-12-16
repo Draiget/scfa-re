@@ -26,8 +26,6 @@ namespace moho
     void Init() override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(EmitterTypeTypeInfo) == 0x78, "EmitterTypeTypeInfo size must be 0x78");
-
   /**
    * Constructs/preregisters startup RTTI metadata for `moho::EmitterType`.
    */

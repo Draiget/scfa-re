@@ -564,18 +564,18 @@ namespace moho
     void LoadOrDeriveSkyDome(scfa::BinaryReader& reader, std::uint32_t version);
 
   public:
-    std::uint8_t mBool;                 // +0x008
-    std::uint8_t mEditMode;             // +0x009
-    std::uint8_t mUnknown00A_00B[0x02]; // +0x00A
-    Cartographic mCartographic;         // +0x00C
-    SkyDome mSkyDome;                   // +0x0B0 (0x228, 8-aligned)
-    float mLightingMultiplier;          // +0x2D8
-    moho::math::Vector3f mSunDirection; // +0x2DC
-    moho::math::Vector3f mSunAmbience;  // +0x2E8
-    moho::math::Vector3f mSunColor;     // +0x2F4
-    moho::math::Vector3f mShadowFillColor; // +0x300
-    Vector4f mSpecularColor;            // +0x30C
-    float mBloom;                       // +0x31C
+    std::uint8_t mBool;
+    std::uint8_t mEditMode;
+    std::uint8_t mUnknown00A_00B[0x02];
+    Cartographic mCartographic;
+    SkyDome mSkyDome;
+    float mLightingMultiplier;
+    moho::math::Vector3f mSunDirection;
+    moho::math::Vector3f mSunAmbience;
+    moho::math::Vector3f mSunColor;
+    moho::math::Vector3f mShadowFillColor;
+    Vector4f mSpecularColor;
+    float mBloom;
 
     /**
      * The fog block the reflected `SFogInfo` type serializes as one unit, and
@@ -585,139 +585,42 @@ namespace moho
      */
     union
     {
-      SFogInfo mFogInfo; // +0x320
+      SFogInfo mFogInfo;
       struct
       {
-        float mFogStartDistance;            // +0x320
-        float mFogCutoffDistance;           // +0x324
-        float mFogMinClamp;                 // +0x328
-        float mFogMaxClamp;                 // +0x32C
-        float mFogCurveExponent;            // +0x330
-        std::int32_t mTopographicSamples;   // +0x334
-        std::uint32_t mHypsometricColor[5]; // +0x338
-        float mImagerElevationOffset;       // +0x34C
+        float mFogStartDistance;
+        float mFogCutoffDistance;
+        float mFogMinClamp;
+        float mFogMaxClamp;
+        float mFogCurveExponent;
+        std::int32_t mTopographicSamples;
+        std::uint32_t mHypsometricColor[5];
+        float mImagerElevationOffset;
       };
     };
 
-    CWaterShaderProperties mWaterShaderProperties;                   // +0x350
-    StratumMaterial mStrata;                                         // +0x4AC
-    std::uint8_t mUnknown944_947[0x04];                              // +0x944
-    TerrainNormalMapHandleArray mNormalMap;                          // +0x948
-    std::int32_t mNormalMapWidth;                                    // +0x954
-    std::int32_t mNormalMapHeight;                                   // +0x958
-    fa::string mBackgroundFile;                                      // +0x95C
-    ID3DDeviceResources::TextureResourceHandle mBackgroundTexture;   // +0x978
-    fa::string mSkycubeFile;                                         // +0x980
-    ID3DDeviceResources::TextureResourceHandle mSkycubeTexture;      // +0x99C
-    TerrainEnvironmentLookupMap mEnvLookup;                          // +0x9A4
-    TerrainEditWordBuffer mEditWordBuffer;                           // +0x9B0
-    ID3DDeviceResources::DynamicTextureSheetHandle mWaterMapTexture; // +0x9C0
-    std::uint8_t* mWaterFoam;                                        // +0x9C8
-    std::uint8_t* mWaterFlatness;                                    // +0x9CC
-    std::uint8_t* mWaterDepthBias;                                   // +0x9D0
-    scfa::BitArray2D* mDebugDirtyTerrain;                            // +0x9D4
-    TerrainDirtyRectList mDebugDirtyRects;                           // +0x9D8
-    std::uint8_t mUnknown9E4_9E7[0x04];                              // +0x9E4
-    WaveSystem mWaveSystem;                                          // +0x9E8
-    CDecalManager* mDecalManager;                                    // +0xC30
-    std::uint8_t mUnknownC34_C37[0x04];                              // +0xC34
+    CWaterShaderProperties mWaterShaderProperties;
+    StratumMaterial mStrata;
+    std::uint8_t mUnknown944_947[0x04];
+    TerrainNormalMapHandleArray mNormalMap;
+    std::int32_t mNormalMapWidth;
+    std::int32_t mNormalMapHeight;
+    fa::string mBackgroundFile;
+    ID3DDeviceResources::TextureResourceHandle mBackgroundTexture;
+    fa::string mSkycubeFile;
+    ID3DDeviceResources::TextureResourceHandle mSkycubeTexture;
+    TerrainEnvironmentLookupMap mEnvLookup;
+    TerrainEditWordBuffer mEditWordBuffer;
+    ID3DDeviceResources::DynamicTextureSheetHandle mWaterMapTexture;
+    std::uint8_t* mWaterFoam;
+    std::uint8_t* mWaterFlatness;
+    std::uint8_t* mWaterDepthBias;
+    scfa::BitArray2D* mDebugDirtyTerrain;
+    TerrainDirtyRectList mDebugDirtyRects;
+    std::uint8_t mUnknown9E4_9E7[0x04];
+    WaveSystem mWaveSystem;
+    CDecalManager* mDecalManager;
+    std::uint8_t mUnknownC34_C37[0x04];
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(IWldTerrainRes) == 0x08, "IWldTerrainRes size must be 0x08");
-  static_assert(alignof(CWldTerrainRes) == 8, "CWldTerrainRes must be 8-aligned");
-  SCFA_LAYOUT_ASSERT(sizeof(CWldTerrainRes) == 0xC38, "CWldTerrainRes size must be 0xC38");
-  SCFA_LAYOUT_ASSERT(offsetof(IWldTerrainRes, mMap) == 0x004, "IWldTerrainRes::mMap offset must be 0x004");
-  SCFA_LAYOUT_ASSERT(offsetof(CWldTerrainRes, mBool) == 0x008, "CWldTerrainRes::mBool offset must be 0x008");
-  SCFA_LAYOUT_ASSERT(offsetof(CWldTerrainRes, mEditMode) == 0x009, "CWldTerrainRes::mEditMode offset must be 0x009");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWldTerrainRes, mCartographic) == 0x00C,
-    "CWldTerrainRes::mCartographic offset must be 0x00C"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CWldTerrainRes, mSkyDome) == 0x0B0, "CWldTerrainRes::mSkyDome offset must be 0x0B0");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWldTerrainRes, mLightingMultiplier) == 0x2D8,
-    "CWldTerrainRes::mLightingMultiplier offset must be 0x2D8"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWldTerrainRes, mSpecularColor) == 0x30C,
-    "CWldTerrainRes::mSpecularColor offset must be 0x30C"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CWldTerrainRes, mBloom) == 0x31C, "CWldTerrainRes::mBloom offset must be 0x31C");
-  SCFA_LAYOUT_ASSERT(offsetof(CWldTerrainRes, mFogInfo) == 0x320, "CWldTerrainRes::mFogInfo offset must be 0x320");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWldTerrainRes, mTopographicSamples) == 0x334,
-    "CWldTerrainRes::mTopographicSamples offset must be 0x334"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWldTerrainRes, mHypsometricColor) == 0x338,
-    "CWldTerrainRes::mHypsometricColor offset must be 0x338"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWldTerrainRes, mImagerElevationOffset) == 0x34C,
-    "CWldTerrainRes::mImagerElevationOffset offset must be 0x34C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWldTerrainRes, mWaterShaderProperties) == 0x350,
-    "CWldTerrainRes::mWaterShaderProperties offset must be 0x350"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CWldTerrainRes, mStrata) == 0x4AC, "CWldTerrainRes::mStrata offset must be 0x4AC");
-  SCFA_LAYOUT_ASSERT(offsetof(CWldTerrainRes, mNormalMap) == 0x948, "CWldTerrainRes::mNormalMap offset must be 0x948");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWldTerrainRes, mNormalMapWidth) == 0x954,
-    "CWldTerrainRes::mNormalMapWidth offset must be 0x954"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWldTerrainRes, mNormalMapHeight) == 0x958,
-    "CWldTerrainRes::mNormalMapHeight offset must be 0x958"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWldTerrainRes, mBackgroundFile) == 0x95C,
-    "CWldTerrainRes::mBackgroundFile offset must be 0x95C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWldTerrainRes, mBackgroundTexture) == 0x978,
-    "CWldTerrainRes::mBackgroundTexture offset must be 0x978"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWldTerrainRes, mSkycubeFile) == 0x980,
-    "CWldTerrainRes::mSkycubeFile offset must be 0x980"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWldTerrainRes, mSkycubeTexture) == 0x99C,
-    "CWldTerrainRes::mSkycubeTexture offset must be 0x99C"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CWldTerrainRes, mEnvLookup) == 0x9A4, "CWldTerrainRes::mEnvLookup offset must be 0x9A4");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWldTerrainRes, mEditWordBuffer) == 0x9B0,
-    "CWldTerrainRes::mEditWordBuffer offset must be 0x9B0"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWldTerrainRes, mWaterMapTexture) == 0x9C0,
-    "CWldTerrainRes::mWaterMapTexture offset must be 0x9C0"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CWldTerrainRes, mWaterFoam) == 0x9C8, "CWldTerrainRes::mWaterFoam offset must be 0x9C8");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWldTerrainRes, mWaterFlatness) == 0x9CC,
-    "CWldTerrainRes::mWaterFlatness offset must be 0x9CC"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWldTerrainRes, mWaterDepthBias) == 0x9D0,
-    "CWldTerrainRes::mWaterDepthBias offset must be 0x9D0"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWldTerrainRes, mDebugDirtyTerrain) == 0x9D4,
-    "CWldTerrainRes::mDebugDirtyTerrain offset must be 0x9D4"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWldTerrainRes, mDebugDirtyRects) == 0x9D8,
-    "CWldTerrainRes::mDebugDirtyRects offset must be 0x9D8"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWldTerrainRes, mWaveSystem) == 0x9E8,
-    "CWldTerrainRes::mWaveSystem offset must be 0x9E8"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWldTerrainRes, mDecalManager) == 0xC30,
-    "CWldTerrainRes::mDecalManager offset must be 0xC30"
-  );
 } // namespace moho

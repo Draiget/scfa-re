@@ -275,9 +275,6 @@ const scfa::RIndexed* scfa::RVectorType<moho::SDelayedSubVizInfo>::IsIndexed() c
 
 void scfa::RVectorType<moho::SDelayedSubVizInfo>::Init()
 {
-  SCFA_LAYOUT_ASSERT(
-    sizeof(fa::vector<moho::SDelayedSubVizInfo>) == 0x10, "fa::vector<moho::SDelayedSubVizInfo> is 0x10 bytes on x86"
-  );
   size_ = sizeof(fa::vector<moho::SDelayedSubVizInfo>);
   version_ = 1;
   serLoadFunc_ = &LoadSDelayedSubVizInfoVector;

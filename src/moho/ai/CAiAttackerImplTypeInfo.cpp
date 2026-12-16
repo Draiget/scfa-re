@@ -73,7 +73,6 @@ void CAiAttackerImplTypeInfo::AddBase_CScriptObject(
 
 void CAiAttackerImplTypeInfo::Init()
 {
-  SCFA_LAYOUT_ASSERT(sizeof(moho::CAiAttackerImpl) == 0xA4, "moho::CAiAttackerImpl is 0xA4 bytes on x86");
   size_ = sizeof(moho::CAiAttackerImpl);
   scfa::RType::Init();
 

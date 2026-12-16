@@ -39,53 +39,26 @@ namespace moho
 
   struct SCamShakeParams
   {
-    moho::math::Vector3f mCenter{}; // +0x00
-    float mMaxRange = 0.0f; // +0x0C
+    moho::math::Vector3f mCenter{};
+    float mMaxRange = 0.0f;
     /// Shake magnitude at the epicentre. Named `mMinMagnitude` until the
     /// falloff was read:
     /// `(field@0x14 - field@0x10) * (dist / range) + field@0x10`, so this field
     /// is what a listener standing on the epicentre gets and is the LARGER of
     /// the two in normal use. The `ShakeCamera` Lua binding passes its
     /// `maxIntensity` argument here.
-    float mMagnitudeAtCenter = 0.0f; // +0x10
+    float mMagnitudeAtCenter = 0.0f;
     /// Shake magnitude out at `mMaxRange`; the binding's `minIntensity`.
-    float mMagnitudeAtMaxRange = 0.0f; // +0x14
-    float mDuration = 0.0f;            // +0x18
+    float mMagnitudeAtMaxRange = 0.0f;
+    float mDuration = 0.0f;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(SCamShakeParams) == 0x1C, "SCamShakeParams size must be 0x1C");
-  SCFA_LAYOUT_ASSERT(offsetof(SCamShakeParams, mCenter) == 0x00, "SCamShakeParams::mCenter offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(SCamShakeParams, mMaxRange) == 0x0C, "SCamShakeParams::mMaxRange offset must be 0x0C");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SCamShakeParams, mMagnitudeAtCenter) == 0x10,
-    "SCamShakeParams::mMagnitudeAtCenter offset must be 0x10"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SCamShakeParams, mMagnitudeAtMaxRange) == 0x14,
-    "SCamShakeParams::mMagnitudeAtMaxRange offset must be 0x14"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(SCamShakeParams, mDuration) == 0x18, "SCamShakeParams::mDuration offset must be 0x18");
 
   struct SCamFollowParams
   {
-    std::int32_t mCurrentEntityId = 0; // +0x00
-    std::int32_t mTargetEntityId = 0;  // +0x04
-    float mTargetTimeLeft = 0.0f;      // +0x08
+    std::int32_t mCurrentEntityId = 0;
+    std::int32_t mTargetEntityId = 0;
+    float mTargetTimeLeft = 0.0f;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(SCamFollowParams) == 0x0C, "SCamFollowParams size must be 0x0C");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SCamFollowParams, mCurrentEntityId) == 0x00,
-    "SCamFollowParams::mCurrentEntityId offset must be 0x00"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SCamFollowParams, mTargetEntityId) == 0x04,
-    "SCamFollowParams::mTargetEntityId offset must be 0x04"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SCamFollowParams, mTargetTimeLeft) == 0x08,
-    "SCamFollowParams::mTargetTimeLeft offset must be 0x08"
-  );
 
   /**
    * The live shake a camera is playing: the `SCamShakeParams` payload the
@@ -97,13 +70,9 @@ namespace moho
    */
   struct SCamShakeState : SCamShakeParams
   {
-    float mElapsed = 0.0f; // +0x1C
-    float mScale = 0.0f;   // +0x20
+    float mElapsed = 0.0f;
+    float mScale = 0.0f;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(SCamShakeState) == 0x24, "SCamShakeState size must be 0x24");
-  SCFA_LAYOUT_ASSERT(offsetof(SCamShakeState, mElapsed) == 0x1C, "SCamShakeState::mElapsed offset must be 0x1C");
-  SCFA_LAYOUT_ASSERT(offsetof(SCamShakeState, mScale) == 0x20, "SCamShakeState::mScale offset must be 0x20");
 
   /**
    * Abstract time source behind `CameraImpl::mTimeSources`. Two concrete
@@ -612,65 +581,65 @@ namespace moho
     // 0x0C (CScriptEvent base) + 0x10 (CScriptObject base) + 0x20.
     // -------------------------------------------------------------------------
 
-    fa::string mName{};                    // +0x050
-    STIMap* mTerrainMap = nullptr;         // +0x06C
-    GeomCamera3 mCam{};                    // +0x070
-    float mVerticalZoomMetricScale = 0.0f; // +0x338
-    std::uint8_t mIsOrtho = 0;             // +0x33C
-    std::uint8_t mIsRotated = 0;           // +0x33D
-    std::uint8_t mRevertRotation = 0;      // +0x33E
-    std::uint8_t mPadding0x33F_ = 0;       // +0x33F
-    float mFarFov = 0.0f;                  // +0x340
-    float mFarPitch = 0.0f;                // +0x344
-    float mCurrentPitch = 0.0f;            // +0x348
-    float mHeading = 0.0f;                 // +0x34C
-    float mHeadingZoom = 0.0f;             // +0x350
-    float mTargetZoom = 0.0f;              // +0x354
-    float mNearZoom = 0.0f;                // +0x358
-    float mZoom = 0.0f;                    // +0x35C
-    moho::math::Vector3f mOffset{};        // +0x360
-    moho::math::Vector2f mPivot{};         // +0x36C
-    float mHeadingRate = 0.0f;             // +0x374
-    float mZoomRate = 0.0f;                // +0x378
-    std::int32_t mTargetType = 0;          // +0x37C
-    moho::math::Vector3f mTargetLocation{};    // +0x380
-    moho::math::AxisAlignedBox3f mTargetBox{}; // +0x38C
+    fa::string mName{};
+    STIMap* mTerrainMap = nullptr;
+    GeomCamera3 mCam{};
+    float mVerticalZoomMetricScale = 0.0f;
+    std::uint8_t mIsOrtho = 0;
+    std::uint8_t mIsRotated = 0;
+    std::uint8_t mRevertRotation = 0;
+    std::uint8_t mPadding0x33F_ = 0;
+    float mFarFov = 0.0f;
+    float mFarPitch = 0.0f;
+    float mCurrentPitch = 0.0f;
+    float mHeading = 0.0f;
+    float mHeadingZoom = 0.0f;
+    float mTargetZoom = 0.0f;
+    float mNearZoom = 0.0f;
+    float mZoom = 0.0f;
+    moho::math::Vector3f mOffset{};
+    moho::math::Vector2f mPivot{};
+    float mHeadingRate = 0.0f;
+    float mZoomRate = 0.0f;
+    std::int32_t mTargetType = 0;
+    moho::math::Vector3f mTargetLocation{};
+    moho::math::AxisAlignedBox3f mTargetBox{};
     /// The entities the camera is framing or following. Each node's value is a
     /// `WeakPtr` pushed onto its entity's chain: `push_back`, `clear`.
-    fa::list<WeakPtr<UserEntity>> mTargetEntities; // +0x3A4
+    fa::list<WeakPtr<UserEntity>> mTargetEntities;
     /// The entity being followed; a default iterator until the first target.
-    fa::list<WeakPtr<UserEntity>>::iterator mActiveTarget; // +0x3B0
-    float mTargetTimeLeft = 0.0f;                          // +0x3B4
-    std::uint8_t mTargetTime = 0;                          // +0x3B8
-    std::uint8_t mPadding0x3B9_[3]{};                      // +0x3B9
-    std::int32_t mTimeSource = 0;                          // +0x3BC
-    CameraTimeSource* mTimeSources[2]{};                   // +0x3C0 (System=0, Game=1)
-    float mLastFrameTime = 0.0f;                           // +0x3C8
-    std::uint8_t mEnableEaseInOut = 0;                     // +0x3CC
-    std::uint8_t mPadding0x3CD_[3]{};                      // +0x3CD
-    float mNoseCamPitchAdjust = 0.0f;                      // +0x3D0
-    moho::math::Vector3f mTimedMoveOffset{};               // +0x3D4
-    float mTimedMoveZoom = 0.0f;                           // +0x3E0
-    float mTimedMoveDuration = 0.0f;                       // +0x3E4
-    float mTimedMoveTransitionParam = 0.0f;                // +0x3E8
-    float mTimedMoveStartTime = 0.0f;                      // +0x3EC
-    float mTimedMovePitch = 0.0f;                          // +0x3F0
-    float mTimedMoveHeading = 0.0f;                        // +0x3F4
-    moho::math::Vector3f mHermiteOffsetStartDelta{};       // +0x3F8
-    moho::math::Vector3f mHermiteOffsetEndDelta{};         // +0x404
-    float mHermiteHeadingStartDelta = 0.0f;                // +0x410
-    float mHermiteHeadingEndDelta = 0.0f;                  // +0x414
-    float mHermitePitchStartDelta = 0.0f;                  // +0x418
-    float mHermitePitchEndDelta = 0.0f;                    // +0x41C
-    float mHermiteZoomStartDelta = 0.0f;                   // +0x420
-    float mHermiteZoomEndDelta = 0.0f;                     // +0x424
-    SCamShakeState mCamShakeParams{};                      // +0x428
-    std::uint8_t mCanShake = 0;                            // +0x44C
-    std::uint8_t mPadding0x44D_[3]{};                      // +0x44D
-    std::int32_t mAccType = 0;                             // +0x450
-    float mFrustumCacheTimer = 0.0f;                       // +0x454
-    float mFrustumCacheZoomMark = 0.0f;                    // +0x458
-    std::uint8_t mPadding0x45C_[4]{};                      // +0x45C
+    fa::list<WeakPtr<UserEntity>>::iterator mActiveTarget;
+    float mTargetTimeLeft = 0.0f;
+    std::uint8_t mTargetTime = 0;
+    std::uint8_t mPadding0x3B9_[3]{};
+    std::int32_t mTimeSource = 0;
+    CameraTimeSource* mTimeSources[2]{}; // System=0, Game=1
+    float mLastFrameTime = 0.0f;
+    std::uint8_t mEnableEaseInOut = 0;
+    std::uint8_t mPadding0x3CD_[3]{};
+    float mNoseCamPitchAdjust = 0.0f;
+    moho::math::Vector3f mTimedMoveOffset{};
+    float mTimedMoveZoom = 0.0f;
+    float mTimedMoveDuration = 0.0f;
+    float mTimedMoveTransitionParam = 0.0f;
+    float mTimedMoveStartTime = 0.0f;
+    float mTimedMovePitch = 0.0f;
+    float mTimedMoveHeading = 0.0f;
+    moho::math::Vector3f mHermiteOffsetStartDelta{};
+    moho::math::Vector3f mHermiteOffsetEndDelta{};
+    float mHermiteHeadingStartDelta = 0.0f;
+    float mHermiteHeadingEndDelta = 0.0f;
+    float mHermitePitchStartDelta = 0.0f;
+    float mHermitePitchEndDelta = 0.0f;
+    float mHermiteZoomStartDelta = 0.0f;
+    float mHermiteZoomEndDelta = 0.0f;
+    SCamShakeState mCamShakeParams{};
+    std::uint8_t mCanShake = 0;
+    std::uint8_t mPadding0x44D_[3]{};
+    std::int32_t mAccType = 0;
+    float mFrustumCacheTimer = 0.0f;
+    float mFrustumCacheZoomMark = 0.0f;
+    std::uint8_t mPadding0x45C_[4]{};
 
     // The three frustum weak-entity lanes. The constructor points each lane's
     // `mView` at its own `mInlineStorage[0]` sentinel; the destructor walks
@@ -678,112 +647,12 @@ namespace moho
     // before releasing heap-grown storage. They are plain aggregates, so the
     // compiler emits neither construction nor destruction for them and that
     // explicit wiring is real source.
-    scfa::core::FastVectorN<WeakPtr<UserEntity>, 40> mFrustumLaneA;       // +0x460
-    scfa::core::FastVectorN<WeakPtr<UserEntity>, 40> mFrustumLaneB;       // +0x5B0
-    scfa::core::FastVectorN<WeakPtr<UserEntity>, 40> mArmyUnitsInFrustum; // +0x700
-    float mMaxZoomMult = 0.0f;                                           // +0x850
-    std::uint8_t mPadding0x854_[4]{};                                    // +0x854
+    scfa::core::FastVectorN<WeakPtr<UserEntity>, 40> mFrustumLaneA;
+    scfa::core::FastVectorN<WeakPtr<UserEntity>, 40> mFrustumLaneB;
+    scfa::core::FastVectorN<WeakPtr<UserEntity>, 40> mArmyUnitsInFrustum;
+    float mMaxZoomMult = 0.0f;
+    std::uint8_t mPadding0x854_[4]{};
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(CameraImpl, mName) == 0x050, "CameraImpl::mName offset must be 0x050");
-  SCFA_LAYOUT_ASSERT(offsetof(CameraImpl, mTerrainMap) == 0x06C, "CameraImpl::mTerrainMap offset must be 0x06C");
-  SCFA_LAYOUT_ASSERT(offsetof(CameraImpl, mCam) == 0x070, "CameraImpl::mCam offset must be 0x070");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CameraImpl, mVerticalZoomMetricScale) == 0x338,
-    "CameraImpl::mVerticalZoomMetricScale offset must be 0x338"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CameraImpl, mIsOrtho) == 0x33C, "CameraImpl::mIsOrtho offset must be 0x33C");
-  SCFA_LAYOUT_ASSERT(offsetof(CameraImpl, mIsRotated) == 0x33D, "CameraImpl::mIsRotated offset must be 0x33D");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CameraImpl, mRevertRotation) == 0x33E,
-    "CameraImpl::mRevertRotation offset must be 0x33E"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CameraImpl, mFarFov) == 0x340, "CameraImpl::mFarFov offset must be 0x340");
-  SCFA_LAYOUT_ASSERT(offsetof(CameraImpl, mFarPitch) == 0x344, "CameraImpl::mFarPitch offset must be 0x344");
-  SCFA_LAYOUT_ASSERT(offsetof(CameraImpl, mCurrentPitch) == 0x348, "CameraImpl::mCurrentPitch offset must be 0x348");
-  SCFA_LAYOUT_ASSERT(offsetof(CameraImpl, mHeading) == 0x34C, "CameraImpl::mHeading offset must be 0x34C");
-  SCFA_LAYOUT_ASSERT(offsetof(CameraImpl, mHeadingZoom) == 0x350, "CameraImpl::mHeadingZoom offset must be 0x350");
-  SCFA_LAYOUT_ASSERT(offsetof(CameraImpl, mTargetZoom) == 0x354, "CameraImpl::mTargetZoom offset must be 0x354");
-  SCFA_LAYOUT_ASSERT(offsetof(CameraImpl, mNearZoom) == 0x358, "CameraImpl::mNearZoom offset must be 0x358");
-  SCFA_LAYOUT_ASSERT(offsetof(CameraImpl, mZoom) == 0x35C, "CameraImpl::mZoom offset must be 0x35C");
-  SCFA_LAYOUT_ASSERT(offsetof(CameraImpl, mOffset) == 0x360, "CameraImpl::mOffset offset must be 0x360");
-  SCFA_LAYOUT_ASSERT(offsetof(CameraImpl, mPivot) == 0x36C, "CameraImpl::mPivot offset must be 0x36C");
-  SCFA_LAYOUT_ASSERT(offsetof(CameraImpl, mHeadingRate) == 0x374, "CameraImpl::mHeadingRate offset must be 0x374");
-  SCFA_LAYOUT_ASSERT(offsetof(CameraImpl, mZoomRate) == 0x378, "CameraImpl::mZoomRate offset must be 0x378");
-  SCFA_LAYOUT_ASSERT(offsetof(CameraImpl, mTargetType) == 0x37C, "CameraImpl::mTargetType offset must be 0x37C");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CameraImpl, mTargetLocation) == 0x380,
-    "CameraImpl::mTargetLocation offset must be 0x380"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CameraImpl, mTargetBox) == 0x38C, "CameraImpl::mTargetBox offset must be 0x38C");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CameraImpl, mTargetEntities) == 0x3A4,
-    "CameraImpl::mTargetEntities offset must be 0x3A4"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CameraImpl, mActiveTarget) == 0x3B0, "CameraImpl::mActiveTarget offset must be 0x3B0");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CameraImpl, mTargetTimeLeft) == 0x3B4,
-    "CameraImpl::mTargetTimeLeft offset must be 0x3B4"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CameraImpl, mTargetTime) == 0x3B8, "CameraImpl::mTargetTime offset must be 0x3B8");
-  SCFA_LAYOUT_ASSERT(offsetof(CameraImpl, mTimeSource) == 0x3BC, "CameraImpl::mTimeSource offset must be 0x3BC");
-  SCFA_LAYOUT_ASSERT(offsetof(CameraImpl, mTimeSources) == 0x3C0, "CameraImpl::mTimeSources offset must be 0x3C0");
-  SCFA_LAYOUT_ASSERT(offsetof(CameraImpl, mLastFrameTime) == 0x3C8, "CameraImpl::mLastFrameTime offset must be 0x3C8");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CameraImpl, mEnableEaseInOut) == 0x3CC,
-    "CameraImpl::mEnableEaseInOut offset must be 0x3CC"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CameraImpl, mNoseCamPitchAdjust) == 0x3D0,
-    "CameraImpl::mNoseCamPitchAdjust offset must be 0x3D0"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CameraImpl, mTimedMoveOffset) == 0x3D4,
-    "CameraImpl::mTimedMoveOffset offset must be 0x3D4"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CameraImpl, mTimedMoveZoom) == 0x3E0, "CameraImpl::mTimedMoveZoom offset must be 0x3E0");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CameraImpl, mTimedMoveStartTime) == 0x3EC,
-    "CameraImpl::mTimedMoveStartTime offset must be 0x3EC"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CameraImpl, mTimedMoveHeading) == 0x3F4,
-    "CameraImpl::mTimedMoveHeading offset must be 0x3F4"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CameraImpl, mHermiteOffsetStartDelta) == 0x3F8,
-    "CameraImpl::mHermiteOffsetStartDelta offset must be 0x3F8"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CameraImpl, mHermiteOffsetEndDelta) == 0x404,
-    "CameraImpl::mHermiteOffsetEndDelta offset must be 0x404"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CameraImpl, mHermiteZoomEndDelta) == 0x424,
-    "CameraImpl::mHermiteZoomEndDelta offset must be 0x424"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CameraImpl, mCamShakeParams) == 0x428,
-    "CameraImpl::mCamShakeParams offset must be 0x428"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CameraImpl, mCanShake) == 0x44C, "CameraImpl::mCanShake offset must be 0x44C");
-  SCFA_LAYOUT_ASSERT(offsetof(CameraImpl, mAccType) == 0x450, "CameraImpl::mAccType offset must be 0x450");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CameraImpl, mFrustumCacheTimer) == 0x454,
-    "CameraImpl::mFrustumCacheTimer offset must be 0x454"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CameraImpl, mFrustumCacheZoomMark) == 0x458,
-    "CameraImpl::mFrustumCacheZoomMark offset must be 0x458"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CameraImpl, mFrustumLaneA) == 0x460, "CameraImpl::mFrustumLaneA offset must be 0x460");
-  SCFA_LAYOUT_ASSERT(offsetof(CameraImpl, mFrustumLaneB) == 0x5B0, "CameraImpl::mFrustumLaneB offset must be 0x5B0");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CameraImpl, mArmyUnitsInFrustum) == 0x700,
-    "CameraImpl::mArmyUnitsInFrustum offset must be 0x700"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CameraImpl, mMaxZoomMult) == 0x850, "CameraImpl::mMaxZoomMult offset must be 0x850");
-  SCFA_LAYOUT_ASSERT(sizeof(CameraImpl) == 0x858, "CameraImpl size must be 0x858");
 
   template <>
   class CScrLuaMetatableFactory<CameraImpl> final : public CScrLuaObjectFactory
@@ -798,11 +667,6 @@ namespace moho
   private:
     static CScrLuaMetatableFactory sInstance;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    sizeof(CScrLuaMetatableFactory<CameraImpl>) == 0x08,
-    "CScrLuaMetatableFactory<CameraImpl> size must be 0x08"
-  );
 
   /**
    * Returns cached `CameraImpl` metatable object from Lua object-factory
@@ -1234,16 +1098,6 @@ namespace moho
    * disables ease-in/out targeting behavior.
    */
   int cfunc_CameraImplDisableEaseInOutL(LuaPlus::LuaState* state);
-
-  SCFA_LAYOUT_ASSERT(sizeof(RCamCamera) == 0x0Cu, "RCamCamera size must be 0x0C (vtable + Broadcaster ring)");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CameraImpl, mName) == 0x0Cu + sizeof(CScriptEvent),
-    "CameraImpl's two real bases, RCamCamera then CScriptEvent, must sit back to back with no padding"
-  );
-  SCFA_LAYOUT_ASSERT(
-    sizeof(CameraImpl) == kCameraImplRuntimeSize,
-    "CameraImpl must be exactly the 0x858-byte block RCamManager::CreateCamera allocates"
-  );
 
   /**
    * Registers `camera` as the world camera by splicing its Broadcaster subobject

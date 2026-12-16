@@ -24,8 +24,6 @@ namespace moho
     static void AddBase_IAiSiloBuild(scfa::RType* typeInfo);
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(CAiSiloBuildImplTypeInfo) == 0x64, "CAiSiloBuildImplTypeInfo size must be 0x64");
-
   /**
    * Registers `SSiloBuildInfo` RTTI type-info.
    */
@@ -40,6 +38,4 @@ namespace moho
    * Registers reflected `std::list<ESiloType>` type-info.
    */
   void register_ESiloTypeListTypeInfo();
-
-  SCFA_LAYOUT_ASSERT(sizeof(CAiSiloBuildImplTypeInfo) == 0x64, "CAiSiloBuildImplTypeInfo size must be 0x64");
 } // namespace moho

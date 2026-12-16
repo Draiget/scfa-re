@@ -31,9 +31,4 @@ namespace moho
 
     void Init() override;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    sizeof(BVSetRType<const RBlueprint*, EntityCategoryHelper>) == 0x64,
-    "BVSetRType<const RBlueprint*,EntityCategoryHelper> size must be 0x64"
-  );
 } // namespace moho

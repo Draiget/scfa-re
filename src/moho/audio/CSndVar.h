@@ -78,10 +78,10 @@ namespace moho
     bool DoResolve() const;
 
   public:
-    mutable std::uint16_t mState;   // +0x00
-    mutable std::uint8_t mResolved; // +0x02
-    std::uint8_t mReserved03;       // +0x03
-    fa::string mName;               // +0x04
+    mutable std::uint16_t mState;
+    mutable std::uint8_t mResolved;
+    std::uint8_t mReserved03;
+    fa::string mName;
   };
 
   /**
@@ -89,10 +89,4 @@ namespace moho
    * new descriptor on first use.
    */
   CSndVar* SND_FindOrCreateVariable(const fa::string& variableName);
-
-  SCFA_LAYOUT_ASSERT(offsetof(CSndVar, mState) == 0x00, "CSndVar::mState offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(CSndVar, mResolved) == 0x02, "CSndVar::mResolved offset must be 0x02");
-  SCFA_LAYOUT_ASSERT(offsetof(CSndVar, mName) == 0x04, "CSndVar::mName offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(sizeof(CSndVar) == 0x20, "CSndVar size must be 0x20");
-
 } // namespace moho

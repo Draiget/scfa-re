@@ -104,46 +104,17 @@ namespace moho
 
     static scfa::RType* sType;
 
-    std::uint8_t mHasGoal = 0;     // +0x80
-    std::uint8_t mSpinDown = 0;    // +0x81
-    std::uint8_t mPad82[0x02]{};   // +0x82
-    moho::math::Vector3f mAxis{};  // +0x84
-    float mCurrentAngle = 0.0f;    // +0x90
-    float mGoalAngle = 0.0f;       // +0x94
-    float mSpeed = 0.0f;           // +0x98
-    float mTargetSpeed = 0.0f;     // +0x9C
-    float mAccel = 0.0f;           // +0xA0
-    std::int32_t mFollowBone = -1; // +0xA4
+    std::uint8_t mHasGoal = 0;
+    std::uint8_t mSpinDown = 0;
+    std::uint8_t mPad82[0x02]{};
+    moho::math::Vector3f mAxis{};
+    float mCurrentAngle = 0.0f;
+    float mGoalAngle = 0.0f;
+    float mSpeed = 0.0f;
+    float mTargetSpeed = 0.0f;
+    float mAccel = 0.0f;
+    std::int32_t mFollowBone = -1;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CRotateManipulator, mHasGoal) == 0x80,
-    "CRotateManipulator::mHasGoal offset must be 0x80"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CRotateManipulator, mSpinDown) == 0x81,
-    "CRotateManipulator::mSpinDown offset must be 0x81"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CRotateManipulator, mAxis) == 0x84, "CRotateManipulator::mAxis offset must be 0x84");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CRotateManipulator, mCurrentAngle) == 0x90,
-    "CRotateManipulator::mCurrentAngle offset must be 0x90"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CRotateManipulator, mGoalAngle) == 0x94,
-    "CRotateManipulator::mGoalAngle offset must be 0x94"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CRotateManipulator, mSpeed) == 0x98, "CRotateManipulator::mSpeed offset must be 0x98");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CRotateManipulator, mTargetSpeed) == 0x9C,
-    "CRotateManipulator::mTargetSpeed offset must be 0x9C"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CRotateManipulator, mAccel) == 0xA0, "CRotateManipulator::mAccel offset must be 0xA0");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CRotateManipulator, mFollowBone) == 0xA4,
-    "CRotateManipulator::mFollowBone offset must be 0xA4"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(CRotateManipulator) == 0xA8, "CRotateManipulator size must be 0xA8");
 
   struct CRotateManipulatorSerializer : scfa::SerSaveLoadHelper<CRotateManipulator>
   {};
@@ -204,8 +175,6 @@ namespace moho
      */
     static CRotateManipulatorTypeInfo* ConfigureDtorCallbacks(CRotateManipulatorTypeInfo* typeInfo);
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CRotateManipulatorTypeInfo) == 0x64, "CRotateManipulatorTypeInfo size must be 0x64");
 
   /**
    * Unwraps raw Lua callback context and forwards to `cfunc_CreateRotatorL`.
@@ -315,12 +284,6 @@ namespace moho
     CScrLuaMetatableFactory();
     static CScrLuaMetatableFactory sInstance;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    sizeof(CScrLuaMetatableFactory<CRotateManipulator>) == 0x08,
-    "CScrLuaMetatableFactory<CRotateManipulator> size must be 0x8"
-  );
-
 } // namespace moho
 
 namespace scfa

@@ -51,7 +51,6 @@ namespace moho
     THREATTYPE_Economy = 13,
     THREATTYPE_Unknown = 14,
   };
-  SCFA_LAYOUT_ASSERT(sizeof(EThreatType) == 0x04, "EThreatType size must be 0x04");
 
   /**
    * 16-byte threat-sample record filled by
@@ -63,12 +62,11 @@ namespace moho
    */
   struct SPositionThreat
   {
-    float x;      // +0x00
-    float y;      // +0x04 (always 0.0f)
-    float z;      // +0x08
-    float threat; // +0x0C
+    float x;
+    float y; // always 0.0f
+    float z;
+    float threat;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(SPositionThreat) == 0x10, "SPositionThreat size must be 0x10");
 
   struct SThreat
   {
@@ -79,21 +77,20 @@ namespace moho
     // GetThreat and AssignThreatAtPosition jump tables index type 2 -> +0x04, 3
     // -> +0x08, 5 -> +0x10, 6 -> +0x14, and Update writes every structure into
     // +0x04, non-mex structures also into +0x08, land units into +0x10, fliers
-    // +0x14.
-    float overallInfluence;          // +0x00
-    float influenceStructures;       // +0x04
-    float influenceStructuresNotMex; // +0x08
-    float navalInfluence;            // +0x0C
-    float landInfluence;             // +0x10
-    float airInfluence;              // +0x14
-    float experimentalInfluence;     // +0x18
-    float commanderInfluence;        // +0x1C
-    float artilleryInfluence;        // +0x20
-    float antiAirInfluence;          // +0x24
-    float antiSurfaceInfluence;      // +0x28
-    float antiSubInfluence;          // +0x2C
-    float economyInfluence;          // +0x30
-    float unknownInfluence;          // +0x34
+    float overallInfluence;
+    float influenceStructures;
+    float influenceStructuresNotMex;
+    float navalInfluence;
+    float landInfluence;
+    float airInfluence;
+    float experimentalInfluence;
+    float commanderInfluence;
+    float artilleryInfluence;
+    float antiAirInfluence;
+    float antiSurfaceInfluence;
+    float antiSubInfluence;
+    float economyInfluence;
+    float unknownInfluence;
 
     /** The fourteen fields in declaration order, for the archive. */
     [[nodiscard]] std::array<float*, 14> Fields() noexcept;
@@ -141,16 +138,16 @@ namespace moho
     static scfa::RType* sType;
     [[nodiscard]] static scfa::RType* StaticGetClass();
 
-    std::uint32_t entityId;                // +0x00
-    CArmyImpl* sourceArmy;                 // +0x04
-    moho::math::Vector3f lastPosition;     // +0x08
-    const RUnitBlueprint* sourceBlueprint; // +0x14
-    std::int32_t sourceLayer;              // +0x18
-    std::uint8_t isDetailed;               // +0x1C
-    std::uint8_t pad_1D_1F[0x03];          // +0x1D
-    float threatStrength;                  // +0x20
-    float threatDecay;                     // +0x24
-    std::int32_t decayTicks;               // +0x28
+    std::uint32_t entityId;
+    CArmyImpl* sourceArmy;
+    moho::math::Vector3f lastPosition;
+    const RUnitBlueprint* sourceBlueprint;
+    std::int32_t sourceLayer;
+    std::uint8_t isDetailed;
+    std::uint8_t pad_1D_1F[0x03];
+    float threatStrength;
+    float threatDecay;
+    std::int32_t decayTicks;
   };
 
   class InfluenceGrid
@@ -208,11 +205,11 @@ namespace moho
     // (same stream).
     scfa::core::SortedVectorMap<std::uint32_t, InfluenceMapEntry> entries;
 #else
-    fa::map<std::uint32_t, InfluenceMapEntry> entries; // +0x00
+    fa::map<std::uint32_t, InfluenceMapEntry> entries;
 #endif
-    fa::vector<SThreat> threats;                       // +0x0C
-    SThreat threat;                                    // +0x1C
-    SThreat decay;                                     // +0x54
+    fa::vector<SThreat> threats;
+    SThreat threat;
+    SThreat decay;
   };
 
   class CInfluenceMap
@@ -367,13 +364,13 @@ namespace moho
      */
     void RemoveEntry(std::uint32_t blipId);
 
-    CArmyImpl* mArmy;                      // +0x00
-    std::int32_t mTotal;                   // +0x04
-    std::int32_t mWidth;                   // +0x08
-    std::int32_t mHeight;                  // +0x0C
-    std::int32_t mGridSize;                // +0x10
-    BlipCellMap mBlipCells;                // +0x14
-    fa::vector<InfluenceGrid> mMapEntries; // +0x20
+    CArmyImpl* mArmy;
+    std::int32_t mTotal;
+    std::int32_t mWidth;
+    std::int32_t mHeight;
+    std::int32_t mGridSize;
+    BlipCellMap mBlipCells;
+    fa::vector<InfluenceGrid> mMapEntries;
 #if SCFA_ARCH_64BIT
     /// Added in our engine implementation (sim_ThreatBlipIndex): `mBlipCells` again as a flat table, with each blip's
     /// entry node, so a blip's position update finds its entry without walking two trees. Built from the trees on
@@ -395,15 +392,4 @@ namespace moho
   /// Added in our engine implementation: see `CInfluenceMap::mCellThreatsZero`
   /// (64-bit).
   extern bool sim_ThreatZeroCells;
-
-  SCFA_LAYOUT_ASSERT(sizeof(SThreat) == 0x38, "SThreat size must be 0x38");
-  SCFA_LAYOUT_ASSERT(sizeof(InfluenceMapEntry) == 0x2C, "InfluenceMapEntry size must be 0x2C");
-  SCFA_LAYOUT_ASSERT(sizeof(InfluenceGrid) == 0x8C, "InfluenceGrid size must be 0x8C");
-  SCFA_LAYOUT_ASSERT(offsetof(InfluenceGrid, entries) == 0x00, "InfluenceGrid::entries offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(InfluenceGrid, threats) == 0x0C, "InfluenceGrid::threats offset must be 0x0C");
-  SCFA_LAYOUT_ASSERT(offsetof(InfluenceGrid, threat) == 0x1C, "InfluenceGrid::threat offset must be 0x1C");
-  SCFA_LAYOUT_ASSERT(offsetof(InfluenceGrid, decay) == 0x54, "InfluenceGrid::decay offset must be 0x54");
-  SCFA_LAYOUT_ASSERT(sizeof(CInfluenceMap) == 0x30, "CInfluenceMap size must be 0x30");
-  SCFA_LAYOUT_ASSERT(offsetof(CInfluenceMap, mBlipCells) == 0x14, "CInfluenceMap::mBlipCells offset must be 0x14");
-  SCFA_LAYOUT_ASSERT(offsetof(CInfluenceMap, mMapEntries) == 0x20, "CInfluenceMap::mMapEntries offset must be 0x20");
 } // namespace moho

@@ -109,7 +109,6 @@ namespace scfa
      */
     void SetCount(void* obj, int count) const override;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(RVectorType_InfluenceGrid) == 0x68, "RVectorType_InfluenceGrid size must be 0x68");
 
   class RVectorType_SThreat final : public scfa::RType, public scfa::RIndexed
   {
@@ -146,7 +145,6 @@ namespace scfa
      */
     void SetCount(void* obj, int count) const override;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(RVectorType_SThreat) == 0x68, "RVectorType_SThreat size must be 0x68");
 } // namespace scfa
 
 namespace
@@ -590,7 +588,6 @@ fa::string scfa::RMapType_uint_int::GetLexical(
  */
 void scfa::RMapType_uint_int::Init()
 {
-  SCFA_LAYOUT_ASSERT(sizeof(fa::map<unsigned int, int>) == 0x0C, "fa::map<unsigned int, int> is 0x0C bytes on x86");
   size_ = sizeof(fa::map<unsigned int, int>);
   version_ = 1;
   serLoadFunc_ = &LoadUIntIntMap;
@@ -630,10 +627,6 @@ fa::string scfa::RMapType_uint_InfluenceMapEntry::GetLexical(
  */
 void scfa::RMapType_uint_InfluenceMapEntry::Init()
 {
-  SCFA_LAYOUT_ASSERT(
-    sizeof(fa::map<unsigned int, moho::InfluenceMapEntry>) == 0x0C,
-    "fa::map<unsigned int, moho::InfluenceMapEntry> is 0x0C bytes on x86"
-  );
   size_ = sizeof(fa::map<unsigned int, moho::InfluenceMapEntry>);
   version_ = 1;
   serLoadFunc_ = &LoadUIntInfluenceMapEntryMap;
@@ -710,9 +703,6 @@ fa::string scfa::RVectorType_InfluenceGrid::GetLexical(
  */
 void scfa::RVectorType_InfluenceGrid::Init()
 {
-  SCFA_LAYOUT_ASSERT(
-    sizeof(fa::vector<moho::InfluenceGrid>) == 0x10, "fa::vector<moho::InfluenceGrid> is 0x10 bytes on x86"
-  );
   size_ = sizeof(fa::vector<moho::InfluenceGrid>);
   version_ = 1;
   serLoadFunc_ = &LoadInfluenceGridVectorArchive;

@@ -57,11 +57,8 @@ namespace moho
     int Execute() override;
 
   public:
-    SCFA_PACKED_PLACE(CAiAttackerImpl* cImpl); // +0x1C
-    std::uint32_t mReserved18; // +0x18
-    SCFA_RETAIL_PLACE(CAiAttackerImpl* cImpl); // +0x1C
+    SCFA_PACKED_PLACE(CAiAttackerImpl* cImpl);
+    std::uint32_t mReserved18;
+    SCFA_RETAIL_PLACE(CAiAttackerImpl* cImpl);
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(LAiAttackerImpl, cImpl) == 0x1C, "LAiAttackerImpl::cImpl offset must be 0x1C");
-  SCFA_LAYOUT_ASSERT(sizeof(LAiAttackerImpl) == 0x20, "LAiAttackerImpl size must be 0x20");
 } // namespace moho

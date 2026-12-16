@@ -71,8 +71,6 @@ namespace moho
     virtual std::shared_ptr<ID3DTextureSheet>* GetTextureSheetHandle(std::shared_ptr<ID3DTextureSheet>* outHandle) = 0;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(IMovie) == 0x04, "IMovie size must be 0x04");
-
   /**
    * The `Listener<SD3DDeviceEvent const&>` base is what the D3D device
    * dispatches through: `CD3DDevice` is a `Broadcaster`, every live movie links
@@ -208,37 +206,20 @@ namespace moho
     std::shared_ptr<ID3DTextureSheet>* GetTextureSheetHandle(std::shared_ptr<ID3DTextureSheet>* outHandle) override;
 
   public:
-    // +0x04 vptr and the +0x08 node come from the Listener base above.
-    std::uint8_t mPlaybackEnabled = 0;        // +0x10
-    std::uint8_t mReserved11_13[0x3]{};       // +0x11
-    TextureSheetHandle mTextureSheet{};       // +0x14
-    scfa::MemBuffer<char> mSubtitleBuffer{};  // +0x1C
-    std::shared_ptr<void> mWorkbuffer{};      // +0x2C (Sofdec work buffer shared owner)
-    std::int32_t mWidth = 0;                  // +0x34
-    std::int32_t mHeight = 0;                 // +0x38
-    std::int32_t mFrameCount = 0;             // +0x3C
-    float mFrameRate = 0.0f;                  // +0x40
-    fa::string mMovieName{};                  // +0x44
-    fa::string mSubtitleText{};               // +0x60
-    std::uint8_t mFrameAdvanceBlocked = 0;    // +0x7C
-    std::uint8_t mReserved7D_7F[0x03]{};      // +0x7D
-    MwsfdPlaybackStateSubobj* mPly = nullptr; // +0x80
+    // vptr and the +0x08 node come from the Listener base above.
+    std::uint8_t mPlaybackEnabled = 0;
+    std::uint8_t mReserved11_13[0x3]{};
+    TextureSheetHandle mTextureSheet{};
+    scfa::MemBuffer<char> mSubtitleBuffer{};
+    std::shared_ptr<void> mWorkbuffer{}; // Sofdec work buffer shared owner
+    std::int32_t mWidth = 0;
+    std::int32_t mHeight = 0;
+    std::int32_t mFrameCount = 0;
+    float mFrameRate = 0.0f;
+    fa::string mMovieName{};
+    fa::string mSubtitleText{};
+    std::uint8_t mFrameAdvanceBlocked = 0;
+    std::uint8_t mReserved7D_7F[0x03]{};
+    MwsfdPlaybackStateSubobj* mPly = nullptr;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(CMovie, mPlaybackEnabled) == 0x10, "CMovie::mPlaybackEnabled offset must be 0x10");
-  SCFA_LAYOUT_ASSERT(offsetof(CMovie, mTextureSheet) == 0x14, "CMovie::mTextureSheet offset must be 0x14");
-  SCFA_LAYOUT_ASSERT(offsetof(CMovie, mSubtitleBuffer) == 0x1C, "CMovie::mSubtitleBuffer offset must be 0x1C");
-  SCFA_LAYOUT_ASSERT(offsetof(CMovie, mWorkbuffer) == 0x2C, "CMovie::mWorkbuffer offset must be 0x2C");
-  SCFA_LAYOUT_ASSERT(offsetof(CMovie, mWidth) == 0x34, "CMovie::mWidth offset must be 0x34");
-  SCFA_LAYOUT_ASSERT(offsetof(CMovie, mHeight) == 0x38, "CMovie::mHeight offset must be 0x38");
-  SCFA_LAYOUT_ASSERT(offsetof(CMovie, mFrameCount) == 0x3C, "CMovie::mFrameCount offset must be 0x3C");
-  SCFA_LAYOUT_ASSERT(offsetof(CMovie, mFrameRate) == 0x40, "CMovie::mFrameRate offset must be 0x40");
-  SCFA_LAYOUT_ASSERT(offsetof(CMovie, mMovieName) == 0x44, "CMovie::mMovieName offset must be 0x44");
-  SCFA_LAYOUT_ASSERT(offsetof(CMovie, mSubtitleText) == 0x60, "CMovie::mSubtitleText offset must be 0x60");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CMovie, mFrameAdvanceBlocked) == 0x7C,
-    "CMovie::mFrameAdvanceBlocked offset must be 0x7C"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CMovie, mPly) == 0x80, "CMovie::mPly offset must be 0x80");
-  SCFA_LAYOUT_ASSERT(sizeof(CMovie) == 0x84, "CMovie size must be 0x84");
 } // namespace moho

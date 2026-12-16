@@ -88,19 +88,11 @@ namespace moho
   public:
     static scfa::RType* sType;
 
-    Unit* mUnit;                   // +0x5C
-    std::uint8_t mIgnoreFormation; // +0x60
-    std::uint8_t mPad61[3];        // +0x61
-    EAiNavigatorStatus mStatus;    // +0x64
+    Unit* mUnit;
+    std::uint8_t mIgnoreFormation;
+    std::uint8_t mPad61[3];
+    EAiNavigatorStatus mStatus;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CAiNavigatorImpl) == 0x68, "CAiNavigatorImpl size must be 0x68");
-  SCFA_LAYOUT_ASSERT(offsetof(CAiNavigatorImpl, mUnit) == 0x5C, "CAiNavigatorImpl::mUnit offset must be 0x5C");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiNavigatorImpl, mIgnoreFormation) == 0x60,
-    "CAiNavigatorImpl::mIgnoreFormation offset must be 0x60"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CAiNavigatorImpl, mStatus) == 0x64, "CAiNavigatorImpl::mStatus offset must be 0x64");
 
   template <>
   class CScrLuaMetatableFactory<CAiNavigatorImpl> final : public CScrLuaObjectFactory
@@ -117,11 +109,6 @@ namespace moho
   private:
     static CScrLuaMetatableFactory sInstance;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    sizeof(CScrLuaMetatableFactory<CAiNavigatorImpl>) == 0x08,
-    "CScrLuaMetatableFactory<CAiNavigatorImpl> size must be 0x08"
-  );
 
   using CAiNavigatorImplSetGoal_LuaFuncDef = ::moho::CScrLuaBinder;
 

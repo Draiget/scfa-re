@@ -27,14 +27,8 @@ namespace moho
   {
     static scfa::RType* sType;
 
-    fa::list<SNamedFootprint> mFootprints; // +0x00
+    fa::list<SNamedFootprint> mFootprints;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SRuleFootprintsBlueprint, mFootprints) == 0x00,
-    "SRuleFootprintsBlueprint::mFootprints offset must be 0x00"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(SRuleFootprintsBlueprint) == 0x0C, "SRuleFootprintsBlueprint size must be 0x0C");
 
   /**
    * Constructs and preregisters startup RTTI storage for `SRuleFootprintsBlueprint`.

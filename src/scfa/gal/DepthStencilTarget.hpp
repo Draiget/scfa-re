@@ -39,6 +39,4 @@ namespace scfa::gal
      */
     virtual DepthStencilTargetContext* GetContext() = 0;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(DepthStencilTarget) == 0x04, "DepthStencilTarget size must be 0x04");
 } // namespace scfa::gal

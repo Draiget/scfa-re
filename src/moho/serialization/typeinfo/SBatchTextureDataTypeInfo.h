@@ -23,8 +23,6 @@ namespace moho
     void Init() override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(SBatchTextureDataTypeInfo) == 0x64, "SBatchTextureDataTypeInfo size must be 0x64");
-
   /**
    * Forces `SBatchTextureData` reflection preregistration bootstrap.
    */

@@ -32,8 +32,6 @@ namespace moho
     static void AddEnums(scfa::REnumType* enumType);
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(EUIActionTypeTypeInfo) == 0x78, "EUIActionTypeTypeInfo size must be 0x78");
-
   /**
    * Constructs the `EUIActionType` enum type-info object.
    */

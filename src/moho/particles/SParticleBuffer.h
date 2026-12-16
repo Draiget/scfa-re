@@ -25,18 +25,9 @@ namespace moho
      */
     SParticleBuffer();
 
-    fa::vector<SWorldParticle> mParticles; // +0x00
-    fa::vector<SWorldTrail> mTrails;       // +0x10
-    fa::vector<SWorldBeam> mBeams;         // +0x20
-    fa::vector<SWorldLight> mLights; // +0x30, added in our engine implementation: Lua lights of this tick (visual only)
+    fa::vector<SWorldParticle> mParticles;
+    fa::vector<SWorldTrail> mTrails;
+    fa::vector<SWorldBeam> mBeams;
+    fa::vector<SWorldLight> mLights; // added in our engine implementation: Lua lights of this tick (visual only)
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(SParticleBuffer, mParticles) == 0x00, "SParticleBuffer::mParticles offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(SParticleBuffer, mTrails) == 0x10, "SParticleBuffer::mTrails offset must be 0x10");
-  SCFA_LAYOUT_ASSERT(offsetof(SParticleBuffer, mBeams) == 0x20, "SParticleBuffer::mBeams offset must be 0x20");
-  SCFA_LAYOUT_ASSERT(offsetof(SParticleBuffer, mLights) == 0x30, "SParticleBuffer::mLights offset must be 0x30");
-  SCFA_LAYOUT_ASSERT(
-    sizeof(SParticleBuffer) == 0x40,
-    "SParticleBuffer size must be 0x40 (0x30 in the shipped binary plus the light lane)"
-  );
 } // namespace moho

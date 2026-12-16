@@ -22,15 +22,15 @@ namespace moho
    */
   struct REffectBlueprint : public scfa::RObject
   {
-    SCFA_PACKED_PLACE(std::uint8_t HighFidelity{1}); // +0x24
-    SCFA_PACKED_PLACE(std::uint8_t MedFidelity{1});  // +0x25
-    SCFA_PACKED_PLACE(std::uint8_t LowFidelity{1});  // +0x26
-    RRuleGameRules* mOwnerRules;  // +0x04
-    RResId BlueprintId;           // +0x08
-    SCFA_RETAIL_PLACE(std::uint8_t HighFidelity{1}); // +0x24
-    SCFA_RETAIL_PLACE(std::uint8_t MedFidelity{1});  // +0x25
-    SCFA_RETAIL_PLACE(std::uint8_t LowFidelity{1});  // +0x26
-    std::uint8_t pad_0027{0};     // +0x27
+    SCFA_PACKED_PLACE(std::uint8_t HighFidelity{1});
+    SCFA_PACKED_PLACE(std::uint8_t MedFidelity{1});
+    SCFA_PACKED_PLACE(std::uint8_t LowFidelity{1});
+    RRuleGameRules* mOwnerRules;
+    RResId BlueprintId;
+    SCFA_RETAIL_PLACE(std::uint8_t HighFidelity{1});
+    SCFA_RETAIL_PLACE(std::uint8_t MedFidelity{1});
+    SCFA_RETAIL_PLACE(std::uint8_t LowFidelity{1});
+    std::uint8_t pad_0027{0};
 
     /**
      * Initializes the base effect-blueprint lane with null owner, empty
@@ -62,26 +62,4 @@ namespace moho
      */
     [[nodiscard]] virtual REmitterBlueprint* IsEmitter();
   };
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(REffectBlueprint, mOwnerRules) == 0x04,
-    "REffectBlueprint::mOwnerRules offset must be 0x04"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(REffectBlueprint, BlueprintId) == 0x08,
-    "REffectBlueprint::BlueprintId offset must be 0x08"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(REffectBlueprint, HighFidelity) == 0x24,
-    "REffectBlueprint::HighFidelity offset must be 0x24"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(REffectBlueprint, MedFidelity) == 0x25,
-    "REffectBlueprint::MedFidelity offset must be 0x25"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(REffectBlueprint, LowFidelity) == 0x26,
-    "REffectBlueprint::LowFidelity offset must be 0x26"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(REffectBlueprint) == 0x28, "REffectBlueprint size must be 0x28");
 } // namespace moho

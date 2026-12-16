@@ -28,19 +28,9 @@ namespace moho
    */
   struct SCreateBeamTransform
   {
-    std::array<float, 4> mOrientation; // +0x00
-    moho::math::Vector3<float> mPosition; // +0x10
+    std::array<float, 4> mOrientation;
+    moho::math::Vector3<float> mPosition;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SCreateBeamTransform, mOrientation) == 0x00,
-    "SCreateBeamTransform::mOrientation offset must be 0x00"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SCreateBeamTransform, mPosition) == 0x10,
-    "SCreateBeamTransform::mPosition offset must be 0x10"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(SCreateBeamTransform) == 0x1C, "SCreateBeamTransform size must be 0x1C");
 
   /**
    * Carries one beam-spawn request from sim-console command parsing into
@@ -54,51 +44,18 @@ namespace moho
      */
     SCreateBeamParams();
 
-    Entity* mAttachEntity;                // +0x00
-    std::int32_t mAttachBoneIndex;        // +0x04
-    std::int32_t mAttachArmyIndex;        // +0x08
-    moho::math::Vector3<float> mStart;    // +0x0C
-    moho::math::Vector3<float> mEnd;      // +0x18
-    float mLifetime;                      // +0x24
-    float mWidth;                         // +0x28
-    float mTextureScale;                  // +0x2C
-    fa::string mTexture;                  // +0x30
-    SCreateBeamTransform mSpawnTransform; // +0x4C
-    std::int32_t mBlendMode;              // +0x68
+    Entity* mAttachEntity;
+    std::int32_t mAttachBoneIndex;
+    std::int32_t mAttachArmyIndex;
+    moho::math::Vector3<float> mStart;
+    moho::math::Vector3<float> mEnd;
+    float mLifetime;
+    float mWidth;
+    float mTextureScale;
+    fa::string mTexture;
+    SCreateBeamTransform mSpawnTransform;
+    std::int32_t mBlendMode;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SCreateBeamParams, mAttachEntity) == 0x00,
-    "SCreateBeamParams::mAttachEntity offset must be 0x00"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SCreateBeamParams, mAttachBoneIndex) == 0x04,
-    "SCreateBeamParams::mAttachBoneIndex offset must be 0x04"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SCreateBeamParams, mAttachArmyIndex) == 0x08,
-    "SCreateBeamParams::mAttachArmyIndex offset must be 0x08"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(SCreateBeamParams, mStart) == 0x0C, "SCreateBeamParams::mStart offset must be 0x0C");
-  SCFA_LAYOUT_ASSERT(offsetof(SCreateBeamParams, mEnd) == 0x18, "SCreateBeamParams::mEnd offset must be 0x18");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SCreateBeamParams, mLifetime) == 0x24,
-    "SCreateBeamParams::mLifetime offset must be 0x24"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(SCreateBeamParams, mWidth) == 0x28, "SCreateBeamParams::mWidth offset must be 0x28");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SCreateBeamParams, mTextureScale) == 0x2C,
-    "SCreateBeamParams::mTextureScale offset must be 0x2C"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(SCreateBeamParams, mTexture) == 0x30, "SCreateBeamParams::mTexture offset must be 0x30");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SCreateBeamParams, mSpawnTransform) == 0x4C,
-    "SCreateBeamParams::mSpawnTransform offset must be 0x4C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SCreateBeamParams, mBlendMode) == 0x68,
-    "SCreateBeamParams::mBlendMode offset must be 0x68"
-  );
 
   class IEffectManager
   {
@@ -180,6 +137,5 @@ namespace moho
     [[nodiscard]] virtual const CHostedEffectManager* AsHosted() const noexcept;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(IEffectManager) == 0x4, "IEffectManager size must be 0x4");
   static_assert(std::is_polymorphic<IEffectManager>::value, "IEffectManager must remain polymorphic");
 } // namespace moho

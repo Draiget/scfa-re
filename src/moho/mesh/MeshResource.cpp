@@ -5,7 +5,7 @@
 namespace moho
 {
   float ren_MeshDissolve = 20.0f;      // 0x00F57F00 (shipped .data)
-  float ren_MeshDissolveCutoff = 0.2f; // 0x00F57F04
+  float ren_MeshDissolveCutoff = 0.2f;
 
   /**
    * Copies one whole 4x4 transform, element by element, and returns the destination. MSVC emitted the `VMatrix4` copy

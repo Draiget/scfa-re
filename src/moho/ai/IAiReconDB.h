@@ -121,6 +121,4 @@ namespace moho
   public:
     static scfa::RType* sType;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(IAiReconDB) == 0x04, "IAiReconDB size must be 0x04");
 } // namespace moho

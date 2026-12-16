@@ -168,18 +168,6 @@ namespace moho
     [[nodiscard]] const wchar_t* SeverityPrefix() const noexcept;
   };
 
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWinLogLine, isReplayEntry) == 0x0,
-    "moho::CWinLogLine::isReplayEntry offset must be 0x0"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWinLogLine, sequenceIndex) == 0x4,
-    "moho::CWinLogLine::sequenceIndex offset must be 0x4"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CWinLogLine, categoryMask) == 0x8, "moho::CWinLogLine::categoryMask offset must be 0x8");
-  SCFA_LAYOUT_ASSERT(offsetof(CWinLogLine, text) == 0xC, "moho::CWinLogLine::text offset must be 0xC");
-  SCFA_LAYOUT_ASSERT(sizeof(CWinLogLine) == 0x28, "moho::CWinLogLine size must be 0x28");
-
   /**
    * Runtime owner for the global log-window target (`sLogWindowTarget`).
    */
@@ -236,18 +224,6 @@ namespace moho
      */
     void AppendPendingLine(const CWinLogLine& line);
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(CWinLogTarget, dialog) == 0x8, "moho::CWinLogTarget::dialog offset must be 0x8");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWinLogTarget, mCommittedLines) == 0xC,
-    "moho::CWinLogTarget::mCommittedLines offset must be 0xC"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CWinLogTarget, lock) == 0x1C, "moho::CWinLogTarget::lock offset must be 0x1C");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWinLogTarget, mPendingLines) == 0x24,
-    "moho::CWinLogTarget::mPendingLines offset must be 0x24"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(CWinLogTarget) == 0x34, "moho::CWinLogTarget size must be 0x34");
 
   /**
    * The log window, Info, Warn, Error and Custom check boxes and the custom filter, a Clear

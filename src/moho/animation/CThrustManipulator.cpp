@@ -447,8 +447,6 @@ namespace moho
     static void Destruct(void* objectStorage);
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(CThrustManipulatorTypeInfo) == 0x64, "CThrustManipulatorTypeInfo size must be 0x64");
-
   CThrustManipulatorTypeInfo::CThrustManipulatorTypeInfo()
   {
     scfa::PreRegisterRType(typeid(CThrustManipulator), this);

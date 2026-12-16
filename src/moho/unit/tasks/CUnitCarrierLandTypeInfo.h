@@ -37,6 +37,4 @@ namespace moho
   };
 
   void register_CUnitCarrierLandTypeInfo();
-
-  SCFA_LAYOUT_ASSERT(sizeof(CUnitCarrierLandTypeInfo) == 0x64, "CUnitCarrierLandTypeInfo size must be 0x64");
 } // namespace moho

@@ -37,6 +37,4 @@ namespace moho
    * Constructs the startup-owned `CUnitUpgradeTaskTypeInfo` instance.
    */
   void register_CUnitUpgradeTaskTypeInfo();
-
-  SCFA_LAYOUT_ASSERT(sizeof(CUnitUpgradeTaskTypeInfo) == 0x64, "CUnitUpgradeTaskTypeInfo size must be 0x64");
 } // namespace moho

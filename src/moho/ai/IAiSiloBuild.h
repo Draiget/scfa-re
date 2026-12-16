@@ -63,8 +63,6 @@ namespace moho
     static scfa::RType* sType;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(IAiSiloBuild) == 0x04, "IAiSiloBuild size must be 0x04");
-
   /**
    * Allocates one `CAiSiloBuildImpl` bound to `unit` and returns it as
    * `IAiSiloBuild`.

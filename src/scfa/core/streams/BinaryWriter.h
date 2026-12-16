@@ -61,11 +61,9 @@ namespace scfa
     }
 
   private:
-    Stream* mStream = nullptr;                      // +0x00
-    [[maybe_unused]] std::uint32_t mPort = 0u;      // +0x04
-    [[maybe_unused]] std::uint32_t mReserved0 = 0u; // +0x08
-    [[maybe_unused]] std::uint32_t mReserved1 = 0u; // +0x0C
+    Stream* mStream = nullptr;
+    [[maybe_unused]] std::uint32_t mPort = 0u;
+    [[maybe_unused]] std::uint32_t mReserved0 = 0u;
+    [[maybe_unused]] std::uint32_t mReserved1 = 0u;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(BinaryWriter) == 0x10, "scfa::BinaryWriter size must be 0x10");
 } // namespace scfa

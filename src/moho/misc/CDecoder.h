@@ -131,18 +131,12 @@ namespace moho
     void DecodeLuaObject(scfa::BinaryReader& reader, LuaPlus::LuaObject& out);
 
   public:
-    ICommandSink* mSink = nullptr; // +0x0C  the sim
-    // +0x10  the replay recording: every received message is appended to it,
+    ICommandSink* mSink = nullptr; // the sim
+    // the replay recording: every received message is appended to it,
     // flushed at each `CMDST_Advance` and closed at `CMDST_EndGame`. Null when
     // the session does not record.
     fa::auto_ptr<scfa::Stream> mStream;
-    RRuleGameRules* mRules = nullptr;       // +0x14
-    LuaPlus::LuaState* mLuaState = nullptr; // +0x18
+    RRuleGameRules* mRules = nullptr;
+    LuaPlus::LuaState* mLuaState = nullptr;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(CDecoder, mSink) == 0x0C, "CDecoder::mSink offset must be 0x0C");
-  SCFA_LAYOUT_ASSERT(offsetof(CDecoder, mStream) == 0x10, "CDecoder::mStream offset must be 0x10");
-  SCFA_LAYOUT_ASSERT(offsetof(CDecoder, mRules) == 0x14, "CDecoder::mRules offset must be 0x14");
-  SCFA_LAYOUT_ASSERT(offsetof(CDecoder, mLuaState) == 0x18, "CDecoder::mLuaState offset must be 0x18");
-  SCFA_LAYOUT_ASSERT(sizeof(CDecoder) == 0x1C, "CDecoder size must be 0x1C");
 } // namespace moho

@@ -34,8 +34,6 @@ namespace moho
     void AddEnums();
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(EEmitterCurveTypeInfo) == 0x78, "EEmitterCurveTypeInfo size must be 0x78");
-
   /**
    * Constructs the static `EEmitterCurveTypeInfo` descriptor in place and returns it; construction preregisters
    * `EEmitterCurve` with the reflection registry.

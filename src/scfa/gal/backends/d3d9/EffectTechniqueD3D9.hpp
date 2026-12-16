@@ -89,25 +89,10 @@ namespace scfa::gal
     bool GetAnnotationString(fa::string* outValue, const fa::string& annotationName) override;
 
   public:
-    fa::string name_;                   // +0x04
-    std::weak_ptr<EffectD3D9> effect_;  // +0x20
-    D3DXHANDLE handle_ = nullptr;       // +0x28
-    bool beginEndActive_ = false;       // +0x2C
-    std::uint8_t beginEndPadding_[3]{}; // +0x2D
+    fa::string name_;
+    std::weak_ptr<EffectD3D9> effect_;
+    D3DXHANDLE handle_ = nullptr;
+    bool beginEndActive_ = false;
+    std::uint8_t beginEndPadding_[3]{};
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(EffectTechniqueD3D9, name_) == 0x04, "EffectTechniqueD3D9::name_ offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(EffectTechniqueD3D9, effect_) == 0x20,
-    "EffectTechniqueD3D9::effect_ offset must be 0x20"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(EffectTechniqueD3D9, handle_) == 0x28,
-    "EffectTechniqueD3D9::handle_ offset must be 0x28"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(EffectTechniqueD3D9, beginEndActive_) == 0x2C,
-    "EffectTechniqueD3D9::beginEndActive_ offset must be 0x2C"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(EffectTechniqueD3D9) == 0x30, "EffectTechniqueD3D9 size must be 0x30");
 } // namespace scfa::gal

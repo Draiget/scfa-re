@@ -32,9 +32,9 @@ namespace moho
   class REmitterCurveKey : public scfa::RObject
   {
   public:
-    float X{0.0f}; // +0x04
-    float Y{0.0f}; // +0x08
-    float Z{0.0f}; // +0x0C
+    float X{0.0f};
+    float Y{0.0f};
+    float Z{0.0f};
     static scfa::RType* sType;
 
     /**
@@ -69,8 +69,8 @@ namespace moho
   class REmitterBlueprintCurve : public scfa::RObject
   {
   public:
-    float XRange{0.0f};               // +0x04
-    REmitterCurveKeyListStorage Keys; // +0x08
+    float XRange{0.0f};
+    REmitterCurveKeyListStorage Keys;
     static scfa::RType* sType;
 
     REmitterBlueprintCurve();
@@ -121,50 +121,50 @@ namespace moho
       scfa::SerSaveConstructArgsResult& result
     );
 
-    REmitterBlueprintCurve SizeCurve;             // +0x28
-    REmitterBlueprintCurve XDirectionCurve;       // +0x40
-    REmitterBlueprintCurve YDirectionCurve;       // +0x58
-    REmitterBlueprintCurve ZDirectionCurve;       // +0x70
-    REmitterBlueprintCurve EmitRateCurve;         // +0x88
-    REmitterBlueprintCurve LifetimeCurve;         // +0xA0
-    REmitterBlueprintCurve VelocityCurve;         // +0xB8
-    REmitterBlueprintCurve XAccelCurve;           // +0xD0
-    REmitterBlueprintCurve YAccelCurve;           // +0xE8
-    REmitterBlueprintCurve ZAccelCurve;           // +0x100
-    REmitterBlueprintCurve ResistanceCurve;       // +0x118
-    REmitterBlueprintCurve StartSizeCurve;        // +0x130
-    REmitterBlueprintCurve EndSizeCurve;          // +0x148
-    REmitterBlueprintCurve InitialRotationCurve;  // +0x160
-    REmitterBlueprintCurve RotationRateCurve;     // +0x178
-    REmitterBlueprintCurve FrameRateCurve;        // +0x190
-    REmitterBlueprintCurve TextureSelectionCurve; // +0x1A8
-    REmitterBlueprintCurve XPosCurve;             // +0x1C0
-    REmitterBlueprintCurve YPosCurve;             // +0x1D8
-    REmitterBlueprintCurve ZPosCurve;             // +0x1F0
-    REmitterBlueprintCurve RampSelectionCurve;    // +0x208
-    std::uint8_t LocalVelocity{1};                // +0x220
-    std::uint8_t LocalAcceleration{0};            // +0x221
-    std::uint8_t Gravity{0};                      // +0x222
-    std::uint8_t AlignRotation{0};                // +0x223
-    std::uint8_t AlignToBone{0};                  // +0x224
-    std::uint8_t EmitIfVisible{1};                // +0x225
-    std::uint8_t CatchupEmit{1};                  // +0x226
-    std::uint8_t CreateIfVisible{0};              // +0x227
-    std::uint8_t ParticleResistance{0};           // +0x228
-    std::uint8_t Flat{0};                         // +0x229
-    std::uint8_t InterpolateEmission{1};          // +0x22A
-    std::uint8_t SnapToWaterline{1};              // +0x22B
-    std::uint8_t OnlyEmitOnWater{0};              // +0x22C
-    std::uint8_t pad_022D_0230[0x03]{0, 0, 0};    // +0x22D
-    float TextureStripCount{1.0f};                // +0x230
-    float SortOrder{0.0f};                        // +0x234
-    float LODCutoff{100.0f};                      // +0x238
-    float Lifetime{0.0f};                         // +0x23C
-    float RepeatTime{0.0f};                       // +0x240
-    float TextureFrameCount{0.0f};                // +0x244
-    std::int32_t BlendMode{0};                    // +0x248
-    fa::string TextureName;                       // +0x24C
-    fa::string RampTextureName;                   // +0x268
+    REmitterBlueprintCurve SizeCurve;
+    REmitterBlueprintCurve XDirectionCurve;
+    REmitterBlueprintCurve YDirectionCurve;
+    REmitterBlueprintCurve ZDirectionCurve;
+    REmitterBlueprintCurve EmitRateCurve;
+    REmitterBlueprintCurve LifetimeCurve;
+    REmitterBlueprintCurve VelocityCurve;
+    REmitterBlueprintCurve XAccelCurve;
+    REmitterBlueprintCurve YAccelCurve;
+    REmitterBlueprintCurve ZAccelCurve;
+    REmitterBlueprintCurve ResistanceCurve;
+    REmitterBlueprintCurve StartSizeCurve;
+    REmitterBlueprintCurve EndSizeCurve;
+    REmitterBlueprintCurve InitialRotationCurve;
+    REmitterBlueprintCurve RotationRateCurve;
+    REmitterBlueprintCurve FrameRateCurve;
+    REmitterBlueprintCurve TextureSelectionCurve;
+    REmitterBlueprintCurve XPosCurve;
+    REmitterBlueprintCurve YPosCurve;
+    REmitterBlueprintCurve ZPosCurve;
+    REmitterBlueprintCurve RampSelectionCurve;
+    std::uint8_t LocalVelocity{1};
+    std::uint8_t LocalAcceleration{0};
+    std::uint8_t Gravity{0};
+    std::uint8_t AlignRotation{0};
+    std::uint8_t AlignToBone{0};
+    std::uint8_t EmitIfVisible{1};
+    std::uint8_t CatchupEmit{1};
+    std::uint8_t CreateIfVisible{0};
+    std::uint8_t ParticleResistance{0};
+    std::uint8_t Flat{0};
+    std::uint8_t InterpolateEmission{1};
+    std::uint8_t SnapToWaterline{1};
+    std::uint8_t OnlyEmitOnWater{0};
+    std::uint8_t pad_022D_0230[0x03]{0, 0, 0};
+    float TextureStripCount{1.0f};
+    float SortOrder{0.0f};
+    float LODCutoff{100.0f};
+    float Lifetime{0.0f};
+    float RepeatTime{0.0f};
+    float TextureFrameCount{0.0f};
+    std::int32_t BlendMode{0};
+    fa::string TextureName;
+    fa::string RampTextureName;
     static scfa::RType* sType;
 
     /**
@@ -194,189 +194,4 @@ namespace moho
      */
     ~REmitterBlueprint() override;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(REmitterCurveKey) == 0x10, "REmitterCurveKey size must be 0x10");
-  SCFA_LAYOUT_ASSERT(sizeof(REmitterCurveKeyListStorage) == 0x10, "REmitterCurveKeyListStorage size must be 0x10");
-  SCFA_LAYOUT_ASSERT(sizeof(REmitterBlueprintCurve) == 0x18, "REmitterBlueprintCurve size must be 0x18");
-
-  SCFA_LAYOUT_ASSERT(offsetof(REmitterCurveKey, X) == 0x04, "REmitterCurveKey::X offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(offsetof(REmitterCurveKey, Y) == 0x08, "REmitterCurveKey::Y offset must be 0x08");
-  SCFA_LAYOUT_ASSERT(offsetof(REmitterCurveKey, Z) == 0x0C, "REmitterCurveKey::Z offset must be 0x0C");
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(REmitterBlueprintCurve, XRange) == 0x04,
-    "REmitterBlueprintCurve::XRange offset must be 0x04"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(REmitterBlueprintCurve, Keys) == 0x08,
-    "REmitterBlueprintCurve::Keys offset must be 0x08"
-  );
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(REmitterBlueprint, SizeCurve) == 0x28,
-    "REmitterBlueprint::SizeCurve offset must be 0x28"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(REmitterBlueprint, XDirectionCurve) == 0x40,
-    "REmitterBlueprint::XDirectionCurve offset must be 0x40"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(REmitterBlueprint, YDirectionCurve) == 0x58,
-    "REmitterBlueprint::YDirectionCurve offset must be 0x58"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(REmitterBlueprint, ZDirectionCurve) == 0x70,
-    "REmitterBlueprint::ZDirectionCurve offset must be 0x70"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(REmitterBlueprint, EmitRateCurve) == 0x88,
-    "REmitterBlueprint::EmitRateCurve offset must be 0x88"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(REmitterBlueprint, LifetimeCurve) == 0xA0,
-    "REmitterBlueprint::LifetimeCurve offset must be 0xA0"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(REmitterBlueprint, VelocityCurve) == 0xB8,
-    "REmitterBlueprint::VelocityCurve offset must be 0xB8"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(REmitterBlueprint, XAccelCurve) == 0xD0,
-    "REmitterBlueprint::XAccelCurve offset must be 0xD0"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(REmitterBlueprint, YAccelCurve) == 0xE8,
-    "REmitterBlueprint::YAccelCurve offset must be 0xE8"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(REmitterBlueprint, ZAccelCurve) == 0x100,
-    "REmitterBlueprint::ZAccelCurve offset must be 0x100"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(REmitterBlueprint, ResistanceCurve) == 0x118,
-    "REmitterBlueprint::ResistanceCurve offset must be 0x118"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(REmitterBlueprint, StartSizeCurve) == 0x130,
-    "REmitterBlueprint::StartSizeCurve offset must be 0x130"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(REmitterBlueprint, EndSizeCurve) == 0x148,
-    "REmitterBlueprint::EndSizeCurve offset must be 0x148"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(REmitterBlueprint, InitialRotationCurve) == 0x160,
-    "REmitterBlueprint::InitialRotationCurve offset must be 0x160"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(REmitterBlueprint, RotationRateCurve) == 0x178,
-    "REmitterBlueprint::RotationRateCurve offset must be 0x178"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(REmitterBlueprint, FrameRateCurve) == 0x190,
-    "REmitterBlueprint::FrameRateCurve offset must be 0x190"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(REmitterBlueprint, TextureSelectionCurve) == 0x1A8,
-    "REmitterBlueprint::TextureSelectionCurve offset must be 0x1A8"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(REmitterBlueprint, XPosCurve) == 0x1C0,
-    "REmitterBlueprint::XPosCurve offset must be 0x1C0"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(REmitterBlueprint, YPosCurve) == 0x1D8,
-    "REmitterBlueprint::YPosCurve offset must be 0x1D8"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(REmitterBlueprint, ZPosCurve) == 0x1F0,
-    "REmitterBlueprint::ZPosCurve offset must be 0x1F0"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(REmitterBlueprint, RampSelectionCurve) == 0x208,
-    "REmitterBlueprint::RampSelectionCurve offset must be 0x208"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(REmitterBlueprint, LocalVelocity) == 0x220,
-    "REmitterBlueprint::LocalVelocity offset must be 0x220"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(REmitterBlueprint, LocalAcceleration) == 0x221,
-    "REmitterBlueprint::LocalAcceleration offset must be 0x221"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(REmitterBlueprint, Gravity) == 0x222, "REmitterBlueprint::Gravity offset must be 0x222");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(REmitterBlueprint, AlignRotation) == 0x223,
-    "REmitterBlueprint::AlignRotation offset must be 0x223"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(REmitterBlueprint, AlignToBone) == 0x224,
-    "REmitterBlueprint::AlignToBone offset must be 0x224"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(REmitterBlueprint, EmitIfVisible) == 0x225,
-    "REmitterBlueprint::EmitIfVisible offset must be 0x225"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(REmitterBlueprint, CatchupEmit) == 0x226,
-    "REmitterBlueprint::CatchupEmit offset must be 0x226"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(REmitterBlueprint, CreateIfVisible) == 0x227,
-    "REmitterBlueprint::CreateIfVisible offset must be 0x227"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(REmitterBlueprint, ParticleResistance) == 0x228,
-    "REmitterBlueprint::ParticleResistance offset must be 0x228"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(REmitterBlueprint, Flat) == 0x229, "REmitterBlueprint::Flat offset must be 0x229");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(REmitterBlueprint, InterpolateEmission) == 0x22A,
-    "REmitterBlueprint::InterpolateEmission offset must be 0x22A"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(REmitterBlueprint, SnapToWaterline) == 0x22B,
-    "REmitterBlueprint::SnapToWaterline offset must be 0x22B"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(REmitterBlueprint, OnlyEmitOnWater) == 0x22C,
-    "REmitterBlueprint::OnlyEmitOnWater offset must be 0x22C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(REmitterBlueprint, TextureStripCount) == 0x230,
-    "REmitterBlueprint::TextureStripCount offset must be 0x230"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(REmitterBlueprint, SortOrder) == 0x234,
-    "REmitterBlueprint::SortOrder offset must be 0x234"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(REmitterBlueprint, LODCutoff) == 0x238,
-    "REmitterBlueprint::LODCutoff offset must be 0x238"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(REmitterBlueprint, Lifetime) == 0x23C,
-    "REmitterBlueprint::Lifetime offset must be 0x23C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(REmitterBlueprint, RepeatTime) == 0x240,
-    "REmitterBlueprint::RepeatTime offset must be 0x240"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(REmitterBlueprint, TextureFrameCount) == 0x244,
-    "REmitterBlueprint::TextureFrameCount offset must be 0x244"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(REmitterBlueprint, BlendMode) == 0x248,
-    "REmitterBlueprint::BlendMode offset must be 0x248"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(REmitterBlueprint, TextureName) == 0x24C,
-    "REmitterBlueprint::TextureName offset must be 0x24C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(REmitterBlueprint, RampTextureName) == 0x268,
-    "REmitterBlueprint::RampTextureName offset must be 0x268"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(REmitterBlueprint) == 0x284, "REmitterBlueprint size must be 0x284");
 } // namespace moho

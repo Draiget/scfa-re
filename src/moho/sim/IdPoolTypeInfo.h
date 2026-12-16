@@ -36,8 +36,6 @@ namespace moho
     static void Destruct(void* objectStorage);
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(IdPoolTypeInfo) == 0x64, "IdPoolTypeInfo size must be 0x64");
-
   /**
    * Constructs the startup `IdPoolTypeInfo` object, which preregisters it.
    */

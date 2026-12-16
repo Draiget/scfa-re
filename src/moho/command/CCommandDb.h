@@ -46,7 +46,7 @@ namespace moho
      */
     ~CCommandDB();
 
-    Sim* sim; // +0x0000
+    Sim* sim;
     /**
      * Command id -> owned command lookup.
      */
@@ -54,9 +54,9 @@ namespace moho
     // Script ids have the high bit set and follow player ids when commands
     // publish events or retire.
     using CommandMap = fa::map<CmdId, CUnitCommand*, std::less<std::uint32_t>>;
-    CommandMap commands;                     // +0x0004
-    IdPool pool;                             // +0x0010
-    fa::vector<CmdId> pendingReleasedCmdIds; // +0x0CC0
+    CommandMap commands;
+    IdPool pool;
+    fa::vector<CmdId> pendingReleasedCmdIds;
 
     /**
      * Reads the owning `Sim` and builds a new `CCommandDB` for an archive load and hands it back unowned; its members
@@ -110,13 +110,4 @@ namespace moho
      */
     void RemoveCmd(CmdId cmdId);
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(CCommandDB, sim) == 0x0000, "CCommandDB::sim offset must be 0x0000");
-  SCFA_LAYOUT_ASSERT(offsetof(CCommandDB, commands) == 0x0004, "CCommandDB::commands offset must be 0x0004");
-  SCFA_LAYOUT_ASSERT(offsetof(CCommandDB, pool) == 0x0010, "CCommandDB::pool offset must be 0x0010");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CCommandDB, pendingReleasedCmdIds) == 0x0CC0,
-    "CCommandDB::pendingReleasedCmdIds offset must be 0x0CC0"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(CCommandDB) == 0xCD0, "CCommandDB size must be 0xCD0");
 } // namespace moho

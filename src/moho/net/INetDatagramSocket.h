@@ -31,7 +31,6 @@ namespace moho
 
     virtual HANDLE CreateEvent() = 0;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(INetDatagramSocket) == 0x4, "INetDatagramSocket size must be 0x4");
 
   /**
    * Opens/configures non-blocking broadcast UDP socket, binds it to `port`, and returns datagram-socket implementation

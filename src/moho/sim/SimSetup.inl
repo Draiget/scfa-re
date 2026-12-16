@@ -328,13 +328,13 @@ Sim::~Sim()
     mLuaState = nullptr;
   }
 
-  // The sim resources' reference goes right after the Lua state (+0x8D8) and before the map data (+0x8CC), as in the
+  // The sim resources' reference goes right after the Lua state and before the map data, as in the
   mSimResources.reset();
 
   // Clear the global "current sim" singleton (before member teardown).
   Sim::sInstance = nullptr;
 
-  // `mDeletionQueue`'s destructor (+0xA48), at its place in the member teardown
+  // `mDeletionQueue`'s destructor, at its place in the member teardown
   // order this body spells out.
   mDeletionQueue.clear_and_release();
 

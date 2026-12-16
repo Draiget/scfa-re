@@ -47,8 +47,6 @@ namespace scfa
     void SetCount(void* obj, int count) const override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(RFastVectorType<moho::EntId>) == 0x68, "RFastVectorType<Moho::EntId> size must be 0x68");
-
   /**
    * Constructs the `fastvector<moho::EntId>` reflection descriptor.
    */

@@ -39,7 +39,6 @@ namespace moho
     explicit CNetTCPServerImpl(platform::net::Socket socket) noexcept;
 
   private:
-    platform::net::Socket mSocket{platform::net::kInvalidSocket}; // +0x04
+    platform::net::Socket mSocket{platform::net::kInvalidSocket};
   };
-  SCFA_LAYOUT_ASSERT(sizeof(CNetTCPServerImpl) == 0x8, "CNetTCPServerImpl size must be 0x8");
 } // namespace moho

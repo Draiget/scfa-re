@@ -42,15 +42,10 @@ namespace moho
   {
     ResourceWatch(scfa::StrArg path, CResourceWatcher* watcher);
 
-    fa::string mPath;           // +0x08
-    CResourceWatcher* mWatcher; // +0x24 (cleared when the watcher dies mid-notification)
-    bool mNotifying;            // +0x28 (set while `OnDiskWatchEvent` holds this node)
+    fa::string mPath;
+    CResourceWatcher* mWatcher; // cleared when the watcher dies mid-notification
+    bool mNotifying;            // set while `OnDiskWatchEvent` holds this node
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(ResourceWatch, mPath) == 0x08, "ResourceWatch::mPath offset must be 0x08");
-  SCFA_LAYOUT_ASSERT(offsetof(ResourceWatch, mWatcher) == 0x24, "ResourceWatch::mWatcher offset must be 0x24");
-  SCFA_LAYOUT_ASSERT(offsetof(ResourceWatch, mNotifying) == 0x28, "ResourceWatch::mNotifying offset must be 0x28");
-  SCFA_LAYOUT_ASSERT(sizeof(ResourceWatch) == 0x2C, "ResourceWatch size must be 0x2C");
 
   /**
    * The manager's record for one (path, type) pair: the loaded resource (held
@@ -71,27 +66,15 @@ namespace moho
     ResourceRecord(const ResourceRecord& other);
     ResourceRecord& operator=(const ResourceRecord&) = delete;
 
-    RResId mId;                              // +0x00
-    const scfa::RType* mType;                // +0x1C
-    bool mLoading;                           // +0x20
-    bool mReloadPending;                     // +0x21 (the file changed while it was loading)
-    std::weak_ptr<void> mResource;           // +0x24
-    bool mLoadFailed;                        // +0x2C
-    std::weak_ptr<PrefetchData> mPrefetch;   // +0x30
-    TDatList<ResourceWatch, void> mWatches;  // +0x38
+    RResId mId;
+    const scfa::RType* mType;
+    bool mLoading;
+    bool mReloadPending; // the file changed while it was loading
+    std::weak_ptr<void> mResource;
+    bool mLoadFailed;
+    std::weak_ptr<PrefetchData> mPrefetch;
+    TDatList<ResourceWatch, void> mWatches;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(ResourceRecord, mType) == 0x1C, "ResourceRecord::mType offset must be 0x1C");
-  SCFA_LAYOUT_ASSERT(offsetof(ResourceRecord, mLoading) == 0x20, "ResourceRecord::mLoading offset must be 0x20");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(ResourceRecord, mReloadPending) == 0x21,
-    "ResourceRecord::mReloadPending offset must be 0x21"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(ResourceRecord, mResource) == 0x24, "ResourceRecord::mResource offset must be 0x24");
-  SCFA_LAYOUT_ASSERT(offsetof(ResourceRecord, mLoadFailed) == 0x2C, "ResourceRecord::mLoadFailed offset must be 0x2C");
-  SCFA_LAYOUT_ASSERT(offsetof(ResourceRecord, mPrefetch) == 0x30, "ResourceRecord::mPrefetch offset must be 0x30");
-  SCFA_LAYOUT_ASSERT(offsetof(ResourceRecord, mWatches) == 0x38, "ResourceRecord::mWatches offset must be 0x38");
-  SCFA_LAYOUT_ASSERT(sizeof(ResourceRecord) == 0x40, "ResourceRecord size must be 0x40");
 
   /**
    * Orders records by case-insensitive name, then by the type pointer.
@@ -216,23 +199,22 @@ namespace moho
      */
     [[nodiscard]] std::shared_ptr<void> LoadRecord(ResourceRecord& record, fa::recursive_mutex::scoped_lock& lock);
 
-    mutable fa::recursive_mutex mLock;                           // +0x30
-    fa::vector<ResourceFactoryBase*> mPendingFactories;          // +0x3C
-    fa::map<const scfa::RType*, ResourceFactoryBase*> mFactories; // +0x4C
-    bool mRunning;                                               // +0x58
-    int mLoadsInProgress;                                        // +0x5C
-    std::chrono::steady_clock::time_point mLastLoadTime;         // +0x60
+    mutable fa::recursive_mutex mLock;
+    fa::vector<ResourceFactoryBase*> mPendingFactories;
+    fa::map<const scfa::RType*, ResourceFactoryBase*> mFactories;
+    bool mRunning;
+    int mLoadsInProgress;
+    std::chrono::steady_clock::time_point mLastLoadTime;
     [[maybe_unused]] std::uint8_t pad_0068_006F[8]{};
-    ResourceRecordSet mRecords;                                  // +0x70
-    fa::deque<std::weak_ptr<PrefetchData>> mPrefetchQueue;       // +0x7C
-    fa::condition mPrefetchQueued;                               // +0x90
-    fa::condition mLoadFinished;                                 // +0xA8
-    std::unique_ptr<fa::thread> mPrefetchThread;                 // +0xC0
+    ResourceRecordSet mRecords;
+    fa::deque<std::weak_ptr<PrefetchData>> mPrefetchQueue;
+    fa::condition mPrefetchQueued;
+    fa::condition mLoadFinished;
+    std::unique_ptr<fa::thread> mPrefetchThread;
   };
 
   // The members end at 0xC4; `boost::xtime`'s 64-bit `sec` (the time point's
   // 64-bit count here) makes the class 8-aligned, which rounds it to 0xC8.
-  SCFA_LAYOUT_ASSERT(sizeof(ResourceManager) == 0xC8, "ResourceManager size must be 0xC8");
 
   /**
    * The `boost::call_once` target that builds the one manager, a function-

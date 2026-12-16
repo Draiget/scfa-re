@@ -50,8 +50,6 @@ namespace moho
     size_t GetCount(void* obj) const override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(RWeakPtrType<IEffect>) == 0x68, "RWeakPtrType<IEffect> size must be 0x68");
-
   /**
    * Constructs/preregisters RTTI for `WeakPtr<IEffect>`.
    */

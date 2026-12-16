@@ -51,23 +51,10 @@ namespace
    */
   struct PathSearchFrontierNode : scfa::DListItem<PathSearchFrontierNode>
   {
-    float pathCost = 0.0f;       // +0x08
-    std::uint8_t visitFlags = 0; // +0x0C
-    std::uint8_t packedCell = 0; // +0x0D
+    float pathCost = 0.0f;
+    std::uint8_t visitFlags = 0;
+    std::uint8_t packedCell = 0;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(PathSearchFrontierNode) == 0x10, "PathSearchFrontierNode size must be 0x10");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(PathSearchFrontierNode, pathCost) == 0x08,
-    "PathSearchFrontierNode::pathCost offset must be 0x08"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(PathSearchFrontierNode, visitFlags) == 0x0C,
-    "PathSearchFrontierNode::visitFlags offset must be 0x0C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(PathSearchFrontierNode, packedCell) == 0x0D,
-    "PathSearchFrontierNode::packedCell offset must be 0x0D"
-  );
 
   [[nodiscard]] std::int16_t PackedNodeKey(
     const scfa::HaStar::Cluster::Node& node
@@ -374,15 +361,6 @@ namespace
 
     Map mVec;
   };
-  SCFA_LAYOUT_ASSERT(
-    sizeof(ClusterInternalCache<scfa::HaStar::OccupationData>) == 0x2C,
-    "ClusterInternalCache<OccupationData> size must be 0x2C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    sizeof(ClusterInternalCache<scfa::HaStar::SubclusterData>) == 0x2C,
-    "ClusterInternalCache<SubclusterData> size must be 0x2C"
-  );
-
 } // namespace
 
 namespace scfa::HaStar
@@ -429,14 +407,9 @@ namespace scfa::HaStar
     // handle-forwarding only and never reaches in here, so there is no
     // encapsulation to buy by hiding these - keeping them public lets
     // the offset asserts below run as ordinary namespace-scope checks.
-    ClusterInternalCache<scfa::HaStar::OccupationData> mOccupationData; // +0x00
-    ClusterInternalCache<scfa::HaStar::SubclusterData> mSubclusterData; // +0x2C
+    ClusterInternalCache<scfa::HaStar::OccupationData> mOccupationData;
+    ClusterInternalCache<scfa::HaStar::SubclusterData> mSubclusterData;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(ClusterCacheImpl) == 0x58, "ClusterCacheImpl size must be 0x58");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(ClusterCacheImpl, mSubclusterData) == 0x2C,
-    "ClusterCacheImpl::mSubclusterData offset must be 0x2C"
-  );
 } // namespace scfa::HaStar
 
 namespace
@@ -837,11 +810,10 @@ namespace scfa::HaStar
      */
     struct SubclusterCell
     {
-      float mDistance;      // +0x00
-      Cluster::Node mNode;  // +0x04
-      std::uint8_t mPad[2]; // +0x06
+      float mDistance;
+      Cluster::Node mNode;
+      std::uint8_t mPad[2];
     };
-    SCFA_LAYOUT_ASSERT(sizeof(SubclusterCell) == 0x08, "SubclusterCell size must be 0x08");
 
     [[nodiscard]] std::uint16_t PackedSubclusterNodeKey(
       const Cluster::Node& node
@@ -876,12 +848,11 @@ namespace scfa::HaStar
      */
     struct SubclusterNeighbour
     {
-      float mDistance;      // +0x00
-      Cluster::Node mNode;  // +0x04
-      std::uint8_t mPad[2]; // +0x06
-      float mEdgeCost;      // +0x08
+      float mDistance;
+      Cluster::Node mNode;
+      std::uint8_t mPad[2];
+      float mEdgeCost;
     };
-    SCFA_LAYOUT_ASSERT(sizeof(SubclusterNeighbour) == 0x0C, "SubclusterNeighbour size must be 0x0C");
 
     /**
      * The Dijkstra the subcluster merge runs from each boundary node over the

@@ -52,12 +52,6 @@ namespace scfa::gal
     void SetFormatDeclaration(std::uint32_t formatCode, IDirect3DVertexDeclaration9* vertexDeclaration);
 
   public:
-    IDirect3DVertexDeclaration9* vertexDeclaration_; // +0x18
+    IDirect3DVertexDeclaration9* vertexDeclaration_;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(VertexFormatD3D9, vertexDeclaration_) == 0x18,
-    "VertexFormatD3D9::vertexDeclaration_ offset must be 0x18"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(VertexFormatD3D9) == 0x1C, "VertexFormatD3D9 size must be 0x1C");
 } // namespace scfa::gal

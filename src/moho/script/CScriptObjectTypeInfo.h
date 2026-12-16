@@ -37,6 +37,4 @@ namespace moho
    * startup.
    */
   void register_CScriptObjectTypeInfo();
-
-  SCFA_LAYOUT_ASSERT(sizeof(CScriptObjectTypeInfo) == 0x64, "CScriptObjectTypeInfo size must be 0x64");
 } // namespace moho

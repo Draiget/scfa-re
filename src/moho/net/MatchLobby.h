@@ -239,24 +239,23 @@ namespace moho
     SPeer* FindPeerByUid(int32_t uid);
 
   public:
-    INetConnector* connector{nullptr};        // 0x78
-    int32_t maxConnections{0};                // 0x7C
-    HANDLE event{nullptr};                    // 0x80
-    bool joinedLobby{false};                  // 0x84
-    INetConnection* peerConnection{nullptr};  // 0x88
-    bool mHasNAT{false};                      // 0x8C
-    fa::string playerName;                    // 0x90
-    int32_t localUid{-1};                     // 0xAC
-    TDatList<SPeer, void> peers;              // 0xB0
-    bool peersDirty{false};                   // 0xB8
-    int32_t mNextId{0};                       // 0xBC
-    fa::auto_ptr<INetDatagramSocket> mSocket; // 0xC0
-    int32_t hostedTime{0};                    // 0xC4
+    INetConnector* connector{nullptr};
+    int32_t maxConnections{0};
+    HANDLE event{nullptr};
+    bool joinedLobby{false};
+    INetConnection* peerConnection{nullptr};
+    bool mHasNAT{false};
+    fa::string playerName;
+    int32_t localUid{-1};
+    TDatList<SPeer, void> peers;
+    bool peersDirty{false};
+    int32_t mNextId{0};
+    fa::auto_ptr<INetDatagramSocket> mSocket;
+    int32_t hostedTime{0};
 
     // Added in our engine implementation: who in the lobby runs our engine.
     std::unique_ptr<CMatchLobbyPeerFeatures> mPeerFeatures;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(CMatchLobby) == 0xCC, "CLobby size must be 0xCC");
 
   /**
    * Added in our engine implementation (issue #215): whether a lobby object exists, i.e. the lobby screen is up or a
@@ -269,21 +268,6 @@ namespace moho
    * session's lobby, if one is open.
    */
   void LOBBY_ServerSessionLaunched();
-  SCFA_LAYOUT_ASSERT(sizeof(CPushTask<CMatchLobby>) == 0x1C, "CPushTask<CLobby> size must be 0x1C");
-  SCFA_LAYOUT_ASSERT(sizeof(CPullTask<CMatchLobby>) == 0x18, "CPullTask<CLobby> size must be 0x18");
-  SCFA_LAYOUT_ASSERT(offsetof(CMatchLobby, connector) == 0x78, "connector offset");
-  SCFA_LAYOUT_ASSERT(offsetof(CMatchLobby, maxConnections) == 0x7C, "maxConnections offset");
-  SCFA_LAYOUT_ASSERT(offsetof(CMatchLobby, event) == 0x80, "event offset");
-  SCFA_LAYOUT_ASSERT(offsetof(CMatchLobby, joinedLobby) == 0x84, "joinedLobby offset");
-  SCFA_LAYOUT_ASSERT(offsetof(CMatchLobby, peerConnection) == 0x88, "peerConnection offset");
-  SCFA_LAYOUT_ASSERT(offsetof(CMatchLobby, mHasNAT) == 0x8C, "mHasNAT offset");
-  SCFA_LAYOUT_ASSERT(offsetof(CMatchLobby, playerName) == 0x90, "playerName offset");
-  SCFA_LAYOUT_ASSERT(offsetof(CMatchLobby, localUid) == 0xAC, "localUid offset");
-  SCFA_LAYOUT_ASSERT(offsetof(CMatchLobby, peers) == 0xB0, "peers offset");
-  SCFA_LAYOUT_ASSERT(offsetof(CMatchLobby, peersDirty) == 0xB8, "peersDirty offset");
-  SCFA_LAYOUT_ASSERT(offsetof(CMatchLobby, mNextId) == 0xBC, "mNextId offset");
-  SCFA_LAYOUT_ASSERT(offsetof(CMatchLobby, mSocket) == 0xC0, "mSocket offset");
-  SCFA_LAYOUT_ASSERT(offsetof(CMatchLobby, hostedTime) == 0xC4, "hostedTime offset");
 
   template <>
   class CScrLuaMetatableFactory<CMatchLobby> final : public CScrLuaObjectFactory
@@ -297,11 +281,6 @@ namespace moho
   private:
     static CScrLuaMetatableFactory sInstance;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    sizeof(CScrLuaMetatableFactory<CMatchLobby>) == 0x08,
-    "CScrLuaMetatableFactory<CLobby> size must be 0x08"
-  );
 
   /**
    * Unwraps raw Lua callback state and forwards to

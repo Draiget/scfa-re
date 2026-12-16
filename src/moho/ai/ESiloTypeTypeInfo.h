@@ -20,8 +20,6 @@ namespace moho
     void Init() override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(ESiloTypeTypeInfo) == 0x78, "ESiloTypeTypeInfo size must be 0x78");
-
   /**
    * Constructs/preregisters startup-owned RTTI descriptor storage for
    * `ESiloType`.

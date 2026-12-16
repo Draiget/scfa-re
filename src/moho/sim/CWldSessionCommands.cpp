@@ -950,8 +950,8 @@ namespace moho
     }
 
     // Rebuild the issue payload from the helper's constant command descriptor: seed
-    // an empty payload, then stamp BuildFactory + the command index (+0x04) and the
-    // target blueprint pointer (+0x20) straight from the constant data.
+    // an empty payload, then stamp BuildFactory + the command index and the
+    // target blueprint pointer straight from the constant data.
     SSTICommandIssueData commandIssueData(EUnitCommandType::UNITCOMMAND_None);
     commandIssueData.mCommandType = EUnitCommandType::UNITCOMMAND_BuildFactory;
     commandIssueData.mIndex = helper->mConstantData.cmd;

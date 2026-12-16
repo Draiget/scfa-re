@@ -3252,7 +3252,7 @@ namespace moho
 
 namespace
 {
-  /// , the `.data` initializer of `moho::CConFunc_ANI_DumpSkeleton` (+0x08).
+  /// , the `.data` initializer of `moho::CConFunc_ANI_DumpSkeleton`.
   constexpr const char* kConsoleStartupConAniDumpSkeletonDescription = "Dump the skeleton for the selected entity";
 
   CConFunc gCConFunc_ANI_DumpSkeleton(

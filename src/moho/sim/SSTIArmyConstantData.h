@@ -56,19 +56,19 @@ namespace moho
      */
     void MemberDeserialize(scfa::ReadArchive* archive);
 
-    std::int32_t mArmyIndex;                        // +0x00
-    fa::string mArmyName;                           // +0x04
-    fa::string mPlayerName;                         // +0x20
-    std::uint8_t mIsCivilian;                       // +0x3C
-    std::uint8_t mPad3D[3];                         // +0x3D
-    std::shared_ptr<CIntelGrid> mVisionReconGrid;   // +0x40
-    std::shared_ptr<CIntelGrid> mWaterReconGrid;    // +0x48
-    std::shared_ptr<CIntelGrid> mRadarReconGrid;    // +0x50
-    std::shared_ptr<CIntelGrid> mSonarReconGrid;    // +0x58
-    std::shared_ptr<CIntelGrid> mOmniReconGrid;     // +0x60
-    std::shared_ptr<CIntelGrid> mRciReconGrid;      // +0x68
-    std::shared_ptr<CIntelGrid> mSciReconGrid;      // +0x70
-    std::shared_ptr<CIntelGrid> mVciReconGrid;      // +0x78
+    std::int32_t mArmyIndex;
+    fa::string mArmyName;
+    fa::string mPlayerName;
+    std::uint8_t mIsCivilian;
+    std::uint8_t mPad3D[3];
+    std::shared_ptr<CIntelGrid> mVisionReconGrid;
+    std::shared_ptr<CIntelGrid> mWaterReconGrid;
+    std::shared_ptr<CIntelGrid> mRadarReconGrid;
+    std::shared_ptr<CIntelGrid> mSonarReconGrid;
+    std::shared_ptr<CIntelGrid> mOmniReconGrid;
+    std::shared_ptr<CIntelGrid> mRciReconGrid;
+    std::shared_ptr<CIntelGrid> mSciReconGrid;
+    std::shared_ptr<CIntelGrid> mVciReconGrid;
   };
 
   /**
@@ -76,29 +76,6 @@ namespace moho
    * `UserArmy`'s constructor uses this to stamp the sim-supplied constant data over its payload base.
    */
   SSTIArmyConstantData* AssignArmyConstantData(const SSTIArmyConstantData& source, SSTIArmyConstantData* destination);
-
-  SCFA_LAYOUT_ASSERT(sizeof(std::shared_ptr<CIntelGrid>) == 0x08, "shared_ptr<CIntelGrid> size must be 0x08");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SSTIArmyConstantData, mArmyName) == 0x04,
-    "SSTIArmyConstantData::mArmyName offset must be 0x04"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SSTIArmyConstantData, mPlayerName) == 0x20,
-    "SSTIArmyConstantData::mPlayerName offset must be 0x20"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SSTIArmyConstantData, mIsCivilian) == 0x3C,
-    "SSTIArmyConstantData::mIsCivilian offset must be 0x3C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SSTIArmyConstantData, mVisionReconGrid) == 0x40,
-    "SSTIArmyConstantData::mVisionReconGrid offset must be 0x40"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SSTIArmyConstantData, mVciReconGrid) == 0x78,
-    "SSTIArmyConstantData::mVciReconGrid offset must be 0x78"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(SSTIArmyConstantData) == 0x80, "SSTIArmyConstantData size must be 0x80");
 
   /**
    * Reflection serializer for the distinct `EntId` descriptor.
@@ -135,17 +112,7 @@ namespace moho
     void Init() override;
 
   public:
-    scfa::RType::load_func_t mLoadCallback; // +0x0C
-    scfa::RType::save_func_t mSaveCallback; // +0x10
+    scfa::RType::load_func_t mLoadCallback;
+    scfa::RType::save_func_t mSaveCallback;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(EntIdSerializer, mLoadCallback) == 0x0C,
-    "EntIdSerializer::mLoadCallback offset must be 0x0C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(EntIdSerializer, mSaveCallback) == 0x10,
-    "EntIdSerializer::mSaveCallback offset must be 0x10"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(EntIdSerializer) == 0x14, "EntIdSerializer size must be 0x14");
 } // namespace moho

@@ -44,7 +44,6 @@ const char* CEconStorageTypeInfo::GetName() const
 
 void CEconStorageTypeInfo::Init()
 {
-  SCFA_LAYOUT_ASSERT(sizeof(moho::CEconStorage) == 0x0C, "moho::CEconStorage is 0x0C bytes on x86");
   size_ = sizeof(moho::CEconStorage);
   scfa::RType::Init();
   Finish();

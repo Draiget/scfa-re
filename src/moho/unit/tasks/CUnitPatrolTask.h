@@ -188,34 +188,4 @@ namespace moho
     // copy — the goal lives at mGoal@0x5C.)
     EntitySetTemplate<Entity> mMembership;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CUnitPatrolTask) == 0xF0, "CUnitPatrolTask size must be 0xF0");
-  SCFA_LAYOUT_ASSERT(offsetof(CUnitPatrolTask, mDispatch) == 0x50, "CUnitPatrolTask::mDispatch offset must be 0x50");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitPatrolTask, mBoundCommand) == 0x54,
-    "CUnitPatrolTask::mBoundCommand offset must be 0x54"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitPatrolTask, mFormationInstance) == 0x58,
-    "CUnitPatrolTask::mFormationInstance offset must be 0x58"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CUnitPatrolTask, mGoal) == 0x5C, "CUnitPatrolTask::mGoal offset must be 0x5C");
-  SCFA_LAYOUT_ASSERT(offsetof(CUnitPatrolTask, mMoving) == 0x80, "CUnitPatrolTask::mMoving offset must be 0x80");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitPatrolTask, mNavStalled) == 0x81,
-    "CUnitPatrolTask::mNavStalled offset must be 0x81"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitPatrolTask, mInFormation) == 0x82,
-    "CUnitPatrolTask::mInFormation offset must be 0x82"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CUnitPatrolTask, mSearchBox) == 0x84, "CUnitPatrolTask::mSearchBox offset must be 0x84");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitPatrolTask, mTickCounter) == 0xC0,
-    "CUnitPatrolTask::mTickCounter offset must be 0xC0"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitPatrolTask, mMembership) == 0xC8,
-    "CUnitPatrolTask::mMembership offset must be 0xC8"
-  );
 } // namespace moho

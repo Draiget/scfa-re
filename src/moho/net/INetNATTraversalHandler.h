@@ -31,6 +31,4 @@ namespace moho
      */
     ~INetNATTraversalHandler() {}
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(INetNATTraversalHandler) == 0x4, "INetNATTraversalHandler size must be 0x4");
 } // namespace moho

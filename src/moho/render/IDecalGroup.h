@@ -89,6 +89,4 @@ namespace moho
     /// Slot 13. Writes group index, name and tracked decal indices.
     virtual void WriteToStream(scfa::BinaryWriter& writer) = 0;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(IDecalGroup) == 0x04, "IDecalGroup size must be 0x04");
 } // namespace moho

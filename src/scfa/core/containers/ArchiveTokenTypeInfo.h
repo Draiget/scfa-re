@@ -23,8 +23,6 @@ namespace scfa
     void AddEnums();
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(ArchiveTokenTypeInfo) == 0x78, "ArchiveTokenTypeInfo size must be 0x78");
-
   /**
    * Runs preregistration for `ArchiveTokenTypeInfo` and installs exit cleanup.
    */

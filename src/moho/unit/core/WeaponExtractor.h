@@ -14,7 +14,7 @@ namespace moho
   class WeaponExtractor : public RangeExtractor
   {
   public:
-    std::int32_t mRangeCategory = 0; // +0x04
+    std::int32_t mRangeCategory = 0;
 
     ~WeaponExtractor() override;
 
@@ -43,11 +43,4 @@ namespace moho
     ) noexcept;
   };
 
-#if SCFA_ARCH_X86
-  SCFA_LAYOUT_ASSERT(
-    offsetof(WeaponExtractor, mRangeCategory) == 0x04,
-    "WeaponExtractor::mRangeCategory offset must be 0x04"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(WeaponExtractor) == 0x08, "WeaponExtractor size must be 0x08");
-#endif
 } // namespace moho

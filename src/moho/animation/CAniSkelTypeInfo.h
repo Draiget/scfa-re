@@ -19,8 +19,6 @@ namespace moho
     void Init() override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(CAniSkelTypeInfo) == 0x64, "CAniSkelTypeInfo size must be 0x64");
-
   /**
    * Constructs/preregisters startup RTTI metadata for `CAniSkel`.
    */

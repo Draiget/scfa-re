@@ -40,6 +40,4 @@ namespace moho
    * Materializes and startup-registers `REffectBlueprintTypeInfo`.
    */
   void register_REffectBlueprintTypeInfo();
-
-  SCFA_LAYOUT_ASSERT(sizeof(REffectBlueprintTypeInfo) == 0x64, "REffectBlueprintTypeInfo size must be 0x64");
 } // namespace moho

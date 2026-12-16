@@ -957,24 +957,24 @@ namespace moho
   {
     const scfa::RRef owner{};
 
-    // Constant-data sub-object (+0x68). The three lanes (id/blueprint/tick) are modeled
+    // Constant-data sub-object. The three lanes (id/blueprint/tick) are modeled
     // flat because they are referenced across the engine.
     const SSTIEntityConstantData constantData{static_cast<std::int32_t>(id_), BluePrint, mTickCreated};
     archive->Write(scfa::RTypeOf<SSTIEntityConstantData>(), &constantData, owner);
 
-    // CScriptObject base subobject (+0x00).
+    // CScriptObject base subobject.
     archive->Write(scfa::RTypeOf<CScriptObject>(), static_cast<const CScriptObject*>(this), owner);
 
-    // CTask base subobject (+0x34).
+    // CTask base subobject.
     archive->Write(scfa::CachedLookup<CTask>(CTask::sType), static_cast<const CTask*>(this), owner);
 
-    // Variable-data sub-object (+0x78).
+    // Variable-data sub-object.
     archive->Write(scfa::RTypeOf<SSTIEntityVariableData>(), &mVarDat, owner);
 
     // Owning army pointer (UNOWNED). CArmyImpl derives from SimArmy.
     archive->WritePointer<moho::SimArmy>(static_cast<SimArmy*>(ArmyRef), scfa::TrackedPointerState::Unowned, owner);
 
-    // Pending world transform (+0x150), logically a VTransform payload.
+    // Pending world transform, logically a VTransform payload.
     archive->Write(scfa::RTypeOf<VTransform>(), &mPendingTransform, owner);
 
     // Position-history pointer (OWNED).
@@ -986,23 +986,23 @@ namespace moho
     // Collision-primitive pointer (OWNED).
     archive->WritePointer<moho::CColPrimitiveBase>(CollisionExtents, scfa::TrackedPointerState::Owned, owner);
 
-    // Attached-entity vector (+0x17C).
+    // Attached-entity vector.
     archive->Write(scfa::RTypeOf<fa::vector<Entity*>>(), &mAttachedEntities, owner);
 
-    // Attach-info payload (+0x18C).
+    // Attach-info payload.
     archive->Write(scfa::RTypeOf<SEntAttachInfo>(), &mAttachInfo, owner);
 
     archive->WriteBool(mQueueRelinkBlocked != 0u);
     archive->WriteBool(DestroyQueuedFlag != 0u);
     archive->WriteBool(mOnDestroyDispatched != 0u);
 
-    // Resource id (+0x1BC).
+    // Resource id.
     archive->Write(scfa::RTypeOf<RResId>(), &mResId, owner);
 
     // Intel-manager pointer (OWNED).
     archive->WritePointer<moho::CIntel>(mIntelManager, scfa::TrackedPointerState::Owned, owner);
 
-    // Four visibility-mode lanes (+0x1DC..+0x1E8).
+    // Four visibility-mode lanes.
     scfa::RType* const visibilityType = scfa::RTypeOf<EVisibilityMode>();
     archive->Write(visibilityType, &mVizToFocusPlayer, owner);
     archive->Write(visibilityType, &mVizToAllies, owner);
@@ -1018,13 +1018,13 @@ namespace moho
     archive->WriteBool(RealtimeStatsEnabled != 0u);
     archive->WriteString(const_cast<fa::string*>(&mUniqueName));
 
-    // Shooter set (+0x218): EntitySetBase IS-A EntitySetTemplate<Entity>.
+    // Shooter set: EntitySetBase IS-A EntitySetTemplate<Entity>.
     archive->Write(scfa::RTypeOf<EntitySetTemplate<Entity>>(), &mShooters, owner);
 
     // Motor pointer (OWNED).
     archive->WritePointer<moho::Motor>(mMotor, scfa::TrackedPointerState::Owned, owner);
 
-    // Collision AABB (+0x240): min/max modeled split, first field is min.
+    // Collision AABB: min/max modeled split, first field is min.
     archive->Write(scfa::RTypeOf<moho::math::AxisAlignedBox3f>(), &mAABox, owner);
 
     // Added in our engine implementation (replay keyframes): see
@@ -1436,7 +1436,7 @@ namespace moho
       ListLinkBefore(&SimulationRef->mCoordEntities);
     }
 
-    // Unique name = blueprint id, then "(%s)" of the blueprint label (+0x24)
+    // Unique name = blueprint id, then "(%s)" of the blueprint label
     // when it is non-empty, then "-%d" of the entity id's low 16 bits. No
     // blueprint -> "".
     if (BluePrint != nullptr) {

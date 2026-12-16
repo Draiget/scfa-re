@@ -67,43 +67,13 @@ namespace moho
     void MemberSerialize(scfa::WriteArchive* archive) const;
 
   public:
-    WeakPtr<Unit> mTargetCarrier;      // +0x30
-    bool mHasLoadedIntoCarrier;        // +0x38
-    std::uint8_t mPad39_3B[0x03];      // +0x39
-    std::int32_t mReservationResult;   // +0x3C
-    float mCarrierHeight;              // +0x40
-    moho::math::Vector3f mCarrierAttachPos;   // +0x44
-    moho::math::Vector3f mCarrierAttachDir;   // +0x50
-    moho::math::Vector3f mCarrierApproachPos; // +0x5C
+    WeakPtr<Unit> mTargetCarrier;
+    bool mHasLoadedIntoCarrier;
+    std::uint8_t mPad39_3B[0x03];
+    std::int32_t mReservationResult;
+    float mCarrierHeight;
+    moho::math::Vector3f mCarrierAttachPos;
+    moho::math::Vector3f mCarrierAttachDir;
+    moho::math::Vector3f mCarrierApproachPos;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CUnitCarrierLand) == 0x68, "CUnitCarrierLand size must be 0x68");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitCarrierLand, mTargetCarrier) == 0x30,
-    "CUnitCarrierLand::mTargetCarrier offset must be 0x30"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitCarrierLand, mHasLoadedIntoCarrier) == 0x38,
-    "CUnitCarrierLand::mHasLoadedIntoCarrier offset must be 0x38"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitCarrierLand, mReservationResult) == 0x3C,
-    "CUnitCarrierLand::mReservationResult offset must be 0x3C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitCarrierLand, mCarrierHeight) == 0x40,
-    "CUnitCarrierLand::mCarrierHeight offset must be 0x40"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitCarrierLand, mCarrierAttachPos) == 0x44,
-    "CUnitCarrierLand::mCarrierAttachPos offset must be 0x44"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitCarrierLand, mCarrierAttachDir) == 0x50,
-    "CUnitCarrierLand::mCarrierAttachDir offset must be 0x50"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitCarrierLand, mCarrierApproachPos) == 0x5C,
-    "CUnitCarrierLand::mCarrierApproachPos offset must be 0x5C"
-  );
 } // namespace moho

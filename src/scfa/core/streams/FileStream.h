@@ -117,6 +117,4 @@ namespace scfa
     Mode mAccessKind{ModeNone};
     MemBuffer<char> mBuff{};
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(FileStream) == 0x34, "FileStream size must be 0x34");
 } // namespace scfa

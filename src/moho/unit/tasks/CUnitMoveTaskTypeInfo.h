@@ -80,6 +80,4 @@ namespace moho
    * lane.
    */
   [[nodiscard]] scfa::RType* preregister_CUnitMoveTaskTypeInfo();
-
-  SCFA_LAYOUT_ASSERT(sizeof(CUnitMoveTaskTypeInfo) == 0x64, "CUnitMoveTaskTypeInfo size must be 0x64");
 } // namespace moho

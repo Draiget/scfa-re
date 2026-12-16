@@ -20,6 +20,4 @@ namespace moho
     TRAIL_SCALE = 5,
     TRAIL_LASTPARAM = 6,
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(ETrailParam) == 0x4, "ETrailParam size must be 4 bytes");
 } // namespace moho

@@ -33,18 +33,12 @@ namespace scfa
   /// Byte counters of the engine heap.
   struct HeapStats
   {
-    std::size_t reserved;      // +0x00
-    std::size_t committed;     // +0x04
-    std::size_t total;         // +0x08
-    std::size_t inSmallBlocks; // +0x0C
-    std::size_t inUse;         // +0x10
+    std::size_t reserved;
+    std::size_t committed;
+    std::size_t total;
+    std::size_t inSmallBlocks;
+    std::size_t inUse;
   };
-  SCFA_LAYOUT_ASSERT(offsetof(HeapStats, reserved) == 0x00, "scfa::HeapStats::reserved offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(HeapStats, committed) == 0x04, "scfa::HeapStats::committed offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(offsetof(HeapStats, total) == 0x08, "scfa::HeapStats::total offset must be 0x08");
-  SCFA_LAYOUT_ASSERT(offsetof(HeapStats, inSmallBlocks) == 0x0C, "scfa::HeapStats::inSmallBlocks offset must be 0x0C");
-  SCFA_LAYOUT_ASSERT(offsetof(HeapStats, inUse) == 0x10, "scfa::HeapStats::inUse offset must be 0x10");
-  SCFA_LAYOUT_ASSERT(sizeof(HeapStats) == 0x14, "scfa::HeapStats size must be 0x14");
 
   void HandleAssertFailure(const char* msg, int lineNum, const char* file);
 
@@ -125,4 +119,4 @@ namespace scfa
   static const float NaN = std::numeric_limits<float>::quiet_NaN();
 } // namespace scfa
 
-static scfa::die_handler_t dieHandler; // 0x00F8EBDC
+static scfa::die_handler_t dieHandler;

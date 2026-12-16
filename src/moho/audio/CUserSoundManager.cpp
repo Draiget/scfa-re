@@ -231,11 +231,10 @@ namespace
 
   struct SelfLinkedDwordNode12
   {
-    SelfLinkedDwordNode12* mNext; // +0x00
-    SelfLinkedDwordNode12* mPrev; // +0x04
-    std::uint32_t mLane08;        // +0x08
+    SelfLinkedDwordNode12* mNext;
+    SelfLinkedDwordNode12* mPrev;
+    std::uint32_t mLane08;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(SelfLinkedDwordNode12) == 0x0C, "SelfLinkedDwordNode12 size must be 0x0C");
 
   /**
    * Inserts one entity id into a loop-handle tracked-entity tree and returns
@@ -497,11 +496,10 @@ namespace
    */
   struct PendingDestroyCueNodeLinks
   {
-    void* leftOrValue; // +0x00
-    void* parent;      // +0x04
-    void* right;       // +0x08
+    void* leftOrValue;
+    void* parent;
+    void* right;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(PendingDestroyCueNodeLinks) == 0xC, "PendingDestroyCueNodeLinks size must be 0x0C");
 
   /**
    * Writes the three leading link pointers into an already-allocated 12-byte pending-destroy cue tree-node:
@@ -1149,7 +1147,7 @@ namespace moho
       }
 
       // Rumble loop: a shared handle, so the "already started for this entity"
-      // latch lives on the entity instead (+0x144), set right after the start
+      // latch lives on the entity instead, set right after the start
       // call and cleared by the cull pass above.
       HSndEntityLoop* const rumbleLoop = entity->mRumbleLoopHandle;
       CSndParams* const rumbleParams = rumbleLoop != nullptr ? rumbleLoop->mParams : nullptr;

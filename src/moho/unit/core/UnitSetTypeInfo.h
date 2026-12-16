@@ -33,8 +33,6 @@ namespace moho
     static void AddBase_EntitySetBaseVariant2(scfa::RType* typeInfo);
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(UnitSetTypeInfo) == 0x64, "UnitSetTypeInfo size must be 0x64");
-
   /**
    * Constructs global `UnitSetTypeInfo` and registers exit cleanup.
    */

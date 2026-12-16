@@ -59,11 +59,8 @@ namespace moho
     [[nodiscard]] fa::vector<CameraImpl*> GetAllCameras();
 
   public:
-    fa::vector<CameraImpl*> mCams; // +0x00
+    fa::vector<CameraImpl*> mCams;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(RCamManager) == 0x10, "RCamManager size must be 0x10");
-  SCFA_LAYOUT_ASSERT(offsetof(RCamManager, mCams) == 0x00, "RCamManager::mCams offset must be 0x00");
 
   /**
    * Lazily initializes and returns the process-global camera manager.

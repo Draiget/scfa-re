@@ -17,8 +17,6 @@ namespace moho
     JOB_Reclaim = 3,
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(EJobType) == 0x4, "EJobType size must be 0x4");
-
   class EJobTypeTypeInfo final : public scfa::REnumType
   {
   public:
@@ -36,8 +34,6 @@ namespace moho
   private:
     void AddEnums();
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(EJobTypeTypeInfo) == 0x78, "EJobTypeTypeInfo size must be 0x78");
 
   /**
    * Constructs the static `EJobTypeTypeInfo` descriptor in place and returns

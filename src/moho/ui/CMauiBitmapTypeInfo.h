@@ -21,8 +21,6 @@ namespace moho
     void Init() override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(CMauiBitmapTypeInfo) == 0x64, "CMauiBitmapTypeInfo size must be 0x64");
-
   /**
    * Constructs the `CMauiBitmap` type-info object.
    */

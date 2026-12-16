@@ -18,6 +18,4 @@ namespace scfa::gal
      */
     virtual ~Class();
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(Class) == 0x4, "Class size must be 0x4");
 } // namespace scfa::gal

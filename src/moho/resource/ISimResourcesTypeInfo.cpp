@@ -47,7 +47,6 @@ namespace moho
 
   void ISimResourcesTypeInfo::Init()
   {
-    SCFA_LAYOUT_ASSERT(sizeof(moho::ISimResources) == 0x04, "moho::ISimResources is 0x04 bytes on x86");
     size_ = sizeof(moho::ISimResources);
     scfa::RType::Init();
     AddBase_IResources(this);

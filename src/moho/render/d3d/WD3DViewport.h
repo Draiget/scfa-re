@@ -108,17 +108,11 @@ namespace moho
     void DrawBackgroundImage(SHELL_DC& dc);
 
   public:
-    // +0x124. Owned: the destructor deletes it, and OnPaint deletes and clears
+    // Owned: the destructor deletes it, and OnPaint deletes and clears
     // it once the device is presenting (load, store 0, then the virtual
     // deleting destructor - slot 1, which makes it a Object).
     ShellBitmap* mBackgroundImage;
 
     DECLARE_EVENT_TABLE()
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(ShellWindow) == 0x124, "ShellWindow size must be 0x124 (the retail window base)");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(WD3DViewport, mBackgroundImage) == 0x124,
-    "moho::WD3DViewport::mBackgroundImage offset must be 0x124"
-  );
 } // namespace moho

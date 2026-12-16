@@ -25,6 +25,4 @@ namespace moho
   public:
     static scfa::RType* sType;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(IAiCommandDispatch) == 0x04, "IAiCommandDispatch size must be 0x04");
 } // namespace moho

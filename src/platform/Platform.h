@@ -94,11 +94,7 @@
 #endif
 
 #if defined(_MSC_VER)
-#if defined(MOHO_ABI_MSVC8_COMPAT)
-#define MOHO_EMPTY_BASES
-#else
 #define MOHO_EMPTY_BASES __declspec(empty_bases)
-#endif
 #else
 #define MOHO_EMPTY_BASES
 #endif

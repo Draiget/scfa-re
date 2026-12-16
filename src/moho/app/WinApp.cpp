@@ -892,7 +892,7 @@ void moho::WIN_AppExecute(
   if (!app->Init()) {
     ::TerminateProcess(::GetCurrentProcess(), 1u);
   }
-  // wxApp::m_exitOnFrameDelete (+0x44) = Yes and m_keepGoing (+0x5C) = TRUE,
+  // wxApp::m_exitOnFrameDelete = Yes and m_keepGoing = TRUE,
   // the flag this loop runs on.
   gShellApp->SetExitOnFrameDelete(true);
   ShellGetApp().SetKeepGoing();

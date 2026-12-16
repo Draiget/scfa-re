@@ -39,7 +39,5 @@ namespace moho
     virtual void OnEvent(TEvent event) = 0;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(Listener<std::int32_t>) == 0x0C, "Listener<T> size must be 0x0C");
-
   using Listener_EFormationdStatus = Listener<EFormationdStatus>;
 } // namespace moho

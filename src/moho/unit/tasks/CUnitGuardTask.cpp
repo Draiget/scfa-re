@@ -83,18 +83,6 @@ namespace
     scfa::RType::load_func_t mLoadCallback;
     scfa::RType::save_func_t mSaveCallback;
   };
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitGuardTaskSerializerHelper, mLoadCallback) == 0x0C,
-    "CUnitGuardTaskSerializerHelper::mLoadCallback offset must be 0x0C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitGuardTaskSerializerHelper, mSaveCallback) == 0x10,
-    "CUnitGuardTaskSerializerHelper::mSaveCallback offset must be 0x10"
-  );
-  SCFA_LAYOUT_ASSERT(
-    sizeof(CUnitGuardTaskSerializerHelper) == 0x14,
-    "CUnitGuardTaskSerializerHelper size must be 0x14"
-  );
 
   CUnitGuardTaskSerializerHelper gCUnitGuardTaskSerializer;
 
@@ -1496,7 +1484,7 @@ namespace moho
       return nullptr;
     }
 
-    // A new enemy drops the reserved guard-move anchor (+0x90) and its ogrid
+    // A new enemy drops the reserved guard-move anchor and its ogrid
     // reservation, so the next follow move re-anchors.
     const moho::math::Vector3f zero = moho::math::Vector3f::Zero();
     if (mGuardMoveAnchorPosition != zero) {

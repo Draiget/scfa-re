@@ -34,8 +34,6 @@ namespace moho
     void Init() override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(CUnitScriptTaskTypeInfo) == 0x64, "CUnitScriptTaskTypeInfo size must be 0x64");
-
   /**
    * Constructs/preregisters the static CUnitScriptTask type descriptor.
    */

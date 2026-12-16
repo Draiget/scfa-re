@@ -38,11 +38,6 @@ namespace
     static scfa::RField* AddFields(scfa::RType* typeInfo);
   };
 
-  SCFA_LAYOUT_ASSERT(
-    sizeof(SRuleFootprintsBlueprintTypeInfo) == 0x64,
-    "SRuleFootprintsBlueprintTypeInfo size must be 0x64"
-  );
-
   /**
    * Returns the RTTI label for `SRuleFootprintsBlueprint`.
    */
@@ -57,9 +52,6 @@ namespace
    */
   void SRuleFootprintsBlueprintTypeInfo::Init()
   {
-    SCFA_LAYOUT_ASSERT(
-      sizeof(moho::SRuleFootprintsBlueprint) == 0x0C, "moho::SRuleFootprintsBlueprint is 0x0C bytes on x86"
-    );
     size_ = sizeof(moho::SRuleFootprintsBlueprint);
     scfa::RType::Init();
     (void)AddFields(this);

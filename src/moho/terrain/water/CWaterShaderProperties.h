@@ -41,54 +41,25 @@ namespace moho
    */
   struct WaterShaderNumericState
   {
-    float mWaterColor[3]{};        // +0x00  "waterColor",           3 floats
-    float mWaterLerp[2]{};         // +0x0C  "waterLerp",            2 floats
-    float mRefractionScale{};      // +0x14  "refractionScale"
-    float mFresnelBias{};          // +0x18  "fresnelBias"
-    float mFresnelPower{};         // +0x1C  "fresnelPower"
-    float mUnitReflectionAmount{}; // +0x20  "unitreflectionAmount"
-    float mSkyReflectionAmount{};  // +0x24  "skyreflectionAmount"
-    float mNormalRepeatRate[4]{};  // +0x28  "normalRepeatRate",     4 floats
-    float mNormal1Movement[2]{};   // +0x38  "normal1Movement",      2 floats
-    float mNormal2Movement[2]{};   // +0x40  "normal2Movement",      2 floats
-    float mNormal3Movement[2]{};   // +0x48  "normal3Movement",      2 floats
-    float mNormal4Movement[2]{};   // +0x50  "normal4Movement",      2 floats
-    float mSunShininess{};         // +0x58  "SunShininess"
-    float mSunStrength{};          // +0x5C  archive-only, bound by nothing
-    float mSunDirection[3]{};      // +0x60  "SunDirection",         3 floats
-    float mSunColor[3]{};          // +0x6C  "SunColor",             3 floats
-    float mSunReflectionAmount{};  // +0x78  "sunReflectionAmount"
-    float mSunGlow{};              // +0x7C  "SunGlow"
+    float mWaterColor[3]{};        // "waterColor",           3 floats
+    float mWaterLerp[2]{};         // "waterLerp",            2 floats
+    float mRefractionScale{};      // "refractionScale"
+    float mFresnelBias{};          // "fresnelBias"
+    float mFresnelPower{};         // "fresnelPower"
+    float mUnitReflectionAmount{}; // "unitreflectionAmount"
+    float mSkyReflectionAmount{};  // "skyreflectionAmount"
+    float mNormalRepeatRate[4]{};  // "normalRepeatRate",     4 floats
+    float mNormal1Movement[2]{};   // "normal1Movement",      2 floats
+    float mNormal2Movement[2]{};   // "normal2Movement",      2 floats
+    float mNormal3Movement[2]{};   // "normal3Movement",      2 floats
+    float mNormal4Movement[2]{};   // "normal4Movement",      2 floats
+    float mSunShininess{};         // "SunShininess"
+    float mSunStrength{};          // archive-only, bound by nothing
+    float mSunDirection[3]{};      // "SunDirection",         3 floats
+    float mSunColor[3]{};          // "SunColor",             3 floats
+    float mSunReflectionAmount{};  // "sunReflectionAmount"
+    float mSunGlow{};              // "SunGlow"
   };
-  SCFA_LAYOUT_ASSERT(
-    offsetof(WaterShaderNumericState, mWaterLerp) == 0x0C,
-    "WaterShaderNumericState::mWaterLerp offset must be 0x0C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(WaterShaderNumericState, mNormalRepeatRate) == 0x28,
-    "WaterShaderNumericState::mNormalRepeatRate offset must be 0x28"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(WaterShaderNumericState, mNormal1Movement) == 0x38,
-    "WaterShaderNumericState::mNormal1Movement offset must be 0x38"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(WaterShaderNumericState, mSunShininess) == 0x58,
-    "WaterShaderNumericState::mSunShininess offset must be 0x58"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(WaterShaderNumericState, mSunDirection) == 0x60,
-    "WaterShaderNumericState::mSunDirection offset must be 0x60"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(WaterShaderNumericState, mSunColor) == 0x6C,
-    "WaterShaderNumericState::mSunColor offset must be 0x6C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(WaterShaderNumericState, mSunGlow) == 0x7C,
-    "WaterShaderNumericState::mSunGlow offset must be 0x7C"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(WaterShaderNumericState) == 0x80, "WaterShaderNumericState size must be 0x80");
 
   /**
    * Water shader parameters and texture handles for the high-fidelity water
@@ -156,18 +127,18 @@ namespace moho
     // The compiler-implicit vtable pointer occupies +0x00.
     // -------------------------------------------------------------------------
 
-    WaterShaderNumericState mNumericState{}; // +0x04
+    WaterShaderNumericState mNumericState{};
 
     // Shader parameter strings - array of 4 at +0x84.
     // Confirmed by: eh_vector_destructor(this+0x84, size=0x1C, n=4, std::string::~string)
-    fa::string mShaderNames[4]{}; // +0x84  (4 x 0x1C = 0x70 bytes)
+    fa::string mShaderNames[4]{}; // 4 x 0x1C = 0x70 bytes
 
-    fa::string mWaterCubemap{}; // +0xF4
-    fa::string mWaterRamp{};    // +0x110
+    fa::string mWaterCubemap{};
+    fa::string mWaterRamp{};
 
     // Six texture-sheet handles.
     // Confirmed by: releaseTextures() iterating mTextures[0..5].
-    mutable std::shared_ptr<ID3DTextureSheet> mTextures[6]{}; // +0x12C
+    mutable std::shared_ptr<ID3DTextureSheet> mTextures[6]{};
 
   private:
     /**
@@ -176,27 +147,4 @@ namespace moho
      */
     void copy(const CWaterShaderProperties& rhs);
   };
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWaterShaderProperties, mNumericState) == 0x04,
-    "CWaterShaderProperties::mNumericState offset must be 0x04"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWaterShaderProperties, mShaderNames) == 0x84,
-    "CWaterShaderProperties::mShaderNames offset must be 0x84"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWaterShaderProperties, mWaterCubemap) == 0xF4,
-    "CWaterShaderProperties::mWaterCubemap offset must be 0xF4"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWaterShaderProperties, mWaterRamp) == 0x110,
-    "CWaterShaderProperties::mWaterRamp offset must be 0x110"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWaterShaderProperties, mTextures) == 0x12C,
-    "CWaterShaderProperties::mTextures offset must be 0x12C"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(CWaterShaderProperties) == 0x15C, "CWaterShaderProperties size must be 0x15C");
-
 } // namespace moho

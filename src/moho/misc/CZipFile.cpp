@@ -115,14 +115,8 @@ namespace
     return walks;
   }
 
-  SCFA_LAYOUT_ASSERT(
-    sizeof(SZipCentralDirectoryFileHeader) == 0x2E,
-    "SZipCentralDirectoryFileHeader size must be 0x2E"
-  );
-  SCFA_LAYOUT_ASSERT(
-    sizeof(SZipEndOfCentralDirectoryRecord) == 0x16,
-    "SZipEndOfCentralDirectoryRecord size must be 0x16"
-  );
+  static_assert(sizeof(SZipCentralDirectoryFileHeader) == 0x2E, "SZipCentralDirectoryFileHeader size must be 0x2E");
+  static_assert(sizeof(SZipEndOfCentralDirectoryRecord) == 0x16, "SZipEndOfCentralDirectoryRecord size must be 0x16");
 
   struct ZipFileEntrySharedDeleter
   {
@@ -399,20 +393,11 @@ namespace moho
       SZipFileCachedEntry cachedEntry{};
       cachedEntry.mEntry = parsedEntry;
       mEntries.push_back(cachedEntry);
-
-#if SCFA_RETAIL_LAYOUT
-      if (!mEntryByCanonicalPath.insert({parsedEntry->mName, newEntryIndex}).second) {
-        scfa::Logf("%s: repeating entries for %s.", archivePath, parsedEntry->mName.c_str());
-      }
-#endif
     }
 
-#if !SCFA_RETAIL_LAYOUT
     BuildEntryIndex(archivePath);
-#endif
   }
 
-#if !SCFA_RETAIL_LAYOUT
   /**
    * Sorts the entries' indices by name.
    */
@@ -439,7 +424,6 @@ namespace moho
       mEntryByCanonicalPath.push_back(entryIndex);
     }
   }
-#endif
 
   /**
    * Releases map/vector-owned zip metadata and resets the owned path string.
@@ -486,10 +470,6 @@ namespace moho
     const fa::string& canonicalPath
   ) const
   {
-#if SCFA_RETAIL_LAYOUT
-    const SZipFileNameIndexMap::const_iterator matched = mEntryByCanonicalPath.find(canonicalPath);
-    return matched == mEntryByCanonicalPath.end() ? kInvalidEntryIndex : matched->second;
-#else
     const ZipEntryNameLess less{};
     const auto matched = std::lower_bound(
       mEntryByCanonicalPath.begin(),
@@ -503,7 +483,6 @@ namespace moho
       return kInvalidEntryIndex;
     }
     return *matched;
-#endif
   }
 
   /**

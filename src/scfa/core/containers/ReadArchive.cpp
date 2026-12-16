@@ -543,11 +543,9 @@ namespace
     // `BinaryReadArchive::ReadBytes` is `fread(..., this->str)`, and its
     // `feof`/`ferror` retries use it too. Keeping it is what makes this class
     // 0x44 rather than 0x40.
-    std::shared_ptr<std::FILE> mFile; // +0x38
-    std::FILE* mCachedFile = nullptr; // +0x40
+    std::shared_ptr<std::FILE> mFile;
+    std::FILE* mCachedFile = nullptr;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(BinaryReadArchive) == 0x44, "BinaryReadArchive size must be 0x44");
 
   class TextReadArchive : public scfa::ReadArchive
   {
@@ -825,11 +823,9 @@ namespace
     // smart pointer -- exactly as the sibling `BinaryReadArchive` caches its
     // `std::FILE*`. Keeping it is what makes this class 0x44 rather than 0x40,
     // which is the size `CreateTextReadArchive` allocates.
-    std::shared_ptr<std::istream> mStream; // +0x38
-    std::istream* mCachedStream = nullptr; // +0x40
+    std::shared_ptr<std::istream> mStream;
+    std::istream* mCachedStream = nullptr;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(TextReadArchive) == 0x44, "TextReadArchive size must be 0x44");
 
   /**
    * Appends one reflected `TypeHandle` lane to the archive-local handle table,

@@ -40,10 +40,10 @@ namespace moho
 {
   struct CEntityDbBoundedPropQueueNode
   {
-    std::int32_t mPriority;         // +0x00 (SPropPriorityInfo::mPriority)
-    std::int32_t mBoundedTick;      // +0x04 (SPropPriorityInfo::mBoundedTick)
-    moho::WeakPtr<Prop> mOwnerLink; // +0x08 (ownerLinkSlot +0x08, nextInOwner +0x0C)
-    std::int32_t mHandleId;         // +0x10
+    std::int32_t mPriority;         // SPropPriorityInfo::mPriority
+    std::int32_t mBoundedTick;      // SPropPriorityInfo::mBoundedTick
+    moho::WeakPtr<Prop> mOwnerLink; // ownerLinkSlot +0x08, nextInOwner +0x0C
+    std::int32_t mHandleId;
 
     CEntityDbBoundedPropQueueNode() noexcept = default;
 
@@ -80,23 +80,6 @@ namespace moho
       return lhs.mBoundedTick < rhs.mBoundedTick;
     }
   };
-  SCFA_LAYOUT_ASSERT(sizeof(CEntityDbBoundedPropQueueNode) == 0x14, "CEntityDbBoundedPropQueueNode size must be 0x14");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CEntityDbBoundedPropQueueNode, mPriority) == 0x00,
-    "CEntityDbBoundedPropQueueNode::mPriority offset must be 0x00"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CEntityDbBoundedPropQueueNode, mBoundedTick) == 0x04,
-    "CEntityDbBoundedPropQueueNode::mBoundedTick offset must be 0x04"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CEntityDbBoundedPropQueueNode, mOwnerLink) == 0x08,
-    "CEntityDbBoundedPropQueueNode::mOwnerLink offset must be 0x08"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CEntityDbBoundedPropQueueNode, mHandleId) == 0x10,
-    "CEntityDbBoundedPropQueueNode::mHandleId offset must be 0x10"
-  );
 } // namespace moho
 
 namespace
@@ -329,7 +312,6 @@ namespace
     BackRefListNode* next;
     BackRefListNode** backRef;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(BackRefListNode) == 0x08, "BackRefListNode size must be 0x08");
 
   struct BackRefListOwner
   {
@@ -337,7 +319,6 @@ namespace
     BackRefListNode* head;
     std::uint32_t size;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(BackRefListOwner) == 0x0C, "BackRefListOwner size must be 0x0C");
 
   void PurgeRegisteredEntitySets(
     moho::EntityDB& entityDb
@@ -405,7 +386,6 @@ namespace
       Finish();
     }
   };
-  SCFA_LAYOUT_ASSERT(sizeof(EntityDbTypeInfo) == 0x64, "EntityDbTypeInfo size must be 0x64");
 
   /**
    * Clears reflected base/field vector lanes for one `EntityDB` type-info
@@ -531,7 +511,6 @@ namespace
      */
     static void SerSave(scfa::WriteArchive* archive, void* objectPtr, int version, scfa::RRef* ownerRef);
   };
-  SCFA_LAYOUT_ASSERT(sizeof(EntityDbIdPoolMapTypeInfo) == 0x64, "EntityDbIdPoolMapTypeInfo size must be 0x64");
 
   /**
    * Clears reflected base/field vector lanes for one `map<uint, IdPool>`
@@ -829,7 +808,7 @@ namespace moho
     if (CEntityFlatList* const flat = FlatListOf(entityId); flat != nullptr) {
       flat->Insert(entityId, nullptr);
     }
-#if SCFA_ARCH_64BIT && !SCFA_RETAIL_LAYOUT
+#if SCFA_ARCH_64BIT
     mUnitCaps.Insert(entityId, nullptr);
 #endif
     return entityId;
@@ -897,7 +876,7 @@ namespace moho
     }
   }
 
-#if SCFA_ARCH_64BIT && !SCFA_RETAIL_LAYOUT
+#if SCFA_ARCH_64BIT
   CUnitCapLists::SArmy* CUnitCapLists::ArmyOf(
     const std::uint32_t id
   ) noexcept
@@ -1001,7 +980,7 @@ namespace moho
   }
 #endif
 
-#if SCFA_ARCH_64BIT && !SCFA_RETAIL_LAYOUT
+#if SCFA_ARCH_64BIT
   void SIM_NoteUnitCostState(
     Entity* const unit
   ) noexcept
@@ -1016,10 +995,6 @@ namespace moho
     const std::uint32_t id
   ) noexcept
   {
-#if SCFA_RETAIL_LAYOUT
-    (void)id;
-    return nullptr;
-#else
     switch (id >> 28) {
     case 0x0u:
       return &mFlatUnits;
@@ -1028,7 +1003,6 @@ namespace moho
     default:
       return nullptr;
     }
-#endif
   }
 
   void EntityDB::StoreEntity(
@@ -1040,7 +1014,7 @@ namespace moho
     if (CEntityFlatList* const flat = FlatListOf(id); flat != nullptr) {
       flat->Assign(id, entity);
     }
-#if SCFA_ARCH_64BIT && !SCFA_RETAIL_LAYOUT
+#if SCFA_ARCH_64BIT
     mUnitCaps.Assign(id, entity);
 #endif
   }
@@ -1059,7 +1033,7 @@ namespace moho
     if (CEntityFlatList* const flat = FlatListOf(releasedId); flat != nullptr) {
       flat->Erase(releasedId);
     }
-#if SCFA_ARCH_64BIT && !SCFA_RETAIL_LAYOUT
+#if SCFA_ARCH_64BIT
     mUnitCaps.Erase(releasedId);
 #endif
 
@@ -1278,7 +1252,7 @@ namespace moho
       if (CEntityFlatList* const flat = FlatListOf(entityId); flat != nullptr) {
         flat->Insert(entityId, entity);
       }
-#if SCFA_ARCH_64BIT && !SCFA_RETAIL_LAYOUT
+#if SCFA_ARCH_64BIT
       mUnitCaps.Insert(entityId, entity);
 #endif
     }

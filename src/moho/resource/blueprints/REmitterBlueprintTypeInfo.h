@@ -32,6 +32,4 @@ namespace moho
   };
 
   void register_REmitterBlueprintTypeInfo();
-
-  SCFA_LAYOUT_ASSERT(sizeof(REmitterBlueprintTypeInfo) == 0x64, "REmitterBlueprintTypeInfo size must be 0x64");
 } // namespace moho

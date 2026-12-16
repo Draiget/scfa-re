@@ -37,7 +37,4 @@ namespace moho
      */
     [[nodiscard]] const char* GetName() const override;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(SInfoCacheTypeInfo) == 0x64, "SInfoCacheTypeInfo size must be 0x64");
-
 } // namespace moho

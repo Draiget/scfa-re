@@ -44,26 +44,12 @@ namespace
 
   struct ConsControl
   {
-    expdesc v;                // +0x00
-    expdesc* t = nullptr;     // +0x14
-    std::int32_t nh = 0;      // +0x18
-    std::int32_t na = 0;      // +0x1C
-    std::int32_t tostore = 0; // +0x20
+    expdesc v;
+    expdesc* t = nullptr;
+    std::int32_t nh = 0;
+    std::int32_t na = 0;
+    std::int32_t tostore = 0;
   };
-  SCFA_LAYOUT_ASSERT(offsetof(ConsControl, v) == 0x00, "ConsControl::v offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(ConsControl, t) == 0x14, "ConsControl::t offset must be 0x14");
-  SCFA_LAYOUT_ASSERT(offsetof(ConsControl, nh) == 0x18, "ConsControl::nh offset must be 0x18");
-  SCFA_LAYOUT_ASSERT(offsetof(ConsControl, na) == 0x1C, "ConsControl::na offset must be 0x1C");
-  SCFA_LAYOUT_ASSERT(offsetof(ConsControl, tostore) == 0x20, "ConsControl::tostore offset must be 0x20");
-  SCFA_LAYOUT_ASSERT(sizeof(ConsControl) == 0x24, "ConsControl size must be 0x24");
-
-  SCFA_LAYOUT_ASSERT(offsetof(SParser, z) == 0x00, "SParser::z offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(SParser, buff) == 0x04, "SParser::buff offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(offsetof(SParser, bin) == 0x0C, "SParser::bin offset must be 0x0C");
-  SCFA_LAYOUT_ASSERT(sizeof(SParser) == 0x10, "SParser size must be 0x10");
-  SCFA_LAYOUT_ASSERT(offsetof(LHS_assign, prev) == 0x00, "LHS_assign::prev offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(LHS_assign, v) == 0x04, "LHS_assign::v offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(sizeof(LHS_assign) == 0x18, "LHS_assign size must be 0x18");
 
   constexpr std::int32_t NO_REG = 0xFF;
 

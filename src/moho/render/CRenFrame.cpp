@@ -64,7 +64,7 @@ namespace moho
       float v1;
     };
 
-    SCFA_LAYOUT_ASSERT(sizeof(RenFrameTransformedVertex) == 0x20, "RenFrameTransformedVertex size must be 0x20");
+    static_assert(sizeof(RenFrameTransformedVertex) == 0x20, "RenFrameTransformedVertex size must be 0x20");
 
     // -------------------------------------------------------------------------
     // "frame" effect shader-variable set.

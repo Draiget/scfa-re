@@ -82,14 +82,12 @@ namespace
     std::int32_t count;
     std::int32_t lowWatermark;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(ThreadSmallBlockLane) == 0x0C, "ThreadSmallBlockLane size must be 0x0C");
 
   struct ThreadHeapCache
   {
     ThreadSmallBlockLane lanes[kSmallBlockClassCount];
     std::int32_t cachedBytes;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(ThreadHeapCache) == 0x214, "ThreadHeapCache size must be 0x214");
 
   struct HeapRecord
   {
@@ -104,23 +102,11 @@ namespace
     std::int32_t blocks;
     std::int32_t lowWatermark;
   };
-  SCFA_LAYOUT_ASSERT(offsetof(HeapRecord, recordTag) == 0x00, "HeapRecord::recordTag offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(HeapRecord, reservedBase) == 0x04, "HeapRecord::reservedBase offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(offsetof(HeapRecord, allocation) == 0x08, "HeapRecord::allocation offset must be 0x08");
-  SCFA_LAYOUT_ASSERT(offsetof(HeapRecord, sizePages) == 0x0C, "HeapRecord::sizePages offset must be 0x0C");
-  SCFA_LAYOUT_ASSERT(offsetof(HeapRecord, previous) == 0x10, "HeapRecord::previous offset must be 0x10");
-  SCFA_LAYOUT_ASSERT(offsetof(HeapRecord, next) == 0x14, "HeapRecord::next offset must be 0x14");
-  SCFA_LAYOUT_ASSERT(offsetof(HeapRecord, kind) == 0x18, "HeapRecord::kind offset must be 0x18");
-  SCFA_LAYOUT_ASSERT(offsetof(HeapRecord, tail) == 0x1C, "HeapRecord::tail offset must be 0x1C");
-  SCFA_LAYOUT_ASSERT(offsetof(HeapRecord, blocks) == 0x20, "HeapRecord::blocks offset must be 0x20");
-  SCFA_LAYOUT_ASSERT(offsetof(HeapRecord, lowWatermark) == 0x24, "HeapRecord::lowWatermark offset must be 0x24");
-  SCFA_LAYOUT_ASSERT(sizeof(HeapRecord) == 0x28, "HeapRecord size must be 0x28");
 
   struct AllocatorLockToken
   {
     std::uint8_t hasLock;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(AllocatorLockToken) == 0x01, "AllocatorLockToken size must be 0x01");
 
   struct SmallBlockRequestLane
   {
@@ -128,7 +114,6 @@ namespace
     std::int32_t count;
     std::int32_t lowWatermark;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(SmallBlockRequestLane) == 0x0C, "SmallBlockRequestLane size must be 0x0C");
 
   /**
    * Resets one request lane to an empty state.

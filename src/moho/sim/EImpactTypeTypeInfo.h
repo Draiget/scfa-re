@@ -32,8 +32,6 @@ namespace moho
     IMPACT_UnitUnderwater = 11,
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(EImpactType) == 0x04, "EImpactType size must be 0x04");
-
   /**
    * Resolves impact classification from hit position vs waterline and optional
    * collided-entity runtime type/layer lanes.
@@ -72,8 +70,6 @@ namespace moho
      */
     void AddEnums();
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(EImpactTypeTypeInfo) == 0x78, "EImpactTypeTypeInfo size must be 0x78");
 
   /**
    * Runs `EImpactType` typeinfo preregistration.

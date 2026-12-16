@@ -53,11 +53,6 @@ namespace moho
     static CScrLuaMetatableFactory sInstance;
   };
 
-  SCFA_LAYOUT_ASSERT(
-    sizeof(CScrLuaMetatableFactory<CPathDebugger>) == 0x08,
-    "CScrLuaMetatableFactory<CPathDebugger> size must be 0x08"
-  );
-
   using CPathDebuggerDestroy_LuaFuncDef = ::moho::CScrLuaBinder;
   using CCreatePathDebugger_LuaFuncDef = ::moho::CScrLuaBinder;
 
@@ -94,6 +89,4 @@ namespace moho
    * and deletes the script object when it is still alive.
    */
   int cfunc_CPathDebuggerDestroyL(LuaPlus::LuaState* state);
-
-  SCFA_LAYOUT_ASSERT(sizeof(CPathDebugger) == 0x34, "CPathDebugger size must be 0x34");
 } // namespace moho

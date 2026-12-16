@@ -23,9 +23,4 @@ namespace moho
    * Registers `SAiReservedTransportBone` type-info.
    */
   void register_SAiReservedTransportBoneTypeInfo();
-
-  SCFA_LAYOUT_ASSERT(
-    sizeof(SAiReservedTransportBoneTypeInfo) == 0x64,
-    "SAiReservedTransportBoneTypeInfo size must be 0x64"
-  );
 } // namespace moho

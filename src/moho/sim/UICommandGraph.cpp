@@ -24,16 +24,16 @@ namespace moho
   // Command-waypoint drawing parameters; see the declarations in CWldSession.h
   // for the per-symbol addresses. All seven are zero at image load and stay so
   // until `UICommandGraph::LoadWaypointParams` imports them.
-  std::int32_t ui_CurveSegments = 20; // 0x00F57CC0
+  std::int32_t ui_CurveSegments = 20;
   bool ui_DrawPathPreview = false;
   bool ui_PathPreview = false;
 
   // Initial values from the shipped .data; commandwaypoint.lua may override the
   // waypoint/path ones (UICommandGraph::LoadPathParams), missing keys keep these.
-  float ui_CurveSmoothness = 50.0f;             // 0x00F57CC4
-  float ui_PathSmoothness = 2.0f;               // 0x00F57CC8
-  float ui_MaxTextLOD = 80.0f;                  // 0x00F57CCC
-  std::int32_t ui_CommandGraphMaxNodeUnits = 1; // 0x00F57CD0
+  float ui_CurveSmoothness = 50.0f;
+  float ui_PathSmoothness = 2.0f;
+  float ui_MaxTextLOD = 80.0f;
+  std::int32_t ui_CommandGraphMaxNodeUnits = 1;
 
   /**
    * Degenerate-length cutoff `RecomputeDrawNodeOrientation` compares its summed
@@ -41,9 +41,9 @@ namespace moho
    * orientation hint rather than normalizing noise into an arbitrary direction.
    */
   constexpr float kCommandGraphOrientationEpsilon = 1.0e-6f;
-  float ui_MinWaypointSize = 7.0f;   // 0x00F57CD4
-  float ui_MaxWaypointSize = 100.0f; // 0x00F57CD8
-  float ui_WaypointLineScale = 1.0f; // 0x00F57CDC
+  float ui_MinWaypointSize = 7.0f;
+  float ui_MaxWaypointSize = 100.0f;
+  float ui_WaypointLineScale = 1.0f;
 
   /**
    * Seeds one command-graph style node with default animation/scaling lanes
@@ -1900,7 +1900,7 @@ namespace moho
 
       IUnit* const subjectBridge = GetIUnitBridge(subject);
       // `GetBlueprint()` (IUnit slot 7) -- the first byte of the blueprint's
-      // inline `REntityBlueprint::mFootprint` (+0xD8), i.e. the same footprint
+      // inline `REntityBlueprint::mFootprint`, i.e. the same footprint
       // `mSizeX` the ui_PathPreview branch above reads from its descriptor. It
       // was a raw `[216]` byte index into the blueprint.
       capWidthSeed = static_cast<float>(subjectBridge->GetBlueprint()->mFootprint.mSizeX);
@@ -2122,8 +2122,8 @@ namespace moho
   }
   namespace
   {
-    // The orphan and visibility sets are `CWldSession::mOrphans` (+0x42C) and
-    // `CWldSession::mVizUpdates` (+0x438), two bare 12-byte `WeakSet<UserEntity>`
+    // The orphan and visibility sets are `CWldSession::mOrphans` and
+    // `CWldSession::mVizUpdates`, two bare 12-byte `WeakSet<UserEntity>`
     // headers; they were reached through two padded overlays here that laid a
     // 16-byte `WeakSet<UserEntity>` over each. The cursor snapshot at
     // +0x4B0 is `CWldSession::CursorInfo()`, not a third padded overlay.

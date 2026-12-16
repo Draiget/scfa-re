@@ -65,8 +65,8 @@ namespace
   }
 
   // ----- Decal / splat draw helpers -----
-  // mDecalDrawCommands (+0x50) holds up to 500 TerrainDecalDrawCommand and
-  // mSplatVertices (+0x2F40) up to 1000 CWldSplat::SplatVertex.
+  // mDecalDrawCommands holds up to 500 TerrainDecalDrawCommand and
+  // mSplatVertices up to 1000 CWldSplat::SplatVertex.
 
   /// Resolves one animated decal texture slot and binds it into `target`. Frame
   /// seed is the game tick.

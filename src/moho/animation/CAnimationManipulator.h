@@ -135,19 +135,19 @@ namespace moho
   public:
     static scfa::RType* sType;
 
-    WeakPtr<Unit> mGoal;                           // +0x80 (intrusive weak link into goalMotionScaleUnit chain)
-    SAniManipBitStorage mBoneMask;                 // +0x88
-    std::shared_ptr<RScaResource> mAnimationRef;   // +0x9C
-    float mRate;                                   // +0xA4
-    float mAnimationTime;                          // +0xA8
-    float mLastFramePosition;                      // +0xAC
-    bool mLooping;                                 // +0xB0
-    bool mFrameChanged;                            // +0xB1
-    bool mIgnoreMotionScaling;                     // +0xB2
-    bool mOverwriteMode;                           // +0xB3
-    bool mDisableOnSignal;                         // +0xB4
-    bool mDirectionalAnim;                         // +0xB5
-    std::uint8_t mReservedB6[2]{};                 // +0xB6
+    WeakPtr<Unit> mGoal; // intrusive weak link into goalMotionScaleUnit chain
+    SAniManipBitStorage mBoneMask;
+    std::shared_ptr<RScaResource> mAnimationRef;
+    float mRate;
+    float mAnimationTime;
+    float mLastFramePosition;
+    bool mLooping;
+    bool mFrameChanged;
+    bool mIgnoreMotionScaling;
+    bool mOverwriteMode;
+    bool mDisableOnSignal;
+    bool mDirectionalAnim;
+    std::uint8_t mReservedB6[2]{};
   };
 
   using CAnimationManipulatorPlayAnim_LuaFuncDef = ::moho::CScrLuaBinder;
@@ -179,11 +179,6 @@ namespace moho
     CScrLuaMetatableFactory();
     static CScrLuaMetatableFactory sInstance;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    sizeof(CScrLuaMetatableFactory<CAnimationManipulator>) == 0x8,
-    "CScrLuaMetatableFactory<CAnimationManipulator> size must be 0x8"
-  );
 
   /**
    * Materializes the `CAnimationManipulator` Lua userdata factory object.
@@ -411,47 +406,4 @@ namespace moho
      */
     void Init() override;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAnimationManipulator, mGoal) == 0x80,
-    "CAnimationManipulator::mGoal offset must be 0x80"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAnimationManipulator, mBoneMask) == 0x88,
-    "CAnimationManipulator::mBoneMask offset must be 0x88"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAnimationManipulator, mAnimationRef) == 0x9C,
-    "CAnimationManipulator::mAnimationRef offset must be 0x9C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAnimationManipulator, mRate) == 0xA4,
-    "CAnimationManipulator::mRate offset must be 0xA4"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAnimationManipulator, mAnimationTime) == 0xA8,
-    "CAnimationManipulator::mAnimationTime offset must be 0xA8"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAnimationManipulator, mLastFramePosition) == 0xAC,
-    "CAnimationManipulator::mLastFramePosition offset must be 0xAC"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAnimationManipulator, mLooping) == 0xB0,
-    "CAnimationManipulator::mLooping offset must be 0xB0"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAnimationManipulator, mOverwriteMode) == 0xB3,
-    "CAnimationManipulator::mOverwriteMode offset must be 0xB3"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAnimationManipulator, mDisableOnSignal) == 0xB4,
-    "CAnimationManipulator::mDisableOnSignal offset must be 0xB4"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAnimationManipulator, mDirectionalAnim) == 0xB5,
-    "CAnimationManipulator::mDirectionalAnim offset must be 0xB5"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(CAnimationManipulator) == 0xB8, "CAnimationManipulator size must be 0xB8");
-  SCFA_LAYOUT_ASSERT(sizeof(CAnimationManipulatorTypeInfo) == 0x64, "CAnimationManipulatorTypeInfo size must be 0x64");
 } // namespace moho

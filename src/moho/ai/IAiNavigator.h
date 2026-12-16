@@ -5,7 +5,6 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "legacy/containers/Layout.h"
 #include "moho/containers/TDatList.h"
 #include "moho/path/SNavGoal.h"
 #include "moho/sim/SOCellPos.h"
@@ -50,9 +49,6 @@ namespace moho
    */
   struct SNavPath
   {
-#if SCFA_RETAIL_LAYOUT
-    std::uint32_t reserved0;
-#endif
     SOCellPos* start;
     SOCellPos* finish;
     SOCellPos* capacity;
@@ -78,12 +74,6 @@ namespace moho
     void PrependCells(const SOCellPos* begin, const SOCellPos* end);
     void AppendCell(const SOCellPos& cell);
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(SNavPath) == 0x10, "SNavPath size must be 0x10");
-  SCFA_LAYOUT_ASSERT(offsetof(SNavPath, reserved0) == 0x00, "SNavPath::reserved0 offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(SNavPath, start) == 0x04, "SNavPath::start offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(offsetof(SNavPath, finish) == 0x08, "SNavPath::finish offset must be 0x08");
-  SCFA_LAYOUT_ASSERT(offsetof(SNavPath, capacity) == 0x0C, "SNavPath::capacity offset must be 0x0C");
 
   class IAiNavigator : public Broadcaster<EAiNavigatorEvent>
   {
@@ -196,7 +186,4 @@ namespace moho
   void register_RListenerRType_EAiNavigatorEvent();
 
   // 0x10, not the 0x0C `IAiNavigatorTypeInfo::Init` registers: see `mPad0C`.
-  SCFA_LAYOUT_ASSERT(sizeof(IAiNavigator) == 0x10, "IAiNavigator size must be 0x10");
-  SCFA_LAYOUT_ASSERT(offsetof(IAiNavigator, mListeners) == 0x04, "IAiNavigator::mListeners offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(offsetof(IAiNavigator, mPad0C) == 0x0C, "IAiNavigator::mPad0C offset must be 0x0C");
 } // namespace moho

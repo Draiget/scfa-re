@@ -115,19 +115,19 @@ namespace moho
   float cam_ShakeMult = 1.0f;
   float cam_PanSpeed = 1.0f;
   float cam_EntityBoxExpand = 20.0f;
-  float ren_BorderSize = 5.0f;          // 0x00F57DB8
-  float ren_SyncTerrainLOD = 128.0f;    // 0x00F579A0
-  float ren_FrameTimeSeconds = 1.0f;    // 0x00F57E5C
-  float wld_SkewRateAdjustBase = 1.03f; // 0x00F57A08
+  float ren_BorderSize = 5.0f;
+  float ren_SyncTerrainLOD = 128.0f;
+  float ren_FrameTimeSeconds = 1.0f;
+  float wld_SkewRateAdjustBase = 1.03f;
   // With wld_SkewCorrection on, 15% gives back a stall of a few hundred ms in a few
   // seconds.
-  float wld_SkewRateAdjustMax = 1.15f;    // 0x00F57A0C
-  float fog_OffsetMultiplier = 1.01f;     // 0x00F57E60
-  float ren_ShoreErrorCoeff = 0.4f;       // 0x00F57DBC
-  float ren_DecalAlbedoLodCutoff = 15.0f; // 0x00F579BC
-  float ren_DecalNormalLodCutoff = 6.0f;  // 0x00F579B8
-  float ren_DecalFlatTol = 0.05f;         // 0x00F579C4
-  float ren_DecalFadeFraction = 0.5f;     // 0x00F579C0
+  float wld_SkewRateAdjustMax = 1.15f;
+  float fog_OffsetMultiplier = 1.01f;
+  float ren_ShoreErrorCoeff = 0.4f;
+  float ren_DecalAlbedoLodCutoff = 15.0f;
+  float ren_DecalNormalLodCutoff = 6.0f;
+  float ren_DecalFlatTol = 0.05f;
+  float ren_DecalFadeFraction = 0.5f;
   // 0x00F57DB0. This is the screen-error threshold
   // `CTesselator::GetIntersectionResult` scales the view-space depth by:
   // maxAllowedError = shoreErrorCoeff * projectedDepth * ren_maxViewError

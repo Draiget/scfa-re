@@ -25,6 +25,4 @@ namespace scfa::gal
      */
     virtual ~PipelineState() = 0;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(PipelineState) == 0x04, "PipelineState size must be 0x04");
 } // namespace scfa::gal

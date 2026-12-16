@@ -53,6 +53,4 @@ namespace scfa::gal
      */
     virtual void Unlock() = 0;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(IndexBuffer) == 0x04, "IndexBuffer size must be 0x04");
 } // namespace scfa::gal

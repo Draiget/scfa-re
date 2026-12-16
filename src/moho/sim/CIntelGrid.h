@@ -48,9 +48,9 @@ namespace moho
     static scfa::RType* sType;
     [[nodiscard]] static scfa::RType* StaticGetClass();
 
-    moho::math::Vector3f mLastPos; // +0x00
-    float mRadius;                // +0x0C
-    std::int32_t mTicksTilUpdate; // +0x10
+    moho::math::Vector3f mLastPos;
+    float mRadius;
+    std::int32_t mTicksTilUpdate;
 
     /**
      * Loads `mLastPos`, `mRadius`, and `mTicksTilUpdate` from archive lanes.
@@ -62,12 +62,6 @@ namespace moho
      */
     void MemberSerialize(scfa::WriteArchive* archive) const;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(SDelayedSubVizInfo) == 0x14, "SDelayedSubVizInfo size must be 0x14");
-  SCFA_LAYOUT_ASSERT(
-    sizeof(fa::vector<SDelayedSubVizInfo>) == 0x10,
-    "fa::vector<SDelayedSubVizInfo> size must be 0x10"
-  );
 
   /// Added in our engine implementation (64-bit): the intel point tests read a bit per cell instead of the cell
   /// byte (same result).
@@ -229,12 +223,12 @@ namespace moho
     void MoveCircleDiff(const moho::math::Vector3f& from, const moho::math::Vector3f& to, std::uint32_t radius);
 
   public:
-    STIMap* mMapData;                           // +0x00
-    std::unique_ptr<std::int8_t[]> mGrid;       // +0x04
-    std::uint32_t mWidth;                       // +0x08
-    std::uint32_t mHeight;                      // +0x0C
-    fa::vector<SDelayedSubVizInfo> mUpdateList; // +0x10
-    std::uint32_t mGridSize;                    // +0x20
+    STIMap* mMapData;
+    std::unique_ptr<std::int8_t[]> mGrid;
+    std::uint32_t mWidth;
+    std::uint32_t mHeight;
+    fa::vector<SDelayedSubVizInfo> mUpdateList;
+    std::uint32_t mGridSize;
 #if SCFA_ARCH_64BIT
     /// Added in our engine implementation (sim_IntelGridBits): bit x of row z is `mGrid[z * mWidth + x] != 0`,
     /// rows of `mBitWords` 64-bit words. `Raster`, the only writer of the cells after construction, keeps it. The
@@ -270,16 +264,6 @@ namespace moho
 
     void Init() override;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CIntelGrid) == 0x24, "CIntelGrid size must be 0x24");
-  SCFA_LAYOUT_ASSERT(offsetof(CIntelGrid, mMapData) == 0x00, "CIntelGrid::mMapData offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(CIntelGrid, mGrid) == 0x04, "CIntelGrid::mGrid offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(offsetof(CIntelGrid, mWidth) == 0x08, "CIntelGrid::mWidth offset must be 0x08");
-  SCFA_LAYOUT_ASSERT(offsetof(CIntelGrid, mHeight) == 0x0C, "CIntelGrid::mHeight offset must be 0x0C");
-  SCFA_LAYOUT_ASSERT(offsetof(CIntelGrid, mUpdateList) == 0x10, "CIntelGrid::mUpdateList offset must be 0x10");
-  SCFA_LAYOUT_ASSERT(offsetof(CIntelGrid, mGridSize) == 0x20, "CIntelGrid::mGridSize offset must be 0x20");
-
-  SCFA_LAYOUT_ASSERT(sizeof(CIntelGridTypeInfo) == 0x64, "CIntelGridTypeInfo size must be 0x64");
 
   /**
    * Forces startup construction for `CIntelGridTypeInfo`.

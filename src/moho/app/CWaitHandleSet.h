@@ -32,7 +32,6 @@ namespace moho
      */
     HANDLE* AppendHandle(HANDLE* pos, unsigned count, const HANDLE* value);
   };
-  SCFA_LAYOUT_ASSERT(sizeof(CWaitHandle) == 0x0C, "CWaitHandle size must be 0x0C");
 
   class CWaitHandleSet
   {
@@ -75,24 +74,4 @@ namespace moho
     fa::condition objectReceiver;
   };
 
-#if defined(MOHO_ABI_MSVC8_COMPAT)
-  SCFA_LAYOUT_ASSERT(offsetof(CWaitHandleSet, handleSet) == 0x0C, "CWaitHandleSet::handleSet offset must be 0x0C");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWaitHandleSet, activeWaiters) == 0x18,
-    "CWaitHandleSet::activeWaiters offset must be 0x18"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWaitHandleSet, objectSender) == 0x1C,
-    "CWaitHandleSet::objectSender offset must be 0x1C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWaitHandleSet, mutatorCount) == 0x34,
-    "CWaitHandleSet::mutatorCount offset must be 0x34"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWaitHandleSet, objectReceiver) == 0x38,
-    "CWaitHandleSet::objectReceiver offset must be 0x38"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(CWaitHandleSet) == 0x50, "CWaitHandleSet size must be 0x50");
-#endif
 } // namespace moho

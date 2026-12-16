@@ -207,6 +207,4 @@ namespace moho
    * cleanup.
    */
   void register_RVectorType_SAttachPoint();
-
-  SCFA_LAYOUT_ASSERT(sizeof(IAiTransport) == 0x0C, "IAiTransport size must be 0x0C");
 } // namespace moho

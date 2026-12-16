@@ -32,8 +32,6 @@ namespace moho
     void Init() override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(CWeaponAttributesTypeInfo) == 0x64, "CWeaponAttributesTypeInfo size must be 0x64");
-
   void preregister_CWeaponAttributesTypeInfo();
 
 } // namespace moho

@@ -33,6 +33,4 @@ namespace moho
   private:
     static CLuaVectorMetatableFactory sInstance;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CLuaVectorMetatableFactory) == 0x08, "CLuaVectorMetatableFactory size must be 0x08");
 } // namespace moho

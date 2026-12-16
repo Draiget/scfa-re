@@ -20,7 +20,5 @@ namespace moho
     void Init() override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(CameraImplTypeInfo) == 0x64, "CameraImplTypeInfo size must be 0x64");
-
   void register_CameraImplTypeInfoStartup();
 } // namespace moho

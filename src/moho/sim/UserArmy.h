@@ -110,7 +110,7 @@ namespace moho
 
   public:
     // 0x00..0x80 is the inherited `SSTIArmyConstantData` payload.
-    SSTIArmyVariableData mVarDat; // 0x80
+    SSTIArmyVariableData mVarDat;
 
     /// Head of the intrusive chain of `WeakPtr<UserArmy>` nodes referencing us.
     /// `CUserSoundManager`'s listener-army hook links itself here.
@@ -135,21 +135,21 @@ namespace moho
         : nullptr;
     }
 
-    WeakObject mWeakRefs; // 0x1E0
+    WeakObject mWeakRefs;
 
-    CWldSession* mSession; // 0x1E4
+    CWldSession* mSession;
 
     /// Quick-select avatars: units whose blueprint `QuickSelectPriority` is
     /// positive register here from `UserUnit::UserUnit`.
-    fa::vector<WeakPtr<UserUnit>> mAvatars; // 0x1E8
+    fa::vector<WeakPtr<UserUnit>> mAvatars;
 
     /// Idle-engineer registry, populated from `UserUnit::Tick` and read by
     /// `GetIdleEngineers`.
-    WeakSet<UserUnit> mEngineers; // 0x1F8
+    WeakSet<UserUnit> mEngineers;
 
     /// Idle-factory registry, populated from `UserUnit::Tick` and read by
     /// `GetIdleFactories`.
-    WeakSet<UserUnit> mFactories; // 0x204
+    WeakSet<UserUnit> mFactories;
   };
 
   /**
@@ -158,37 +158,6 @@ namespace moho
    */
   [[nodiscard]] UserArmy* USER_ResolveArmyFromLuaState(LuaPlus::LuaState* state, const LuaPlus::LuaObject& armyObject);
 
-  SCFA_LAYOUT_ASSERT(sizeof(std::shared_ptr<CIntelGrid>) == 0x08, "shared_ptr<CIntelGrid> size must be 0x08");
   // The constant-data payload is the base subobject; its own field offsets are
   // asserted in SSTIArmyConstantData.h.
-  SCFA_LAYOUT_ASSERT(sizeof(SSTIArmyConstantData) == 0x80, "UserArmy constant-data base must occupy 0x00..0x80");
-  SCFA_LAYOUT_ASSERT(offsetof(UserArmy, mVarDat) == 0x80, "UserArmy::mVarDat offset must be 0x80");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(UserArmy, mVarDat) + offsetof(SSTIArmyVariableData, mAllies) == 0xE0,
-    "UserArmy::mVarDat.mAllies offset must be 0xE0"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(UserArmy, mVarDat) + offsetof(SSTIArmyVariableData, mAllies) + offsetof(BVIntSet, mReservedMetaWord) ==
-      0xE4,
-    "UserArmy::mVarDat.mAllies.mReservedMetaWord offset must be 0xE4"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(UserArmy, mVarDat) + offsetof(SSTIArmyVariableData, mAllies) + offsetof(BVIntSet, mWords) +
-        offsetof(decltype(BVIntSet::mWords), start_) ==
-      0xE8,
-    "UserArmy::mVarDat.mAllies word start offset must be 0xE8"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(UserArmy, mVarDat) + offsetof(SSTIArmyVariableData, mAllies) + offsetof(BVIntSet, mWords) +
-        offsetof(decltype(BVIntSet::mWords), end_) ==
-      0xEC,
-    "UserArmy::mVarDat.mAllies word end offset must be 0xEC"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(UserArmy, mWeakRefs) == 0x1E0, "UserArmy::mWeakRefs offset must be 0x1E0");
-  SCFA_LAYOUT_ASSERT(offsetof(UserArmy, mSession) == 0x1E4, "UserArmy::mSession offset must be 0x1E4");
-  SCFA_LAYOUT_ASSERT(offsetof(UserArmy, mAvatars) == 0x1E8, "UserArmy::mAvatars offset must be 0x1E8");
-  SCFA_LAYOUT_ASSERT(offsetof(UserArmy, mEngineers) == 0x1F8, "UserArmy::mEngineers offset must be 0x1F8");
-  SCFA_LAYOUT_ASSERT(offsetof(UserArmy, mFactories) == 0x204, "UserArmy::mFactories offset must be 0x204");
-  SCFA_LAYOUT_ASSERT(sizeof(WeakSet<UserUnit>) == 0x0C, "WeakSet<UserUnit> size must be 0x0C");
-  SCFA_LAYOUT_ASSERT(sizeof(UserArmy) == 0x210, "UserArmy size must be 0x210");
 } // namespace moho

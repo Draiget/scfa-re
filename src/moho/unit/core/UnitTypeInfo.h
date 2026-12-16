@@ -43,8 +43,6 @@ namespace moho
     static void AddBase_IUnit(scfa::RType* typeInfo);
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(UnitTypeInfo) == 0x64, "UnitTypeInfo size must be 0x64");
-
   /**
    * Constructs the global `UnitTypeInfo` object.
    */

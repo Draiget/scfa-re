@@ -996,9 +996,6 @@ struct WrapFile
   std::uint8_t closeEnabled;
   std::uint8_t reserved[3];
 };
-SCFA_LAYOUT_ASSERT(sizeof(WrapFile) == 0x8, "WrapFile size must be 0x8");
-SCFA_LAYOUT_ASSERT(offsetof(WrapFile, stream) == 0x0, "WrapFile::stream offset must be 0x0");
-SCFA_LAYOUT_ASSERT(offsetof(WrapFile, closeEnabled) == 0x4, "WrapFile::closeEnabled offset must be 0x4");
 
 class WrapFileTypeInfo final : public scfa::RType
 {

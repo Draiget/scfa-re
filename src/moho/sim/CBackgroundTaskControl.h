@@ -14,12 +14,6 @@ namespace moho
    */
   struct CBackgroundTaskControl
   {
-    SWldScenarioLoadControl* mHandle; // +0x00
+    SWldScenarioLoadControl* mHandle;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CBackgroundTaskControl, mHandle) == 0x00,
-    "CBackgroundTaskControl::mHandle offset must be 0x00"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(CBackgroundTaskControl) == 0x04, "CBackgroundTaskControl size must be 0x04");
 } // namespace moho

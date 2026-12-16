@@ -216,8 +216,8 @@ namespace moho
     void AddPacket(SNetPacket* packet);
 
   public:
-    // +0x00  vptr(INetConnector)
-    // +0x04  vptr(INetNATTraversalHandler)
+    // vptr(INetConnector)
+    // vptr(INetNATTraversalHandler)
 
     fa::recursive_mutex lock_;
     platform::net::Socket socket_{platform::net::kInvalidSocket};
@@ -246,6 +246,4 @@ namespace moho
     // Tail alignment slot. Binary allocates 0x18090 bytes for CNetUDPConnector.
     uint32_t mTailPadding{0};
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CNetUDPConnector) == 0x18090, "CNetUDPConnector size must be 0x18090");
 } // namespace moho

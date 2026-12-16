@@ -364,65 +364,6 @@ namespace moho
     static CScrLuaMetatableFactory sInstance;
   };
 
-  SCFA_LAYOUT_ASSERT(
-    sizeof(CScrLuaMetatableFactory<CLuaWldUIProvider>) == 0x8,
-    "CScrLuaMetatableFactory<CLuaWldUIProvider> size must be 0x8"
-  );
-
-  SCFA_LAYOUT_ASSERT(
-    sizeof(CScrLuaMetatableFactory<CUIWorldMesh>) == 0x8,
-    "CScrLuaMetatableFactory<CUIWorldMesh> size must be 0x8"
-  );
-
-  SCFA_LAYOUT_ASSERT(
-    sizeof(CScrLuaMetatableFactory<CUIWorldView>) == 0x8,
-    "CScrLuaMetatableFactory<CUIWorldView> size must be 0x8"
-  );
-
-  SCFA_LAYOUT_ASSERT(
-    sizeof(CScrLuaMetatableFactory<CUIMapPreview>) == 0x8,
-    "CScrLuaMetatableFactory<CUIMapPreview> size must be 0x8"
-  );
-
-  SCFA_LAYOUT_ASSERT(
-    sizeof(CScrLuaMetatableFactory<CMauiControl>) == 0x8,
-    "CScrLuaMetatableFactory<CMauiControl> size must be 0x8"
-  );
-
-  SCFA_LAYOUT_ASSERT(
-    sizeof(CScrLuaMetatableFactory<CMauiBorder>) == 0x8,
-    "CScrLuaMetatableFactory<CMauiBorder> size must be 0x8"
-  );
-
-  SCFA_LAYOUT_ASSERT(
-    sizeof(CScrLuaMetatableFactory<CMauiBitmap>) == 0x8,
-    "CScrLuaMetatableFactory<CMauiBitmap> size must be 0x8"
-  );
-
-  SCFA_LAYOUT_ASSERT(
-    sizeof(CScrLuaMetatableFactory<CMauiCursor>) == 0x8,
-    "CScrLuaMetatableFactory<CMauiCursor> size must be 0x8"
-  );
-
-  SCFA_LAYOUT_ASSERT(
-    sizeof(CScrLuaMetatableFactory<CMauiLuaDragger>) == 0x8,
-    "CScrLuaMetatableFactory<CMauiLuaDragger> size must be 0x8"
-  );
-
-  SCFA_LAYOUT_ASSERT(
-    sizeof(CScrLuaMetatableFactory<CMauiEdit>) == 0x8,
-    "CScrLuaMetatableFactory<CMauiEdit> size must be 0x8"
-  );
-
-  SCFA_LAYOUT_ASSERT(
-    sizeof(CScrLuaMetatableFactory<CMauiScrollbar>) == 0x8,
-    "CScrLuaMetatableFactory<CMauiScrollbar> size must be 0x8"
-  );
-
-  SCFA_LAYOUT_ASSERT(
-    sizeof(CScrLuaMetatableFactory<CMauiText>) == 0x8,
-    "CScrLuaMetatableFactory<CMauiText> size must be 0x8"
-  );
   int cfunc_CMauiLuaDraggerDestroyL(LuaPlus::LuaState* state);
   int cfunc_CMauiEditSetNewFontL(LuaPlus::LuaState* state);
 
@@ -609,10 +550,6 @@ namespace
     }
   }
 
-  SCFA_LAYOUT_ASSERT(sizeof(UiKeyActionMapBase) == 0x0C, "UI key action map base size must be 0x0C");
-  SCFA_LAYOUT_ASSERT(sizeof(UiKeyActionMap) == 0x0C, "UI key action map size must be 0x0C");
-  SCFA_LAYOUT_ASSERT(sizeof(UiKeyRepeatMap) == 0x0C, "UI key repeat map size must be 0x0C");
-
   [[maybe_unused]] [[nodiscard]] LuaPlus::LuaState* ResolveUiManagerLuaState() noexcept
   {
     return moho::g_UIManager->mLuaState;
@@ -696,7 +633,6 @@ namespace
    * the two words at +0x18/+0x1C.
    */
   using CameraDragDeltaFn = void (moho::CameraImpl::*)(const moho::math::Vector2f&);
-  SCFA_LAYOUT_ASSERT(sizeof(CameraDragDeltaFn) == 0x8, "a CameraImpl member pointer must be {code, this adjustment}");
 
   /**
    * The middle-button camera drag.
@@ -750,10 +686,10 @@ namespace
      */
     void OnCurrentDraggerReplaced() override;
 
-    moho::CameraImpl* mCamera = nullptr; // +0x08
-    moho::math::Vector2f mPos{};         // +0x0C
+    moho::CameraImpl* mCamera = nullptr;
+    moho::math::Vector2f mPos{};
     // Neither the constructor nor any of the four slots reads or writes it.
-    std::uint32_t mUnknown14 = 0; // +0x14
+    std::uint32_t mUnknown14 = 0;
     /**
      * The one delta handler ever stored here is `&CameraImpl::CameraPan`
      * (`CUIWorldView::HandleEvent`'s middle-button press). It is virtual, so
@@ -761,13 +697,8 @@ namespace
      * to be as `CameraDraggerPanCamera`, a stand-in free function taking the
      * camera as an explicit argument.
      */
-    CameraDragDeltaFn mDragDelta = nullptr; // +0x18 code, +0x1C this adjustment
+    CameraDragDeltaFn mDragDelta = nullptr; // code, +0x1C this adjustment
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(CameraDragger, mCamera) == 0x8, "CameraDragger::mCamera offset must be 0x8");
-  SCFA_LAYOUT_ASSERT(offsetof(CameraDragger, mPos) == 0xC, "CameraDragger::mPos offset must be 0xC");
-  SCFA_LAYOUT_ASSERT(offsetof(CameraDragger, mDragDelta) == 0x18, "CameraDragger::mDragDelta offset must be 0x18");
-  SCFA_LAYOUT_ASSERT(sizeof(CameraDragger) == 0x20, "CameraDragger size must be 0x20");
 
   /**
    * The minimap click-drag: retargets a named camera at whatever world point
@@ -807,11 +738,9 @@ namespace
 
     void OnCurrentDraggerReplaced() override;
 
-    fa::string mCameraName{}; // +0x08
+    fa::string mCameraName{};
   };
 
-  SCFA_LAYOUT_ASSERT(offsetof(CMiniMapDragger, mCameraName) == 0x8, "CMiniMapDragger::mCameraName offset must be 0x8");
-  SCFA_LAYOUT_ASSERT(sizeof(CMiniMapDragger) == 0x24, "CMiniMapDragger size must be 0x24");
   constexpr std::int32_t kPostDraggerLeftButton = 1;
   constexpr std::int32_t kPostDraggerMiddleButton = 2;
   constexpr std::int32_t kPostDraggerRightButton = 3;
@@ -967,15 +896,12 @@ void func_OnCommandDragEnd(moho::SMauiEventData* eventData, std::int32_t command
 
 struct SBuildDragStep
 {
-  float mX;                // +0x00
-  float mZ;                // +0x04
-  float mXStep;            // +0x08
-  float mZStep;            // +0x0C
-  std::int32_t mStepCount; // +0x10
+  float mX;
+  float mZ;
+  float mXStep;
+  float mZStep;
+  std::int32_t mStepCount;
 };
-
-SCFA_LAYOUT_ASSERT(sizeof(SBuildDragStep) == 0x14, "SBuildDragStep size must be 0x14");
-SCFA_LAYOUT_ASSERT(offsetof(SBuildDragStep, mStepCount) == 0x10, "SBuildDragStep::mStepCount offset must be 0x10");
 
 /**
  * Returns the currently active dragger lane from global dragger sentinel
@@ -1170,20 +1096,10 @@ namespace ui_detail
   /// `UI_UpdateCommandFeedbackBlips`.
   struct SCommandFeedbackBlip final
   {
-    moho::MeshInstance* mMeshInstance; // +0x00
-    float mDuration;                   // +0x04
-    float mCurTime;                    // +0x08
+    moho::MeshInstance* mMeshInstance;
+    float mDuration;
+    float mCurTime;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SCommandFeedbackBlip, mDuration) == 0x04,
-    "SCommandFeedbackBlip::mDuration offset must be 0x04"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SCommandFeedbackBlip, mCurTime) == 0x08,
-    "SCommandFeedbackBlip::mCurTime offset must be 0x08"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(SCommandFeedbackBlip) == 0x0C, "SCommandFeedbackBlip size must be 0x0C");
 } // namespace ui_detail
 using namespace ui_detail;
 

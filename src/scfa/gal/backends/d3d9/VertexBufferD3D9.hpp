@@ -66,22 +66,10 @@ namespace scfa::gal
     void ResetBufferState();
 
   public:
-    VertexBufferContext context_{};                     // +0x04
-    IDirect3DVertexBuffer9* d3dVertexBuffer_ = nullptr; // +0x18
-    bool locked_ = false;                               // +0x1C
-    std::uint8_t lockPadding_[3]{};                     // +0x1D
-    void* mappedData_ = nullptr;                        // +0x20
+    VertexBufferContext context_{};
+    IDirect3DVertexBuffer9* d3dVertexBuffer_ = nullptr;
+    bool locked_ = false;
+    std::uint8_t lockPadding_[3]{};
+    void* mappedData_ = nullptr;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(VertexBufferD3D9, context_) == 0x04, "VertexBufferD3D9::context_ offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(VertexBufferD3D9, d3dVertexBuffer_) == 0x18,
-    "VertexBufferD3D9::d3dVertexBuffer_ offset must be 0x18"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(VertexBufferD3D9, locked_) == 0x1C, "VertexBufferD3D9::locked_ offset must be 0x1C");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(VertexBufferD3D9, mappedData_) == 0x20,
-    "VertexBufferD3D9::mappedData_ offset must be 0x20"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(VertexBufferD3D9) == 0x24, "VertexBufferD3D9 size must be 0x24");
 } // namespace scfa::gal

@@ -30,8 +30,6 @@ namespace moho
     void Init() override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(HPathCellTypeInfo) == 0x64, "HPathCellTypeInfo size must be 0x64");
-
   /**
    * Registers the `HPathCell` type-info object and installs process-exit cleanup.
    */

@@ -72,8 +72,6 @@ namespace moho
     ENTATTR_SonarStealth = 12,
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(EEntityAttribute) == 0x04, "EEntityAttribute size must be 0x04");
-
   /**
    * The eight intel lanes an entity publishes to the recon grid. Each word is a
    * radius in the low 31 bits and an enable flag in the sign bit, which is what
@@ -95,8 +93,6 @@ namespace moho
     std::uint32_t sonarStealth;
     SCFA_RETAIL_PLACE(std::uint32_t cloak);
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(SSTIIntelAttributes) == 0x20, "SSTIIntelAttributes size must be 0x20");
 
   /**
    * Reflected payload wrapper for the engine's entity-intel attribute lanes.

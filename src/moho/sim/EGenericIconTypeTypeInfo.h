@@ -23,8 +23,6 @@ namespace moho
     GIT_StructureHL = 7,
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(EGenericIconType) == 0x04, "EGenericIconType size must be 0x04");
-
   /**
    * Owns reflected metadata for the `EGenericIconType` enum.
    */
@@ -57,8 +55,6 @@ namespace moho
      */
     void AddEnums();
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(EGenericIconTypeTypeInfo) == 0x78, "EGenericIconTypeTypeInfo size must be 0x78");
 
   /**
    * Constructs the static `EGenericIconTypeTypeInfo` descriptor in place and returns it; construction preregisters

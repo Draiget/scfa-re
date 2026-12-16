@@ -48,8 +48,6 @@ namespace moho
     static void AddBase_CColPrimitiveBase(scfa::RType* typeInfo);
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(DColPrimBoxTypeInfo) == 0x64, "DColPrimBoxTypeInfo size must be 0x64");
-
   /**
    * Installs the startup-owned `DColPrimBoxTypeInfo` instance.
    */
@@ -75,8 +73,6 @@ namespace moho
      */
     void Init() override;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(Box3fTypeInfo) == 0x64, "Box3fTypeInfo size must be 0x64");
 
   template <class T>
   [[nodiscard]] const T& Invalid();

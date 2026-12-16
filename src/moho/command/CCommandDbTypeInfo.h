@@ -23,8 +23,6 @@ namespace moho
     void Init() override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(CCommandDBTypeInfo) == 0x64, "CCommandDBTypeInfo size must be 0x64");
-
   /**
    * Ensures `CCommandDBTypeInfo` is constructed.
    */

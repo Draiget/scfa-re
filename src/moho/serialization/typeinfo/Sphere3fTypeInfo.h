@@ -31,8 +31,6 @@ namespace moho
     void Init() override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(Sphere3fTypeInfo) == 0x64, "Sphere3fTypeInfo size must be 0x64");
-
   /**
    * Constructs startup-owned Sphere3f type metadata and installs process-exit
    * teardown.

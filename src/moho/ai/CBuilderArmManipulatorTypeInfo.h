@@ -69,9 +69,4 @@ namespace moho
    * Constructs the startup-owned `CBuilderArmManipulatorTypeInfo` object.
    */
   void register_CBuilderArmManipulatorTypeInfo();
-
-  SCFA_LAYOUT_ASSERT(
-    sizeof(CBuilderArmManipulatorTypeInfo) == 0x64,
-    "CBuilderArmManipulatorTypeInfo size must be 0x64"
-  );
 } // namespace moho

@@ -56,13 +56,8 @@ namespace moho
     void UpdateMeshStances();
 
   public:
-    fa::vector<MeshInstance*> mMeshInstances; // +0x04
+    fa::vector<MeshInstance*> mMeshInstances;
   };
-
-#if defined(MOHO_ABI_MSVC8_COMPAT)
-  SCFA_LAYOUT_ASSERT(offsetof(MapImager, mMeshInstances) == 0x04);
-  SCFA_LAYOUT_ASSERT(sizeof(MapImager) == 0x14, "MapImager size must be 0x14");
-#endif
 
   /**
    * Toggles global skeleton-debug rendering and mirrors that bool lane into

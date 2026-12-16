@@ -290,7 +290,6 @@ namespace
  */
 void scfa::RMultiMapType_EntId_string::Init()
 {
-  SCFA_LAYOUT_ASSERT(sizeof(EntIdStringMultiMap) == 0x0C, "EntIdStringMultiMap size must be 0x0C");
   size_ = sizeof(EntIdStringMultiMap);
   version_ = 1;
   serSaveFunc_ = &SerializeEntIdStringMultiMap;
@@ -336,7 +335,7 @@ fa::string scfa::RMultiMapType_EntId_string::GetLexical(
 }
 namespace moho
 {
-  bool UI_RenResources = true; // 0x00F57A8E
+  bool UI_RenResources = true;
 
   /**
    * See the declaration in UserTarget.h.

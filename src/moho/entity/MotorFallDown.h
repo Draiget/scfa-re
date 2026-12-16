@@ -53,10 +53,10 @@ namespace moho
     void Update(Entity* entity) override;
 
   public:
-    float mFallDirectionRadians; // +0x38
-    float mFallAngleRadians;     // +0x3C
-    float mFallDepth;            // +0x40 (angular velocity lane)
-    bool mBreakOnWhack;          // +0x44
+    float mFallDirectionRadians;
+    float mFallAngleRadians;
+    float mFallDepth; // angular velocity lane
+    bool mBreakOnWhack;
 
     /**
      * Builds a new `MotorFallDown` for an archive load and hands it back unowned; its
@@ -81,21 +81,6 @@ namespace moho
     void MemberSerialize(scfa::WriteArchive* archive) const;
   };
 
-  SCFA_LAYOUT_ASSERT(
-    offsetof(MotorFallDown, mFallDirectionRadians) == 0x38,
-    "MotorFallDown::mFallDirectionRadians offset must be 0x38"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(MotorFallDown, mFallAngleRadians) == 0x3C,
-    "MotorFallDown::mFallAngleRadians offset must be 0x3C"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(MotorFallDown, mFallDepth) == 0x40, "MotorFallDown::mFallDepth offset must be 0x40");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(MotorFallDown, mBreakOnWhack) == 0x44,
-    "MotorFallDown::mBreakOnWhack offset must be 0x44"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(MotorFallDown) == 0x48, "MotorFallDown size must be 0x48");
-
   template <>
   class CScrLuaMetatableFactory<MotorFallDown> final : public CScrLuaObjectFactory
   {
@@ -109,11 +94,6 @@ namespace moho
   private:
     static CScrLuaMetatableFactory sInstance;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    sizeof(CScrLuaMetatableFactory<MotorFallDown>) == 0x08,
-    "CScrLuaMetatableFactory<MotorFallDown> size must be 0x08"
-  );
 
   class MotorFallDownTypeInfo final : public scfa::RType
   {
@@ -131,8 +111,6 @@ namespace moho
 
     static void AddBase_Motor(scfa::RType* typeInfo);
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(MotorFallDownTypeInfo) == 0x64, "MotorFallDownTypeInfo size must be 0x64");
 
   void register_MotorFallDownTypeInfo();
 

@@ -265,15 +265,6 @@ namespace
     fa::string mResolvedPath{};
     bool mIsDirectory = false;
   };
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SearchPathCandidate, mResolvedPath) == 0x00,
-    "SearchPathCandidate::mResolvedPath offset must be 0x00"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SearchPathCandidate, mIsDirectory) == 0x1C,
-    "SearchPathCandidate::mIsDirectory offset must be 0x1C"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(SearchPathCandidate) == 0x20, "SearchPathCandidate size must be 0x20");
 
   /**
    * Wildcard-expansion core of `AddMountPoint`.
@@ -815,10 +806,6 @@ namespace moho
     std::vector<SFileReplacement> replacements
   )
   {
-#if SCFA_RETAIL_LAYOUT
-    (void)replacements;
-    ReleaseMountedZipHandle(archive);
-#else
     // The order only serves FindReplacement's binary search (paths are unique, the caller keeps one
     // entry per path), so nothing observable depends on how the host sorts.
     std::sort(replacements.begin(), replacements.end(), [](const SFileReplacement& a, const SFileReplacement& b) {
@@ -830,17 +817,12 @@ namespace moho
       mReplacementArchive.mZipHandle = archive;
     }
     MountedFileLookups().Invalidate();
-#endif
   }
 
   const CVFSImpl::SFileReplacement* CVFSImpl::FindReplacement(
     const fa::string& loweredMountedPath
   ) const
   {
-#if SCFA_RETAIL_LAYOUT
-    (void)loweredMountedPath;
-    return nullptr;
-#else
     if (mReplacements.empty()) {
       return nullptr;
     }
@@ -853,7 +835,6 @@ namespace moho
     }
     );
     return found != mReplacements.end() && found->mMountedPath.view() == loweredMountedPath.view() ? &*found : nullptr;
-#endif
   }
 
   /**
@@ -987,7 +968,6 @@ namespace moho
     }
 
     const fa::string loweredPath = scfa::STR_ToLower(SafePathArg(sourcePath));
-#if !SCFA_RETAIL_LAYOUT
     // Added in our engine implementation (SetFileReplacements): a replaced file's archive path maps
     // back to its game path.
     for (const SFileReplacement& replacement : mReplacements) {
@@ -996,7 +976,6 @@ namespace moho
         return outPath;
       }
     }
-#endif
     for (const SVFSMountPoint& mountpoint : mMountpoints) {
       if (!scfa::STR_StartsWith(loweredPath.c_str(), mountpoint.mDir.c_str())) {
         continue;

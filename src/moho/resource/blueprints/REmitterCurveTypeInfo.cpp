@@ -40,16 +40,12 @@ namespace
     void SetCount(void* obj, int count) const override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(CurveKeyVectorTypeInfo) == 0x68, "CurveKeyVectorTypeInfo size must be 0x68");
-
   struct EmitterCurveValueTriplet
   {
     float X{0.0f};
     float Y{0.0f};
     float Z{0.0f};
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(EmitterCurveValueTriplet) == 0x0C, "EmitterCurveValueTriplet size must be 0x0C");
 
   CurveKeyVectorTypeInfo::~CurveKeyVectorTypeInfo() = default;
 

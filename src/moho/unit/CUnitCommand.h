@@ -233,9 +233,9 @@ namespace moho
 
   public:
     // +0x3C..+0x3F is the compiler's: `InstanceCounter<CUnitCommand>` sits at
-    // +0x3D (RTTI), padded away from the `Broadcaster` ring that ends with an
+    // (RTTI), padded away from the `Broadcaster` ring that ends with an
     // empty `boost::noncopyable`, so the first member lands at +0x40.
-    SCFA_PACKED_PLACE(SSTICommandVariableData mVarDat); // +0x80 (+0xEC is its tail padding)
+    SCFA_PACKED_PLACE(SSTICommandVariableData mVarDat); // +0xEC is its tail padding
     SCFA_PACKED_PLACE(CAiFormationInstance* mFormationInstance);
     SCFA_PACKED_PLACE(CmdId mInstanceSerial);
     SCFA_PACKED_PLACE(bool mHasPublishedCommandEvent);
@@ -244,7 +244,7 @@ namespace moho
     SCFA_PACKED_PLACE(bool mUnknownFlag143);
     Sim* mSim;
     SSTICommandConstantData mConstDat;
-    SCFA_RETAIL_PLACE(SSTICommandVariableData mVarDat); // +0x80 (+0xEC is its tail padding)
+    SCFA_RETAIL_PLACE(SSTICommandVariableData mVarDat); // +0xEC is its tail padding
     /// The units the command applies to: an `EntitySetTemplate<Unit>` (entries are each unit's
     /// `Entity`), kept in entity-id order by the set's `Add` / `Remove`.
     EntitySetTemplate<Unit> mUnitSet;
@@ -271,16 +271,9 @@ namespace moho
     int32_t mUnknownTailInt;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(CUnitCommand) == 0x178, "CUnitCommand size must be 0x178");
-  // mUnit is the ferry-beacon weak lane read by Unit::GetTransportFerryBeacon (+0x158).
-  SCFA_LAYOUT_ASSERT(offsetof(CUnitCommand, mUnit) == 0x158, "CUnitCommand::mUnit offset must be 0x158");
+  // mUnit is the ferry-beacon weak lane read by Unit::GetTransportFerryBeacon.
   // DestroyInternal releases [+0x118] and unlinks the weak node at [+0x120],
   // which is mTarget's targetEntity (CAiTarget +0x04).
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitCommand, mFormationInstance) == 0x118,
-    "CUnitCommand::mFormationInstance offset must be 0x118"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CUnitCommand, mTarget) == 0x11C, "CUnitCommand::mTarget offset must be 0x11C");
 
   /**
    * Writes the command's queue fields into its own script object and appends

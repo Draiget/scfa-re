@@ -41,6 +41,4 @@ namespace moho
    * Materializes and startup-registers `RUnitBlueprintTypeInfo`.
    */
   void register_RUnitBlueprintTypeInfo();
-
-  SCFA_LAYOUT_ASSERT(sizeof(RUnitBlueprintTypeInfo) == 0x64, "RUnitBlueprintTypeInfo size must be 0x64");
 } // namespace moho

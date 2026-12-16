@@ -101,10 +101,6 @@ namespace
     RangeExtractionPayloadVector* edgePayloads;
   };
 
-#if SCFA_ARCH_X86
-  SCFA_LAYOUT_ASSERT(sizeof(RangeRingGeometryBuildState) == 0x10, "RangeRingGeometryBuildState size must be 0x10");
-#endif
-
   /**
    * Expands one source range entry into render payload lanes: - 1 fill ring payload - 2 edge ring payloads (inner and
    * outer edge)

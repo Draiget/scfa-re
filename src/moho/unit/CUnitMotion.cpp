@@ -1286,8 +1286,8 @@ namespace moho
       return;
     }
 
-    // Unit +0xA4 on x86: the Entity base (+0x08), then `mVarDat` (+0x78) and
-    // its `mCurTransform` (+0x24), whose orientation leads the transform.
+    // Unit +0xA4 on x86: the Entity base, then `mVarDat` and
+    // its `mCurTransform`, whose orientation leads the transform.
     const moho::math::Quaternionf& orientation = mUnit->mVarDat.mCurTransform.orient_;
 
     moho::math::Vector3f forward{};
@@ -1827,7 +1827,7 @@ namespace moho
       }
     }
 
-    // The settling test reads the roll-hack vector (+0x68), not the velocity,
+    // The settling test reads the roll-hack vector, not the velocity,
     // so a stopped hull keeps snapping while its roll still settles.
     const float speedSq = (mVector68.x * mVector68.x) + (mVector68.y * mVector68.y) + (mVector68.z * mVector68.z);
     if (moveSucceeded || transitionUpdated || speedSq > 0.000001f) {

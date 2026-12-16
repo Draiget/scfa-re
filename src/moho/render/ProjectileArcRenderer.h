@@ -43,23 +43,23 @@ namespace moho
      * it after emitting the trail, and any track still clear at the end of the
      * pass has its key queued for erase.
      */
-    bool mActive = false; // +0x0000
+    bool mActive = false;
 
     /**
      * Screen-trail sample positions, oldest first. The vector is 8-aligned,
      * so it begins at `+0x08` behind the single byte above, and the track's
      * tail pads from `0xC29` out to `0xC30`.
      */
-    scfa::fastvector_n<moho::math::Vector3f, kProjectileArcInlineSamples> mSamples{}; // +0x0008
+    scfa::fastvector_n<moho::math::Vector3f, kProjectileArcInlineSamples> mSamples{};
 
     /** Frames since the last sample was appended. */
-    std::int32_t mTicksSinceSample = 0; // +0x0C18
+    std::int32_t mTicksSinceSample = 0;
 
     /** The projectile's position this frame, drawn as the trail's leading end. */
-    moho::math::Vector3f mLatestPosition{}; // +0x0C1C
+    moho::math::Vector3f mLatestPosition{};
 
     /** Whether the projectile is near enough to draw its trail at all. */
-    bool mVisible = false; // +0x0C28
+    bool mVisible = false;
 
     ProjectileArcTrack() = default;
 
@@ -89,27 +89,6 @@ namespace moho
     }
   };
 
-  SCFA_LAYOUT_ASSERT(
-    offsetof(ProjectileArcTrack, mActive) == 0x0000,
-    "ProjectileArcTrack::mActive offset must be 0x0000"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(ProjectileArcTrack, mSamples) == 0x0008,
-    "ProjectileArcTrack::mSamples offset must be 0x0008"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(ProjectileArcTrack, mTicksSinceSample) == 0x0C18,
-    "ProjectileArcTrack::mTicksSinceSample offset must be 0x0C18"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(ProjectileArcTrack, mLatestPosition) == 0x0C1C,
-    "ProjectileArcTrack::mLatestPosition offset must be 0x0C1C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(ProjectileArcTrack, mVisible) == 0x0C28,
-    "ProjectileArcTrack::mVisible offset must be 0x0C28"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(ProjectileArcTrack) == 0x0C30, "ProjectileArcTrack size must be 0x0C30");
   static_assert(alignof(ProjectileArcTrack) == 8, "ProjectileArcTrack must be 8-aligned");
 
   /** Arc tracks keyed by entity id. Head node, so the map object starts. */

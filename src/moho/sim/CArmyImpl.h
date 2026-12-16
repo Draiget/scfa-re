@@ -38,7 +38,7 @@ namespace moho
 
   struct ArmyPool
   {
-    // +0x00..+0x2F: fastvector_n header + inline platoon pointer storage
+    // fastvector_n header + inline platoon pointer storage
     // (start_, end_, capacity_, originalVec_, inlineVec_[8]). This is the
     // whole struct -- what was previously modeled as a trailing `unknown30`
     // scalar at ArmyPool+0x30 is not part of ArmyPool at all: it is the
@@ -47,27 +47,6 @@ namespace moho
     // member that starts immediately after this struct (CArmyImpl+0x258).
     scfa::fastvector_n<CPlatoon*, 8> platoons;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    sizeof(scfa::fastvector_n<CPlatoon*, 8>) == 0x30,
-    "scfa::fastvector_n<CPlatoon*,8> size must be 0x30"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(ArmyPool) == 0x30, "ArmyPool size must be 0x30");
-  SCFA_LAYOUT_ASSERT(offsetof(ArmyPool, platoons) == 0x00, "ArmyPool::platoons offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(ArmyPool, platoons.start_) == 0x00, "ArmyPool::platoons.start_ offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(ArmyPool, platoons.end_) == 0x04, "ArmyPool::platoons.end_ offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(ArmyPool, platoons.capacity_) == 0x08,
-    "ArmyPool::platoons.capacity_ offset must be 0x08"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(ArmyPool, platoons.originalVec_) == 0x0C,
-    "ArmyPool::platoons.originalVec_ offset must be 0x0C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(ArmyPool, platoons.inlineVec_) == 0x10,
-    "ArmyPool::platoons.inlineVec_ offset must be 0x10"
-  );
 
   class CArmyImpl : public SimArmy
   {
@@ -213,80 +192,54 @@ namespace moho
     void SerializePlatoons(scfa::WriteArchive* archive) const;
 
   public:
-    // +0x00 vfptr (SimArmy), +0x04 alignment padding, +0x08..+0x1E8 the
+    // vfptr (SimArmy), +0x04 alignment padding, +0x08..+0x1E8 the
     // replicated IArmy payload (mConstDat / mVarDat, see IArmy.h). This class's
     // own state starts here.
-    SCFA_PACKED_PLACE(Sim* Simulation);                                      // 0x01E8
-    SCFA_PACKED_PLACE(CAiBrain* AiBrain);                                    // 0x01EC
-    SCFA_PACKED_PLACE(CAiReconDBImpl* AiReconDb);                            // 0x01F0
-    SCFA_PACKED_PLACE(CEconomy* EconomyInfo);                                // 0x01F4
-    SCFA_PACKED_PLACE(CArmyStats* Stats);                                    // 0x0214
-    SCFA_PACKED_PLACE(CInfluenceMap* InfluenceMap);                          // 0x0218
-    SCFA_PACKED_PLACE(PathQueue* PathFinder);                                // 0x021C
-    SCFA_PACKED_PLACE(ArmyPool PlatoonPool);                                 // 0x0228
-    SCFA_PACKED_PLACE(fa::vector<EntitySetTemplate<Unit>> UnitCategorySets); // 0x0258
-    SCFA_PACKED_PLACE(std::uint32_t UnitCategoryBaseIndex);                  // 0x0268
-    SCFA_PACKED_PLACE(std::uint32_t UnitCategoryMaxIndex);                   // 0x026C
-    SCFA_PACKED_PLACE(float UnitCapacity);                                   // 0x0270
-    SCFA_PACKED_PLACE(std::uint8_t IgnoreUnitCapFlag);                       // 0x0274
-    SCFA_PACKED_PLACE(std::int32_t PathCapacityLand);                        // 0x0278
-    SCFA_PACKED_PLACE(std::int32_t PathCapacitySea);                         // 0x027C
-    SCFA_PACKED_PLACE(std::int32_t PathCapacityBoth);                        // 0x0280
-    SCFA_RETAIL_PLACE(Sim* Simulation);                                      // 0x01E8
-    SCFA_RETAIL_PLACE(CAiBrain* AiBrain);                                    // 0x01EC
-    SCFA_RETAIL_PLACE(CAiReconDBImpl* AiReconDb);                            // 0x01F0
-    SCFA_RETAIL_PLACE(CEconomy* EconomyInfo);                                // 0x01F4
-    fa::string ArmyPlans;                       // 0x01F8
-    SCFA_RETAIL_PLACE(CArmyStats* Stats);       // 0x0214
-    SCFA_RETAIL_PLACE(CInfluenceMap* InfluenceMap); // 0x0218
-    SCFA_RETAIL_PLACE(PathQueue* PathFinder);       // 0x021C
-    std::shared_ptr<void> UnknownShared220;     // 0x0220
-    SCFA_RETAIL_PLACE(ArmyPool PlatoonPool);    // 0x0228
+    SCFA_PACKED_PLACE(Sim* Simulation);
+    SCFA_PACKED_PLACE(CAiBrain* AiBrain);
+    SCFA_PACKED_PLACE(CAiReconDBImpl* AiReconDb);
+    SCFA_PACKED_PLACE(CEconomy* EconomyInfo);
+    SCFA_PACKED_PLACE(CArmyStats* Stats);
+    SCFA_PACKED_PLACE(CInfluenceMap* InfluenceMap);
+    SCFA_PACKED_PLACE(PathQueue* PathFinder);
+    SCFA_PACKED_PLACE(ArmyPool PlatoonPool);
+    SCFA_PACKED_PLACE(fa::vector<EntitySetTemplate<Unit>> UnitCategorySets);
+    SCFA_PACKED_PLACE(std::uint32_t UnitCategoryBaseIndex);
+    SCFA_PACKED_PLACE(std::uint32_t UnitCategoryMaxIndex);
+    SCFA_PACKED_PLACE(float UnitCapacity);
+    SCFA_PACKED_PLACE(std::uint8_t IgnoreUnitCapFlag);
+    SCFA_PACKED_PLACE(std::int32_t PathCapacityLand);
+    SCFA_PACKED_PLACE(std::int32_t PathCapacitySea);
+    SCFA_PACKED_PLACE(std::int32_t PathCapacityBoth);
+    SCFA_RETAIL_PLACE(Sim* Simulation);
+    SCFA_RETAIL_PLACE(CAiBrain* AiBrain);
+    SCFA_RETAIL_PLACE(CAiReconDBImpl* AiReconDb);
+    SCFA_RETAIL_PLACE(CEconomy* EconomyInfo);
+    fa::string ArmyPlans;
+    SCFA_RETAIL_PLACE(CArmyStats* Stats);
+    SCFA_RETAIL_PLACE(CInfluenceMap* InfluenceMap);
+    SCFA_RETAIL_PLACE(PathQueue* PathFinder);
+    std::shared_ptr<void> UnknownShared220;
+    SCFA_RETAIL_PLACE(ArmyPool PlatoonPool);
     /**
      * Real `fa::vector<EntitySetTemplate<Unit>>` (0x258: myProxy_, 0x25C:
      * first_/begin, 0x260: last_/end, 0x264: end_/capacityEnd), one
      * per-category-bit-index cached unit set.
      */
-    SCFA_RETAIL_PLACE(fa::vector<EntitySetTemplate<Unit>> UnitCategorySets); // 0x0258
-    SCFA_RETAIL_PLACE(std::uint32_t UnitCategoryBaseIndex);                  // 0x0268
-    SCFA_RETAIL_PLACE(std::uint32_t UnitCategoryMaxIndex);                   // 0x026C
-    SCFA_RETAIL_PLACE(float UnitCapacity);                                   // 0x0270
-    SCFA_RETAIL_PLACE(std::uint8_t IgnoreUnitCapFlag);                       // 0x0274
-    char pad_0275[3];                                     // 0x0275
-    SCFA_RETAIL_PLACE(std::int32_t PathCapacityLand);     // 0x0278
-    SCFA_RETAIL_PLACE(std::int32_t PathCapacitySea);      // 0x027C
-    SCFA_RETAIL_PLACE(std::int32_t PathCapacityBoth);     // 0x0280
-    char pad_0284[4];                                     // 0x0284
+    SCFA_RETAIL_PLACE(fa::vector<EntitySetTemplate<Unit>> UnitCategorySets);
+    SCFA_RETAIL_PLACE(std::uint32_t UnitCategoryBaseIndex);
+    SCFA_RETAIL_PLACE(std::uint32_t UnitCategoryMaxIndex);
+    SCFA_RETAIL_PLACE(float UnitCapacity);
+    SCFA_RETAIL_PLACE(std::uint8_t IgnoreUnitCapFlag);
+    char pad_0275[3];
+    SCFA_RETAIL_PLACE(std::int32_t PathCapacityLand);
+    SCFA_RETAIL_PLACE(std::int32_t PathCapacitySea);
+    SCFA_RETAIL_PLACE(std::int32_t PathCapacityBoth);
+    char pad_0284[4];
   };
 
   // The IArmy payload ends at +0x1E8 (vfptr + padding + 0x1E0); this pins the
   // base at +0x08 from the derived side.
-  SCFA_LAYOUT_ASSERT(offsetof(CArmyImpl, Simulation) == 0x1E8, "CArmyImpl::Simulation offset must be 0x1E8");
-  SCFA_LAYOUT_ASSERT(offsetof(CArmyImpl, ArmyPlans) == 0x1F8, "CArmyImpl::ArmyPlans offset must be 0x1F8");
-  SCFA_LAYOUT_ASSERT(offsetof(CArmyImpl, InfluenceMap) == 0x218, "CArmyImpl::InfluenceMap offset must be 0x218");
-  SCFA_LAYOUT_ASSERT(offsetof(CArmyImpl, PathFinder) == 0x21C, "CArmyImpl::PathFinder offset must be 0x21C");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CArmyImpl, UnknownShared220) == 0x220,
-    "CArmyImpl::UnknownShared220 offset must be 0x220"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CArmyImpl, PlatoonPool) == 0x228, "CArmyImpl::PlatoonPool offset must be 0x228");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CArmyImpl, UnitCategorySets) == 0x258,
-    "CArmyImpl::UnitCategorySets offset must be 0x258"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CArmyImpl, UnitCategoryBaseIndex) == 0x268,
-    "CArmyImpl::UnitCategoryBaseIndex offset must be 0x268"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CArmyImpl, UnitCategoryMaxIndex) == 0x26C,
-    "CArmyImpl::UnitCategoryMaxIndex offset must be 0x26C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CArmyImpl, IgnoreUnitCapFlag) == 0x274,
-    "CArmyImpl::IgnoreUnitCapFlag offset must be 0x274"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(CArmyImpl) == 0x288, "CArmyImpl size must be 0x288");
 
   /**
    * Allocates one scenario army object and forwards the typed launch, Lua army

@@ -32,12 +32,11 @@ namespace moho
    */
   struct GroundPenetrationSample
   {
-    float x;                // +0x00
-    float y;                // +0x04
-    float z;                // +0x08
-    float terrainElevation; // +0x0C
+    float x;
+    float y;
+    float z;
+    float terrainElevation;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(GroundPenetrationSample) == 0x10, "GroundPenetrationSample size must be 0x10");
 
   /**
    * Address owner:
@@ -47,21 +46,10 @@ namespace moho
    */
   struct SPhysBodyParams
   {
-    float mass;                 // +0x00
-    moho::math::Vector3f inertiaTensor;   // +0x04
-    moho::math::Vector3f collisionOffset; // +0x10
+    float mass;
+    moho::math::Vector3f inertiaTensor;
+    moho::math::Vector3f collisionOffset;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(SPhysBodyParams, mass) == 0x00, "SPhysBodyParams::mass offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SPhysBodyParams, inertiaTensor) == 0x04,
-    "SPhysBodyParams::inertiaTensor offset must be 0x04"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SPhysBodyParams, collisionOffset) == 0x10,
-    "SPhysBodyParams::collisionOffset offset must be 0x10"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(SPhysBodyParams) == 0x1C, "SPhysBodyParams size must be 0x1C");
 
   /**
    * Address evidence:
@@ -119,14 +107,14 @@ namespace moho
      */
     SPhysBody(SPhysConstants* constants, const SPhysBodyParams& params);
 
-    SPhysConstants* mConstants;    // +0x00
-    float mMass;                   // +0x04
-    moho::math::Vector3f mInvInertiaTensor; // +0x08
-    moho::math::Vector3f mCollisionOffset;  // +0x14
-    moho::math::Vector3f mPos;              // +0x20
-    moho::math::Quaternionf mOrientation;   // +0x2C
-    moho::math::Vector3f mVelocity;         // +0x3C
-    moho::math::Vector3f mWorldImpulse;     // +0x48
+    SPhysConstants* mConstants;
+    float mMass;
+    moho::math::Vector3f mInvInertiaTensor;
+    moho::math::Vector3f mCollisionOffset;
+    moho::math::Vector3f mPos;
+    moho::math::Quaternionf mOrientation;
+    moho::math::Vector3f mVelocity;
+    moho::math::Vector3f mWorldImpulse;
 
     /**
      * Projects world impulse into body-axis space with inverse-inertia scaling,
@@ -165,19 +153,6 @@ namespace moho
    */
   VTransform* BuildTransformFromSPhysBody(VTransform* outTransform, const SPhysBody* body);
 
-  SCFA_LAYOUT_ASSERT(offsetof(SPhysBody, mConstants) == 0x00, "SPhysBody::mConstants offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(SPhysBody, mMass) == 0x04, "SPhysBody::mMass offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SPhysBody, mInvInertiaTensor) == 0x08,
-    "SPhysBody::mInvInertiaTensor offset must be 0x08"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(SPhysBody, mCollisionOffset) == 0x14, "SPhysBody::mCollisionOffset offset must be 0x14");
-  SCFA_LAYOUT_ASSERT(offsetof(SPhysBody, mPos) == 0x20, "SPhysBody::mPos offset must be 0x20");
-  SCFA_LAYOUT_ASSERT(offsetof(SPhysBody, mOrientation) == 0x2C, "SPhysBody::mOrientation offset must be 0x2C");
-  SCFA_LAYOUT_ASSERT(offsetof(SPhysBody, mVelocity) == 0x3C, "SPhysBody::mVelocity offset must be 0x3C");
-  SCFA_LAYOUT_ASSERT(offsetof(SPhysBody, mWorldImpulse) == 0x48, "SPhysBody::mWorldImpulse offset must be 0x48");
-  SCFA_LAYOUT_ASSERT(sizeof(SPhysBody) == 0x54, "SPhysBody size must be 0x54");
-
   class SPhysBodyTypeInfo final : public scfa::RType
   {
   public:
@@ -189,8 +164,6 @@ namespace moho
 
     void Init() override;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(SPhysBodyTypeInfo) == 0x64, "SPhysBodyTypeInfo size must be 0x64");
 
   void register_SPhysBodyTypeInfo();
 } // namespace moho

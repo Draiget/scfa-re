@@ -34,8 +34,6 @@ namespace moho
     void AddEnums();
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(EEmitterParamTypeInfo) == 0x78, "EEmitterParamTypeInfo size must be 0x78");
-
   /**
    * Constructs the static `EEmitterParamTypeInfo` descriptor in place and returns it; construction preregisters
    * `EEmitterParam` with the reflection registry.

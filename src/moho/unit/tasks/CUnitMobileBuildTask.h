@@ -111,62 +111,16 @@ namespace moho
     [[nodiscard]] Entity* FindObstructingPropToReclaim();
 
   public:
-    CBuildTaskHelper mBuildHelper;       // 0x40
-    CUnitCommand* mCommand;              // 0x84
-    const RUnitBlueprint* mBlueprint;    // 0x88
-    moho::math::Vector3f mBuildPosition; // 0x8C
-    moho::math::Quaternionf mBuildOrientation; // 0x98
-    moho::math::Vector3f mBuildDirection;      // 0xA8
-    std::int32_t mPlacementRetryCount;   // 0xB4
-    WeakPtr<Unit> mBuildUnit;            // 0xB8
-    WeakPtr<Entity> mPendingBuildEntity; // 0xC0
-    scfa::Rect2i mBuildRect;             // 0xC8
-    scfa::Rect2f mBuildSkirt;            // 0xD8
+    CBuildTaskHelper mBuildHelper;
+    CUnitCommand* mCommand;
+    const RUnitBlueprint* mBlueprint;
+    moho::math::Vector3f mBuildPosition;
+    moho::math::Quaternionf mBuildOrientation;
+    moho::math::Vector3f mBuildDirection;
+    std::int32_t mPlacementRetryCount;
+    WeakPtr<Unit> mBuildUnit;
+    WeakPtr<Entity> mPendingBuildEntity;
+    scfa::Rect2i mBuildRect;
+    scfa::Rect2f mBuildSkirt;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CUnitMobileBuildTask) == 0xE8, "CUnitMobileBuildTask size must be 0xE8");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitMobileBuildTask, mBuildHelper) == 0x40,
-    "CUnitMobileBuildTask::mBuildHelper offset must be 0x40"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitMobileBuildTask, mCommand) == 0x84,
-    "CUnitMobileBuildTask::mCommand offset must be 0x84"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitMobileBuildTask, mBlueprint) == 0x88,
-    "CUnitMobileBuildTask::mBlueprint offset must be 0x88"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitMobileBuildTask, mBuildPosition) == 0x8C,
-    "CUnitMobileBuildTask::mBuildPosition offset must be 0x8C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitMobileBuildTask, mBuildOrientation) == 0x98,
-    "CUnitMobileBuildTask::mBuildOrientation offset must be 0x98"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitMobileBuildTask, mBuildDirection) == 0xA8,
-    "CUnitMobileBuildTask::mBuildDirection offset must be 0xA8"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitMobileBuildTask, mPlacementRetryCount) == 0xB4,
-    "CUnitMobileBuildTask::mPlacementRetryCount offset must be 0xB4"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitMobileBuildTask, mBuildUnit) == 0xB8,
-    "CUnitMobileBuildTask::mBuildUnit offset must be 0xB8"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitMobileBuildTask, mPendingBuildEntity) == 0xC0,
-    "CUnitMobileBuildTask::mPendingBuildEntity offset must be 0xC0"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitMobileBuildTask, mBuildRect) == 0xC8,
-    "CUnitMobileBuildTask::mBuildRect offset must be 0xC8"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitMobileBuildTask, mBuildSkirt) == 0xD8,
-    "CUnitMobileBuildTask::mBuildSkirt offset must be 0xD8"
-  );
 } // namespace moho

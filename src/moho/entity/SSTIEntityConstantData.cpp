@@ -69,18 +69,6 @@ namespace
     scfa::RType::load_func_t mSerLoadFunc = nullptr;
     scfa::RType::save_func_t mSerSaveFunc = nullptr;
   };
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SSTIEntityConstantDataSerializerHelperNode, mSerLoadFunc) == 0x0C,
-    "SSTIEntityConstantDataSerializerHelperNode::mSerLoadFunc offset must be 0x0C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SSTIEntityConstantDataSerializerHelperNode, mSerSaveFunc) == 0x10,
-    "SSTIEntityConstantDataSerializerHelperNode::mSerSaveFunc offset must be 0x10"
-  );
-  SCFA_LAYOUT_ASSERT(
-    sizeof(SSTIEntityConstantDataSerializerHelperNode) == 0x14,
-    "SSTIEntityConstantDataSerializerHelperNode size must be 0x14"
-  );
 
   SSTIEntityConstantDataSerializerHelperNode gSSTIEntityConstantDataSerializer;
 

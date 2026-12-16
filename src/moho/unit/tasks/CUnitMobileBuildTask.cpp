@@ -349,7 +349,7 @@ namespace moho
       }
       const float fractionComplete = nearest->mVarDat.mFractionComplete;
       const float rebuildBonus = static_cast<float>(results.begin()->ToNumber());
-      // Fstp [task+0x5C] = mBuildHelper (+0x40) .mDelta (+0x1C), the rebuild
+      // Fstp [task+0x5C] = mBuildHelper .mDelta, the rebuild
       // head-start SetFocus feeds to Materialize.
       mBuildHelper.mDelta = rebuildBonus * fractionComplete;
       mPendingBuildEntity.Set(nearest);

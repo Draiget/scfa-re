@@ -67,17 +67,9 @@ namespace moho
       , mParams(params)
     {}
 
-    std::int32_t mLoopIndex; // +0x04 (the playing `SoundHandleRecord` slot, -1 when none)
-    CSndParams* mParams;     // +0x08
+    std::int32_t mLoopIndex; // the playing `SoundHandleRecord` slot, -1 when none
+    CSndParams* mParams;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(HSndEntityLoop, weakLinkHead_) == 0x00,
-    "HSndEntityLoop's weak chain head must be at 0x00"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(HSndEntityLoop, mLoopIndex) == 0x04, "HSndEntityLoop::mLoopIndex offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(offsetof(HSndEntityLoop, mParams) == 0x08, "HSndEntityLoop::mParams offset must be 0x08");
-  SCFA_LAYOUT_ASSERT(sizeof(HSndEntityLoop) == 0x0C, "HSndEntityLoop size must be 0x0C");
 
   /**
    * Parsed bank/cue playback descriptor used by user-side audio playback.
@@ -149,28 +141,15 @@ namespace moho
     [[nodiscard]] std::shared_ptr<AudioEngine> DoResolve() const;
 
   public:
-    fa::string mBank;                             // +0x00
-    fa::string mCue;                              // +0x1C
-    CSndVar* mLodCutoff;                          // +0x38
-    CSndVar* mRpcLoopVariable;                    // +0x3C
-    mutable std::uint32_t mResolvePolicy;         // +0x40
-    mutable std::uint16_t mBankId;                // +0x44
-    mutable std::uint16_t mCueId;                 // +0x46
-    mutable std::weak_ptr<AudioEngine> mEngine;   // +0x48
+    fa::string mBank;
+    fa::string mCue;
+    CSndVar* mLodCutoff;
+    CSndVar* mRpcLoopVariable;
+    mutable std::uint32_t mResolvePolicy;
+    mutable std::uint16_t mBankId;
+    mutable std::uint16_t mCueId;
+    mutable std::weak_ptr<AudioEngine> mEngine;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(CSndParams, mBank) == 0x00, "CSndParams::mBank offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(CSndParams, mCue) == 0x1C, "CSndParams::mCue offset must be 0x1C");
-  SCFA_LAYOUT_ASSERT(offsetof(CSndParams, mLodCutoff) == 0x38, "CSndParams::mLodCutoff offset must be 0x38");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CSndParams, mRpcLoopVariable) == 0x3C,
-    "CSndParams::mRpcLoopVariable offset must be 0x3C"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CSndParams, mResolvePolicy) == 0x40, "CSndParams::mResolvePolicy offset must be 0x40");
-  SCFA_LAYOUT_ASSERT(offsetof(CSndParams, mBankId) == 0x44, "CSndParams::mBankId offset must be 0x44");
-  SCFA_LAYOUT_ASSERT(offsetof(CSndParams, mCueId) == 0x46, "CSndParams::mCueId offset must be 0x46");
-  SCFA_LAYOUT_ASSERT(offsetof(CSndParams, mEngine) == 0x48, "CSndParams::mEngine offset must be 0x48");
-  SCFA_LAYOUT_ASSERT(sizeof(CSndParams) == 0x50, "CSndParams size must be 0x50");
 
   /**
    * Wraps one `CSndParams*` slot as Lua userdata and assigns the

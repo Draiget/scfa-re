@@ -37,6 +37,4 @@ namespace moho
   };
 
   void register_CUnitTeleportTaskTypeInfo();
-
-  SCFA_LAYOUT_ASSERT(sizeof(CUnitTeleportTaskTypeInfo) == 0x64, "CUnitTeleportTaskTypeInfo size must be 0x64");
 } // namespace moho

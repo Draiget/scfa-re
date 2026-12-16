@@ -1518,10 +1518,10 @@ namespace moho
     }
 
   private:
-    fa::string mFileName;     // +0x04 `USER_LoadPreferences`' file name
-    fa::string mFilePath;     // +0x20 the full UTF-8 path it resolved to
-    LuaPlus::LuaState mState; // +0x3C
-    LuaPlus::LuaObject mRoot; // +0x70
+    fa::string mFileName; // `USER_LoadPreferences`' file name
+    fa::string mFilePath; // the full UTF-8 path it resolved to
+    LuaPlus::LuaState mState;
+    LuaPlus::LuaObject mRoot;
   };
 
   /**
@@ -1553,8 +1553,6 @@ namespace moho
   {
     return &mState;
   }
-
-  SCFA_LAYOUT_ASSERT(sizeof(CUserPrefs) == 0x84, "CUserPrefs size must be 0x84");
 } // namespace moho
 
 // Added in our engine implementation (dedicated-server plan WPL.4): set by the
@@ -2268,18 +2266,10 @@ namespace
 
   struct PathComponentCursor
   {
-    fa::string mToken;                 // +0x00
-    const fa::string* mPath = nullptr; // +0x1C
-    std::uint32_t mOffset = 0;         // +0x20
+    fa::string mToken;
+    const fa::string* mPath = nullptr;
+    std::uint32_t mOffset = 0;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(PathComponentCursor, mToken) == 0x00, "PathComponentCursor::mToken offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(PathComponentCursor, mPath) == 0x1C, "PathComponentCursor::mPath offset must be 0x1C");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(PathComponentCursor, mOffset) == 0x20,
-    "PathComponentCursor::mOffset offset must be 0x20"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(PathComponentCursor) == 0x24, "PathComponentCursor size must be 0x24");
 
   [[nodiscard]] bool IsSlashToken(
     const char ch

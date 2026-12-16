@@ -101,28 +101,27 @@ namespace moho
     void Push();
 
   public:
-    CNetTCPConnector* mConnector{nullptr};                        // +0x418
-    platform::net::Socket mSocket{platform::net::kInvalidSocket}; // +0x41C
-    u_long mAddr{0};                                              // +0x420
-    u_short mPort{0};                                             // +0x424
-    std::uint16_t mPad0x426{0};                                   // +0x426
-    ENetConnectionState mState{kNetStatePending};                 // +0x428
-    std::uint32_t mPad0x42C{0};                                   // +0x42C
-    scfa::time::Timer mTimer;                                     // +0x430
-    scfa::PipeStream mInputStream;                                // +0x438
-    scfa::PipeStream mOutputStream;                               // +0x480
-    char mSendBuffer[kNetIoBufferSize]{};                         // +0x4C8
-    std::uint32_t mSendBufferSize{0};                             // +0xCC8
-    std::uint8_t mHasShutdownOutput{0};                           // +0xCCC
-    std::uint8_t mPad0xCCD[3]{};                                  // +0xCCD
-    CMessage mDatagram;                                           // +0xCD0 (+0xD24 is its tail padding)
-    std::uint8_t mPushFailed{0};                                  // +0xD28
-    std::uint8_t mPullFailed{0};                                  // +0xD29
-    std::uint8_t mScheduleDestroy{0};                             // +0xD2A
+    CNetTCPConnector* mConnector{nullptr};
+    platform::net::Socket mSocket{platform::net::kInvalidSocket};
+    u_long mAddr{0};
+    u_short mPort{0};
+    std::uint16_t mPad0x426{0};
+    ENetConnectionState mState{kNetStatePending};
+    std::uint32_t mPad0x42C{0};
+    scfa::time::Timer mTimer;
+    scfa::PipeStream mInputStream;
+    scfa::PipeStream mOutputStream;
+    char mSendBuffer[kNetIoBufferSize]{};
+    std::uint32_t mSendBufferSize{0};
+    std::uint8_t mHasShutdownOutput{0};
+    std::uint8_t mPad0xCCD[3]{};
+    CMessage mDatagram; // +0xD24 is its tail padding
+    std::uint8_t mPushFailed{0};
+    std::uint8_t mPullFailed{0};
+    std::uint8_t mScheduleDestroy{0};
     // Set once the locally injected LOBMSG_ConnMade has been dispatched; the
     // binary leaves +0xD2B unwritten.
-    std::uint8_t mDispatchedConnMade{0}; // +0xD2B
-    std::uint8_t mPad0xD2C[4]{};         // +0xD2C
+    std::uint8_t mDispatchedConnMade{0};
+    std::uint8_t mPad0xD2C[4]{};
   };
-  SCFA_LAYOUT_ASSERT(sizeof(CNetTCPConnection) == 0xD30, "CNetTCPConnection size must be 0xD30");
 } // namespace moho

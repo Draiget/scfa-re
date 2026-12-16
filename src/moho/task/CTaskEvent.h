@@ -17,7 +17,7 @@ namespace moho
 
   struct STaskEventLinkage : TDatListItem<STaskEventLinkage, void>, WeakObject
   {
-    WeakPtr<CTaskThread> mThreadRef; // 0x0C
+    WeakPtr<CTaskThread> mThreadRef;
 
     /**
      * Loads the weak thread reference. Inlined into
@@ -41,12 +41,6 @@ namespace moho
      */
     ~STaskEventLinkage();
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(STaskEventLinkage) == 0x14, "STaskEventLinkage size must be 0x14");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(STaskEventLinkage, mThreadRef) == 0x0C,
-    "STaskEventLinkage::mThreadRef offset must be 0x0C"
-  );
 
   /**
    * Wrapper namespace for free helpers operating on `WeakPtr<STaskEventLinkage>`
@@ -208,15 +202,11 @@ namespace moho
   public:
     static scfa::RType* sType;
 
-    bool mTriggered{false}; // 0x04
+    bool mTriggered{false};
     // 0x05..0x07: layout alignment bytes.
     std::uint8_t mAlignmentPad05[3]{};
-    TDatList<STaskEventLinkage, void> mWaitLinks; // 0x08
+    TDatList<STaskEventLinkage, void> mWaitLinks;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CTaskEvent) == 0x10, "CTaskEvent size must be 0x10");
-  SCFA_LAYOUT_ASSERT(offsetof(CTaskEvent, mTriggered) == 0x04, "CTaskEvent::mTriggered offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(offsetof(CTaskEvent, mWaitLinks) == 0x08, "CTaskEvent::mWaitLinks offset must be 0x08");
 
   class CTaskEventTypeInfo : public scfa::RType
   {
@@ -233,13 +223,6 @@ namespace moho
 
     void Init() override;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(STaskEventLinkageTypeInfo) == 0x64, "STaskEventLinkageTypeInfo size must be 0x64");
-  SCFA_LAYOUT_ASSERT(
-    sizeof(RWeakPtrType<STaskEventLinkage>) == 0x68,
-    "RWeakPtrType<STaskEventLinkage> size must be 0x68"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(CTaskEventTypeInfo) == 0x64, "CTaskEventTypeInfo size must be 0x64");
 
   /**
    * Materializes the startup `STaskEventLinkageTypeInfo` descriptor.

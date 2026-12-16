@@ -21,12 +21,6 @@ namespace moho
 
   public:
     // Intrusive reference counter lane (thread-safe owners use interlocked ops).
-    std::int32_t mRefCount; // +0x04
+    std::int32_t mRefCount;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(ThreadSafeCountedObject, mRefCount) == 0x04,
-    "ThreadSafeCountedObject::mRefCount offset must be 0x04"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(ThreadSafeCountedObject) == 0x08, "ThreadSafeCountedObject size must be 0x08");
 } // namespace moho

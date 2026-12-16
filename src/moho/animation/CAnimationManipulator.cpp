@@ -285,13 +285,13 @@ namespace
   struct AnimationClipHeader
   {
     std::uint8_t mReserved00[0x08];
-    std::uint32_t mFrameCount;          // +0x08
-    float mDurationSeconds;             // +0x0C
-    std::uint32_t mBoneTrackCount;      // +0x10
-    std::uint32_t mBoneNameTableOffset; // +0x14 (from the header start; NUL-separated names)
+    std::uint32_t mFrameCount;
+    float mDurationSeconds;
+    std::uint32_t mBoneTrackCount;
+    std::uint32_t mBoneNameTableOffset; // from the header start; NUL-separated names
   };
 
-  // The loaded SCA image: `RScaResource::mStart` (+0x2C) is the file header, `RScaResource::mEnd` (+0x30) the animation
+  // The loaded SCA image: `RScaResource::mStart` is the file header, `RScaResource::mEnd` the animation
   // section (a 28-byte root transform, then the frames).
   [[nodiscard]] const AnimationClipHeader* ScaClipHeader(
     const moho::RScaResource& resource

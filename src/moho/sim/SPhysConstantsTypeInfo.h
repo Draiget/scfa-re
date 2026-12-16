@@ -53,8 +53,6 @@ namespace moho
     static void Destruct(void* objectPtr);
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(SPhysConstantsTypeInfo) == 0x64, "SPhysConstantsTypeInfo size must be 0x64");
-
   /**
    * Forces `SPhysConstantsTypeInfo` construction and schedules exit cleanup.
    */

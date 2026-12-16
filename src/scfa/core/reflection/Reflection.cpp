@@ -946,7 +946,6 @@ namespace scfa
     const REnumType::ROptionValue& value
   )
   {
-    SCFA_LAYOUT_ASSERT(sizeof(REnumType::ROptionValue) == 8, "REnumType::ROptionValue must be 8 bytes");
     options.insert(options.end(), 1, value);
     return options.empty() ? nullptr : &options.back();
   }

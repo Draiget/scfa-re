@@ -236,17 +236,17 @@ namespace moho
     [[nodiscard]] UserEntity* GetAttachmentParent();
 
   public:
-    CWldSession* mSession; // 0x0C
+    CWldSession* mSession;
     /// The entity's registration in the session's mesh spatial database. The
     /// constructor registers it against `CWldSession + 0x50`
     /// (`SpatialDB_MeshInstance::Register`) with the category routing mask, and
     /// `~SpatialDB_MeshInstance` unregisters it as an ordinary member
     /// destructor.
-    SpatialDBEntry<UserEntity> mSpatialDbEntry; // 0x10
-    VisionDB::Handle* mVisionHandle;            // 0x18
-    std::shared_ptr<CAniPose> mPosePrimary;     // 0x1C
-    std::shared_ptr<CAniPose> mPoseSecondary;   // 0x24
-    MeshInstance* mMeshInstance;                // 0x2C
+    SpatialDBEntry<UserEntity> mSpatialDbEntry;
+    VisionDB::Handle* mVisionHandle;
+    std::shared_ptr<CAniPose> mPosePrimary;
+    std::shared_ptr<CAniPose> mPoseSecondary;
+    MeshInstance* mMeshInstance;
     /**
      * The entity's own ambient sound loop, stored inline rather than behind a
      * pointer. `CUserSoundManager::UpdateSoundRequests` takes its address as
@@ -262,57 +262,18 @@ namespace moho
      * constructor seeds `mLoopIndex` at +0x34 with -1, and `UpdateEntityData`
      * refreshes `mParams` at +0x38 from the replicated ambient sound.
      */
-    HSndEntityLoop mAmbientLoop;           // 0x30
-    HSndEntityLoop* mRumbleLoopHandle;     // 0x3C
-    std::int32_t mLastFocusDamageGameTick; // 0x40
-    SCreateEntityParams mParams;           // 0x44
-    SSTIEntityVariableData mVariableData;  // 0x50
-    UserArmy* mArmy;                       // 0x120
-    VTransform mTransform;                 // 0x124
-    float mLastInterpAmt;                  // 0x140
-    std::uint8_t mHasInitialUpdate;        // 0x144
+    HSndEntityLoop mAmbientLoop;
+    HSndEntityLoop* mRumbleLoopHandle;
+    std::int32_t mLastFocusDamageGameTick;
+    SCreateEntityParams mParams;
+    SSTIEntityVariableData mVariableData;
+    UserArmy* mArmy;
+    VTransform mTransform;
+    float mLastInterpAmt;
+    std::uint8_t mHasInitialUpdate;
     /// Set by `CWldSession::OrphanEntity` when the sim is done with the entity
     /// but the client still has it on screen.
-    std::uint8_t mMarkedForDeletion; // 0x145
+    std::uint8_t mMarkedForDeletion;
     std::uint8_t pad_0146_0147[0x02]{};
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(UserEntity) == 0x148, "UserEntity size must be 0x148");
-  SCFA_LAYOUT_ASSERT(offsetof(UserEntity, mSession) == 0x0C, "UserEntity::mSession offset must be 0x0C");
-  SCFA_LAYOUT_ASSERT(offsetof(UserEntity, weakLinkHead_) == 0x08, "UserEntity weak base head offset must be 0x08");
-  SCFA_LAYOUT_ASSERT(offsetof(UserEntity, mSpatialDbEntry) == 0x10, "UserEntity::mSpatialDbEntry offset must be 0x10");
-  SCFA_LAYOUT_ASSERT(offsetof(UserEntity, mVisionHandle) == 0x18, "UserEntity::mVisionHandle offset must be 0x18");
-  SCFA_LAYOUT_ASSERT(offsetof(UserEntity, mPosePrimary) == 0x1C, "UserEntity::mPosePrimary offset must be 0x1C");
-  SCFA_LAYOUT_ASSERT(offsetof(UserEntity, mPoseSecondary) == 0x24, "UserEntity::mPoseSecondary offset must be 0x24");
-  SCFA_LAYOUT_ASSERT(offsetof(UserEntity, mMeshInstance) == 0x2C, "UserEntity::mMeshInstance offset must be 0x2C");
-  SCFA_LAYOUT_ASSERT(offsetof(UserEntity, mAmbientLoop) == 0x30, "UserEntity::mAmbientLoop offset must be 0x30");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(UserEntity, mAmbientLoop) + offsetof(HSndEntityLoop, mLoopIndex) == 0x34,
-    "UserEntity::mAmbientLoop.mLoopIndex must land at 0x34"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(UserEntity, mAmbientLoop) + offsetof(HSndEntityLoop, mParams) == 0x38,
-    "UserEntity::mAmbientLoop.mParams must land at 0x38"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(UserEntity, mRumbleLoopHandle) == 0x3C,
-    "UserEntity::mRumbleLoopHandle offset must be 0x3C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(UserEntity, mLastFocusDamageGameTick) == 0x40,
-    "UserEntity::mLastFocusDamageGameTick offset must be 0x40"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(UserEntity, mParams) == 0x44, "UserEntity::mParams offset must be 0x44");
-  SCFA_LAYOUT_ASSERT(offsetof(UserEntity, mVariableData) == 0x50, "UserEntity::mVariableData offset must be 0x50");
-  SCFA_LAYOUT_ASSERT(offsetof(UserEntity, mArmy) == 0x120, "UserEntity::mArmy offset must be 0x120");
-  SCFA_LAYOUT_ASSERT(offsetof(UserEntity, mTransform) == 0x124, "UserEntity::mTransform offset must be 0x124");
-  SCFA_LAYOUT_ASSERT(offsetof(UserEntity, mLastInterpAmt) == 0x140, "UserEntity::mLastInterpAmt offset must be 0x140");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(UserEntity, mHasInitialUpdate) == 0x144,
-    "UserEntity::mHasInitialUpdate offset must be 0x144"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(UserEntity, mMarkedForDeletion) == 0x145,
-    "UserEntity::mMarkedForDeletion offset must be 0x145"
-  );
 } // namespace moho

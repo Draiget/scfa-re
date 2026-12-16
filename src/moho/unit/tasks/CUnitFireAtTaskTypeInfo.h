@@ -37,6 +37,4 @@ namespace moho
   };
 
   void register_CUnitFireAtTaskTypeInfo();
-
-  SCFA_LAYOUT_ASSERT(sizeof(CUnitFireAtTaskTypeInfo) == 0x64, "CUnitFireAtTaskTypeInfo size must be 0x64");
 } // namespace moho

@@ -281,7 +281,7 @@ namespace
       const float subdivideDistance = ResolveGridSubdivisionDistance(depth - 1u);
 
       // Screen-projected size heuristic: viewport matrix row 1 applied to the
-      // cell center. GeomCamera3::viewport is a VMatrix4 (+0x284).
+      // cell center. GeomCamera3::viewport is a VMatrix4.
       const moho::math::AxisAlignedBox3f& cell = bounds;
       const moho::Vector4f& viewportRow = camera->viewport.r[1];
       const float centerX = (cell.Max.x + cell.Min.x) * 0.5f;

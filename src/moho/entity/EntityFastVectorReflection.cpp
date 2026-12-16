@@ -528,10 +528,6 @@ namespace scfa
 
   void RFastVectorType<moho::Entity*>::Init()
   {
-    SCFA_LAYOUT_ASSERT(
-      sizeof(scfa::core::FastVectorInline<moho::Entity*>) == 0x10,
-      "scfa::core::FastVectorInline<moho::Entity*> is 0x10 bytes on x86"
-    );
     size_ = sizeof(scfa::core::FastVectorInline<moho::Entity*>);
     version_ = 1;
     serLoadFunc_ = &LoadFastVectorEntityPointer;

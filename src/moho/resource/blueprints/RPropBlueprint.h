@@ -27,8 +27,8 @@ namespace moho
    */
   struct RPropBlueprintDisplay
   {
-    RResId MeshBlueprint; // +0x00
-    float UniformScale;   // +0x1C
+    RResId MeshBlueprint;
+    float UniformScale;
   };
 
   /**
@@ -37,8 +37,8 @@ namespace moho
    */
   struct RPropBlueprintDefense
   {
-    float MaxHealth; // +0x00
-    float Health;    // +0x04
+    float MaxHealth;
+    float Health;
   };
 
   /**
@@ -47,8 +47,8 @@ namespace moho
    */
   struct RPropBlueprintEconomy
   {
-    float ReclaimMassMax;   // +0x00
-    float ReclaimEnergyMax; // +0x04
+    float ReclaimMassMax;
+    float ReclaimEnergyMax;
   };
 
   /**
@@ -80,11 +80,11 @@ namespace moho
       scfa::SerSaveConstructArgsResult& result
     );
 
-    SCFA_PACKED_PLACE(RPropBlueprintDefense Defense); // +0x019C
-    SCFA_PACKED_PLACE(RPropBlueprintEconomy Economy); // +0x01A4
-    RPropBlueprintDisplay Display; // +0x017C
-    SCFA_RETAIL_PLACE(RPropBlueprintDefense Defense); // +0x019C
-    SCFA_RETAIL_PLACE(RPropBlueprintEconomy Economy); // +0x01A4
+    SCFA_PACKED_PLACE(RPropBlueprintDefense Defense);
+    SCFA_PACKED_PLACE(RPropBlueprintEconomy Economy);
+    RPropBlueprintDisplay Display;
+    SCFA_RETAIL_PLACE(RPropBlueprintDefense Defense);
+    SCFA_RETAIL_PLACE(RPropBlueprintEconomy Economy);
     static scfa::RType* sType;
 
     /**
@@ -120,38 +120,4 @@ namespace moho
      */
     void OnInitBlueprint() override;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(RPropBlueprintDisplay) == 0x20, "RPropBlueprintDisplay size must be 0x20");
-  SCFA_LAYOUT_ASSERT(sizeof(RPropBlueprintDefense) == 0x08, "RPropBlueprintDefense size must be 0x08");
-  SCFA_LAYOUT_ASSERT(sizeof(RPropBlueprintEconomy) == 0x08, "RPropBlueprintEconomy size must be 0x08");
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(RPropBlueprintDisplay, MeshBlueprint) == 0x00,
-    "RPropBlueprintDisplay::MeshBlueprint offset must be 0x00"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(RPropBlueprintDisplay, UniformScale) == 0x1C,
-    "RPropBlueprintDisplay::UniformScale offset must be 0x1C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(RPropBlueprintDefense, MaxHealth) == 0x00,
-    "RPropBlueprintDefense::MaxHealth offset must be 0x00"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(RPropBlueprintDefense, Health) == 0x04,
-    "RPropBlueprintDefense::Health offset must be 0x04"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(RPropBlueprintEconomy, ReclaimMassMax) == 0x00,
-    "RPropBlueprintEconomy::ReclaimMassMax offset must be 0x00"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(RPropBlueprintEconomy, ReclaimEnergyMax) == 0x04,
-    "RPropBlueprintEconomy::ReclaimEnergyMax offset must be 0x04"
-  );
-
-  SCFA_LAYOUT_ASSERT(offsetof(RPropBlueprint, Display) == 0x17C, "RPropBlueprint::Display offset must be 0x17C");
-  SCFA_LAYOUT_ASSERT(offsetof(RPropBlueprint, Defense) == 0x19C, "RPropBlueprint::Defense offset must be 0x19C");
-  SCFA_LAYOUT_ASSERT(offsetof(RPropBlueprint, Economy) == 0x1A4, "RPropBlueprint::Economy offset must be 0x1A4");
-  SCFA_LAYOUT_ASSERT(sizeof(RPropBlueprint) == 0x1AC, "RPropBlueprint size must be 0x1AC");
 } // namespace moho

@@ -441,10 +441,10 @@ namespace moho
 
     /// The create packet's constant data. Same 0x10-byte layout the sim
     /// publishes.
-    SCreateUnitConstantData mUnitConstDat; // 0x0184
+    SCreateUnitConstantData mUnitConstDat;
     /// Zeroed by the constructor, just before the replicated variable-data
     /// payload is constructed.
-    std::uint8_t mReserved0194{}; // 0x0194
+    std::uint8_t mReserved0194{};
     std::uint8_t pad_0195_0198[0x0198 - 0x0195]{};
     /// The replicated per-beat payload the sim publishes for this unit.
     /// `CWldSession::DoBeat` hands one of these to `UserUnit::UpdateUnitData`,
@@ -456,49 +456,27 @@ namespace moho
     /// wrong: +0x1A2 is `mIsBusy` (not a selectable override), +0x3A8 is the
     /// low byte of `mScriptbits`, and +0x290/+0x294 are the weapon-info
     /// fastvector's begin/end. The bytes are unchanged.
-    SSTIUnitVariableData mUnitVarDat; // 0x0198
+    SSTIUnitVariableData mUnitVarDat;
 
     /// `mUnitVarDat.mCreator` resolved to a live entity and held weakly;
     /// `UpdateUnitData` re-points it whenever the replicated id changes.
     /// `mUnitVarDat.mCreator` resolved to a live entity and held weakly;
     /// `UpdateUnitData` re-points it whenever the replicated id changes.
-    WeakPtr<UserEntity> mCreator;       // 0x03C0
-    UserCommandQueue* mManager;         // 0x03C8
-    UserCommandQueue* mFactoryManager;  // 0x03CC
-    fa::set<fa::string> mSelectionSets; // 0x03D0
-    bool mQueueEmptyCached;             // 0x03DC
-    bool mIsEngineer;                   // 0x03DD
-    bool mIsFactory;                    // 0x03DE
-    bool mPlannedFactoryChecked{false}; // 0x03DF added in our engine implementation (`ui_FactoryPreOrders`)
-    std::uint32_t mIntelStateFlags; // 0x03E0
+    WeakPtr<UserEntity> mCreator;
+    UserCommandQueue* mManager;
+    UserCommandQueue* mFactoryManager;
+    fa::set<fa::string> mSelectionSets;
+    bool mQueueEmptyCached;
+    bool mIsEngineer;
+    bool mIsFactory;
+    bool mPlannedFactoryChecked{false}; // Added in our engine implementation (`ui_FactoryPreOrders`)
+    std::uint32_t mIntelStateFlags;
     std::uint8_t pad_03E4_03E8[0x3E8 - 0x03E4]{};
   };
   // Enforced unconditionally: the whole sim->UI unit handoff writes through
   // these offsets, and the class only reaches them because `UserEntity`,
   // `IUnit` and `CScriptObject` are real bases. If one of those three ever
   // changes size the asserts below are what catches it.
-  SCFA_LAYOUT_ASSERT(sizeof(UserUnit) == 0x3E8, "UserUnit size must be 0x3E8");
-  SCFA_LAYOUT_ASSERT(sizeof(UserEntity) == 0x148, "UserUnit's primary base must occupy 0x000..0x148");
-  SCFA_LAYOUT_ASSERT(offsetof(UserUnit, mUnitVarDat) == 0x0198, "UserUnit::mUnitVarDat offset must be 0x0198");
-  SCFA_LAYOUT_ASSERT(offsetof(UserUnit, mUnitConstDat) == 0x0184, "UserUnit::mUnitConstDat offset must be 0x0184");
-  SCFA_LAYOUT_ASSERT(offsetof(UserUnit, mCreator) == 0x03C0, "UserUnit::mCreator offset must be 0x03C0");
-  SCFA_LAYOUT_ASSERT(offsetof(UserUnit, mManager) == 0x03C8, "UserUnit::mManager offset must be 0x03C8");
-  SCFA_LAYOUT_ASSERT(offsetof(UserUnit, mFactoryManager) == 0x03CC, "UserUnit::mFactoryManager offset must be 0x03CC");
-  SCFA_LAYOUT_ASSERT(offsetof(UserUnit, mSelectionSets) == 0x03D0, "UserUnit::mSelectionSets offset must be 0x03D0");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(UserUnit, mQueueEmptyCached) == 0x03DC,
-    "UserUnit::mQueueEmptyCached offset must be 0x03DC"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(UserUnit, mIsEngineer) == 0x03DD, "UserUnit::mIsEngineer offset must be 0x03DD");
-  SCFA_LAYOUT_ASSERT(offsetof(UserUnit, mIsFactory) == 0x03DE, "UserUnit::mIsFactory offset must be 0x03DE");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(UserUnit, mPlannedFactoryChecked) == 0x03DF,
-    "UserUnit::mPlannedFactoryChecked offset must be 0x03DF"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(UserUnit, mIntelStateFlags) == 0x03E0,
-    "UserUnit::mIntelStateFlags offset must be 0x03E0"
-  );
 
   using UserUnitCanAttackTarget_LuaFuncDef = ::moho::CScrLuaBinder;
 

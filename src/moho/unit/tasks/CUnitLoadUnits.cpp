@@ -475,7 +475,7 @@ namespace moho
       // A non-zero count jumps straight past the probe; only a transport that
       // assigned nothing has to justify itself by having internal storage.
       //
-      // `mLoadedUnitCount` (+0x78) is the wrong lane: it counts units already
+      // `mLoadedUnitCount` is the wrong lane: it counts units already
       // physically attached, so it is zero on every fresh load. That made the
       // guard always reach `TransportHasAvailableStorage`, which is
       // `(stored + reserved) < Transport.StorageSlots` -- and every stock air

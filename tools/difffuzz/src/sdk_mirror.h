@@ -25,22 +25,22 @@ namespace mirror
 
   struct AimArcLanes // CAimManipulator +0xC8..+0xDC
   {
-    float mMinHeading;     // +0xC8 (centre)
-    float mMaxHeading;     // +0xCC (half range)
-    float mHeadingMaxSlew; // +0xD0
-    float mMinPitch;       // +0xD4
-    float mMaxPitch;       // +0xD8
-    float mPitchMaxSlew;   // +0xDC
+    float mMinHeading; // centre
+    float mMaxHeading; // half range
+    float mHeadingMaxSlew;
+    float mMinPitch;
+    float mMaxPitch;
+    float mPitchMaxSlew;
   };
 
   struct BuilderArmArcLanes // CBuilderArmManipulator +0x98..+0xAC
   {
-    float mHeadingCenter;  // +0x98
-    float mHeadingHalfArc; // +0x9C
-    float mHeadingMaxSlew; // +0xA0
-    float mPitchCenter;    // +0xA4
-    float mPitchHalfArc;   // +0xA8
-    float mPitchMaxSlew;   // +0xAC
+    float mHeadingCenter;
+    float mHeadingHalfArc;
+    float mHeadingMaxSlew;
+    float mPitchCenter;
+    float mPitchHalfArc;
+    float mPitchMaxSlew;
   };
 
   struct TrackLanes

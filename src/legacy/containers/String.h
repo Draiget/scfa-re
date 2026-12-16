@@ -9,8 +9,6 @@
 #include <ostream>
 #include <string_view>
 
-#include "legacy/containers/Layout.h"
-
 namespace fa
 {
   /**
@@ -28,10 +26,6 @@ namespace fa
 #pragma pack(push, 4)
   struct string
   {
-#if SCFA_RETAIL_LAYOUT
-    void* alVal = nullptr; // allocator word, never read
-#endif
-
     union Bx
     {
       char* ptr;    // heap pointer when not in SSO
@@ -842,7 +836,6 @@ namespace fa
     }
   };
 #pragma pack(pop)
-  SCFA_LAYOUT_ASSERT(sizeof(string) == 28, "MSVC8 string must be 28 bytes on x86");
 
 #pragma pack(push, 4)
   /**
@@ -864,7 +857,6 @@ namespace fa
     ~scoped_string();
   };
 #pragma pack(pop)
-  SCFA_LAYOUT_ASSERT(sizeof(scoped_string) == 28, "MSVC8 scoped string must be 28 bytes on x86");
 
   /** std::string_view + fa::string */
   [[nodiscard]] inline string operator+(std::string_view lhs, const string& rhs) noexcept;

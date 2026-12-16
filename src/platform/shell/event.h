@@ -7,7 +7,6 @@
 
 #include "platform/shell/defs.h"
 #include "platform/shell/object.h"
-#include "legacy/containers/Layout.h"
 
 #include <cstdint>
 
@@ -554,10 +553,6 @@ private:
   ShellEvtHandler* m_nextHandler = nullptr;
   ShellEvtHandler* m_previousHandler = nullptr;
   bool m_enabled = true;
-#if SCFA_RETAIL_LAYOUT
-  // Nothing reads these bytes.
-  std::uint8_t m_retailReserved[0x18]{};
-#endif
 };
 
 #define DECLARE_EVENT_TABLE_ENTRY(type, id, idLast, fn, obj) {type, id, idLast, fn, obj}

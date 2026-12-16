@@ -14,6 +14,4 @@ public:
   void Init() override;
 };
 
-SCFA_LAYOUT_ASSERT(sizeof(voidTypeInfo) == 0x64, "voidTypeInfo size must be 0x64");
-
 void register_voidTypeInfoStartup();

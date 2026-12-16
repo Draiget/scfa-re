@@ -522,7 +522,6 @@ namespace moho
    */
   class CEfxTrailEmitterSerializer : public scfa::SerSaveLoadHelper<CEfxTrailEmitter>
   {};
-  SCFA_LAYOUT_ASSERT(sizeof(CEfxTrailEmitterSerializer) == 0x14, "CEfxTrailEmitterSerializer size must be 0x14");
 } // namespace moho
 
 namespace

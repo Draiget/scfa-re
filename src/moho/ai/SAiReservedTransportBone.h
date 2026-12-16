@@ -52,29 +52,11 @@ namespace moho
      */
     SAiReservedTransportBone& operator=(const SAiReservedTransportBone& other);
 
-    std::uint32_t transportBoneIndex; // +0x00
-    std::uint32_t attachBoneIndex;    // +0x04
-    WeakPtr<Unit> reservedUnit;       // +0x08
-    fa::vector<int> reservedBones;    // +0x10
+    std::uint32_t transportBoneIndex;
+    std::uint32_t attachBoneIndex;
+    WeakPtr<Unit> reservedUnit;
+    fa::vector<int> reservedBones;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(SAiReservedTransportBone) == 0x20, "SAiReservedTransportBone size must be 0x20");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SAiReservedTransportBone, transportBoneIndex) == 0x00,
-    "SAiReservedTransportBone::transportBoneIndex offset must be 0x00"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SAiReservedTransportBone, attachBoneIndex) == 0x04,
-    "SAiReservedTransportBone::attachBoneIndex offset must be 0x04"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SAiReservedTransportBone, reservedUnit) == 0x08,
-    "SAiReservedTransportBone::reservedUnit offset must be 0x08"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SAiReservedTransportBone, reservedBones) == 0x10,
-    "SAiReservedTransportBone::reservedBones offset must be 0x10"
-  );
 
   /**
    * The implicit destructor: `reservedBones`' `_Tidy` frees the block and nulls

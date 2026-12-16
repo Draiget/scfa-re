@@ -584,17 +584,6 @@ namespace
     unsigned int currentOrdinal;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(CategoryRuleCursor) == 0x0C, "CategoryRuleCursor size must be 0x0C");
-  SCFA_LAYOUT_ASSERT(offsetof(CategoryRuleCursor, rules) == 0x00, "CategoryRuleCursor::rules offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CategoryRuleCursor, categoryOrdinals) == 0x04,
-    "CategoryRuleCursor::categoryOrdinals offset must be 0x04"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CategoryRuleCursor, currentOrdinal) == 0x08,
-    "CategoryRuleCursor::currentOrdinal offset must be 0x08"
-  );
-
   /**
    * Initializes one category-rule traversal cursor with game-rules owner,
    * category ordinal bitset pointer, and first selected ordinal.
@@ -1801,7 +1790,7 @@ namespace moho
     const char* const templateName
   )
   {
-    // The template name is the platoon's `mName` (+0x70).
+    // The template name is the platoon's `mName`.
     int count = 0;
     for (const CPlatoon* const platoon : PlatoonPool.platoons) {
       if (::_stricmp(platoon->mName.c_str(), templateName) == 0) {
@@ -1875,7 +1864,7 @@ namespace moho
     return Stats;
   }
 
-#if SCFA_ARCH_64BIT && !SCFA_RETAIL_LAYOUT
+#if SCFA_ARCH_64BIT
   bool sim_SubsetUnitCap = true;
   TConVar<bool> gTConVar_sim_SubsetUnitCap(
     "sim_SubsetUnitCap",
@@ -1925,7 +1914,7 @@ namespace moho
 
     const std::uint32_t armyIndex = static_cast<std::uint32_t>(mConstDat.mArmyIndex);
 
-#if SCFA_ARCH_64BIT && !SCFA_RETAIL_LAYOUT
+#if SCFA_ARCH_64BIT
     // Added in our engine implementation (sim_SubsetUnitCap): the kept list's sum; in check mode the walk
     // below runs too and any difference is logged.
     const bool useList = sim_EntitySubsets && sim_SubsetUnitCap && armyIndex < 256u;
@@ -1954,7 +1943,7 @@ namespace moho
       node = EntityDB::NextAllUnitsNode(node);
     }
 
-#if SCFA_ARCH_64BIT && !SCFA_RETAIL_LAYOUT
+#if SCFA_ARCH_64BIT
     if (static bool sNoted = false; useList && !sNoted) {
       sNoted = true;
       scfa::Logf("sim_EntitySubsetsCheck: comparing unit-cap totals with the walk\n");

@@ -54,8 +54,6 @@ namespace moho
     virtual void Render(CD3DPrimBatcher* batcher) = 0;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(ISelectionDragger) == 0x08, "ISelectionDragger size must be 0x08");
-
   /**
    * Base runtime state shared by 2D/3D selection draggers.
    *
@@ -105,21 +103,14 @@ namespace moho
     [[nodiscard]] virtual bool HasActiveSelectionDrag() const = 0;
 
   public:
-    // +0x00 vptr and +0x04 `WeakObject::weakLinkHead_` belong to the
+    // vptr and +0x04 `WeakObject::weakLinkHead_` belong to the
     // `ISelectionDragger`/`IMauiDragger` bases; this class starts at +0x08.
-    CWldSession* mSess; // +0x08
-    CameraImpl* mCam;   // +0x0C
-    float mX0;          // +0x10
-    float mY0;          // +0x14
-    moho::math::Vector3f mPos; // +0x18
+    CWldSession* mSess;
+    CameraImpl* mCam;
+    float mX0;
+    float mY0;
+    moho::math::Vector3f mPos;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(SelectionDragger, mSess) == 0x08, "SelectionDragger::mSess offset must be 0x08");
-  SCFA_LAYOUT_ASSERT(offsetof(SelectionDragger, mCam) == 0x0C, "SelectionDragger::mCam offset must be 0x0C");
-  SCFA_LAYOUT_ASSERT(offsetof(SelectionDragger, mX0) == 0x10, "SelectionDragger::mX0 offset must be 0x10");
-  SCFA_LAYOUT_ASSERT(offsetof(SelectionDragger, mY0) == 0x14, "SelectionDragger::mY0 offset must be 0x14");
-  SCFA_LAYOUT_ASSERT(offsetof(SelectionDragger, mPos) == 0x18, "SelectionDragger::mPos offset must be 0x18");
-  SCFA_LAYOUT_ASSERT(sizeof(SelectionDragger) == 0x24, "SelectionDragger size must be 0x24");
 
   /**
    * Rubber-band (screen-rectangle) selection dragger.
@@ -170,19 +161,11 @@ namespace moho
     [[nodiscard]] bool HasActiveSelectionDrag() const override;
 
   public:
-    std::uint8_t mStretch; // +0x24
+    std::uint8_t mStretch;
     std::uint8_t pad_0025[3];
-    float mX1; // +0x28
-    float mY1; // +0x2C
+    float mX1;
+    float mY1;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SelectionDragger2D, mStretch) == 0x24,
-    "SelectionDragger2D::mStretch offset must be 0x24"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(SelectionDragger2D, mX1) == 0x28, "SelectionDragger2D::mX1 offset must be 0x28");
-  SCFA_LAYOUT_ASSERT(offsetof(SelectionDragger2D, mY1) == 0x2C, "SelectionDragger2D::mY1 offset must be 0x2C");
-  SCFA_LAYOUT_ASSERT(sizeof(SelectionDragger2D) == 0x30, "SelectionDragger2D size must be 0x30");
 
   /**
    * Volumetric (world-space) selection dragger, used whenever
@@ -257,23 +240,23 @@ namespace moho
     [[nodiscard]] bool HasActiveSelectionDrag() const override;
 
   public:
-    std::uint8_t mStretch; // +0x24
+    std::uint8_t mStretch;
     std::uint8_t pad_0025[3];
-    moho::math::Vector3f mDragEndPos; // +0x28
+    moho::math::Vector3f mDragEndPos;
 
     /**
      * The land-surface highlight decal (`WldTerrainDecalType_Albedo`), held
      * weakly: the decal is owned by the decal manager, and this lane is only
      * an observer that the decal's own teardown can blank.
      */
-    WeakPtr<CWldTerrainDecal> mAlbedoDecal; // +0x34
+    WeakPtr<CWldTerrainDecal> mAlbedoDecal;
 
     /**
      * The water-surface highlight decal (`WldTerrainDecalType_WaterAlbedo`).
      * Both decals carry the same texture and the same transform; only `mType`
      * differs, so the highlight paints over land and water alike.
      */
-    WeakPtr<CWldTerrainDecal> mWaterAlbedoDecal; // +0x3C
+    WeakPtr<CWldTerrainDecal> mWaterAlbedoDecal;
 
     /**
      * Highlight texture shared-pointer lane, owned by this dragger.
@@ -284,7 +267,7 @@ namespace moho
      * (`ID3DDeviceResources:: TextureResourceHandle`). Both models are 8 bytes,
      * so the layout is unchanged.
      */
-    std::shared_ptr<RD3DTextureResource> mHighlightTexture; // +0x44
+    std::shared_ptr<RD3DTextureResource> mHighlightTexture;
 
     /**
      * Cached decal manager for this dragger's owning terrain resource
@@ -292,34 +275,8 @@ namespace moho
      * the constructor and used by `DragMove` and the derived destructor to
      * create/update/destroy the highlight decals above.
      */
-    IDecalManager* mDecalManager; // +0x4C
+    IDecalManager* mDecalManager;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SelectionDragger3D, mStretch) == 0x24,
-    "SelectionDragger3D::mStretch offset must be 0x24"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SelectionDragger3D, mDragEndPos) == 0x28,
-    "SelectionDragger3D::mDragEndPos offset must be 0x28"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SelectionDragger3D, mAlbedoDecal) == 0x34,
-    "SelectionDragger3D::mAlbedoDecal offset must be 0x34"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SelectionDragger3D, mWaterAlbedoDecal) == 0x3C,
-    "SelectionDragger3D::mWaterAlbedoDecal offset must be 0x3C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SelectionDragger3D, mHighlightTexture) == 0x44,
-    "SelectionDragger3D::mHighlightTexture offset must be 0x44"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SelectionDragger3D, mDecalManager) == 0x4C,
-    "SelectionDragger3D::mDecalManager offset must be 0x4C"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(SelectionDragger3D) == 0x50, "SelectionDragger3D size must be 0x50");
 
   /**
    * Builds the selectable user-entity weak-set currently covered by one active

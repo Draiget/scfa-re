@@ -34,8 +34,6 @@ namespace moho
     void AddEnums();
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(ETrailParamTypeInfo) == 0x78, "ETrailParamTypeInfo size must be 0x78");
-
   /**
    * Constructs the static `ETrailParamTypeInfo` descriptor in place and returns
    * it; construction preregisters `ETrailParam` with the reflection registry.

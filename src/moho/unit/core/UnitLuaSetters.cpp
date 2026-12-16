@@ -510,7 +510,7 @@ int moho::cfunc_SetFireStateL(
       fireStateArg.TypeError("string");
     }
 
-    // Entity id straight from `mParams.mEntityId` (+0x44).
+    // Entity id straight from `mParams.mEntityId`.
     activeDriver->ProcessInfoPair(userUnit->mParams.mEntityId, kSetFireStateName, fireStateValue);
   }
 
@@ -601,7 +601,7 @@ int moho::cfunc_ToggleFireStateL(
 
       // Per unit, the driver is loaded without a null test, the state's lexical
       // name is rebuilt into a temporary, and the entity id comes straight from
-      // `mParams.mEntityId` (+0x44).
+      // `mParams.mEntityId`.
       ISTIDriver* const activeDriver = WLD_GetDriver();
       const scfa::RRef nextFireStateRef = scfa::MakeRRef<moho::EFireState>(&nextFireState);
       activeDriver->ProcessInfoPair(
@@ -2057,7 +2057,7 @@ int moho::cfunc_UnitSetUnitStateL(
       } else {
         moho::SIM_SharedWrite(unit->mUnitVarDat.mUnitStates, unit->mUnitVarDat.mUnitStates & ~mask);
       }
-#if SCFA_ARCH_64BIT && !SCFA_RETAIL_LAYOUT
+#if SCFA_ARCH_64BIT
       if (unitState == UNITSTATE_NoCost) {
         SIM_NoteUnitCostState(unit); // Added in our engine implementation (sim_SubsetUnitCap)
       }

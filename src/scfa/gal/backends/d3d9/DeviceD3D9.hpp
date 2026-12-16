@@ -357,27 +357,14 @@ namespace scfa
       [[nodiscard]] bool SupportsVertexTextureFormat(std::uint32_t textureFormat);
 
     public:
-      int mCurThreadId = 0;                              // +0x24 thread that ran Setup
-      fa::vector<AdapterD3D9> mAdapters;                 // +0x28
-      DeviceContext mDeviceContext{DeviceApi::Unset};    // +0x38 the context actually in force
-      std::shared_ptr<PipelineStateD3D9> mPipelineState; // +0x6C
-      IDirect3D9* mDirect3D = nullptr;                   // +0x74
-      IDirect3DDevice9* mDevice = nullptr;               // +0x78
-      OutputContext* mHeads = nullptr;                   // +0x7C one per head, new[]'d by CreateHeads
-      IDirect3DQuery9* mFrameEventQuery = nullptr;       // +0x80 D3DQUERYTYPE_EVENT
+      int mCurThreadId = 0; // thread that ran Setup
+      fa::vector<AdapterD3D9> mAdapters;
+      DeviceContext mDeviceContext{DeviceApi::Unset}; // the context actually in force
+      std::shared_ptr<PipelineStateD3D9> mPipelineState;
+      IDirect3D9* mDirect3D = nullptr;
+      IDirect3DDevice9* mDevice = nullptr;
+      OutputContext* mHeads = nullptr;             // one per head, new[]'d by CreateHeads
+      IDirect3DQuery9* mFrameEventQuery = nullptr; // D3DQUERYTYPE_EVENT
     };
-
-    SCFA_LAYOUT_ASSERT(offsetof(DeviceD3D9, mCurThreadId) == 0x24, "DeviceD3D9::mCurThreadId offset must be 0x24");
-    SCFA_LAYOUT_ASSERT(offsetof(DeviceD3D9, mAdapters) == 0x28, "DeviceD3D9::mAdapters offset must be 0x28");
-    SCFA_LAYOUT_ASSERT(offsetof(DeviceD3D9, mDeviceContext) == 0x38, "DeviceD3D9::mDeviceContext offset must be 0x38");
-    SCFA_LAYOUT_ASSERT(offsetof(DeviceD3D9, mPipelineState) == 0x6C, "DeviceD3D9::mPipelineState offset must be 0x6C");
-    SCFA_LAYOUT_ASSERT(offsetof(DeviceD3D9, mDirect3D) == 0x74, "DeviceD3D9::mDirect3D offset must be 0x74");
-    SCFA_LAYOUT_ASSERT(offsetof(DeviceD3D9, mDevice) == 0x78, "DeviceD3D9::mDevice offset must be 0x78");
-    SCFA_LAYOUT_ASSERT(offsetof(DeviceD3D9, mHeads) == 0x7C, "DeviceD3D9::mHeads offset must be 0x7C");
-    SCFA_LAYOUT_ASSERT(
-      offsetof(DeviceD3D9, mFrameEventQuery) == 0x80,
-      "DeviceD3D9::mFrameEventQuery offset must be 0x80"
-    );
-    SCFA_LAYOUT_ASSERT(sizeof(DeviceD3D9) == 0x84, "DeviceD3D9 size must be 0x84");
   } // namespace gal
 } // namespace scfa

@@ -22,7 +22,7 @@ namespace moho
     float v;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(ScreenQuadVertex) == 0x18, "ScreenQuadVertex size must be 0x18");
+  static_assert(sizeof(ScreenQuadVertex) == 0x18, "ScreenQuadVertex size must be 0x18");
 
   // Vertex-format token and stream usage/frequency the screen quads are built
   // with, identical in Shadow::Init and Silhouette::Init.

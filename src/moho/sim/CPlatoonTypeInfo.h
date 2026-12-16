@@ -38,8 +38,6 @@ namespace moho
     void AddBaseCScriptObject();
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(CPlatoonTypeInfo) == 0x64, "CPlatoonTypeInfo size must be 0x64");
-
   /**
    * Registers the `CPlatoon` type-info object and installs process-exit cleanup.
    */

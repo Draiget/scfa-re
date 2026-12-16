@@ -1549,7 +1549,7 @@ namespace moho
 
     viewMatrixVar->SetMatrix4x4(&camera.view);
     projMatrixVar->SetMatrix4x4(&camera.projection);
-    // Slot 7 (+0x1C) binds a `float4`; both coefficient lanes are four floats.
+    // Slot 7 binds a `float4`; both coefficient lanes are four floats.
     gridSizeCoeffVar->SetVector(mGridSizeCoeff);
     terrainSizeCoeffVar->SetVector(mTerrainSizeCoeff);
     terrainHeightScaleVar->SetFloat(mTerrainHeightScale);

@@ -49,57 +49,24 @@ namespace
    */
   struct SScmBoneRecord
   {
-    float mBasisRow0[4];           // +0x00 (row 0: x,y,z used, w padding)
-    float mBasisRow1[4];           // +0x10 (row 1)
-    float mBasisRow2[4];           // +0x20 (row 2)
-    float mRestPositionX;          // +0x30
-    float mRestPositionY;          // +0x34
-    float mRestPositionZ;          // +0x38
-    float mPad3C;                  // +0x3C
-    float mLocalPositionX;         // +0x40 (bone position in parent space)
-    float mLocalPositionY;         // +0x44
-    float mLocalPositionZ;         // +0x48
-    float mLocalRotationW;         // +0x4C (bone rotation in parent space, w,x,y,z)
-    float mLocalRotationX;         // +0x50
-    float mLocalRotationY;         // +0x54
-    float mLocalRotationZ;         // +0x58
-    std::uint8_t mUnknown5C[4];    // +0x5C
-    std::int32_t mParentBoneIndex; // +0x60
-    std::uint8_t mUnknown64[8];    // +0x64
+    float mBasisRow0[4]; // row 0: x,y,z used, w padding
+    float mBasisRow1[4]; // row 1
+    float mBasisRow2[4]; // row 2
+    float mRestPositionX;
+    float mRestPositionY;
+    float mRestPositionZ;
+    float mPad3C;
+    float mLocalPositionX; // bone position in parent space
+    float mLocalPositionY;
+    float mLocalPositionZ;
+    float mLocalRotationW; // bone rotation in parent space, w,x,y,z
+    float mLocalRotationX;
+    float mLocalRotationY;
+    float mLocalRotationZ;
+    std::uint8_t mUnknown5C[4];
+    std::int32_t mParentBoneIndex;
+    std::uint8_t mUnknown64[8];
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(SScmBoneRecord, mBasisRow0) == 0x00, "SScmBoneRecord::mBasisRow0 offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(SScmBoneRecord, mBasisRow1) == 0x10, "SScmBoneRecord::mBasisRow1 offset must be 0x10");
-  SCFA_LAYOUT_ASSERT(offsetof(SScmBoneRecord, mBasisRow2) == 0x20, "SScmBoneRecord::mBasisRow2 offset must be 0x20");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SScmBoneRecord, mRestPositionX) == 0x30,
-    "SScmBoneRecord::mRestPositionX offset must be 0x30"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SScmBoneRecord, mLocalPositionX) == 0x40,
-    "SScmBoneRecord::mLocalPositionX offset must be 0x40"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SScmBoneRecord, mLocalPositionY) == 0x44,
-    "SScmBoneRecord::mLocalPositionY offset must be 0x44"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SScmBoneRecord, mLocalPositionZ) == 0x48,
-    "SScmBoneRecord::mLocalPositionZ offset must be 0x48"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SScmBoneRecord, mLocalRotationW) == 0x4C,
-    "SScmBoneRecord::mLocalRotationW offset must be 0x4C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SScmBoneRecord, mLocalRotationZ) == 0x58,
-    "SScmBoneRecord::mLocalRotationZ offset must be 0x58"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SScmBoneRecord, mParentBoneIndex) == 0x60,
-    "SScmBoneRecord::mParentBoneIndex offset must be 0x60"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(SScmBoneRecord) == 0x6C, "SScmBoneRecord size must be 0x6C");
 
   void DefaultAniSkelNoDelete(
     void*

@@ -30,8 +30,6 @@ namespace moho
     static void AddBase_Broadcaster_EAiNavigatorEvent(scfa::RType* typeInfo);
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(IAiNavigatorTypeInfo) == 0x64, "IAiNavigatorTypeInfo size must be 0x64");
-
   /**
    * Constructs startup-owned `IAiNavigatorTypeInfo` storage and installs
    * process-exit cleanup.

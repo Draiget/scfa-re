@@ -44,12 +44,8 @@ namespace moho
      */
     void Render(const GeomCamera3& camera, std::int32_t renderTargetIndex);
 
-    std::shared_ptr<ID3DVertexSheet> mQuadVertexSheet; // +0x04..+0x0B
+    std::shared_ptr<ID3DVertexSheet> mQuadVertexSheet;
   };
 
-  SCFA_LAYOUT_ASSERT(
-    offsetof(Silhouette, mQuadVertexSheet) == 0x04,
-    "Silhouette::mQuadVertexSheet offset must be 0x04"
-  );
   // sizeof(Silhouette) is at least 0x0C (pi_}), so no hard size_assert here.
 } // namespace moho

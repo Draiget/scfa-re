@@ -17,8 +17,6 @@ namespace moho
     void Init() override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(SBuildReserveInfoTypeInfo) == 0x64, "SBuildReserveInfoTypeInfo size must be 0x64");
-
   /**
    * Constructs startup-owned `SBuildReserveInfoTypeInfo` storage and preregisters RTTI.
    */

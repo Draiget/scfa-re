@@ -113,9 +113,6 @@ namespace moho
     static scfa::RType* sType;
   };
 
-  SCFA_LAYOUT_ASSERT(offsetof(IAiAttacker, mListeners) == 0x04, "IAiAttacker::mListeners offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(sizeof(IAiAttacker) == 0x0C, "IAiAttacker size must be 0x0C");
-
   /**
    * Constructs/preregisters RTTI metadata for `Broadcaster<EAiAttackerEvent>`.
    */

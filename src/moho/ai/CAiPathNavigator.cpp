@@ -927,7 +927,7 @@ void CAiPathNavigator::OnEvent(
       }
     }
 
-    // The state-3 tail never resets PSFC (+0x60).
+    // The state-3 tail never resets PSFC.
     mPathRetryDelayFrames = 0;
     mRepathDistanceThreshold = scfa::pInf;
     mState = AIPATHNAVSTATE_HasPath;
@@ -1005,7 +1005,7 @@ void CAiPathNavigator::OnEvent(
     mPath.PrependCells(path.start, path.finish);
   }
 
-  // NFDS (+0x68) survives; only ResetPathState clears it.
+  // NFDS survives; only ResetPathState clears it.
   mPathRetryDelayFrames = 0;
   mRepathDistanceThreshold = scfa::pInf;
   if (mPathFinder) {
@@ -1057,16 +1057,16 @@ void CAiPathNavigator::ConfigureGoal(
 
 void CAiPathNavigator::ResetPathState()
 {
-  // It deliberately leaves the repath threshold/tick (+0x6C/+0x70), the
-  // no-progress counter (+0x74), the layer token (+0x54), the forward-probe
-  // flag (+0x93), the last node index, the blocked cell and the request
+  // It deliberately leaves the repath threshold/tick, the
+  // no-progress counter, the layer token, the forward-probe
+  // flag, the last node index, the blocked cell and the request
   // countdown untouched: a stalled counter carried into a new order is what
   // makes the next HasPath tick re-advance.
   mTargetPos = mCurrentPos;
   ListUnlink();
 
   // A search still queued on the army path queue is pulled off it, and the
-  // recently-searched rect history is cleared. The path itself (+0x14..+0x20)
+  // recently-searched rect history is cleared. The path itself
   // and the finder's search type are left alone.
   if (mPathFinder) {
     if (mPathFinder->mIsQueuedOnPathQueue != 0u) {
@@ -1365,7 +1365,7 @@ bool CAiPathNavigator::TryAdvanceTargetPoint()
     return false;
   }
 
-  // Advancing clears the extended-probe flag (+0x95), which drops the
+  // Advancing clears the extended-probe flag, which drops the
   // transition tests back to blocker mode 1. Clearing mTargetWithinOneCell
   // (+0x96) here instead left the permissive mode-2 probe armed, so the next
   // advance skipped further along the path than the engine does (replay

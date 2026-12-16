@@ -38,11 +38,6 @@ namespace scfa
     void SetCount(void* obj, int count) const override;
   };
 
-  SCFA_LAYOUT_ASSERT(
-    sizeof(RFastVectorType<moho::WeakPtr<moho::Entity>>) == 0x68,
-    "RFastVectorType<WeakPtr<Entity>> size must be 0x68"
-  );
-
   template <>
   class RFastVectorType<moho::ReconBlip*> final : public scfa::RType, public scfa::RIndexed
   {
@@ -63,11 +58,6 @@ namespace scfa
 
     void SetCount(void* obj, int count) const override;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    sizeof(RFastVectorType<moho::ReconBlip*>) == 0x68,
-    "RFastVectorType<ReconBlip*> size must be 0x68"
-  );
 } // namespace scfa
 
 namespace moho

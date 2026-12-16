@@ -1460,14 +1460,12 @@ namespace
     std::byte pad00[68];
     std::uint32_t lane44;
   };
-  SCFA_LAYOUT_ASSERT(offsetof(OwnerWordLaneAt68, lane44) == 68, "OwnerWordLaneAt68::lane44 offset must be 68");
 
   struct OwnerWordWritePair
   {
     OwnerWordLaneAt68* owner;
     std::uint32_t value;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(OwnerWordWritePair) == 0x08, "OwnerWordWritePair size must be 0x08");
 
   /**
    * Assigns one metatable object to a tagged Lua value: table/userdata instances store direct metatable pointers while

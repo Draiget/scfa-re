@@ -46,6 +46,4 @@ namespace moho
    * process-exit cleanup.
    */
   void register_CAiSteeringImplTypeInfo();
-
-  SCFA_LAYOUT_ASSERT(sizeof(CAiSteeringImplTypeInfo) == 0x64, "CAiSteeringImplTypeInfo size must be 0x64");
 } // namespace moho

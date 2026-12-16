@@ -28,16 +28,8 @@ namespace scfa::gal
     virtual ~AdapterModeD3D9();
 
   public:
-    std::uint32_t width_ = 0;       // +0x04
-    std::uint32_t height_ = 0;      // +0x08
-    std::uint32_t refreshRate_ = 0; // +0x0C
+    std::uint32_t width_ = 0;
+    std::uint32_t height_ = 0;
+    std::uint32_t refreshRate_ = 0;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(AdapterModeD3D9, width_) == 0x04, "AdapterModeD3D9::width_ offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(offsetof(AdapterModeD3D9, height_) == 0x08, "AdapterModeD3D9::height_ offset must be 0x08");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(AdapterModeD3D9, refreshRate_) == 0x0C,
-    "AdapterModeD3D9::refreshRate_ offset must be 0x0C"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(AdapterModeD3D9) == 0x10, "AdapterModeD3D9 size must be 0x10");
 } // namespace scfa::gal

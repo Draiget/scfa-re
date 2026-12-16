@@ -42,14 +42,7 @@ namespace scfa::gal
      */
     static std::shared_ptr<VertexFormat> Create(std::uint32_t formatCode);
 
-    std::uint32_t formatCode_;                // +0x04
-    fa::vector<std::uint32_t> streamStrides_; // +0x08 byte stride per vertex stream
+    std::uint32_t formatCode_;
+    fa::vector<std::uint32_t> streamStrides_; // byte stride per vertex stream
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(VertexFormat, formatCode_) == 0x04, "VertexFormat::formatCode_ offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(VertexFormat, streamStrides_) == 0x08,
-    "VertexFormat::streamStrides_ offset must be 0x08"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(VertexFormat) == 0x18, "VertexFormat size must be 0x18");
 } // namespace scfa::gal

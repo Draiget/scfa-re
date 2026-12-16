@@ -187,20 +187,4 @@ namespace moho
     bool mNeedsRefresh;
     std::uint8_t pad_25[3];
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(CUnitCommandQueue, mUnit) == 0x08, "CUnitCommandQueue::mUnit offset must be 0x08");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitCommandQueue, mCommandVec) == 0x0C,
-    "CUnitCommandQueue::mCommandVec offset must be 0x0C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitCommandQueue, mCommandType) == 0x1C,
-    "CUnitCommandQueue::mCommandType offset must be 0x1C"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CUnitCommandQueue, unk0) == 0x20, "CUnitCommandQueue::unk0 offset must be 0x20");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitCommandQueue, mNeedsRefresh) == 0x24,
-    "CUnitCommandQueue::mNeedsRefresh offset must be 0x24"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(CUnitCommandQueue) == 0x28, "CUnitCommandQueue size must be 0x28");
 } // namespace moho

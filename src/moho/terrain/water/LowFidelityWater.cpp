@@ -38,7 +38,7 @@ namespace moho
       float v;
     };
 
-    SCFA_LAYOUT_ASSERT(sizeof(LowFidelityWaterVertex) == 0x14, "LowFidelityWaterVertex size must be 0x14");
+    static_assert(sizeof(LowFidelityWaterVertex) == 0x14, "LowFidelityWaterVertex size must be 0x14");
 
     struct WaterExtents2D
     {

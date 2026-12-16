@@ -27,8 +27,6 @@ namespace moho
     void Init() override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(ECommandEventTypeInfo) == 0x78, "ECommandEventTypeInfo size must be 0x78");
-
   /**
    * Ensures `ECommandEvent` type-info is constructed and registered.
    */

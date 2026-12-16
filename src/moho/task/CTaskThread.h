@@ -32,10 +32,10 @@ namespace moho
     static scfa::RType* sType;
     static scfa::RType* sPointerType;
 
-    CTaskStage* mStage; // 0x0C
-    CTask* mTaskTop;    // 0x10
-    int mPendingFrames; // 0x14
-    bool mStaged;       // 0x18
+    CTaskStage* mStage;
+    CTask* mTaskTop;
+    int mPendingFrames;
+    bool mStaged;
     // 0x19..0x1B: layout alignment bytes.
     std::uint8_t mAlignmentPad19[3];
 #if SCFA_ARCH_64BIT
@@ -128,11 +128,6 @@ namespace moho
      */
     void MemberSerialize(scfa::WriteArchive* archive, int version, const scfa::RRef& ownerRef);
   };
-  SCFA_LAYOUT_ASSERT(sizeof(CTaskThread) == 0x1C, "CTaskThread == 0x1C");
-  SCFA_LAYOUT_ASSERT(offsetof(CTaskThread, mStage) == 0x0C, "CTaskThread::mStage offset must be 0x0C");
-  SCFA_LAYOUT_ASSERT(offsetof(CTaskThread, mTaskTop) == 0x10, "CTaskThread::mTaskTop offset must be 0x10");
-  SCFA_LAYOUT_ASSERT(offsetof(CTaskThread, mPendingFrames) == 0x14, "CTaskThread::mPendingFrames offset must be 0x14");
-  SCFA_LAYOUT_ASSERT(offsetof(CTaskThread, mStaged) == 0x18, "CTaskThread::mStaged offset must be 0x18");
 
   class CTaskThreadTypeInfo : public scfa::RType
   {
@@ -206,9 +201,9 @@ namespace moho
 
     static scfa::RType* sType;
 
-    TDatList<CTaskThread, void> mThreads;       // 0x00
-    TDatList<CTaskThread, void> mStagedThreads; // 0x08
-    bool mActive{true};                         // 0x10
+    TDatList<CTaskThread, void> mThreads;
+    TDatList<CTaskThread, void> mStagedThreads;
+    bool mActive{true};
     // 0x11..0x13: layout alignment bytes.
     std::uint8_t mAlignmentPad11[3]{};
 #if SCFA_ARCH_64BIT
@@ -288,13 +283,6 @@ namespace moho
 
     void Init() override;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CTaskThreadTypeInfo) == 0x64, "CTaskThreadTypeInfo size must be 0x64");
-  SCFA_LAYOUT_ASSERT(sizeof(CTaskStage) == 0x14, "CTaskStage size must be 0x14");
-  SCFA_LAYOUT_ASSERT(offsetof(CTaskStage, mThreads) == 0x00, "CTaskStage::mThreads offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(CTaskStage, mStagedThreads) == 0x08, "CTaskStage::mStagedThreads offset must be 0x08");
-  SCFA_LAYOUT_ASSERT(offsetof(CTaskStage, mActive) == 0x10, "CTaskStage::mActive offset must be 0x10");
-  SCFA_LAYOUT_ASSERT(sizeof(CTaskStageTypeInfo) == 0x64, "CTaskStageTypeInfo size must be 0x64");
 
   /**
    * Materializes the startup `CTaskThreadTypeInfo` descriptor.

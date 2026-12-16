@@ -17,8 +17,6 @@ namespace moho
     FIRESTATE_HoldGround = 2,
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(EFireState) == 0x4, "EFireState size must be 0x4");
-
   class EFireStateTypeInfo final : public scfa::REnumType
   {
   public:
@@ -36,8 +34,6 @@ namespace moho
   private:
     void AddEnums();
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(EFireStateTypeInfo) == 0x78, "EFireStateTypeInfo size must be 0x78");
 
   /**
    * Constructs the static `EFireStateTypeInfo` descriptor in place and returns

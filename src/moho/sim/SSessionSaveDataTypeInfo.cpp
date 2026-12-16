@@ -54,7 +54,6 @@ const char* SSessionSaveDataTypeInfo::GetName() const
 
 void SSessionSaveDataTypeInfo::Init()
 {
-  SCFA_LAYOUT_ASSERT(sizeof(moho::SSessionSaveData) == 0x0C, "moho::SSessionSaveData is 0x0C bytes on x86");
   size_ = sizeof(moho::SSessionSaveData);
   scfa::RType::Init();
   (void)scfa::BindRTypeLifecycleCallbacks(

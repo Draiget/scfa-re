@@ -29,47 +29,13 @@ namespace moho
     void ResetCubeMapPathStorage();
 
   public:
-    fa::string mCubeMapPath;                  // +0x04
-    float mFallbackLightMultiplier;           // +0x20
-    moho::math::Vector3f mFallbackSunDiffuseColor; // +0x24
-    moho::math::Vector3f mFallbackSunAmbientColor; // +0x30
-    moho::math::Vector3f mFallbackShadowFillColor; // +0x3C
-    float mFallbackSunDirectionAngle0Radians; // +0x48 (constructor-seeded, used by external update paths)
-    float mFallbackSunDirectionAngle1Radians; // +0x4C (constructor-seeded, used by external update paths)
-    moho::math::Vector3f mFallbackSunDirection; // +0x50
+    fa::string mCubeMapPath;
+    float mFallbackLightMultiplier;
+    moho::math::Vector3f mFallbackSunDiffuseColor;
+    moho::math::Vector3f mFallbackSunAmbientColor;
+    moho::math::Vector3f mFallbackShadowFillColor;
+    float mFallbackSunDirectionAngle0Radians; // constructor-seeded, used by external update paths
+    float mFallbackSunDirectionAngle1Radians; // constructor-seeded, used by external update paths
+    moho::math::Vector3f mFallbackSunDirection;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(MeshEnvironment, mCubeMapPath) == 0x04,
-    "MeshEnvironment::mCubeMapPath offset must be 0x04"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(MeshEnvironment, mFallbackLightMultiplier) == 0x20,
-    "MeshEnvironment::mFallbackLightMultiplier offset must be 0x20"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(MeshEnvironment, mFallbackSunDiffuseColor) == 0x24,
-    "MeshEnvironment::mFallbackSunDiffuseColor offset must be 0x24"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(MeshEnvironment, mFallbackSunAmbientColor) == 0x30,
-    "MeshEnvironment::mFallbackSunAmbientColor offset must be 0x30"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(MeshEnvironment, mFallbackShadowFillColor) == 0x3C,
-    "MeshEnvironment::mFallbackShadowFillColor offset must be 0x3C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(MeshEnvironment, mFallbackSunDirectionAngle0Radians) == 0x48,
-    "MeshEnvironment::mFallbackSunDirectionAngle0Radians offset must be 0x48"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(MeshEnvironment, mFallbackSunDirectionAngle1Radians) == 0x4C,
-    "MeshEnvironment::mFallbackSunDirectionAngle1Radians offset must be 0x4C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(MeshEnvironment, mFallbackSunDirection) == 0x50,
-    "MeshEnvironment::mFallbackSunDirection offset must be 0x50"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(MeshEnvironment) == 0x5C, "MeshEnvironment size must be 0x5C");
 } // namespace moho

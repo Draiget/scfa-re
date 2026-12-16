@@ -59,11 +59,6 @@ namespace moho
   private:
     static CScrLuaMetatableFactory sInstance;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    sizeof(CScrLuaMetatableFactory<ScriptedDecal>) == 0x08,
-    "CScrLuaMetatableFactory<ScriptedDecal> size must be 0x08"
-  );
 } // namespace moho
 
 namespace

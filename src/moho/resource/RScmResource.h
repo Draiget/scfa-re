@@ -82,23 +82,16 @@ namespace moho
     void DropGeometry();
 
   public:
-    fa::string mName;                        // +0x08
-    std::shared_ptr<const SScmFile> mFile;   // +0x24
+    fa::string mName;
+    std::shared_ptr<const SScmFile> mFile;
     // Added in our engine implementation: atomic so the lazy build below can
     // claim it for one thread. `std::atomic<T*>` has the same size and
     // alignment as `T*` on every target this builds for, so the +0x2C offset
     // and the 0x4C size are unchanged.
-    std::atomic<CAniSkel*> mSkeleton; // +0x2C
-    moho::math::AxisAlignedBox3f mBounds; // +0x30
-    float mSize;                      // +0x48
+    std::atomic<CAniSkel*> mSkeleton;
+    moho::math::AxisAlignedBox3f mBounds;
+    float mSize;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(RScmResource, mName) == 0x08, "RScmResource::mName offset must be 0x08");
-  SCFA_LAYOUT_ASSERT(offsetof(RScmResource, mFile) == 0x24, "RScmResource::mFile offset must be 0x24");
-  SCFA_LAYOUT_ASSERT(offsetof(RScmResource, mSkeleton) == 0x2C, "RScmResource::mSkeleton offset must be 0x2C");
-  SCFA_LAYOUT_ASSERT(offsetof(RScmResource, mBounds) == 0x30, "RScmResource::mBounds offset must be 0x30");
-  SCFA_LAYOUT_ASSERT(offsetof(RScmResource, mSize) == 0x48, "RScmResource::mSize offset must be 0x48");
-  SCFA_LAYOUT_ASSERT(sizeof(RScmResource) == 0x4C, "RScmResource size must be 0x4C");
 
   class CResourceWatcher;
 

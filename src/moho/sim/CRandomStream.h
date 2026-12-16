@@ -39,10 +39,10 @@ namespace moho
      */
     explicit CRandomStream(std::uint32_t seed) noexcept;
 
-    CMersenneTwister twister;      // +0x0000 (mTwister)
-    float marsagliaPair;           // +0x09C4 (mMarsagliaPair)
-    bool hasMarsagliaPair;         // +0x09C8 (mHasMarsagliaPair)
-    std::uint8_t pad_09C9_09CC[3]; // +0x09C9
+    CMersenneTwister twister; // mTwister
+    float marsagliaPair;      // mMarsagliaPair
+    bool hasMarsagliaPair;    // mHasMarsagliaPair
+    std::uint8_t pad_09C9_09CC[3];
 
     /**
      * Returns one uniform random sample in [0,1) from the embedded twister.
@@ -75,15 +75,4 @@ namespace moho
      */
     void MemberSerialize(scfa::WriteArchive* archive) const;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(CRandomStream, twister) == 0x0000, "CRandomStream::twister offset must be 0x0000");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CRandomStream, marsagliaPair) == 0x09C4,
-    "CRandomStream::marsagliaPair offset must be 0x09C4"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CRandomStream, hasMarsagliaPair) == 0x09C8,
-    "CRandomStream::hasMarsagliaPair offset must be 0x09C8"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(CRandomStream) == 0x9CC, "CRandomStream size must be 0x9CC");
 } // namespace moho

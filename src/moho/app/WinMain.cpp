@@ -237,14 +237,14 @@ namespace
     func_CleanupAllocLoc();
   }
 
-  /// , the `.data` initializer of `moho::CConFunc_SC_StartMemoryLog` (+0x08),
+  /// , the `.data` initializer of `moho::CConFunc_SC_StartMemoryLog`,
   /// read directly from the shipped PE.
   constexpr const char* kConsoleStartupSCStartMemoryLogDescription = "Start up memory logging to filename";
 
   moho::CConFunc
     gCConFunc_SC_StartMemoryLog("SC_StartMemoryLog", kConsoleStartupSCStartMemoryLogDescription, &SC_StartMemoryLog);
 
-  /// , the `.data` initializer of `moho::CConFunc_SC_StopMemoryLog` (+0x08),
+  /// , the `.data` initializer of `moho::CConFunc_SC_StopMemoryLog`,
   /// read directly from the shipped PE.
   constexpr const char* kConsoleStartupSCStopMemoryLogDescription = "Stop memory logging";
 

@@ -41,7 +41,7 @@ A feature that only works when other players run our engine asks one shared anno
 
 The original game's behaviour is the reference: what players see, and what replays and multiplayer games show (the parity rules above).
 
-- Containers use the project's types (`fa::vector`, `fa::string`, `scfa::` containers). Some structures keep a fixed size, checked by `SCFA_LAYOUT_ASSERT(sizeof(...))` in the `clang-x86-retail-layout` preset (the `Layout check` workflow compiles it on every change to the engine). Build that preset when you change one of them.
+- Containers use the project's types (`fa::vector`, `fa::string`, `scfa::` containers). Struct layouts are free to change: a `static_assert` on a size or offset belongs only where a format depends on it (shader constant buffers, network packets, file headers).
 - Use named fields and real virtual calls, not pointer arithmetic or offsets (`*(int*)(p + 0x78)`).
 - No stub or placeholder functions.
 

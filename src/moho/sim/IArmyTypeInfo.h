@@ -18,8 +18,6 @@ namespace moho
     void Init() override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(IArmyTypeInfo) == 0x64, "IArmyTypeInfo size must be 0x64");
-
   /**
    * Constructs/preregisters startup-owned RTTI descriptor storage for `IArmy`.
    */

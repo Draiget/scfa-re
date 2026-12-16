@@ -458,7 +458,7 @@ bool moho::CUIManager::SetNewLuaState(
     frameView->mRenderPass = 8;
 
     // Sized from the input window, not the host: both GetClientSize calls go
-    // through `mInputWindows` (+0x38).
+    // through `mInputWindows`.
     const int width = mInputWindows[head]->GetClientSize().x;
     const int height = mInputWindows[head]->GetClientSize().y;
 

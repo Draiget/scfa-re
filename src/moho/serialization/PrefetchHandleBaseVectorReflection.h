@@ -35,11 +35,6 @@ namespace scfa
     void SetCount(void* obj, int count) const override;
   };
 
-  SCFA_LAYOUT_ASSERT(
-    sizeof(RVectorType<moho::PrefetchHandleBase>) == 0x68,
-    "RVectorType<PrefetchHandleBase> size must be 0x68"
-  );
-
   RRef* RRef_PrefetchHandleBase(RRef* outRef, moho::PrefetchHandleBase* value);
 
   [[nodiscard]] RType* ResolvePrefetchHandleBaseVectorType();

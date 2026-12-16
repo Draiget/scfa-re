@@ -331,9 +331,6 @@ namespace
      */
     void SetCount(void* obj, int count) const override;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(FastVectorCPathPointTypeInfo) == 0x68, "FastVectorCPathPointTypeInfo size must be 0x68");
-
 } // namespace
 
 namespace
@@ -1484,10 +1481,6 @@ const scfa::RIndexed* FastVectorCPathPointTypeInfo::IsIndexed() const
 /** Records the element byte-size (16 = `sizeof(scfa::fastvector< moho::CPathPoint>)`), version 1. */
 void FastVectorCPathPointTypeInfo::Init()
 {
-  SCFA_LAYOUT_ASSERT(
-    sizeof(scfa::core::FastVectorInline<moho::CPathPoint>) == 0x10,
-    "scfa::core::FastVectorInline<moho::CPathPoint> is 0x10 bytes on x86"
-  );
   size_ = sizeof(scfa::core::FastVectorInline<moho::CPathPoint>);
   version_ = 1;
   serLoadFunc_ = &LoadFastVectorCPathPoint;

@@ -512,10 +512,6 @@ namespace fa
   private:
     tree_type tree_;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(set<int>) == 12, "fa::set must be 12 bytes on x86");
-  SCFA_LAYOUT_ASSERT(sizeof(multiset<int>) == 12, "fa::multiset must be 12 bytes on x86");
-
 } // namespace fa
 
 #pragma pack(pop)

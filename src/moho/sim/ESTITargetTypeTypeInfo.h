@@ -51,7 +51,5 @@ namespace moho
     static void AddEnums(scfa::REnumType* enumType);
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(ESTITargetTypeTypeInfo) == 0x78, "ESTITargetTypeTypeInfo size must be 0x78");
-
   void register_ESTITargetTypeTypeInfoStartup();
 } // namespace moho

@@ -45,27 +45,12 @@ namespace moho
   template <class T>
   struct SpatialEntry
   {
-    moho::math::AxisAlignedBox3f mBox; // +0x00
-    std::uint32_t mEntityType;       // +0x18
-    SpatialShardData<T>* mShardData; // +0x1C
-    float mFadeOut;                  // +0x20
-    T* mOwner;                       // +0x24
+    moho::math::AxisAlignedBox3f mBox;
+    std::uint32_t mEntityType;
+    SpatialShardData<T>* mShardData;
+    float mFadeOut;
+    T* mOwner;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(SpatialEntry<UserEntity>) == 0x28, "SpatialEntry<T> size must be 0x28");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SpatialEntry<UserEntity>, mEntityType) == 0x18,
-    "SpatialEntry<T>::mEntityType offset must be 0x18"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SpatialEntry<UserEntity>, mShardData) == 0x1C,
-    "SpatialEntry<T>::mShardData offset must be 0x1C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SpatialEntry<UserEntity>, mFadeOut) == 0x20,
-    "SpatialEntry<T>::mFadeOut offset must be 0x20"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(SpatialEntry<UserEntity>, mOwner) == 0x24, "SpatialEntry<T>::mOwner offset must be 0x24");
 
   /**
    * The spatial map's ordering: entries that never fade (`mFadeOut <= 0`)
@@ -101,21 +86,19 @@ namespace moho
   template <class T>
   using SpatialMap = fa::multiset<SpatialEntry<T>, SpatialEntryLess<T>>;
 
-  SCFA_LAYOUT_ASSERT(sizeof(SpatialMap<UserEntity>) == 0x0C, "SpatialMap<T> size must be 0x0C");
-
   template <class T>
   struct SpatialShard
   {
-    SpatialShard<T>* mParent;               // +0x00
-    scfa::Rect2i mAreaRect;                 // +0x04
-    std::int32_t mLevel;                    // +0x14
-    std::int32_t mUnitCount;                // +0x18
-    std::int32_t mProjectileCount;          // +0x1C
-    std::int32_t mPropCount;                // +0x20
-    std::int32_t mEntityCount;              // +0x24
-    moho::math::AxisAlignedBox3f mBounds;   // +0x28
-    fa::vector<SpatialShard<T>*> mShards;   // +0x40, the 4x4 children while mLevel > 0
-    fa::vector<SpatialShardData<T>*> mData; // +0x50, the 4x4 leaf lanes once mLevel <= 0
+    SpatialShard<T>* mParent;
+    scfa::Rect2i mAreaRect;
+    std::int32_t mLevel;
+    std::int32_t mUnitCount;
+    std::int32_t mProjectileCount;
+    std::int32_t mPropCount;
+    std::int32_t mEntityCount;
+    moho::math::AxisAlignedBox3f mBounds;
+    fa::vector<SpatialShard<T>*> mShards;   // the 4x4 children while mLevel > 0
+    fa::vector<SpatialShardData<T>*> mData; // the 4x4 leaf lanes once mLevel <= 0
 
     /**
      * Builds one shard node (or one leaf-data lane set) for the recursive 4x4
@@ -150,24 +133,12 @@ namespace moho
     void RecalculateBounds();
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(SpatialShard<UserEntity>) == 0x60, "SpatialShard<T> size must be 0x60");
-  SCFA_LAYOUT_ASSERT(offsetof(SpatialShard<UserEntity>, mLevel) == 0x14, "SpatialShard<T>::mLevel offset must be 0x14");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SpatialShard<UserEntity>, mBounds) == 0x28,
-    "SpatialShard<T>::mBounds offset must be 0x28"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SpatialShard<UserEntity>, mShards) == 0x40,
-    "SpatialShard<T>::mShards offset must be 0x40"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(SpatialShard<UserEntity>, mData) == 0x50, "SpatialShard<T>::mData offset must be 0x50");
-
   template <class T>
   struct SpatialShardData
   {
     using iterator = typename SpatialMap<T>::iterator;
 
-    SpatialShard<T>* mShard; // +0x00
+    SpatialShard<T>* mShard;
 
     /**
      * +0x04..+0x13. Four dwords the constructor stores zero into individually,
@@ -184,12 +155,12 @@ namespace moho
      * while this zeroes, and no reader exists to settle the difference.
      */
     std::uint8_t mUnknown_04_13[0x10];
-    std::int32_t mTimeSinceRecalc; // +0x14
-    moho::math::AxisAlignedBox3f mBounds; // +0x18
-    SpatialMap<T> mMapUnits;       // +0x30
-    SpatialMap<T> mMapProjectiles; // +0x3C
-    SpatialMap<T> mMapProps;       // +0x48
-    SpatialMap<T> mMapEntities;    // +0x54
+    std::int32_t mTimeSinceRecalc;
+    moho::math::AxisAlignedBox3f mBounds;
+    SpatialMap<T> mMapUnits;
+    SpatialMap<T> mMapProjectiles;
+    SpatialMap<T> mMapProps;
+    SpatialMap<T> mMapEntities;
 
     /**
      * Names the owning shard, zeroes the header and staleness counter and
@@ -317,32 +288,6 @@ namespace moho
     );
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(SpatialShardData<UserEntity>) == 0x60, "SpatialShardData<T> size must be 0x60");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SpatialShardData<UserEntity>, mTimeSinceRecalc) == 0x14,
-    "SpatialShardData<T>::mTimeSinceRecalc offset must be 0x14"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SpatialShardData<UserEntity>, mBounds) == 0x18,
-    "SpatialShardData<T>::mBounds offset must be 0x18"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SpatialShardData<UserEntity>, mMapUnits) == 0x30,
-    "SpatialShardData<T>::mMapUnits offset must be 0x30"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SpatialShardData<UserEntity>, mMapProjectiles) == 0x3C,
-    "SpatialShardData<T>::mMapProjectiles offset must be 0x3C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SpatialShardData<UserEntity>, mMapProps) == 0x48,
-    "SpatialShardData<T>::mMapProps offset must be 0x48"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SpatialShardData<UserEntity>, mMapEntities) == 0x54,
-    "SpatialShardData<T>::mMapEntities offset must be 0x54"
-  );
-
   /**
    * The spatial database: a recursive 4x4 shard partition over the playable
    * area plus a fade-ordered overflow map. 0x90 bytes.
@@ -357,14 +302,14 @@ namespace moho
   template <class T>
   struct SpatialDB
   {
-    fa::vector<SpatialShard<T>*> mShards; // +0x00, the 4x4 top-level shards
-    SpatialShardData<T> mShardData;       // +0x10, entries outside the shard grid
-    std::int32_t mMapWidth;               // +0x70
-    std::int32_t mMapHeight;              // +0x74
-    std::int32_t mShardWidth;             // +0x78
-    std::int32_t mShardHeight;            // +0x7C
-    std::int32_t mShardLevel;             // +0x80
-    SpatialMap<T> mMapTree;               // +0x84, registered entries not yet bounded
+    fa::vector<SpatialShard<T>*> mShards; // the 4x4 top-level shards
+    SpatialShardData<T> mShardData;       // entries outside the shard grid
+    std::int32_t mMapWidth;
+    std::int32_t mMapHeight;
+    std::int32_t mShardWidth;
+    std::int32_t mShardHeight;
+    std::int32_t mShardLevel;
+    SpatialMap<T> mMapTree; // registered entries not yet bounded
 
     /**
      * shard vector.
@@ -413,8 +358,8 @@ namespace moho
   {
     using iterator = typename SpatialMap<T>::iterator;
 
-    SpatialDB<T>* mDb; // +0x00
-    iterator mNode;    // +0x04
+    SpatialDB<T>* mDb;
+    iterator mNode;
 
     SpatialDBEntry() noexcept
       : mDb(nullptr)
@@ -436,7 +381,4 @@ namespace moho
 
     void UpdateBounds(const moho::math::AxisAlignedBox3f& bounds);
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(SpatialDBEntry<UserEntity>) == 0x08, "SpatialDBEntry size must be 0x08");
-  SCFA_LAYOUT_ASSERT(offsetof(SpatialDBEntry<UserEntity>, mNode) == 0x04, "SpatialDBEntry::mNode offset must be 0x04");
 } // namespace moho

@@ -1867,7 +1867,7 @@ moho::CMauiEdit::CMauiEdit(
   mHighlightBackgroundColor = 0xFFFFFFFFu;
   mDropShadow = false;
   mIsEnabled = true;
-  // mText (+0x140) is already default-constructed (empty) by the runtime-view /
+  // mText is already default-constructed (empty) by the runtime-view /
   // base construction.
 
   mCaretCycleCurrentAlpha = 255u; // .c mCaretCurColor

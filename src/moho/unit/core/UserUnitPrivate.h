@@ -73,11 +73,6 @@ namespace moho
   private:
     static CScrLuaMetatableFactory sInstance;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    sizeof(CScrLuaMetatableFactory<UserUnit>) == 0x08,
-    "CScrLuaMetatableFactory<UserUnit> size must be 0x08"
-  );
 } // namespace moho
 
 namespace

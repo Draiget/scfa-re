@@ -58,10 +58,7 @@ namespace moho
     XACT_NOTIFICATION_CALLBACK fnNotificationCallback;
     PWSTR pRendererID;
   };
-  SCFA_LAYOUT_ASSERT(
-    sizeof(AudioRuntimeParams) == (sizeof(void*) == 4 ? 0x24 : 0x40),
-    "AudioRuntimeParams size mismatch"
-  );
+  static_assert(sizeof(AudioRuntimeParams) == (sizeof(void*) == 4 ? 0x24 : 0x40), "AudioRuntimeParams size mismatch");
   static_assert(
     offsetof(AudioRuntimeParams, fnNotificationCallback) == offsetof(XACT_RUNTIME_PARAMETERS, fnNotificationCallback),
     "XACT runtime callback offset mismatch"
@@ -79,8 +76,8 @@ namespace moho
      */
     virtual std::uint16_t __stdcall GetCueIndex(const char* cueName) = 0;
 
-    virtual std::int32_t __stdcall Reserved04() = 0; // +0x04
-    virtual std::int32_t __stdcall Reserved08() = 0; // +0x08
+    virtual std::int32_t __stdcall Reserved04() = 0;
+    virtual std::int32_t __stdcall Reserved08() = 0;
 
     /**
      * VTable slot 3 (+0x0C).
@@ -94,7 +91,7 @@ namespace moho
     virtual std::int32_t __stdcall
     Play(std::uint16_t cueIndex, std::uint32_t flags, std::uint32_t timeOffset, IXACTCue** outCue) = 0;
 
-    virtual std::int32_t __stdcall Reserved14() = 0; // +0x14
+    virtual std::int32_t __stdcall Reserved14() = 0;
 
     /**
      * VTable slot 6 (+0x18).
@@ -125,10 +122,10 @@ namespace moho
      */
     virtual std::int32_t __stdcall Destroy() = 0;
 
-    virtual void __stdcall Reserved10() = 0; // +0x10
-    virtual void __stdcall Reserved14() = 0; // +0x14
-    virtual void __stdcall Reserved18() = 0; // +0x18
-    virtual void __stdcall Reserved1C() = 0; // +0x1C
+    virtual void __stdcall Reserved10() = 0;
+    virtual void __stdcall Reserved14() = 0;
+    virtual void __stdcall Reserved18() = 0;
+    virtual void __stdcall Reserved1C() = 0;
 
     /**
      * VTable slot 8 (+0x20).
@@ -164,34 +161,31 @@ namespace moho
      * Slot map from AudioEngine ctor/dtor, bank loaders, and CUserSoundManager
      * callsites.
      */
-    virtual std::int32_t __stdcall QueryInterface(const void* riid, void** outObject) = 0; // +0x00
-    virtual std::uint32_t __stdcall AddRef() = 0;                                          // +0x04
-    virtual std::uint32_t __stdcall Release() = 0;                                         // +0x08
-    virtual std::int32_t __stdcall GetRendererCount(std::uint16_t* outRendererCount) = 0;  // +0x0C
-    virtual std::int32_t __stdcall
-    GetRendererDetails(std::uint16_t rendererIndex, void* outRendererDetails) = 0;          // +0x10
-    virtual std::int32_t __stdcall GetFinalMixFormat(void* outWaveFormatExtensible) = 0;    // +0x14
-    virtual std::int32_t __stdcall Initialize(const AudioRuntimeParams* runtimeParams) = 0; // +0x18
-    virtual void __stdcall ShutDown() = 0;                                                  // +0x1C
-    virtual std::int32_t __stdcall DoWork() = 0;                                            // +0x20
+    virtual std::int32_t __stdcall QueryInterface(const void* riid, void** outObject) = 0;
+    virtual std::uint32_t __stdcall AddRef() = 0;
+    virtual std::uint32_t __stdcall Release() = 0;
+    virtual std::int32_t __stdcall GetRendererCount(std::uint16_t* outRendererCount) = 0;
+    virtual std::int32_t __stdcall GetRendererDetails(std::uint16_t rendererIndex, void* outRendererDetails) = 0;
+    virtual std::int32_t __stdcall GetFinalMixFormat(void* outWaveFormatExtensible) = 0;
+    virtual std::int32_t __stdcall Initialize(const AudioRuntimeParams* runtimeParams) = 0;
+    virtual void __stdcall ShutDown() = 0;
+    virtual std::int32_t __stdcall DoWork() = 0;
     virtual std::int32_t __stdcall CreateSoundBank(
       const void* data,
       std::int32_t sizeBytes,
       std::uint32_t flags,
       std::uint32_t allocAttributes,
       IXACTSoundBank** outSoundBank
-    ) = 0; // +0x24
+    ) = 0;
     virtual std::int32_t __stdcall CreateInMemoryWaveBank(
       const void* data,
       std::int32_t sizeBytes,
       std::uint32_t flags,
       std::uint32_t allocAttributes,
       IXACTWaveBank** outWaveBank
-    ) = 0; // +0x28
-    virtual std::int32_t __stdcall CreateStreamingWaveBank(
-      const void* streamingParams,
-      IXACTWaveBank** outWaveBank
-    ) = 0; // +0x2C
+    ) = 0;
+    virtual std::int32_t __stdcall
+    CreateStreamingWaveBank(const void* streamingParams, IXACTWaveBank** outWaveBank) = 0;
     virtual std::int32_t __stdcall PrepareWave(
       std::uint32_t flags,
       const char* wavePath,
@@ -200,7 +194,7 @@ namespace moho
       std::uint32_t playOffset,
       std::uint8_t loopCount,
       void** outWave
-    ) = 0; // +0x30
+    ) = 0;
     virtual std::int32_t __stdcall PrepareInMemoryWave(
       std::uint32_t flags,
       const void* waveBankEntry,
@@ -209,7 +203,7 @@ namespace moho
       std::uint32_t playOffset,
       std::uint8_t loopCount,
       void** outWave
-    ) = 0; // +0x34
+    ) = 0;
     virtual std::int32_t __stdcall PrepareStreamingWave(
       std::uint32_t flags,
       const void* waveBankEntry,
@@ -219,9 +213,9 @@ namespace moho
       std::uint32_t playOffset,
       std::uint8_t loopCount,
       void** outWave
-    ) = 0;                                                                                                    // +0x38
-    virtual std::int32_t __stdcall RegisterNotification(const AudioNotificationDesc* notificationDesc) = 0;   // +0x3C
-    virtual std::int32_t __stdcall UnRegisterNotification(const AudioNotificationDesc* notificationDesc) = 0; // +0x40
+    ) = 0;
+    virtual std::int32_t __stdcall RegisterNotification(const AudioNotificationDesc* notificationDesc) = 0;
+    virtual std::int32_t __stdcall UnRegisterNotification(const AudioNotificationDesc* notificationDesc) = 0;
 
     /**
      * VTable slot 17 (+0x44).
@@ -238,15 +232,15 @@ namespace moho
      */
     virtual std::int32_t __stdcall SetVolume(std::uint16_t category, float volume) = 0;
 
-    virtual std::int32_t __stdcall Pause(std::uint16_t category, std::int32_t pause) = 0; // +0x50
-    virtual std::uint16_t __stdcall GetGlobalVariableIndex(const char* variableName) = 0; // +0x54
+    virtual std::int32_t __stdcall Pause(std::uint16_t category, std::int32_t pause) = 0;
+    virtual std::uint16_t __stdcall GetGlobalVariableIndex(const char* variableName) = 0;
 
     /**
      * VTable slot 22 (+0x58).
      */
     virtual std::int32_t __stdcall SetGlobalVariable(std::uint16_t variableIndex, float value) = 0;
 
-    virtual std::int32_t __stdcall GetGlobalVariable(std::uint16_t variableIndex, float* outValue) = 0; // +0x5C
+    virtual std::int32_t __stdcall GetGlobalVariable(std::uint16_t variableIndex, float* outValue) = 0;
   };
 
   // `{proxy, first, last, end}` at 0x10 is `fa::vector<void*>` itself: the
@@ -254,59 +248,57 @@ namespace moho
   // destroys through their own vtables before the storage is freed.
   using AudioPointerVectorStorage = fa::vector<void*>;
 
-  SCFA_LAYOUT_ASSERT(sizeof(AudioPointerVectorStorage) == 0x10, "AudioPointerVectorStorage size must be 0x10");
-
   struct Audio3DVector
   {
-    float x; // +0x00
-    float y; // +0x04
-    float z; // +0x08
+    float x;
+    float y;
+    float z;
   };
 
   struct Audio3DListener
   {
-    Audio3DVector mOrientFront; // +0x00
-    Audio3DVector mOrientTop;   // +0x0C
-    Audio3DVector mPosition;    // +0x18
-    Audio3DVector mVelocity;    // +0x24
-    void* mCone;                // +0x30
+    Audio3DVector mOrientFront;
+    Audio3DVector mOrientTop;
+    Audio3DVector mPosition;
+    Audio3DVector mVelocity;
+    void* mCone;
   };
 
   struct Audio3DDspSettings
   {
-    float* mMatrixCoefficients;       // +0x00
-    float* mDelayTimes;               // +0x04
-    std::uint32_t mSrcChannelCount;   // +0x08
-    std::uint32_t mDstChannelCount;   // +0x0C
-    float mLpfDirectCoefficient;      // +0x10
-    float mLpfReverbCoefficient;      // +0x14
-    float mReverbLevel;               // +0x18
-    float mDopplerFactor;             // +0x1C
-    float mEmitterToListenerAngle;    // +0x20
-    float mEmitterToListenerDistance; // +0x24
-    float mEmitterVelocityComponent;  // +0x28
-    float mListenerVelocityComponent; // +0x2C
+    float* mMatrixCoefficients;
+    float* mDelayTimes;
+    std::uint32_t mSrcChannelCount;
+    std::uint32_t mDstChannelCount;
+    float mLpfDirectCoefficient;
+    float mLpfReverbCoefficient;
+    float mReverbLevel;
+    float mDopplerFactor;
+    float mEmitterToListenerAngle;
+    float mEmitterToListenerDistance;
+    float mEmitterVelocityComponent;
+    float mListenerVelocityComponent;
   };
 
   struct Audio3DEmitter
   {
-    void* mCone;                 // +0x00
-    Audio3DVector mOrientFront;  // +0x04
-    Audio3DVector mOrientTop;    // +0x10
-    Audio3DVector mPosition;     // +0x1C
-    Audio3DVector mVelocity;     // +0x28
-    float mInnerRadius;          // +0x34
-    float mInnerRadiusAngle;     // +0x38
-    std::uint32_t mChannelCount; // +0x3C
-    float mChannelRadius;        // +0x40
-    float* mChannelAzimuths;     // +0x44
-    void* mVolumeCurve;          // +0x48
-    void* mLfeCurve;             // +0x4C
-    void* mLpfDirectCurve;       // +0x50
-    void* mLpfReverbCurve;       // +0x54
-    void* mReverbCurve;          // +0x58
-    float mCurveDistanceScaler;  // +0x5C
-    float mDopplerScaler;        // +0x60
+    void* mCone;
+    Audio3DVector mOrientFront;
+    Audio3DVector mOrientTop;
+    Audio3DVector mPosition;
+    Audio3DVector mVelocity;
+    float mInnerRadius;
+    float mInnerRadiusAngle;
+    std::uint32_t mChannelCount;
+    float mChannelRadius;
+    float* mChannelAzimuths;
+    void* mVolumeCurve;
+    void* mLfeCurve;
+    void* mLpfDirectCurve;
+    void* mLpfReverbCurve;
+    void* mReverbCurve;
+    float mCurveDistanceScaler;
+    float mDopplerScaler;
   };
 
   struct SoundConfiguration
@@ -317,18 +309,18 @@ namespace moho
      */
     SoundConfiguration() noexcept;
 
-    scfa::time::Timer mTime; // +0x00
+    scfa::time::Timer mTime;
     /// `fa::vector<boost::shared_ptr<AudioEngine>>` members; formerly hand-written over an `AudioEngineRef`
     /// `{engine, control block}` pair in AudioEngine.cpp.
-    fa::vector<std::shared_ptr<AudioEngine>> mEngines; // +0x08
-    scfa::MemBuffer<char> mGlobalSettingsBuffer;       // +0x18
-    std::uint8_t mNoSound;                      // +0x28
-    std::uint8_t mReserved29[0x03];             // +0x29
-    std::uint32_t mSpeakerConfiguration;        // +0x2C
-    void* mAudioModule;                         // +0x30 (`HMODULE`)
-    AudioRuntimeParams mRuntimeParams;          // +0x34
-    std::uint8_t mAudition;                     // +0x58
-    std::uint8_t mReserved59[0x07];             // +0x59
+    fa::vector<std::shared_ptr<AudioEngine>> mEngines;
+    scfa::MemBuffer<char> mGlobalSettingsBuffer;
+    std::uint8_t mNoSound;
+    std::uint8_t mReserved29[0x03];
+    std::uint32_t mSpeakerConfiguration;
+    void* mAudioModule; // `HMODULE`
+    AudioRuntimeParams mRuntimeParams;
+    std::uint8_t mAudition;
+    std::uint8_t mReserved59[0x07];
 
     /**
      * Tears down engine implementation lanes, unloads optional runtime module,
@@ -352,10 +344,10 @@ namespace moho
      */
     ~AudioEngineImpl();
 
-    SoundConfiguration* mConfigs;       // +0x00
-    AudioEngine* mEngine;               // +0x04
-    AudioPointerVectorStorage mBanks;   // +0x08
-    AudioPointerVectorStorage mHandles; // +0x18
+    SoundConfiguration* mConfigs;
+    AudioEngine* mEngine;
+    AudioPointerVectorStorage mBanks;
+    AudioPointerVectorStorage mHandles;
 
     /**
      * Set of currently-paused category names.
@@ -368,9 +360,9 @@ namespace moho
      * `insert_unique`/`insert_at` citations for this instantiation and
      * `.memory/project_audiomap1_missing_rebalance_bug.md`.
      */
-    fa::set<fa::string> mPausedCategoryNames; // +0x28
-    IXACTEngine* mInstance;                   // +0x34
-    Audio3DListener mListener;                // +0x38
+    fa::set<fa::string> mPausedCategoryNames;
+    IXACTEngine* mInstance;
+    Audio3DListener mListener;
 
     /**
      * Per-category volume overrides, defaulting a category to full volume
@@ -385,81 +377,17 @@ namespace moho
      * `insert_hint`/`insert_at`/`insert_unique` citations for this
      * instantiation and `.memory/project_handrolled_rbtrees_are_the_wall.md`.
      */
-    fa::map<std::uint16_t, float> mCategoryVolumes; // +0x6C
-    float mGlobalCategoryVolume;                    // +0x78
-    Audio3DDspSettings mSettings;                   // +0x7C
-    Audio3DEmitter mEmitter;                        // +0xAC
-    std::uint8_t mAudioHandle[0x14];                // +0x110
+    fa::map<std::uint16_t, float> mCategoryVolumes;
+    float mGlobalCategoryVolume;
+    Audio3DDspSettings mSettings;
+    Audio3DEmitter mEmitter;
+    std::uint8_t mAudioHandle[0x14];
   };
 
   static_assert(sizeof(IXACTCue) == sizeof(void*), "IXACTCue interface size must be pointer-sized");
   static_assert(sizeof(IXACTSoundBank) == sizeof(void*), "IXACTSoundBank interface size must be pointer-sized");
   static_assert(sizeof(IXACTEngine) == sizeof(void*), "IXACTEngine interface size must be pointer-sized");
-  SCFA_LAYOUT_ASSERT(sizeof(AudioPointerVectorStorage) == 0x10, "AudioPointerVectorStorage size must be 0x10");
-  SCFA_LAYOUT_ASSERT(sizeof(Audio3DVector) == 0x0C, "Audio3DVector size must be 0x0C");
-  SCFA_LAYOUT_ASSERT(sizeof(Audio3DListener) == 0x34, "Audio3DListener size must be 0x34");
-  SCFA_LAYOUT_ASSERT(sizeof(Audio3DDspSettings) == 0x30, "Audio3DDspSettings size must be 0x30");
-  SCFA_LAYOUT_ASSERT(sizeof(Audio3DEmitter) == 0x64, "Audio3DEmitter size must be 0x64");
-  SCFA_LAYOUT_ASSERT(offsetof(SoundConfiguration, mTime) == 0x00, "SoundConfiguration::mTime offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SoundConfiguration, mEngines) == 0x08,
-    "SoundConfiguration::mEngines offset must be 0x08"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SoundConfiguration, mGlobalSettingsBuffer) == 0x18,
-    "SoundConfiguration::mGlobalSettingsBuffer offset must be 0x18"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SoundConfiguration, mNoSound) == 0x28,
-    "SoundConfiguration::mNoSound offset must be 0x28"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SoundConfiguration, mSpeakerConfiguration) == 0x2C,
-    "SoundConfiguration::mSpeakerConfiguration offset must be 0x2C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SoundConfiguration, mAudioModule) == 0x30,
-    "SoundConfiguration::mAudioModule offset must be 0x30"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SoundConfiguration, mRuntimeParams) == 0x34,
-    "SoundConfiguration::mRuntimeParams offset must be 0x34"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SoundConfiguration, mRuntimeParams) + offsetof(AudioRuntimeParams, pGlobalSettingsBuffer) == 0x38,
-    "SoundConfiguration global settings pointer offset must be 0x38"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SoundConfiguration, mRuntimeParams) + offsetof(AudioRuntimeParams, globalSettingsBufferSize) == 0x3C,
-    "SoundConfiguration global settings size offset must be 0x3C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SoundConfiguration, mRuntimeParams) + offsetof(AudioRuntimeParams, fnNotificationCallback) == 0x50,
-    "SoundConfiguration sound callback offset must be 0x50"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SoundConfiguration, mAudition) == 0x58,
-    "SoundConfiguration::mAudition offset must be 0x58"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(SoundConfiguration) == 0x60, "SoundConfiguration size must be 0x60");
-  SCFA_LAYOUT_ASSERT(offsetof(AudioEngineImpl, mBanks) == 0x08, "AudioEngineImpl::mBanks offset must be 0x08");
-  SCFA_LAYOUT_ASSERT(offsetof(AudioEngineImpl, mInstance) == 0x34, "AudioEngineImpl::mInstance offset must be 0x34");
-  SCFA_LAYOUT_ASSERT(offsetof(AudioEngineImpl, mListener) == 0x38, "AudioEngineImpl::mListener offset must be 0x38");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(AudioEngineImpl, mCategoryVolumes) == 0x6C,
-    "AudioEngineImpl::mCategoryVolumes offset must be 0x6C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(AudioEngineImpl, mGlobalCategoryVolume) == 0x78,
-    "AudioEngineImpl::mGlobalCategoryVolume offset must be 0x78"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(AudioEngineImpl, mSettings) == 0x7C, "AudioEngineImpl::mSettings offset must be 0x7C");
-  SCFA_LAYOUT_ASSERT(offsetof(AudioEngineImpl, mEmitter) == 0xAC, "AudioEngineImpl::mEmitter offset must be 0xAC");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(AudioEngineImpl, mAudioHandle) == 0x110,
-    "AudioEngineImpl::mAudioHandle offset must be 0x110"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(AudioEngineImpl) == 0x124, "AudioEngineImpl size must be 0x124");
+  static_assert(sizeof(Audio3DVector) == 0x0C, "Audio3DVector size must be 0x0C");
 
   /**
    * AudioEngine ABI surface used by CUserSoundManager and sound-bank paths.
@@ -467,7 +395,7 @@ namespace moho
   class AudioEngine
   {
   public:
-    AudioEngineImpl* mImpl; // +0x00
+    AudioEngineImpl* mImpl;
 
     /**
      * Allocates/binds `AudioEngineImpl`, initializes XACT runtime state, loads sound banks from the supplied voice
@@ -690,5 +618,4 @@ namespace moho
    */
   int SND_Apply3DSettingsToCue(const Audio3DDspSettings* settings, IXACTCue* cue, float distantSoundMinGain);
 
-  static_assert(sizeof(AudioEngine) == sizeof(void*), "AudioEngine size must be pointer-sized");
 } // namespace moho

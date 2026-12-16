@@ -93,6 +93,4 @@ namespace moho
    * null-on-allocation-failure behavior.
    */
   [[nodiscard]] IAiBuilder* AI_CreateBuilder(Unit* unit);
-
-  SCFA_LAYOUT_ASSERT(sizeof(IAiBuilder) == 0x04, "IAiBuilder size must be 0x04");
 } // namespace moho

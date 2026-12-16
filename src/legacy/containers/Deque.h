@@ -9,8 +9,6 @@
 #include <cassert>
 #include <utility>
 
-#include "legacy/containers/Layout.h"
-
 namespace fa
 {
   /**
@@ -27,9 +25,6 @@ namespace fa
   template <class T, class Alloc = std::allocator<T>>
   class deque
   {
-    SCFA_LAYOUT_ASSERT(sizeof(void*) == 4, "This layout targets 32-bit x86.");
-    SCFA_LAYOUT_ASSERT(sizeof(std::size_t) == 4, "This layout targets 32-bit x86.");
-
   public:
     using value_type = T;
     using allocator_type = Alloc;
@@ -426,14 +421,11 @@ namespace fa
     }
 
   private:
-    // ---- Exact layout (keep order!) ----
-#if SCFA_RETAIL_LAYOUT
-    void* _Myproxy = nullptr; // +0x00
-#endif
-    T** _Map;           // +0x04
-    size_type _Mapsize; // +0x08
-    size_type _Myoff;   // +0x0C
-    size_type _Mysize;  // +0x10
+    // ---- Members ----
+    T** _Map;
+    size_type _Mapsize;
+    size_type _Myoff;
+    size_type _Mysize;
 
     // ---- Helpers ----
     static size_type node_index_from_global(
@@ -560,7 +552,4 @@ namespace fa
       _Mapsize = newMapSize;
     }
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(deque<int>) == 0x14, "fa::deque must be 20 bytes on x86.");
-  SCFA_LAYOUT_ASSERT(sizeof(deque<void*>) == 0x14, "fa::deque must be 20 bytes on x86.");
 } // namespace fa

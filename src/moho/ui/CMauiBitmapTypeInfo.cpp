@@ -59,7 +59,6 @@ const char* CMauiBitmapTypeInfo::GetName() const
  */
 void CMauiBitmapTypeInfo::Init()
 {
-  SCFA_LAYOUT_ASSERT(sizeof(moho::CMauiBitmap) == 0x18C, "moho::CMauiBitmap is 0x18C bytes on x86");
   size_ = sizeof(moho::CMauiBitmap);
   AddCMauiControlBase(*this);
   scfa::RType::Init();

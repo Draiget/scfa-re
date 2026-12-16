@@ -44,8 +44,6 @@ namespace moho
     void AddBaseIUnit();
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(UserUnitTypeInfo) == 0x64, "UserUnitTypeInfo size must be 0x64");
-
   /**
    * Registers the `UserUnit` type-info object and installs process-exit cleanup.
    */

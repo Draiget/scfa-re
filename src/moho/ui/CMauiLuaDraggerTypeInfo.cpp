@@ -64,7 +64,6 @@ const char* CMauiLuaDraggerTypeInfo::GetName() const
  */
 void CMauiLuaDraggerTypeInfo::Init()
 {
-  SCFA_LAYOUT_ASSERT(sizeof(moho::CMauiLuaDragger) == 0x3C, "moho::CMauiLuaDragger is 0x3C bytes on x86");
   size_ = sizeof(moho::CMauiLuaDragger);
   AddCScriptObjectBase(*this);
   scfa::RType::Init();

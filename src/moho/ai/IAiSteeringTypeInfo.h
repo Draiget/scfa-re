@@ -24,6 +24,4 @@ namespace moho
    * cleanup.
    */
   void register_IAiSteeringTypeInfo();
-
-  SCFA_LAYOUT_ASSERT(sizeof(IAiSteeringTypeInfo) == 0x64, "IAiSteeringTypeInfo size must be 0x64");
 } // namespace moho

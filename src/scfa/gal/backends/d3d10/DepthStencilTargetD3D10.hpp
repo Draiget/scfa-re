@@ -47,27 +47,9 @@ namespace scfa::gal
     ID3D10ShaderResourceView* GetShaderResourceViewOrThrow();
 
   public:
-    DepthStencilTargetContext context_{};                    // +0x04
-    ID3D10Texture2D* depthStencilTexture_ = nullptr;         // +0x18
-    ID3D10DepthStencilView* depthStencilView_ = nullptr;     // +0x1C
-    ID3D10ShaderResourceView* shaderResourceView_ = nullptr; // +0x20
+    DepthStencilTargetContext context_{};
+    ID3D10Texture2D* depthStencilTexture_ = nullptr;
+    ID3D10DepthStencilView* depthStencilView_ = nullptr;
+    ID3D10ShaderResourceView* shaderResourceView_ = nullptr;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(DepthStencilTargetD3D10, context_) == 0x04,
-    "DepthStencilTargetD3D10::context_ offset must be 0x04"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(DepthStencilTargetD3D10, depthStencilTexture_) == 0x18,
-    "DepthStencilTargetD3D10::depthStencilTexture_ offset must be 0x18"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(DepthStencilTargetD3D10, depthStencilView_) == 0x1C,
-    "DepthStencilTargetD3D10::depthStencilView_ offset must be 0x1C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(DepthStencilTargetD3D10, shaderResourceView_) == 0x20,
-    "DepthStencilTargetD3D10::shaderResourceView_ offset must be 0x20"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(DepthStencilTargetD3D10) == 0x24, "DepthStencilTargetD3D10 size must be 0x24");
 } // namespace scfa::gal

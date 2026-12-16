@@ -60,16 +60,8 @@ namespace moho
     [[nodiscard]] std::int32_t GetExitValue() const;
 
   public:
-    // +0x04
     fa::string shortName;
-    // +0x20
     fa::string longName;
-    // +0x3C
     std::int32_t exitValue;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(IWinApp, shortName) == 0x04, "IWinApp::shortName offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(offsetof(IWinApp, longName) == 0x20, "IWinApp::longName offset must be 0x20");
-  SCFA_LAYOUT_ASSERT(offsetof(IWinApp, exitValue) == 0x3C, "IWinApp::exitValue offset must be 0x3C");
-  SCFA_LAYOUT_ASSERT(sizeof(IWinApp) == 0x40, "IWinApp size must be 0x40");
 } // namespace moho

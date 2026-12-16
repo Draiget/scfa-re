@@ -43,8 +43,6 @@ namespace fa
     ~exception() override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(exception) == 0x0C, "fa::exception size must be 0x0C");
-
   /**
    * The message-carrying layer of MSVC8's `<stdexcept>`, which unlike the
    * modern one keeps the text in an embedded `string` rather than a
@@ -99,7 +97,7 @@ namespace fa
     }
 
   private:
-    string mStr; // +0x0C the message, by value
+    string mStr; // the message, by value
   };
 
   /// Tags that give each instantiation its own type and vtable, matching the
@@ -120,8 +118,6 @@ namespace fa
     sizeof(runtime_error) == sizeof(exception) + sizeof(string),
     "fa::runtime_error must be its base plus exactly one string"
   );
-  SCFA_LAYOUT_ASSERT(sizeof(runtime_error) == 0x28, "fa::runtime_error size must be 0x28");
-  SCFA_LAYOUT_ASSERT(sizeof(logic_error) == 0x28, "fa::logic_error size must be 0x28");
 
   // The six leaves MSVC8 derives from these two - length_error, out_of_range,
   // invalid_argument and domain_error from logic_error, range_error and

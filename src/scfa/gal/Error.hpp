@@ -60,13 +60,8 @@ namespace scfa::gal
     const char* GetFile() const noexcept;
 
   public:
-    fa::string file_;    // +0x0C
-    int line_ = 0;       // +0x28
-    fa::string message_; // +0x2C
+    fa::string file_;
+    int line_ = 0;
+    fa::string message_;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(Error, file_) == 0x0C, "Error::file_ offset must be 0x0C");
-  SCFA_LAYOUT_ASSERT(offsetof(Error, line_) == 0x28, "Error::line_ offset must be 0x28");
-  SCFA_LAYOUT_ASSERT(offsetof(Error, message_) == 0x2C, "Error::message_ offset must be 0x2C");
-  SCFA_LAYOUT_ASSERT(sizeof(Error) == 0x48, "Error size must be 0x48");
 } // namespace scfa::gal

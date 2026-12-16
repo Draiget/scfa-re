@@ -15,8 +15,6 @@ namespace moho
     ECON_MASS = 1,
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(EEconResource) == 0x4, "EEconResource size must be 0x4");
-
   class EEconResourceTypeInfo final : public scfa::REnumType
   {
   public:
@@ -34,8 +32,6 @@ namespace moho
   private:
     void AddEnums();
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(EEconResourceTypeInfo) == 0x78, "EEconResourceTypeInfo size must be 0x78");
 
   /**
    * Constructs the static `EEconResourceTypeInfo` descriptor in place and returns it; construction preregisters

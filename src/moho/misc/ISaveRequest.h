@@ -21,11 +21,6 @@ namespace moho
     bool useSuggestedName = false;
     fa::string saveName;
   };
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SSaveGameDispatchData, saveName) == 0x4,
-    "SSaveGameDispatchData::saveName offset must be 0x4"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(SSaveGameDispatchData) == 0x20, "SSaveGameDispatchData size must be 0x20");
 
   /**
    * Defines the save-request archive/finalize contract consumed by sim driver.
@@ -45,6 +40,4 @@ namespace moho
 
     ~ISaveRequest() = default;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(ISaveRequest) == 0x4, "ISaveRequest size must be 0x4");
 } // namespace moho

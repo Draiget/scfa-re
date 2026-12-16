@@ -17,8 +17,6 @@ namespace moho
     RESTYPE_Max = 3,
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(EResourceType) == 0x4, "EResourceType size must be 0x4");
-
   class EResourceTypeTypeInfo final : public scfa::REnumType
   {
   public:
@@ -37,8 +35,6 @@ namespace moho
   private:
     void AddEnums();
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(EResourceTypeTypeInfo) == 0x78, "EResourceTypeTypeInfo size must be 0x78");
 
   /**
    * Constructs the global `EResourceTypeTypeInfo` descriptor.

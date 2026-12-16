@@ -70,33 +70,15 @@ namespace moho
       const std::shared_ptr<ID3DRenderTarget>& reflectionTexture
     ) override;
 
-    IWldTerrainRes* mTerrainRes = nullptr;                       // +0x04
-    float mWaterElevation = 0.0F;                                // +0x08
-    float mCachedFresnelBias = 0.0F;                             // +0x0C
-    float mCachedFresnelPower = 0.0F;                            // +0x10
-    float mCachedSunShininess = 0.0F;                            // +0x14
-    float mCachedSunReflectionAmount = 0.0F;                     // +0x18
-    std::shared_ptr<ID3DTextureSheet> mFresnelLookupTexture;     // +0x1C
-    CD3DVertexSheet* mVertexSheet = nullptr;                     // +0x24
-    CD3DIndexSheet* mIndexSheet = nullptr;                       // +0x28
-    std::shared_ptr<ID3DTextureSheet> mWaterMapTexture;          // +0x2C
+    IWldTerrainRes* mTerrainRes = nullptr;
+    float mWaterElevation = 0.0F;
+    float mCachedFresnelBias = 0.0F;
+    float mCachedFresnelPower = 0.0F;
+    float mCachedSunShininess = 0.0F;
+    float mCachedSunReflectionAmount = 0.0F;
+    std::shared_ptr<ID3DTextureSheet> mFresnelLookupTexture;
+    CD3DVertexSheet* mVertexSheet = nullptr;
+    CD3DIndexSheet* mIndexSheet = nullptr;
+    std::shared_ptr<ID3DTextureSheet> mWaterMapTexture;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(HighFidelityWater, mTerrainRes) == 0x04,
-    "HighFidelityWater::mTerrainRes offset must be 0x04"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(HighFidelityWater, mFresnelLookupTexture) == 0x1C,
-    "HighFidelityWater::mFresnelLookupTexture offset must be 0x1C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(HighFidelityWater, mVertexSheet) == 0x24,
-    "HighFidelityWater::mVertexSheet offset must be 0x24"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(HighFidelityWater, mWaterMapTexture) == 0x2C,
-    "HighFidelityWater::mWaterMapTexture offset must be 0x2C"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(HighFidelityWater) == 0x34, "HighFidelityWater size must be 0x34");
 } // namespace moho

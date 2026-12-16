@@ -82,6 +82,4 @@ namespace moho
      */
     virtual bool SaveToArchive(scfa::Stream* stream, bool writeSizeHeader) = 0;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(ID3DTextureSheet) == 0x04, "ID3DTextureSheet size must be 0x04");
 } // namespace moho

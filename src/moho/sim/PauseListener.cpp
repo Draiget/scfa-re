@@ -14,8 +14,6 @@
 
 namespace moho
 {
-  SCFA_LAYOUT_ASSERT(sizeof(PauseListener) == 0x10, "PauseListener complete-object size must be 0x10");
-
   /**
    * Subscribes this listener to the session's pause broadcaster (+0x08).
    */

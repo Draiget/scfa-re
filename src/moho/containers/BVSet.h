@@ -22,7 +22,7 @@ namespace moho
    * Layout (1:1 with binary at every specialization):
    *   +0x00  U mUniverse;        // typed universe value (4 bytes on x86)
    *   +0x04  uint32 mReserved04; // gap (binary always-zero observed)
-   *   +0x08  BVIntSet mBits;     // word-bitset payload (size 0x20)
+   *   +0x08  BVIntSet mBits;     // word-bitset payload
    *
    * The `T` template parameter is a value-type marker only; it does not
    * appear in the layout. The `U` parameter must fit a native pointer and be a trivially
@@ -93,15 +93,15 @@ namespace moho
       }
 
     private:
-      U mUniverse;          // +0x00
-      BVIntSetIndex mIndex; // +0x04
+      U mUniverse;
+      BVIntSetIndex mIndex;
     };
 
     static scfa::RType* sType;
 
-    U mUniverse{};               // +0x00
-    std::uint32_t mReserved04{}; // +0x04 (binary-facing gap)
-    BVIntSet mBits{};            // +0x08 (size 0x20)
+    U mUniverse{};
+    std::uint32_t mReserved04{}; // binary-facing gap
+    BVIntSet mBits{};
 
     BVSet() noexcept = default;
 
@@ -172,9 +172,9 @@ namespace moho
      */
     struct AddResult
     {
-      BVIntSet* mSet;          // +0x00
-      BVIntSetIndex mPosition; // +0x04
-      bool mWasInserted;       // +0x0C
+      BVIntSet* mSet;
+      BVIntSetIndex mPosition;
+      bool mWasInserted;
     };
 
     /**
@@ -285,10 +285,4 @@ namespace moho
   scfa::RType* BVSet<T, U>::sType = nullptr;
 
   using BVSetWord32 = BVSet<std::uint32_t, std::uint32_t>;
-  SCFA_LAYOUT_ASSERT(offsetof(BVSetWord32, mUniverse) == 0x00, "BVSet::mUniverse offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(BVSetWord32, mReserved04) == 0x04, "BVSet::mReserved04 offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(offsetof(BVSetWord32, mBits) == 0x08, "BVSet::mBits offset must be 0x08");
-  SCFA_LAYOUT_ASSERT(sizeof(BVSetWord32) == 0x28, "BVSet size must be 0x28");
-  static_assert(alignof(BVSetWord32) == 8, "BVSet must be 8-aligned");
-  SCFA_LAYOUT_ASSERT(sizeof(BVSetWord32::const_iterator) == 0x0C, "BVSet::const_iterator size must be 0x0C");
 } // namespace moho

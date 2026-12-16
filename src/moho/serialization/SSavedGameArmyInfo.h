@@ -33,14 +33,8 @@ namespace moho
 
     [[nodiscard]] static scfa::RType* StaticGetClass();
 
-    fa::string mPlayerName; // +0x00
+    fa::string mPlayerName;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SSavedGameArmyInfo, mPlayerName) == 0x00,
-    "SSavedGameArmyInfo::mPlayerName offset must be 0x00"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(SSavedGameArmyInfo) == 0x1C, "SSavedGameArmyInfo size must be 0x1C");
 
   class SSavedGameArmyInfoTypeInfo final : public scfa::RType
   {
@@ -49,7 +43,4 @@ namespace moho
 
     void Init() override;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(SSavedGameArmyInfoTypeInfo) == 0x64, "SSavedGameArmyInfoTypeInfo size must be 0x64");
-
 } // namespace moho

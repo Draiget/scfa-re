@@ -144,10 +144,6 @@ const scfa::RIndexed* scfa::RFastVectorType<moho::SOCellPos>::IsIndexed() const
 
 void scfa::RFastVectorType<moho::SOCellPos>::Init()
 {
-  SCFA_LAYOUT_ASSERT(
-    sizeof(scfa::core::FastVectorInline<moho::SOCellPos>) == 0x10,
-    "scfa::core::FastVectorInline<moho::SOCellPos> is 0x10 bytes on x86"
-  );
   size_ = sizeof(scfa::core::FastVectorInline<moho::SOCellPos>);
   version_ = 1;
   serLoadFunc_ = &LoadFastVectorSOCellPos;

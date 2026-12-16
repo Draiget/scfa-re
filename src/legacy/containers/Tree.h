@@ -28,9 +28,9 @@ namespace fa
   template <class Node>
   struct Tree
   {
-    Node* left;   // +0x00
-    Node* parent; // +0x04
-    Node* right;  // +0x08
+    Node* left;
+    Node* parent;
+    Node* right;
   };
 
   /**

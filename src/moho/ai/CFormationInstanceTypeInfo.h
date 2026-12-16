@@ -43,8 +43,6 @@ namespace moho
     void Init() override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(CFormationInstanceTypeInfo) == 0x64, "CFormationInstanceTypeInfo size must be 0x64");
-
   /**
    * Constructs the startup-owned `CFormationInstanceTypeInfo` singleton.
    * Dispatched from `.CRT$XCL` (`__xc_a`).

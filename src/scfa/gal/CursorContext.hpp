@@ -37,13 +37,8 @@ namespace scfa::gal
     virtual ~CursorContext();
 
   public:
-    std::int32_t hotspotX_ = 0;        // +0x04
-    std::int32_t hotspotY_ = 0;        // +0x08
-    std::shared_ptr<Texture> texture_; // +0x0C
+    std::int32_t hotspotX_ = 0;
+    std::int32_t hotspotY_ = 0;
+    std::shared_ptr<Texture> texture_;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(CursorContext, hotspotX_) == 0x04, "CursorContext::hotspotX_ offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(offsetof(CursorContext, hotspotY_) == 0x08, "CursorContext::hotspotY_ offset must be 0x08");
-  SCFA_LAYOUT_ASSERT(offsetof(CursorContext, texture_) == 0x0C, "CursorContext::texture_ offset must be 0x0C");
-  SCFA_LAYOUT_ASSERT(sizeof(CursorContext) == 0x14, "CursorContext size must be 0x14");
 } // namespace scfa::gal

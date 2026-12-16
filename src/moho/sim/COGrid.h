@@ -38,25 +38,11 @@ namespace moho
 
   struct EntityLineCollision
   {
-    Entity* entity;              // +0x00
-    moho::math::Vector3f direction; // +0x04
-    moho::math::Vector3f position;  // +0x10
-    float distanceFromLineStart; // +0x1C
+    Entity* entity;
+    moho::math::Vector3f direction;
+    moho::math::Vector3f position;
+    float distanceFromLineStart;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(EntityLineCollision) == 0x20, "EntityLineCollision size must be 0x20");
-  SCFA_LAYOUT_ASSERT(offsetof(EntityLineCollision, entity) == 0x00, "EntityLineCollision::entity offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(EntityLineCollision, direction) == 0x04,
-    "EntityLineCollision::direction offset must be 0x04"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(EntityLineCollision, position) == 0x10,
-    "EntityLineCollision::position offset must be 0x10"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(EntityLineCollision, distanceFromLineStart) == 0x1C,
-    "EntityLineCollision::distanceFromLineStart offset must be 0x1C"
-  );
 
   /**
    * The 4x4-cell collision bucket grid every entity's `CollisionShape<Entity>`
@@ -100,16 +86,16 @@ namespace moho
 
   struct EntityOccupationManager
   {
-    std::int32_t mWidth;                             // +0x00
-    std::int32_t mHeight;                            // +0x04
-    std::int32_t mLastIndex;                         // +0x08
-    std::int32_t mGridWidthShift;                    // +0x0C
-    EntityCollisionCellNode** mUnitBuckets;          // +0x10
-    EntityCollisionCellNode** mPropBuckets;          // +0x14
-    EntityCollisionCellNode** mEntityBuckets;        // +0x18
-    EntityCollisionCellNode* mFreeNodeHead;          // +0x1C
-    std::int32_t mFreeNodeCount;                     // +0x20
-    fa::vector<EntityCollisionCellNode*> mAllBlocks; // +0x24
+    std::int32_t mWidth;
+    std::int32_t mHeight;
+    std::int32_t mLastIndex;
+    std::int32_t mGridWidthShift;
+    EntityCollisionCellNode** mUnitBuckets;
+    EntityCollisionCellNode** mPropBuckets;
+    EntityCollisionCellNode** mEntityBuckets;
+    EntityCollisionCellNode* mFreeNodeHead;
+    std::int32_t mFreeNodeCount;
+    fa::vector<EntityCollisionCellNode*> mAllBlocks;
 #if SCFA_ARCH_64BIT
     /**
      * Added in our engine implementation, 64-bit builds only (x64 and Apple silicon): one bit per bucket for each
@@ -207,28 +193,6 @@ namespace moho
       std::uint64_t skipArmies = 0u
     );
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(EntityOccupationManager) == 0x34, "EntityOccupationManager size must be 0x34");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(EntityOccupationManager, mLastIndex) == 0x08,
-    "EntityOccupationManager::mLastIndex offset must be 0x08"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(EntityOccupationManager, mGridWidthShift) == 0x0C,
-    "EntityOccupationManager::mGridWidthShift offset must be 0x0C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(EntityOccupationManager, mFreeNodeHead) == 0x1C,
-    "EntityOccupationManager::mFreeNodeHead offset must be 0x1C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(EntityOccupationManager, mFreeNodeCount) == 0x20,
-    "EntityOccupationManager::mFreeNodeCount offset must be 0x20"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(EntityOccupationManager, mAllBlocks) == 0x24,
-    "EntityOccupationManager::mAllBlocks offset must be 0x24"
-  );
 
   class COGrid
   {
@@ -359,15 +323,6 @@ namespace moho
     [[nodiscard]] static bool UnitIsBlocked(const SOCellPos& cellPos, COGrid& grid, Unit* unit, int mode);
   };
 
-  SCFA_LAYOUT_ASSERT(
-    offsetof(COGrid, mEntityOccupationManager) == 0x04,
-    "COGrid::mEntityOccupationManager offset must be 0x04"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(COGrid, terrainOccupation) == 0x38, "COGrid::terrainOccupation offset must be 0x38");
-  SCFA_LAYOUT_ASSERT(offsetof(COGrid, waterOccupation) == 0x48, "COGrid::waterOccupation offset must be 0x48");
-  SCFA_LAYOUT_ASSERT(offsetof(COGrid, mOccupation) == 0x58, "COGrid::mOccupation offset must be 0x58");
-  SCFA_LAYOUT_ASSERT(sizeof(COGrid) == 0x68, "COGrid size must be 0x68");
-
   /**
    * Quantizes a world-space `scfa::Rect2f` into a 16-bit-per-axis `CollisionDBRect` (one collision cell = 4 world
    * units), clamping the start corner into `[0, 0xFFFF]` and clamping width/height to at least 1.
@@ -448,6 +403,4 @@ namespace moho
    * Materializes startup `COGridTypeInfo` storage and installs process-exit cleanup.
    */
   void register_COGridTypeInfo();
-
-  SCFA_LAYOUT_ASSERT(sizeof(COGridTypeInfo) == 0x64, "COGridTypeInfo size must be 0x64");
 } // namespace moho

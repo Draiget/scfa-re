@@ -87,12 +87,11 @@ namespace
 
   struct BoxBoxContactManifold
   {
-    moho::math::Vector3f pointOnA;          // +0x00
-    moho::math::Vector3f pointOnB;          // +0x0C
-    moho::math::Vector3f penetrationNormal; // +0x18
-    float penetrationDepth;       // +0x24
+    moho::math::Vector3f pointOnA;
+    moho::math::Vector3f pointOnB;
+    moho::math::Vector3f penetrationNormal;
+    float penetrationDepth;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(BoxBoxContactManifold) == 0x28, "BoxBoxContactManifold size must be 0x28");
 
   /**
    * Runs SAT overlap checks for two OBBs and returns witness points. Face-axis contacts also fill penetration

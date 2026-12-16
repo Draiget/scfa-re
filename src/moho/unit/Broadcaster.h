@@ -71,10 +71,8 @@ namespace moho
     /// Cached reflection descriptor for this instantiation.
     inline static scfa::RType* sType = nullptr;
 
-    scfa::DList<listener_type> mListeners; // +0x00
+    scfa::DList<listener_type> mListeners;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(Broadcaster<std::int32_t>) == 0x08, "Broadcaster<T> size must be 0x08");
 
   /**
    * Initializes/preregisters reflection type metadata for the

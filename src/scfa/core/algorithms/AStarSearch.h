@@ -71,12 +71,12 @@ namespace scfa
   template <class TCell>
   struct AStarNode
   {
-    TCell mCell;           // +0x00
-    AStarNodeState mState; // +0x04
-    AStarNode* mParent;    // +0x08
-    float mCost;           // +0x0C  cost from the start cell
-    float mEstimate;       // +0x10  heuristic remainder to the goal
-    std::int32_t mHandle;  // +0x14  open-heap handle, valid while Open
+    TCell mCell;
+    AStarNodeState mState;
+    AStarNode* mParent;
+    float mCost;          // cost from the start cell
+    float mEstimate;      // heuristic remainder to the goal
+    std::int32_t mHandle; // open-heap handle, valid while Open
 
     AStarNode()
       : mCell()
@@ -110,15 +110,15 @@ namespace scfa
      */
     struct Entry
     {
-      float mPriority;      // +0x00
-      node_type* mNode;     // +0x04
-      std::int32_t mHandle; // +0x08
+      float mPriority;
+      node_type* mNode;
+      std::int32_t mHandle;
     };
 
   private:
-    fa::vector<Entry> mEntries;              // +0x00
-    fa::vector<std::int32_t> mIndexByHandle; // +0x10
-    std::int32_t mFreeHandle;                // +0x20
+    fa::vector<Entry> mEntries;
+    fa::vector<std::int32_t> mIndexByHandle;
+    std::int32_t mFreeHandle;
 
   public:
     AStarOpenHeap()
@@ -435,8 +435,8 @@ namespace scfa
   template <class TCell>
   struct AStarNeighbour
   {
-    TCell mCell; // +0x00
-    float mCost; // +0x04
+    TCell mCell;
+    float mCost;
   };
 
   /**
@@ -688,8 +688,8 @@ namespace scfa
     using neighbour_list = core::FastVectorN<neighbour_type, 200>;
 
   protected:
-    table_type mNodes; // +0x00
-    heap_type mOpen;   // +0x28
+    table_type mNodes;
+    heap_type mOpen;
 
   public:
     AStarSearch() = default;

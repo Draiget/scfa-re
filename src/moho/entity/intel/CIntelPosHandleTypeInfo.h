@@ -33,8 +33,6 @@ namespace moho
     void Init() override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(CIntelPosHandleTypeInfo) == 0x64, "CIntelPosHandleTypeInfo size must be 0x64");
-
   /**
    * Builds the startup `CIntelPosHandleTypeInfo` object.
    */

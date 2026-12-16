@@ -38,6 +38,4 @@ namespace moho
    * Materializes and startup-registers `RRuleGameRulesTypeInfo`.
    */
   void register_RRuleGameRulesTypeInfoStartup();
-
-  SCFA_LAYOUT_ASSERT(sizeof(RRuleGameRulesTypeInfo) == 0x64, "RRuleGameRulesTypeInfo size must be 0x64");
 } // namespace moho

@@ -17,6 +17,4 @@ namespace moho
     Screenshot = 2,
     CampaignSave = 3,
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(ESpecialFileType) == 0x4, "ESpecialFileType size must be 0x4");
 } // namespace moho

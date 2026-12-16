@@ -73,7 +73,6 @@ const char* CMauiFrameTypeInfo::GetName() const
 
 void CMauiFrameTypeInfo::Init()
 {
-  SCFA_LAYOUT_ASSERT(sizeof(moho::CMauiFrame) == 0x134, "moho::CMauiFrame is 0x134 bytes on x86");
   size_ = sizeof(moho::CMauiFrame);
   AddCMauiControlBase(*this);
   scfa::RType::Init();

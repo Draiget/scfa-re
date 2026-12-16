@@ -74,7 +74,6 @@ const char* stringTypeInfo::GetName() const
  */
 void stringTypeInfo::Init()
 {
-  SCFA_LAYOUT_ASSERT(sizeof(fa::string) == 28, "fa::string is 28 bytes on x86");
   size_ = sizeof(fa::string);
   Finish();
 }

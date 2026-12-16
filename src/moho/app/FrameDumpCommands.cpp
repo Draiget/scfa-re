@@ -19,10 +19,10 @@
 
 namespace
 {
-  /// , the `.data` initializer of `moho::CConFunc_dump_Frames` (+0x08).
+  /// , the `.data` initializer of `moho::CConFunc_dump_Frames`.
   constexpr const char* kConsoleStartupConDumpFramesDescription = "Toggle dumping of video frames.";
 
-  /// , the `.data` initializer of `moho::CConFunc_dump_Frame` (+0x08).
+  /// , the `.data` initializer of `moho::CConFunc_dump_Frame`.
   constexpr const char* kConsoleStartupConDumpFrameDescription =
     "Dump a single video frame. A directory can be specified, otherwise it will prompt for one.";
 

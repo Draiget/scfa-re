@@ -193,10 +193,10 @@ namespace
 
   struct AudioSoundBankLoader
   {
-    scfa::MemBuffer<char> mBuffer;  // +0x00
-    moho::IXACTSoundBank* mBank;    // +0x10
-    fa::string mName;               // +0x14
-    moho::AudioEngineImpl* mEngine; // +0x30
+    scfa::MemBuffer<char> mBuffer;
+    moho::IXACTSoundBank* mBank;
+    fa::string mName;
+    moho::AudioEngineImpl* mEngine;
 
     /**
      * Resolves one sound-bank path, reads the bank bytes, creates an XACT
@@ -204,17 +204,6 @@ namespace
      */
     bool Load(scfa::StrArg soundBankPath);
   };
-  SCFA_LAYOUT_ASSERT(
-    offsetof(AudioSoundBankLoader, mBuffer) == 0x00,
-    "AudioSoundBankLoader::mBuffer offset must be 0x00"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(AudioSoundBankLoader, mBank) == 0x10, "AudioSoundBankLoader::mBank offset must be 0x10");
-  SCFA_LAYOUT_ASSERT(offsetof(AudioSoundBankLoader, mName) == 0x14, "AudioSoundBankLoader::mName offset must be 0x14");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(AudioSoundBankLoader, mEngine) == 0x30,
-    "AudioSoundBankLoader::mEngine offset must be 0x30"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(AudioSoundBankLoader) == 0x34, "AudioSoundBankLoader size must be 0x34");
 
   class AudioStreamingWaveBankLoader;
   class AudioInMemoryWaveBankLoader;
@@ -234,9 +223,9 @@ namespace
 
     [[nodiscard]] virtual bool Load(scfa::StrArg waveBankPath) = 0;
 
-    moho::IXACTWaveBank* mWaveBank; // +0x04
-    fa::string mName;               // +0x08
-    moho::AudioEngineImpl* mEngine; // +0x24
+    moho::IXACTWaveBank* mWaveBank;
+    fa::string mName;
+    moho::AudioEngineImpl* mEngine;
   };
 
   // The class carries a vtable, so its own fields start at +0x04. Asserting on
@@ -244,19 +233,6 @@ namespace
   // vtable lane and asserted only that the copy matched itself, which is how it
   // kept an invented `mReserved08` at +0x08 and pushed every field after it
   // four bytes late.
-  SCFA_LAYOUT_ASSERT(
-    offsetof(AudioWaveBankLoaderBase, mWaveBank) == 0x04,
-    "AudioWaveBankLoaderBase::mWaveBank offset must be 0x04"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(AudioWaveBankLoaderBase, mName) == 0x08,
-    "AudioWaveBankLoaderBase::mName offset must be 0x08"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(AudioWaveBankLoaderBase, mEngine) == 0x24,
-    "AudioWaveBankLoaderBase::mEngine offset must be 0x24"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(AudioWaveBankLoaderBase) == 0x28, "AudioWaveBankLoaderBase size must be 0x28");
 
   class AudioStreamingWaveBankLoader final : public AudioWaveBankLoaderBase
   {
@@ -276,13 +252,8 @@ namespace
      */
     [[nodiscard]] bool Load(scfa::StrArg waveBankPath) override;
 
-    HANDLE mFileHandle; // +0x28
+    HANDLE mFileHandle;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(AudioStreamingWaveBankLoader, mFileHandle) == 0x28,
-    "AudioStreamingWaveBankLoader::mFileHandle offset must be 0x28"
-  );
 
   class AudioInMemoryWaveBankLoader final : public AudioWaveBankLoaderBase
   {
@@ -302,20 +273,15 @@ namespace
      */
     [[nodiscard]] bool Load(scfa::StrArg waveBankPath) override;
 
-    scfa::MemBuffer<const char> mMappedBuffer; // +0x28
+    scfa::MemBuffer<const char> mMappedBuffer;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(AudioInMemoryWaveBankLoader, mMappedBuffer) == 0x28,
-    "AudioInMemoryWaveBankLoader::mMappedBuffer offset must be 0x28"
-  );
 
   using AudioStreamingWaveBankCreateParams = XACT_STREAMING_PARAMETERS;
   static_assert(
     offsetof(AudioStreamingWaveBankCreateParams, packetSize) == sizeof(HANDLE) + 8,
     "XACT streaming packet size offset mismatch"
   );
-  SCFA_LAYOUT_ASSERT(
+  static_assert(
     sizeof(AudioStreamingWaveBankCreateParams) == (sizeof(void*) == 4 ? 0x10 : 0x18),
     "XACT streaming parameter size mismatch"
   );
@@ -1031,15 +997,15 @@ namespace moho
   /// object, and `/RTC` stopped startup on "Run-Time Check Failure #2 - Stack
   /// around the variable 'finalMixFormat' was corrupted". The asserts below are
   /// kept because that is the failure they catch.
-  SCFA_LAYOUT_ASSERT(
+  static_assert(
     offsetof(WAVEFORMATEXTENSIBLE, dwChannelMask) == 0x14,
     "WAVEFORMATEXTENSIBLE::dwChannelMask offset must be 0x14"
   );
-  SCFA_LAYOUT_ASSERT(
+  static_assert(
     offsetof(WAVEFORMATEXTENSIBLE, SubFormat) == 0x18,
     "WAVEFORMATEXTENSIBLE::SubFormat offset must be 0x18"
   );
-  SCFA_LAYOUT_ASSERT(sizeof(WAVEFORMATEXTENSIBLE) == 0x28, "WAVEFORMATEXTENSIBLE size must be 0x28");
+  static_assert(sizeof(WAVEFORMATEXTENSIBLE) == 0x28, "WAVEFORMATEXTENSIBLE size must be 0x28");
 
   /**
    * Added in our engine implementation (issue #488): 3D sound as the original game played it, on the X3DAudio

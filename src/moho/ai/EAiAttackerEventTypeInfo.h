@@ -38,6 +38,4 @@ namespace moho
    * Registers `EAiAttackerEvent` enum type-info.
    */
   void register_EAiAttackerEventTypeInfo();
-
-  SCFA_LAYOUT_ASSERT(sizeof(EAiAttackerEventTypeInfo) == 0x78, "EAiAttackerEventTypeInfo size must be 0x78");
 } // namespace moho

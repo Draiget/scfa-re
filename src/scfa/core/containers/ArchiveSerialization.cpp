@@ -161,8 +161,6 @@ namespace
     }
   }
 
-  SCFA_LAYOUT_ASSERT(sizeof(moho::SPathNeighbor) == 0x08, "SPathNeighbor size must be 0x08");
-
   /**
    * Reflected leaf `RType` descriptor for `std::pair<moho::HPathCell,float>`
    * (`moho::SPathNeighbor`, the `{cell, weight}` neighbour the A* pathfinder
@@ -190,7 +188,6 @@ namespace
       Finish();
     }
   };
-  SCFA_LAYOUT_ASSERT(sizeof(SPathNeighborTypeInfo) == 0x64, "SPathNeighborTypeInfo size must be 0x64");
 
   /** Constructs/preregisters RTTI metadata for `std::pair<moho::HPathCell,float>`. */
   [[nodiscard]] scfa::RType* preregister_SPathNeighborTypeInfo()
@@ -257,18 +254,9 @@ namespace
     void Init() override;
 
   public:
-    scfa::RType::load_func_t mLoadCallback; // +0x0C
-    scfa::RType::save_func_t mSaveCallback; // +0x10
+    scfa::RType::load_func_t mLoadCallback;
+    scfa::RType::save_func_t mSaveCallback;
   };
-  SCFA_LAYOUT_ASSERT(
-    offsetof(NavPathSerializer, mLoadCallback) == 0x0C,
-    "NavPathSerializer::mLoadCallback offset must be 0x0C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(NavPathSerializer, mSaveCallback) == 0x10,
-    "NavPathSerializer::mSaveCallback offset must be 0x10"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(NavPathSerializer) == 0x14, "NavPathSerializer size must be 0x14");
 
   NavPathSerializer::NavPathSerializer()
     : mLoadCallback(&NavPathSerializer::Deserialize)

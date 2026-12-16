@@ -252,8 +252,8 @@ namespace moho
         )),
         kProjectileCollisionBucketFlags
       )
-    // The launcher link (+0x278) starts on `sourceEntity`'s chain and is re-`Set` to the resolved launcher further
-    // below; the target block (+0x2EC) is the caller's target, copied in place.
+    // The launcher link starts on `sourceEntity`'s chain and is re-`Set` to the resolved launcher further
+    // below; the target block is the caller's target, copied in place.
     , mLauncherWeak(sourceEntity)
     , mTargetPosData(target)
   {
@@ -963,7 +963,7 @@ namespace moho
     this->LuaPCall("OnImpact", impactArgs, &impactObject);
 
     // Target/army accounting: only when the projectile had a real target entity.
-    // The gate reads the raw weak slot (+0x2F0), not GetEntity(), so a
+    // The gate reads the raw weak slot, not GetEntity(), so a
     // recon-blip target counts even without a source unit.
     Entity* const targetEntity = mTargetPosData.targetEntity.GetObjectPtr();
     if (targetEntity != nullptr) {
@@ -1042,11 +1042,11 @@ namespace moho
     // both lead terms project from the ORIGINAL aim; only the time-of-flight
     // estimate is refined (t1 -> t2).
     if (mLeadTarget && mMaxSpeed > 0.0f && mTargetPosData.HasTarget()) {
-      // The raw weak slot (+0x2F0), not GetEntity(), is the object whose
+      // The raw weak slot, not GetEntity(), is the object whose
       // GetVelocity (vtable +0x3C) is read.
       Entity* const targetEntity = mTargetPosData.targetEntity.GetObjectPtr();
       if (targetEntity != nullptr) {
-        const moho::math::Vector3f targetVelocity = targetEntity->GetVelocity(); // vtable slot 15 (+0x3C)
+        const moho::math::Vector3f targetVelocity = targetEntity->GetVelocity(); // vtable slot 15
         // The reciprocal of the per-tick speed is formed once and multiplied
         // in; there is no separate positive-speed guard.
         const float inversePerTickSpeed = 1.0f / (mMaxSpeed * kProjectileTickSeconds);
@@ -1548,7 +1548,7 @@ namespace moho
     // The detonate distances come from the projectile attributes, falling back to
     // the blueprint when the attribute is the -1 sentinel. blueprint+0x1E4 ==
     // Physics.DetonateAboveHeight (Physics @ +0x1DC, +0x08); blueprint+0x1E8 ==
-    // Physics.DetonateBelowHeight (+0x0C).
+    // Physics.DetonateBelowHeight.
     {
       CHeightField* const heightField = mapData->mHeightField.get();
       const float groundElevation = heightField->GetElevation(nextPos.x, nextPos.z);

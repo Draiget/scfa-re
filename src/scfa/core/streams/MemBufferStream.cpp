@@ -95,7 +95,6 @@ const char* MemBufferCharTypeInfo::GetName() const
  */
 void MemBufferCharTypeInfo::Init()
 {
-  SCFA_LAYOUT_ASSERT(sizeof(scfa::MemBuffer<char>) == 0x10, "scfa::MemBuffer<char> is 0x10 bytes on x86");
   size_ = sizeof(scfa::MemBuffer<char>);
   scfa::RType::Init();
   Finish();
@@ -121,7 +120,6 @@ const char* MemBufferCharConstTypeInfo::GetName() const
  */
 void MemBufferCharConstTypeInfo::Init()
 {
-  SCFA_LAYOUT_ASSERT(sizeof(scfa::MemBuffer<const char>) == 0x10, "scfa::MemBuffer<const char> is 0x10 bytes on x86");
   size_ = sizeof(scfa::MemBuffer<const char>);
   scfa::RType::Init();
   Finish();

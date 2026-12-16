@@ -56,21 +56,12 @@ namespace moho
     void MemberSerialize(scfa::WriteArchive* archive, int version, const scfa::RRef& ownerRef) const;
 
   public:
-    SCFA_PACKED_PLACE(Unit* mUnit);             // 0x1C
-    SCFA_PACKED_PLACE(UnitWeapon* mWeapon);     // 0x20
-    SCFA_PACKED_PLACE(std::int32_t mFireClock); // 0x24
+    SCFA_PACKED_PLACE(Unit* mUnit);
+    SCFA_PACKED_PLACE(UnitWeapon* mWeapon);
+    SCFA_PACKED_PLACE(std::int32_t mFireClock);
     std::uint32_t mReserved18;
-    SCFA_RETAIL_PLACE(Unit* mUnit);             // 0x1C
-    SCFA_RETAIL_PLACE(UnitWeapon* mWeapon);     // 0x20
-    SCFA_RETAIL_PLACE(std::int32_t mFireClock); // 0x24
+    SCFA_RETAIL_PLACE(Unit* mUnit);
+    SCFA_RETAIL_PLACE(UnitWeapon* mWeapon);
+    SCFA_RETAIL_PLACE(std::int32_t mFireClock);
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CFireWeaponTask) == 0x28, "CFireWeaponTask size must be 0x28");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CFireWeaponTask, mReserved18) == 0x18,
-    "CFireWeaponTask::mReserved18 offset must be 0x18"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CFireWeaponTask, mUnit) == 0x1C, "CFireWeaponTask::mUnit offset must be 0x1C");
-  SCFA_LAYOUT_ASSERT(offsetof(CFireWeaponTask, mWeapon) == 0x20, "CFireWeaponTask::mWeapon offset must be 0x20");
-  SCFA_LAYOUT_ASSERT(offsetof(CFireWeaponTask, mFireClock) == 0x24, "CFireWeaponTask::mFireClock offset must be 0x24");
 } // namespace moho

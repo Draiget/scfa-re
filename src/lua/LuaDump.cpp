@@ -37,15 +37,10 @@ namespace LuaPlus
      */
     struct DumpState
     {
-      lua_State* state;      // +0x00  DumpState::L
-      lua_Chunkwriter write; // +0x04  DumpState::write
-      void* writerData;      // +0x08  DumpState::data
+      lua_State* state;      // DumpState::L
+      lua_Chunkwriter write; // DumpState::write
+      void* writerData;      // DumpState::data
     };
-
-    SCFA_LAYOUT_ASSERT(offsetof(DumpState, state) == 0x00, "DumpState::state must be at +0x00");
-    SCFA_LAYOUT_ASSERT(offsetof(DumpState, write) == 0x04, "DumpState::write must be at +0x04");
-    SCFA_LAYOUT_ASSERT(offsetof(DumpState, writerData) == 0x08, "DumpState::writerData must be at +0x08");
-    SCFA_LAYOUT_ASSERT(sizeof(DumpState) == 0x0C, "DumpState size must be 0x0C");
 
     /// The four bytes every binary chunk opens with, and the same literal
     /// `LuaLoadSignature` matches on the way back in. Lives in the image.

@@ -110,11 +110,7 @@ namespace moho
      */
     void Destroy(int shouldDelete) override;
 
-    std::shared_ptr<CIntelGrid> mGrid; // +0x1C (px, pi)
+    std::shared_ptr<CIntelGrid> mGrid; // px, pi
   };
 
-#if SCFA_ARCH_X86
-  SCFA_LAYOUT_ASSERT(sizeof(CIntelPosHandle) == 0x24, "CIntelPosHandle size must be 0x24");
-  SCFA_LAYOUT_ASSERT(offsetof(CIntelPosHandle, mGrid) == 0x1C, "CIntelPosHandle::mGrid offset must be 0x1C");
-#endif
 } // namespace moho

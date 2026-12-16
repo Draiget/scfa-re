@@ -33,7 +33,5 @@ namespace moho
     static void Destruct(void* objectStorage);
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(EntityCategoryTypeInfo) == 0x64, "EntityCategoryTypeInfo size must be 0x64");
-
   void register_EntityCategoryTypeInfoStartup();
 } // namespace moho

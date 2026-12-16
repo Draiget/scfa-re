@@ -109,7 +109,6 @@ namespace
     float lane38;
     float lane3C;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(PoseDualTransformTailLane) == 0x40, "PoseDualTransformTailLane size must be 0x40");
 
   /**
    * Initializes one pose-bone array runtime lane set to use its inline storage

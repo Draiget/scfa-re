@@ -19,7 +19,6 @@ namespace moho
 
     void Init() override;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(EUnitMotionStateTypeInfo) == 0x78, "EUnitMotionStateTypeInfo size must be 0x78");
 
   /**
    * Reflection descriptor for `EUnitMotionCarrierEvent`.
@@ -33,10 +32,6 @@ namespace moho
 
     void Init() override;
   };
-  SCFA_LAYOUT_ASSERT(
-    sizeof(EUnitMotionCarrierEventTypeInfo) == 0x78,
-    "EUnitMotionCarrierEventTypeInfo size must be 0x78"
-  );
 
   /**
    * Reflection descriptor for `EUnitMotionHorzEvent`.
@@ -50,7 +45,6 @@ namespace moho
 
     void Init() override;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(EUnitMotionHorzEventTypeInfo) == 0x78, "EUnitMotionHorzEventTypeInfo size must be 0x78");
 
   /**
    * Reflection descriptor for `EUnitMotionVertEvent`.
@@ -64,7 +58,6 @@ namespace moho
 
     void Init() override;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(EUnitMotionVertEventTypeInfo) == 0x78, "EUnitMotionVertEventTypeInfo size must be 0x78");
 
   /**
    * Reflection descriptor for `EUnitMotionTurnEvent`.
@@ -78,7 +71,6 @@ namespace moho
 
     void Init() override;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(EUnitMotionTurnEventTypeInfo) == 0x78, "EUnitMotionTurnEventTypeInfo size must be 0x78");
 
   /**
    * Constructs/preregisters the reflected enum descriptor for

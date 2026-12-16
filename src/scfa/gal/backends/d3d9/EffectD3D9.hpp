@@ -89,11 +89,7 @@ namespace scfa::gal
     void SetEffect(const EffectContext& context, ID3DXEffect* effect);
 
   public:
-    EffectContext effectContext_;     // +0x0C
-    ID3DXEffect* dxEffect_ = nullptr; // +0x70
+    EffectContext effectContext_;
+    ID3DXEffect* dxEffect_ = nullptr;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(EffectD3D9, effectContext_) == 0x0C, "EffectD3D9::effectContext_ offset must be 0x0C");
-  SCFA_LAYOUT_ASSERT(offsetof(EffectD3D9, dxEffect_) == 0x70, "EffectD3D9::dxEffect_ offset must be 0x70");
-  SCFA_LAYOUT_ASSERT(sizeof(EffectD3D9) == 0x74, "EffectD3D9 size must be 0x74");
 } // namespace scfa::gal

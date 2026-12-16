@@ -19,17 +19,17 @@ namespace moho
 
   struct GeomCamera3
   {
-    VTransform tranform;                    // +0x000
-    scfa::gal::Matrix projection;           // +0x01C
-    scfa::gal::Matrix view;                 // +0x05C
-    scfa::gal::Matrix viewProjection;       // +0x09C
-    scfa::gal::Matrix inverseProjection;    // +0x0DC
-    scfa::gal::Matrix inverseView;          // +0x11C
-    scfa::gal::Matrix inverseViewProjection; // +0x15C
-    CGeomSolid3 solid1;                     // +0x1A0, 8-aligned (+0x19C is padding)
-    CGeomSolid3 solid2;                     // +0x210
-    float lodScale;                         // +0x280
-    VMatrix4 viewport;                      // +0x284 (+0x2C4 is tail padding)
+    VTransform tranform;
+    scfa::gal::Matrix projection;
+    scfa::gal::Matrix view;
+    scfa::gal::Matrix viewProjection;
+    scfa::gal::Matrix inverseProjection;
+    scfa::gal::Matrix inverseView;
+    scfa::gal::Matrix inverseViewProjection;
+    CGeomSolid3 solid1; // 8-aligned (+0x19C is padding)
+    CGeomSolid3 solid2;
+    float lodScale;
+    VMatrix4 viewport; // +0x2C4 is tail padding
 
     /**
      * Initializes camera state to identity view/projection defaults and seeds
@@ -193,11 +193,6 @@ namespace moho
     return projection;
   }
 
-  SCFA_LAYOUT_ASSERT(offsetof(GeomCamera3, solid1) == 0x1A0, "GeomCamera3::solid1 offset must be 0x1A0");
-  SCFA_LAYOUT_ASSERT(offsetof(GeomCamera3, solid2) == 0x210, "GeomCamera3::solid2 offset must be 0x210");
-  SCFA_LAYOUT_ASSERT(offsetof(GeomCamera3, lodScale) == 0x280, "GeomCamera3::lodScale offset must be 0x280");
-  SCFA_LAYOUT_ASSERT(offsetof(GeomCamera3, viewport) == 0x284, "GeomCamera3::viewport offset must be 0x284");
-  SCFA_LAYOUT_ASSERT(sizeof(GeomCamera3) == 0x2C8, "GeomCamera3 size must be 0x2C8");
   /**
    * Encloses eight points in one axis-aligned box. Seeds min and max from the first point rather than from infinities,
    * which is why the caller always hands it a full set.

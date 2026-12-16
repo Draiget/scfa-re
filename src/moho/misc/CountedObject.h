@@ -143,9 +143,6 @@ namespace moho
 
   public:
     // Intrusive reference counter used by `CountedPtr<T>`-style ownership paths.
-    std::int32_t mRefCount; // +0x04
+    std::int32_t mRefCount;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(CountedObject, mRefCount) == 0x04, "CountedObject::mRefCount offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(sizeof(CountedObject) == 0x08, "CountedObject size must be 0x08");
 } // namespace moho

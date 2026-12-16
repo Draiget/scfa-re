@@ -129,6 +129,4 @@ namespace scfa
     [[maybe_unused]] uint32_t mReserved0 = 0; // +8
     [[maybe_unused]] uint32_t mReserved1 = 0; // +12
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(BinaryReader) == 16, "BinaryReader size must be 16");
 } // namespace scfa

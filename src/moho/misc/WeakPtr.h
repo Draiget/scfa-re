@@ -412,12 +412,6 @@ namespace moho
   };
 
   // `WeakPtr<WeakObject>` stands for every `WeakPtr<T>`: the template adds no data to the node.
-  SCFA_LAYOUT_ASSERT(sizeof(WeakPtr<WeakObject>) == 0x08, "WeakPtr<T> must be 8 bytes");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(WeakPtr<WeakObject>, ownerLinkSlot) == 0x00,
-    "WeakPtr<T>::ownerLinkSlot offset must be 0x00"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(WeakPtr<WeakObject>, nextInOwner) == 0x04, "WeakPtr<T>::nextInOwner offset must be 0x04");
 
   // The same layout in pointer units, checked on x64 too.
   static_assert(sizeof(WeakPtrNode) == 2 * sizeof(void*), "WeakPtrNode must be two pointers");

@@ -24,7 +24,7 @@
 
 namespace moho
 {
-  bool res_EnablePrefetching = true;   // 0x00F58027
+  bool res_EnablePrefetching = true;
   int res_PrefetcherActivityDelay = 3; // 0x00F58DA4, seconds
   int res_AfterPrefetchDelay = 250;    // 0x00F58DA8, milliseconds
   bool res_SpewLoadSpam = false;
