@@ -87,9 +87,8 @@ namespace moho
     [[nodiscard]] static bool operator()(const SBeamBucketKey& lhs, const SBeamBucketKey& rhs) noexcept;
   };
 
-  // Binary-facing layout: the MSVC8 tree header is 0x0C bytes, which `std::map`
-  // only measures under `_ITERATOR_DEBUG_LEVEL=2`. Using the legacy tree keeps
-  // `CWorldParticles` at 0xDC in every build configuration.
+  // The legacy tree keeps the map the same size in every build configuration,
+  // which `std::map` does only under `_ITERATOR_DEBUG_LEVEL=2`.
   using BeamBucketMap = fa::map<SBeamBucketKey, fa::vector<SWorldBeam>, BeamBucketKeyLess>;
 
   /**

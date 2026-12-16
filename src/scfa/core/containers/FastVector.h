@@ -617,7 +617,7 @@ namespace scfa::core
 
   /**
    * The capacity-independent head of an inline-backed fast vector:
-   * `{begin, end, capacityEnd, originalVec}`, 0x10 bytes.
+   * `{begin, end, capacityEnd, originalVec}`.
    *
    * `originalVec_` is the inline anchor: storage is released only when the
    * active buffer is not that anchor, and the first word of the inline window

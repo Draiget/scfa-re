@@ -141,7 +141,7 @@ namespace moho
 
   /**
    * Reads one registry value payload into `outData` and returns byte count read.
-   * Binary behavior clamps read size to 0x100 bytes.
+   * The read size is clamped to 0x100 bytes.
    */
   std::uint32_t PLAT_GetRegistryValue(const char* keyPath, void* outData, std::uint32_t maxDataBytes);
 

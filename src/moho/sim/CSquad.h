@@ -42,15 +42,15 @@ namespace moho
    * `CSquad` runtime object.
    *
    * Address context (allocator/ctor lanes):
-   * - — heap allocates the 0x60-byte squad object on a parent platoon.
+   * - — heap allocates the squad object on a parent platoon.
    * - — initializes the unit storage lane, copies in the squad-class tag and
    *   optional name, and intrusively links the unit-set onto the sim's
    *   entity-DB list.
    * - — releases dynamic unit storage, destroys category list, unlinks from
    *   the entity-DB list.
    *
-   * Each squad owns one `EntitySetTemplate<Unit>` (0x28 bytes including its
-   * intrusive ring-list head and the inline 4-entity buffer) and a category
+   * Each squad owns one `EntitySetTemplate<Unit>` (its intrusive ring-list
+   * head and the inline 4-entity buffer) and a category
    * vector. Squads belong to a `CPlatoon` and are stored in the platoon's
    * `mSquadList` fastvector.
    */
@@ -78,7 +78,7 @@ namespace moho
     ~CSquad();
 
     /**
-     * Heap-allocates one 0x60-byte squad on the supplied parent platoon, runs the squad constructor, and pushes the new
+     * Heap-allocates one squad on the supplied parent platoon, runs the squad constructor, and pushes the new
      * squad pointer onto the platoon's `mSquadList` fastvector (growing it if needed).
      */
     [[nodiscard]] static CSquad* AllocateOnPlatoon(CPlatoon* parentPlatoon, ESquadClass squadClass, const char* name);

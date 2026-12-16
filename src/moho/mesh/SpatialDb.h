@@ -287,7 +287,7 @@ namespace moho
 
   /**
    * The spatial database: a recursive 4x4 shard partition over the playable
-   * area plus a fade-ordered overflow map. 0x90 bytes.
+   * area plus a fade-ordered overflow map.
    *
    * Two instantiations exist: `SpatialDB<MeshInstance>`, owned inline by
    * `MeshRenderer`, and `SpatialDB<UserEntity>`, owned inline by

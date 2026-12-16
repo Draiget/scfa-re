@@ -202,7 +202,7 @@ namespace
   }
 
   /// SkyDome::Load (read from version 0x3A): dome origin and shape, size, horizon and sky colours and blend (64 bytes),
-  /// the two atmosphere paths, the decal-upload records (0x28 bytes each), three cloud paths.
+  /// the two atmosphere paths, the decal-upload records, three cloud paths.
   void SkipSkyDome(
     scfa::BinaryReader& reader
   )

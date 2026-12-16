@@ -110,9 +110,6 @@ namespace moho
     AIPATHSEARCH_Leader = 3,
   };
 
-  /**
-   * complete-object layout size: 0x7C.
-   */
   class CAiPathFinder : public IPathTraveler, public Broadcaster<const SNavPath&>
   {
   public:

@@ -738,7 +738,7 @@ template <class T>
 #if INTPTR_MAX == INT32_MAX
 
 // LClosure. luaF_newLclosure allocates 0x1C plus four bytes per upvalue, so
-// the upvalue array follows a 0x1C-byte header.
+// the upvalue array follows a header.
 
 // global_State head region.
 // f_luaopen allocates the object with luaM_realloc(&thread, 0, 0, 0x160u), and

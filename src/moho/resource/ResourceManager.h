@@ -212,8 +212,8 @@ namespace moho
     std::unique_ptr<fa::thread> mPrefetchThread;
   };
 
-  // The members end at 0xC4; `boost::xtime`'s 64-bit `sec` (the time point's
-  // 64-bit count here) makes the class 8-aligned, which rounds it to 0xC8.
+  // `boost::xtime`'s 64-bit `sec` (the time point's 64-bit count here) makes
+  // the class 8-aligned.
 
   /**
    * The `boost::call_once` target that builds the one manager, a function-

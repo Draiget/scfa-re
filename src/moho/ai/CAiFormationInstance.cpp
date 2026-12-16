@@ -155,8 +155,7 @@ namespace
    * Preregisters `SAssignedLocInfo` RTTI so lookup resolves to this type
    * helper. `GetName`/`Init` follow the same shape as every other scalar
    * `RType` leaf in this file (`SUnitOffsetInfoTypeInfo` above,
-   * `IFormationInstanceTypeInfo` below): no dedicated `FUN_*` addresses were
-   * found for them.
+   * `IFormationInstanceTypeInfo` below).
    */
   class SAssignedLocInfoTypeInfo final : public scfa::RType
   {
@@ -1130,7 +1129,7 @@ namespace
 
   /**
    * One unit's position relative to the formation's mean, built during
-   * `RunScript` phase 4. "Desc32" in the escalation notes; 0x20 bytes.
+   * `RunScript` phase 4.
    */
   struct SFormationRunScriptUnitDesc
   {
@@ -1141,8 +1140,7 @@ namespace
   };
 
   /**
-   * One formation-slot candidate scored for greedy unit assignment. "Cand72" in
-   * the escalation notes; 0x48 bytes.
+   * One formation-slot candidate scored for greedy unit assignment.
    */
   struct SFormationRunScriptCandidate
   {

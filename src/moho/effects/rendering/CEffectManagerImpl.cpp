@@ -238,7 +238,7 @@ namespace moho
       const Entity& entity
     )
     {
-      // A quaternion followed by a position, 0x1C bytes: that is `VTransform`,
+      // A quaternion followed by a position: that is `VTransform`,
       // which is also exactly what `entity.mVarDat.mCurTransform` already is.
 
       const VTransform& stackLane = entity.mVarDat.mCurTransform;

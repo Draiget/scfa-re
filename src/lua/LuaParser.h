@@ -17,10 +17,7 @@
  * across `LuaParser.cpp` and `LuaObject.cpp` in this tree - so the definition
  * has to be visible to both, and there has to be exactly one of it.
  *
- * Every offset below is asserted
- *
- * - i.e. `index * 5 * 4`. The same site copies a whole `expdesc` as five
- * consecutive dwords, which fixes `expdesc` at 0x14 with `k`/`info` first.
+ * A whole `expdesc` is copied as five consecutive dwords, with `k`/`info` first.
  *
  * The remaining `FuncState` fields (`prev`, `bl`, `pc`, `lasttarget`, `jpc`,
  * `np`, `nlocvars`, `nactvar`, `actvar`) keep their upstream order; the total

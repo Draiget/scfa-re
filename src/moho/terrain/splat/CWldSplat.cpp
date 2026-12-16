@@ -251,7 +251,7 @@ namespace moho
   }
 
   /**
-   * Class-static allocating factory. Requests 0x114 bytes (== sizeof(CDecalManager)) from the global throwing operator
+   * Class-static allocating factory. Requests sizeof(CDecalManager) from the global throwing operator
    * new; if the block is null returns nullptr.
    */
   CDecalManager* CDecalManager::Create(

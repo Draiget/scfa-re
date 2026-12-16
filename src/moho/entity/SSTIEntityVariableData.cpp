@@ -102,7 +102,7 @@ namespace
   EntityAttributesSerializerHelper gEntityAttributesSerializer;
 
   /**
-   * Same 0x14-byte SerHelperBase-derived shape as `EntityAttributesSerializerHelper`
+   * Same SerHelperBase-derived shape as `EntityAttributesSerializerHelper`
    * above (vtable + `moho::TDatListItem` link pair + load/save callback
    * lanes) but binds a different reflected type, so it needs its own `Init`
    * override -- kept as a distinct type instead of reusing

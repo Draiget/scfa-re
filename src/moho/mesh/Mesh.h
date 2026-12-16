@@ -604,7 +604,7 @@ namespace moho
 
   /**
    * Extended shader-var used for the two GPU mesh-skinning palettes. The base
-   * `ShaderVar` (0x48 bytes) is registered against the `"mesh"` effect file; the
+   * `ShaderVar` is registered against the `"mesh"` effect file; the
    * embedded `MeshShaderPaletteBuffer` holds the per-bone palette that
    * is reserved to 80 entries at registration and uploaded to the shader during
    * batch fill.
@@ -931,12 +931,12 @@ namespace moho
     std::uint32_t instanceListStateFlags;
     MeshBatchBucketTree meshes;
     /**
-     * The renderer's own spatial database, 0x90 bytes inline.
+     * The renderer's own spatial database.
      *
      * This used to be an 8-byte `SpatialDB_MeshInstance` plus a separate
      * `meshSpatialDbStorage[0x88]` tail, because that one type had to stand in
      * for both the database and the per-object entry handle. With the database
-     * templated the whole 0x90 bytes are named, and the tail array is gone --
+     * templated the whole storage is named, and the tail array is gone --
      * as is the bug it was patching, where `shardEnd` read past the
      * end of the singleton and the first world-view frame faulted walking from
      * a null `shardBegin` to a garbage `shardEnd`.

@@ -27,7 +27,7 @@ namespace moho
     class Handle;
 
     /**
-     * One 0x28-byte node of the vision tree (also `struct1`). The tree is
+     * One node of the vision tree (also `struct1`). The tree is
      * intrusive: a node points at its parent, at the first node of the chain it
      * contains, and at the next node of its own chain. A node sits under the
      * deepest node whose circles contain both of its own.

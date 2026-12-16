@@ -39,7 +39,7 @@ namespace moho
   scfa::RType* CUnitCarrierRetrieve::sType = nullptr;
 
   /**
-   * `CUnitCarrierRetrieveTypeInfo::NewRef` and its `CtrRef` sibling: the object is 0x60 bytes, and past the
+   * `CUnitCarrierRetrieveTypeInfo::NewRef` and its `CtrRef` sibling: past the
    * `CCommandTask` base only the completion flag is written; the tracked-unit set constructs itself.
    */
   CUnitCarrierRetrieve::CUnitCarrierRetrieve()
@@ -109,7 +109,7 @@ namespace moho
   }
 
   /**
-   * Allocates one retrieve-task (0x60 bytes) via `operator new`, then forwards `parentTask` and `trackedUnits` into
+   * Allocates one retrieve-task via `operator new`, then forwards `parentTask` and `trackedUnits` into
    * in-place construction.
    */
   CUnitCarrierRetrieve* CUnitCarrierRetrieve::Create(

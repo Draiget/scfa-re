@@ -23,7 +23,7 @@ namespace moho
   {
   public:
     /**
-     * `CUnitCarrierRetrieveTypeInfo::NewRef` and its `CtrRef` sibling: the object is 0x60 bytes, and past the
+     * `CUnitCarrierRetrieveTypeInfo::NewRef` and its `CtrRef` sibling: past the
      * `CCommandTask` base only the completion flag is written.
      */
     CUnitCarrierRetrieve();
@@ -42,7 +42,7 @@ namespace moho
     ~CUnitCarrierRetrieve() override;
 
     /**
-     * Allocates one retrieve-task (0x60 bytes) and forwards constructor arguments into in-place construction. On
+     * Allocates one retrieve-task and forwards constructor arguments into in-place construction. On
      * allocation failure returns `nullptr`.
      */
     static CUnitCarrierRetrieve* Create(CCommandTask* parentTask, const EntitySetTemplate<Unit>& trackedUnits);

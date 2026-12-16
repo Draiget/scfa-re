@@ -157,15 +157,14 @@ namespace moho
    *   target root state -- byte-for-byte
    *   `fa::detail::rb_tree<...>::buy_head()` (RbTree.h).
    *
-   * The embedded node is 0x14 bytes with `_Isnil` (0x0D +
-   * sizeof(uint32_t)), the same shape already precedented by
+   * The embedded node has the same shape as
    * `moho::SPeer::establishedUids` (`fa::set<int32_t>`, RbTree.h `buy_head`
    * citation block).
    *
    * A previous pass modeled this same memory as an intrusive doubly-linked "Lua
    * task list" (`mReserved04` / `mTaskListSentinel` / `mTaskListSize`, with a
-   * `LuaTaskListNode` of the same 0x14-byte shape). That model happened to
-   * match the byte layout -- a self-linked 3-pointer header looks identical
+   * `LuaTaskListNode` of the same shape). That model happened to
+   * match the layout -- a self-linked 3-pointer header looks identical
    * whether it anchors a list or an empty tree. Corrected here; see
    * RRuleGameRules.cpp for the replacement wiring.
    *

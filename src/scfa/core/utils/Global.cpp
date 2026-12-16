@@ -2112,7 +2112,7 @@ extern "C" size_t __cdecl _msize(
 #endif // _DLL
 
 /**
- * Reallocates allocator-managed blocks with grow/shrink thresholds matching binary behavior. Named `realloc_0` for the
+ * Reallocates allocator-managed blocks with fixed grow/shrink thresholds. Named `realloc_0` for the
  * same reason `malloc_0` carries its suffix: the project links the DLL CRT.
  */
 extern "C" void* __cdecl realloc_0(

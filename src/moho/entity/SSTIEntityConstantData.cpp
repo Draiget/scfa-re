@@ -36,7 +36,7 @@ namespace
 
   /**
    * codebase (vtable + `moho::TDatListItem` link pair + load/save callback
-   * lanes = 0x14 bytes total).
+   * lanes).
    */
   struct SSTIEntityConstantDataSerializerHelperNode : public scfa::SerHelperBase
   {

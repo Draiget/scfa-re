@@ -397,7 +397,7 @@ namespace moho
     SCFA_RETAIL_PLACE(std::shared_ptr<CAniPose> mPriorSharedPose);
     SCFA_RETAIL_PLACE(std::shared_ptr<CAniPose> mSharedPose);
     std::uint8_t mPad094_097[0x04];
-    // Inline count 8 keeps the lane 0x30 bytes (0x10 header + 8 * 4).
+    // Inline storage for eight commands.
     scfa::fastvector_n<CmdId, 8> mCommands;
     scfa::fastvector_n<CmdId, 8> mBuildQueue;
     scfa::fastvector_n<UnitWeaponInfo, 1> mWeaponInfo;

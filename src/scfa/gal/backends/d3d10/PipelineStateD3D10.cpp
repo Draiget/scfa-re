@@ -193,7 +193,7 @@ namespace scfa::gal
   }
 
   /**
-   * Nothing. Formerly `nullsub_3640`.
+   * Nothing.
    */
   void PipelineStateD3D10::EndTechnique() {}
 

@@ -630,13 +630,13 @@ namespace moho
      * The constructor buys its head node, sets `_Isnil` and links
      * the head to itself -- `fa::map`'s own constructor -- and `find` compares
      * the key with `jae`/`jb`, so the key is unsigned and the node
-     * is 0x18 bytes with the mapped `UserEntity*`.
+     * holds the mapped `UserEntity*`.
      *
      * This was `void* mUnknownOwner44; void* mSaveSourceTreeHead;
      * std::uint32_t mSaveSourceTreeSize;`, reached through five private copies
      * of the node layout in five files, three of which put `_Isnil`;
      * CWldSession.cpp carried a complete hand-written red-black tree over
-     * 0x1C-byte nodes of its own to maintain it, and the constructor set the
+     * nodes of its own to maintain it, and the constructor set the
      * head to null instead of buying one.
      */
     fa::map<std::uint32_t, UserEntity*> mEntities;
@@ -659,7 +659,7 @@ namespace moho
     /// here meant `VisionDB::Pool::Pool` never ran, so the pool's
     /// zone/free-node list sentinels were never allocated and every consumer
     /// that reinterpreted this member as `VisionDB` found a null
-    /// `mEntriesHead`. Both types model the same 0x24-byte binary object.
+    /// `mEntriesHead`.
     VisionDB mVisionDb;
     fa::vector<UserArmy*> userArmies;
     /// The session-wide command manager. `DoBeat`, the right-click dispatcher

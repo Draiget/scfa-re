@@ -1059,7 +1059,7 @@ void moho::PLAT_CreateGameLogForReport()
 
 /**
  * Reads one registry value payload into `outData` and returns byte count read.
- * Binary behavior clamps read size to 0x100 bytes.
+ * The read size is clamped to 0x100 bytes.
  */
 std::uint32_t moho::PLAT_GetRegistryValue(
   const char* const keyPath,

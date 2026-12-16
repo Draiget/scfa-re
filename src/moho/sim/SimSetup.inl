@@ -191,7 +191,7 @@ void Sim::Setup(
 }
 
 /**
- * Factory entry point and coupling hub for the Sim construction chain. Allocates one Sim (operator new of 0xAF8 bytes),
+ * Factory entry point and coupling hub for the Sim construction chain. Allocates one Sim,
  * constructs it from the launch info, publishes it as the `sInstance` singleton.
  */
 Sim* Sim::Create(
@@ -200,7 +200,7 @@ Sim* Sim::Create(
 {
   LaunchInfoBase* const info = launchInfo.get();
 
-  // Allocate + placement-construct the Sim (0xAF8-byte layout).
+  // Allocate + placement-construct the Sim.
   Sim* const sim = new Sim(info);
   Sim::sInstance = sim;
 

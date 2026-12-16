@@ -9,7 +9,7 @@ namespace moho
 
   /**
    * `CSimResources` objects are owned by `boost::shared_ptr<CSimResources>` (`Sim::mSimResources`); their
-   * `sp_enable_shared_from_this` step is the shared no-op (nullsub_1).
+   * `sp_enable_shared_from_this` step does nothing.
    */
   ISimResources::ISimResources() = default;
 } // namespace moho

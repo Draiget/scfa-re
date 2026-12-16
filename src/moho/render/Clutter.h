@@ -74,8 +74,8 @@ namespace moho
     fa::vector<ClutterSurfaceElement> mSeeds; // 16 bytes: myProxy_/first_/last_/end_
   };
 
-  // The three clutter lists are all MSVC8 `list` heads -- `{proxy, head, size}`
-  // at 0x0C with a `{next, prev, value}` node at 0x0C. `mList1` holds the
+  // The three clutter lists are all MSVC8 `list` heads with `{next, prev, value}`
+  // nodes. `mList1` holds the
   // 128-region pool blocks, `mList2` the recycle list, and each region's
   // `mMap` the payloads that region owns.
   using ClutterRegionList = fa::list<ClutterRegion*>;

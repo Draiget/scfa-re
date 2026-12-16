@@ -29,7 +29,7 @@ namespace moho
   enum ETaskStatus : std::int32_t;
 
   /**
-   * RTTI hierarchy evidence:
+   * Bases:
    * - base `CCommandTask`.
    * - base `IAiCommandDispatch`.
    * - base `Listener<EUnitCommandQueueStatus>`.

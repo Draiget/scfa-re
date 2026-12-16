@@ -155,7 +155,7 @@ moho::IWldTerrainRes* moho::REN_GetTerrainRes()
 }
 
 /**
- * `new WRenViewport` (0x21A8 bytes) with the size copied into a wxSize.
+ * `new WRenViewport` with the size copied into a wxSize.
  */
 moho::WD3DViewport* moho::REN_CreateGameViewport(
   ShellWindow* const parent,

@@ -39,7 +39,7 @@ namespace
   fa::list<moho::CSndVar*> gSndVarRegistry;
 
   /**
-   * `allocator<_Node>::allocate` (0x18 bytes), initialised by the constructor
+   * `allocator<_Node>::allocate`, initialised by the constructor
    * group. `SND_FindOrCreateVariable` is its only reader, and reaches it by the
    * container's base address rather than by `_Myhead`.
    *

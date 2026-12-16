@@ -140,10 +140,10 @@ namespace moho
     void RecomputePatrolSearchBox();
 
   public:
-    // `Listener<ECommandEvent>` is at 0x34 and `Listener<EFormationdStatus>`
-    // at 0x44; the four bytes before each are the compiler's (a base that
-    // starts with an empty `boost::noncopyable` is padded away from a
-    // preceding base that ends with one).
+    // The four bytes before `Listener<ECommandEvent>` and
+    // `Listener<EFormationdStatus>` are the compiler's (a base that starts with
+    // an empty `boost::noncopyable` is padded away from a preceding base that
+    // ends with one).
 
     // Dispatch owner used to issue refuel/reclaim/attack/repair sub-tasks.
     SCFA_PACKED_PLACE(SNavGoal mGoal);

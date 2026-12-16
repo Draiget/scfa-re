@@ -437,7 +437,7 @@ CAiAttackerImpl::CAiAttackerImpl(
 }
 
 /**
- * Allocates one `CAiAttackerImpl` (0xA4 bytes) bound to `unit`, or returns
+ * Allocates one `CAiAttackerImpl` bound to `unit`, or returns
  * null when the allocation fails.
  */
 moho::CAiAttackerImpl* moho::AI_CreateAttacker(

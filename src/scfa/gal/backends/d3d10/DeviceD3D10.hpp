@@ -396,7 +396,7 @@ namespace scfa
         HRESULT(WINAPI*)(ID3D10Resource* texture, D3DX10_IMAGE_FILE_FORMAT format, ID3D10Blob** outBlob);
       using CreateDXGIFactoryFn = decltype(&::CreateDXGIFactory);
 
-      // Layout from the constructor and the 0x128-byte allocation in
+      // Layout from the constructor and the allocation in
       // `func_CreateDeviceD3D`. Each lane is named for what the code that fills
       // it stores there, not for what an overlay called it.
       HMODULE mD3D10Module = nullptr;  // LoadLibraryA("d3d10.dll")

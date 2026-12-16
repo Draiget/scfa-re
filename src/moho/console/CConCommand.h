@@ -633,7 +633,7 @@ namespace moho
   };
 
   /**
-   * Generic handler fallback; real binary behavior is provided via explicit
+   * Generic handler fallback; the real behaviour is provided via explicit
    * specializations below.
    */
   template <typename T>

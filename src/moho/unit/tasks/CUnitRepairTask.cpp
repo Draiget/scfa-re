@@ -160,8 +160,9 @@ namespace moho
   {}
 
   /**
-   * Allocates 0x9C bytes through the plain global `operator new`, constructs a repair task in that storage when the
-   * allocation succeeded, and returns it. Note this is the throwing `operator new` with an explicit null check.
+   * Allocates a repair task's storage through the plain global `operator new`, constructs a repair task in that storage
+   * when the allocation succeeded, and returns it. Note this is the throwing `operator new` with an explicit null
+   * check.
    */
   CUnitRepairTask* CUnitRepairTask::Allocate(
     CCommandTask* const parentTask,

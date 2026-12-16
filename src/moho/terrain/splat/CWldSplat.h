@@ -432,8 +432,8 @@ namespace moho
     explicit CDecalManager(IWldTerrainRes* terrainRes);
 
     /**
-     * Class-static allocating factory: reserves 0x114 bytes via the global throwing operator new, and on a non-null
-     * block constructs one CDecalManager owned by `terrainRes`.
+     * Class-static allocating factory: reserves sizeof(CDecalManager) via the global throwing operator new, and on a
+     * non-null block constructs one CDecalManager owned by `terrainRes`.
      */
     static CDecalManager* Create(IWldTerrainRes* terrainRes);
 

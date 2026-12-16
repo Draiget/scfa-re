@@ -1046,7 +1046,7 @@ int32_t CNetUDPConnector::SendData()
 /**
  * Helper alias used by connection codepaths.
  *
- * Binary behavior maps to `DisposePacket`.
+ * Same as `DisposePacket`.
  */
 void CNetUDPConnector::AddPacket(
   SNetPacket* packet

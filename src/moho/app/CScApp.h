@@ -146,7 +146,7 @@ public:
 
   /**
    * Returns whether low-level keyboard suppression should be active.
-   * Binary behavior requires: render device ready + windowed head + live frame.
+   * Requires a ready render device, a windowed head and a live frame.
    */
   bool AppDoSuppressWindowsKeys() const override;
 

@@ -186,7 +186,7 @@ namespace moho
    * which `EntityDB::Purge` walks as `EntitySetBase`s. The reflection agrees:
    * `EntitySetTemplate<Entity>` registers `EntitySetBase` at offset 0,
    * `WeakEntitySetTemplate<Entity>` registers `EntitySetTemplate<Entity>`, all
-   * are 0x28 bytes, and each set type saves itself as that base.
+   * are the same size, and each set type saves itself as that base.
    */
   class EntitySetBase : public TDatList<EntitySetBase, void>
   {
@@ -1948,8 +1948,7 @@ namespace moho
   {
     return TargetWeakLink().GetObjectPtr();
   }
-  // id_ sits right behind the 8-byte dirty-list node base, which therefore
-  // starts at 0x60.
+  // id_ sits right behind the 8-byte dirty-list node base.
 
   /**
    * Metatable factory for `Entity`. Declared beside the type so every

@@ -220,7 +220,7 @@ namespace moho
   }
 
   /**
-   * It was a free function over a padded 0x78-byte view that the map insertion then reinterpreted as this type. Each
+   * It was a free function over a padded view that the map insertion then reinterpreted as this type. Each
    * edge vector has one inline slot, as the +4 capacity stores prove.
    */
   UICommandGraph::UICommandGraphDrawNode::UICommandGraphDrawNode()

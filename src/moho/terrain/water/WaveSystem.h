@@ -278,7 +278,7 @@ namespace moho
 
   public:
     // Is the hole MSVC leaves after the vfptr of an 8-aligned class.
-    // The wave system's own spatial database, 0x90 bytes inline. It used to
+    // The wave system's own spatial database. It used to
     // be an 8-byte handle plus an opaque mRuntimeBlock10[0x8C] tail -- the
     // same split the mesh renderer carried, because one flat type had to
     // serve as both the database and the per-object entry.

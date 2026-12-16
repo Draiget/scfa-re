@@ -58,7 +58,7 @@ namespace moho
     }
   };
 
-  /** The render-bucket map: 0x0C of `{proxy, head, size}`, nodes at 0x50. */
+  /** The render-bucket map. */
   using ParticleBucketMap = fa::map<SParticleBucketKey, SParticleRenderBucket*, ParticleBucketKeyLess>;
 
   /**

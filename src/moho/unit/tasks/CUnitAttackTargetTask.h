@@ -58,7 +58,7 @@ namespace moho
     );
   };
 
-  // The base ends here: what used to be 0x40 bytes of padding is the
+  // The base ends here: what used to be padding is the
   // two siblings' own fields, and they now declare them.
 
   /**

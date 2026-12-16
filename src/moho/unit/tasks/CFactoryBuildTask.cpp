@@ -166,7 +166,7 @@ namespace moho
   }
 
   /**
-   * Allocates one CFactoryBuildTask (0x94 bytes) and runs the dispatch-bound constructor in place, returning the
+   * Allocates one CFactoryBuildTask and runs the dispatch-bound constructor in place, returning the
    * constructed task (or nullptr when the allocation fails).
    */
   CFactoryBuildTask* CFactoryBuildTask::Create(

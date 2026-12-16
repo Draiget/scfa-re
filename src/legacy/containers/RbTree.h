@@ -87,7 +87,7 @@ namespace fa
     template <class V>
     /**
      * outer per-parent-bone dedup map's leftmost descent,
-     * `fa::map< std::uint32_t, fa::set<uint32_t>>`. Walks `_Left` (offset 0)
+     * `fa::map< std::uint32_t, fa::set<uint32_t>>`. Walks `_Left`
      * while `!_Isnil`, matching this member exactly. Reached from
      * `rb_increment`'s `rb_min(n-> right)` call for this same instantiation.
      *
@@ -111,7 +111,7 @@ namespace fa
      * `WriteArchive.cpp` and `ArchiveSerialization.cpp`.
      */
     /**
-     * Register-convention body: walks `*result` (offset 0, `_Left`) while
+     * Register-convention body: walks `*result` (`_Left`) while
      * `!isNil`, matching this member exactly. Sole caller is this
      * instantiation's `erase_node` via `rb_min(x)` when the erased node's
      * replacement needs `header()->left` re-seated -- same

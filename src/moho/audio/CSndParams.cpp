@@ -57,7 +57,7 @@ namespace
   std::recursive_mutex gSndParamsRegistryMutex;
 
   /**
-   * `allocator<_Node>::allocate` (0x0C bytes), self-linked by the constructor
+   * `allocator<_Node>::allocate`, self-linked by the constructor
    * group. Reached only by `RegisterSndParamsInstance`.
    */
   fa::list<moho::CSndParams*> gSndParamsRegistry;
@@ -87,7 +87,7 @@ namespace
   std::mutex gSharedAmbientLoopMutex;
 
   /**
-   * `allocator<_Node>::allocate` (0x18 bytes), initialised by the constructor
+   * `allocator<_Node>::allocate`, initialised by the constructor
    * group. Reached by `GetOrCreateSharedAmbientLoop`.
    */
   SharedAmbientLoopMap gSharedAmbientLoopsByParams{};
@@ -299,7 +299,7 @@ namespace
       return existing->second;
     }
 
-    // 0x0C bytes from `operator new`, then the three fields in order: no list
+    // `operator new`, then the three fields in order: no list
     // head, index -1, and the descriptor that keyed the entry.
     auto* const loop = new moho::HSndEntityLoop(params);
     (void)gSharedAmbientLoopsByParams.insert({params, loop});

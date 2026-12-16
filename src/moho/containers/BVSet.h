@@ -158,7 +158,7 @@ namespace moho
 
     /**
      * What `Add` returns: the set the value now sits in, its position there,
-     * and whether it was newly inserted (0x10 bytes). The set pointer is
+     * and whether it was newly inserted. The set pointer is
      * `&mBits`, stored twice: once for the set, once inside the position.
      */
     struct AddResult

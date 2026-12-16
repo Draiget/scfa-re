@@ -60,7 +60,6 @@ namespace moho
    * Concrete save-game request object consumed by sim dispatch/save loop.
    *
    * Base: `ISaveRequest`
-   * Size: 0x5C
    */
   class CSaveGameRequestImpl final : public ISaveRequest
   {

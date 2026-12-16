@@ -19,9 +19,8 @@ namespace moho
    * The session-wide command manager, reached through
    * `CWldSession::mCommandManager`.
    *
-   * Everything below the map is the command-id pool: `IdPool` is exactly
-   * 0xCB0 bytes and the source byte the recycler stamps ids with sits right
-   * after it, which is how the issue path reaches them.
+   * Everything below the map is the command-id pool; the source byte the
+   * recycler stamps ids with follows it, which is how the issue path reaches them.
    */
   struct CommandManager
   {

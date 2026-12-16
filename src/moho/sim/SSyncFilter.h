@@ -29,8 +29,6 @@ namespace moho
 
   /**
    * Sim sync filter state.
-   *
-   * Full size: 0x70 bytes.
    */
   struct SSyncFilter
   {

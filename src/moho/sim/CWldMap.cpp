@@ -170,7 +170,7 @@ namespace moho
   }
 
   /**
-   * Allocates and constructs one `CWldTerrainRes` (0xC38 bytes), returned as the interface. Used by world-map load/new
+   * Allocates and constructs one `CWldTerrainRes`, returned as the interface. Used by world-map load/new
    * flows.
    */
   IWldTerrainRes* WLD_CreateTerrainRes()

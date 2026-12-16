@@ -20,7 +20,7 @@ namespace moho
   class CIntelGrid;
 
   /**
-   * Constant/identity payload for army sync state (the first 0x80 bytes of the IArmy subobject).
+   * Constant/identity payload for army sync state (the first part of the IArmy subobject).
    */
   struct SSTIArmyConstantData
   {

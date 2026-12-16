@@ -527,7 +527,7 @@ namespace moho
       return 0;
     }
 
-    // Preserve binary behavior: this lane validates against 2 args.
+    // This binding validates against 2 args.
     RequireLuaArgCount(state, kCDamageGetTargetHelpText, 2);
 
     const LuaPlus::LuaObject damageObject(LuaPlus::LuaStackObject(state, 1));
@@ -578,7 +578,7 @@ namespace moho
       return 0;
     }
 
-    // Preserve binary behavior: this lane validates against 1 arg, then reads arg #2.
+    // This binding validates against 1 arg, then reads arg #2.
     RequireLuaArgCount(state, kCDamageSetTargetHelpText, 1);
 
     const LuaPlus::LuaObject damageObject(LuaPlus::LuaStackObject(state, 1));

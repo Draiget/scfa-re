@@ -142,7 +142,7 @@ namespace scfa::gal
   }
 
   /**
-   * Deletes the active device, then builds the backend `context` asks for (`new DeviceD3D9`, 0x84 bytes, or
+   * Deletes the active device, then builds the backend `context` asks for (`new DeviceD3D9`, or
    * `new DeviceD3D10`, 0x128), installs it as the active device before bringing it up, and returns it.
    */
   Device* Device::Create(

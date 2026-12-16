@@ -246,8 +246,6 @@ namespace
 {
   /**
    * The metatable every fresh userdata starts with.
-   *
-   * - tt first - so slot 8's value half lands at 0xD4 + 8*8 + 4 = 0x118.
    */
   [[nodiscard]] inline Table* DefaultUserdataMetatable(
     global_State* const globalState

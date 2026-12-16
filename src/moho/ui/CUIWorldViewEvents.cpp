@@ -1456,7 +1456,7 @@ static void func_NewUIBuildDragger(
 }
 
 /**
- * Allocates one `UICommandDragger` (the class's own 0x1C bytes), constructs it over the session/camera/dragged-command
+ * Allocates one `UICommandDragger`, constructs it over the session/camera/dragged-command
  * triple and posts it as the world view's active dragger.
  */
 static void func_NewCommandDragger(

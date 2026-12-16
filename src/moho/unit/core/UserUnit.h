@@ -431,14 +431,11 @@ namespace moho
 
   public:
     // The three RTTI base records are real base classes: `UserEntity` is the
-    // primary (0x148 bytes), `IUnit` the sub-object (0x08
-    // bytes) and `CScriptObject` the one (0x34 bytes). The
-    // constructor walks them in exactly that order and the class-hierarchy
-    // descriptor records the same two secondary offsets (0x148 / 0x150), so the
-    // members below start where it copies `SCreateUnitParams::mConstDat`.
+    // primary, then `IUnit` and `CScriptObject`. The constructor walks them in
+    // exactly that order, so the members below start where it copies
+    // `SCreateUnitParams::mConstDat`.
 
-    /// The create packet's constant data. Same 0x10-byte layout the sim
-    /// publishes.
+    /// The create packet's constant data, as the sim publishes it.
     SCreateUnitConstantData mUnitConstDat;
     /// Zeroed by the constructor, just before the replicated variable-data
     /// payload is constructed.

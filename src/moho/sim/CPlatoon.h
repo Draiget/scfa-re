@@ -60,7 +60,7 @@ namespace moho
     inline static scfa::RType* sType = nullptr;
 
     /**
-     * Allocates one 0x110-byte platoon and runs the scripted constructor with
+     * Allocates one platoon and runs the scripted constructor with
      * the given name and AI plan.
      */
     static CPlatoon* Create(Sim* sim, CArmyImpl* army, const char* platoonName, const char* aiPlan);

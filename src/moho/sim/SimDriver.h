@@ -211,8 +211,7 @@ namespace moho
     scfa::Stream* mStream = nullptr;
     std::uint8_t pad_0014_0018[0x04]{};
     /// Inline audio-request queue handed straight to
-    /// `IUserSoundManager::UpdateSoundRequests`. 0x10 of vector head plus
-    /// eight inline 0x1C-byte requests is the whole 0xF0.
+    /// `IUserSoundManager::UpdateSoundRequests`, with eight inline requests.
     scfa::core::FastVectorN<SAudioRequest, 8> mAudioRequests;
     fa::vector<SSTIArmyConstantData> mNewGrids;
     fa::vector<SSTIArmyVariableData> mArmyUpdates;
@@ -335,8 +334,7 @@ namespace moho
    * Paged deque of pending sync-data payload pointers, matching a
    * `boost::ptr_deque<SSyncData>` binding over `std::deque<SSyncData*>`.
    *
-   * Field layout is exactly `fa::deque<SSyncData*>`'s 0x14-byte ABI
-   * (`_Myproxy`/`_Map`/`_Mapsize`/`_Myoff`/`_Mysize`). This is NOT a flat
+   * This is exactly an `fa::deque<SSyncData*>`, NOT a flat
    * single-array ring buffer; every live element sits behind a `_Map`
    * page-pointer lookup, exactly like every other `fa::deque<T>` user in this
    * codebase.

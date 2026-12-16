@@ -213,7 +213,7 @@ constexpr unsigned char kLuaOpModes[39] = {
 
 /**
  * Names local `n` of the frame `ar` refers to and, when it exists, pushes its current value. Returns null for C frames
- * and out-of-range indices. The frame is `L->base_ci[ar->i_ci]`, which is the 0x28-byte CallInfo stride.
+ * and out-of-range indices. The frame is `L->base_ci[ar->i_ci]`, which is the CallInfo stride.
  */
 extern "C" const char* lua_getlocal(
   lua_State* const state,

@@ -448,7 +448,7 @@ namespace moho
   }
 
   /**
-   * Allocates one guard-task object (0xC0 bytes) and, on success, forwards the
+   * Allocates one guard-task object and, on success, forwards the
    * dispatch/target arguments into in-place construction.
    */
   CUnitGuardTask* CUnitGuardTask::Create(

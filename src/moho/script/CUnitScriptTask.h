@@ -21,7 +21,7 @@ namespace moho
   class IAiCommandDispatchImpl;
 
   /**
-   * RTTI hierarchy evidence:
+   * Bases:
    * - base `CCommandTask`.
    * - base `CScriptObject`.
    * - base `Listener<ECommandEvent>`.

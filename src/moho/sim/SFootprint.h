@@ -67,7 +67,7 @@ namespace moho
   };
 
   /**
-   * Size is 0x10 bytes: one `ELayer` bitmask word (stored as `int32_t` to
+   * One `ELayer` bitmask word (stored as `int32_t` to
    * avoid a cyclic include with the entity header) followed by one
    * `moho::math::Vector3f` world position.
    */

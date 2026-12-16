@@ -2144,9 +2144,8 @@ namespace moho
 
   public:
     // ---------------------------------------------------------------------
-    // `cfunc_InternalCreateScrollbarL` calls `operator new(0x158)`, but this
-    // class stopped at 0x124, so every access through the old `CMauiScrollbar`
-    // overlay -- which described exactly this run -- wrote past the end of the
+    // These members used to be reached through a `CMauiScrollbar` overlay on a
+    // class that ended before them, so every access wrote past the end of the
     // block.
     // --------------------------------------------------------------------- The
     // control this scrollbar scrolls (`SetScrollable`).

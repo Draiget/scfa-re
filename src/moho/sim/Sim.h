@@ -1146,7 +1146,7 @@ namespace moho
     scfa::DList<RDebugOverlay> mDebugOverlays;
     fa::vector<CSimConVarInstanceBase*> mSimVars;
     /// Display.CameraFollowsProjectile` (`moho::Projectile::Projectile`). The element is `moho::SCamFollowParams`
-    /// (`CameraImpl.h`, 0x0C bytes) -- not a pointer, the same wrong-element-shape defect already found and fixed on
+    /// (`CameraImpl.h`) -- not a pointer, the same wrong-element-shape defect already found and fixed on
     /// `mSyncSerializeGroup2` below. Each pushed record is `{sourceEntity->id_, this projectile's id_, Display.
     fa::vector<SCamFollowParams> mSyncSerializeGroup0;
     /// Per-beat camera-shake requests, queued by the `ShakeCamera` Lua binding

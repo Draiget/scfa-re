@@ -331,7 +331,7 @@ namespace moho
     };
 
     /**
-     * One `mCommandGraphTree` node. The bucket used to sit in a 0x18-byte raw
+     * One `mCommandGraphTree` node. The bucket used to sit in a raw
      * payload array and was reinterpreted in place, which only fits on x86. Nodes
      * are still bought raw (`operator new` + `InitCommandGraphTreeBucketValue` for
      * the bucket) and released raw.

@@ -1095,7 +1095,7 @@ namespace moho
 
     mVarDat.mFaction = GetLuaIntegerField(armySetup, "Faction") - 1;
     // The variable data starts as a copy of the new economy's totals (one
-    // 0x38-byte `rep movsd`, so the u64 max-storage pair is copied whole) and
+    // whole-struct copy, so the u64 max-storage pair is copied whole) and
     // its sharing flag -- the same copy `CopyArmyVariableData` takes at every
     // sync.
     mVarDat.mEconomyTotals = EconomyInfo->mTotals;

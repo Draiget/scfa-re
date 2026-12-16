@@ -1042,7 +1042,7 @@ namespace moho
   }
 
   /**
-   * Exchanges two heap slots and keeps everything that refers to them correct. Each 0x14-byte slot is one
+   * Exchanges two heap slots and keeps everything that refers to them correct. Each slot is one
    * `CEntityDbBoundedPropQueueNode`.
    */
   void CEntityDbBoundedPropQueue::Swap(
